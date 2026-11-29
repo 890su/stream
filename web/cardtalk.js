@@ -2,6 +2,7 @@
 
 import { isParty, partyOfEvent, PARTY_LABELS } from './parties.js';
 import { chatOf } from './projection.js';
+import { directionOf } from './conversations.js';
 import { TRIGGER_PX, zoneOf } from './swipezones.js';
 import { describeChange } from './taskfold.js';
 
@@ -120,8 +121,9 @@ export function taskActivity(task) {
   });
 }
 
-// Someone else's message in a chat — the one «Ответить» answers (not mine, not a note, the AI's or the system's).
-const isOther = (view) => !['me', 'ai', 'system'].includes(view.event.author) && Boolean(chatOf(view.event));
+// Someone else's message in a chat — the one «Ответить» answers (not mine, not a note, the AI's or the system's); an
+// incoming SMS too, stored as mine by the phone (conversations.js directionOf).
+const isOther = (view) => !['ai', 'system'].includes(view.event.author) && directionOf(view.event) === 'in' && Boolean(chatOf(view.event));
 const contextItem = (item) => { item.classList.add('talk-context-message'); return item; };
 function scopeButton(text, onClick) {
   const node = element('button', 'link-button card-talk-scope', text);

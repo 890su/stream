@@ -7,6 +7,7 @@
 import { commentViews, partyConversation, lastSpeaker, pickParty } from './cardtalk.js';
 import { partyOfEvent, PARTY_LABELS } from './parties.js';
 import { chatOf } from './projection.js';
+import { conversationOf, directionOf } from './conversations.js';
 import { replyChats } from './peoplerow.js';
 import { accountTitle } from './tgbubble.js';
 
@@ -105,15 +106,19 @@ export function sendTargets(parties, { taskViews = [], conversations = [], muted
   return { chats, skipped };
 }
 
-// «Анна → я · TG BY» for a message of theirs, «я → Анна, Пётр» for mine (`recipients` — display names; without them the
-// chat the reply went to).
+// «Анна → я · TG BY» for a message of theirs, «я → Анна · TG BY» for mine, «я → Анна, Пётр» for a broadcast (`recipients`
+// — display names; its marks name the channels). Whose it is goes by the direction (conversations.js directionOf): the
+// phone stores its calls and SMS as mine either way.
 export function threadLabel(view, nameOf, recipients = []) {
   const chat = chatOf(view.event);
-  if (view.event.author === 'me') {
-    const names = recipients.length ? recipients : [view.event.payload?.data?.outbound?.chat_title].filter(Boolean);
-    return names.length ? `я → ${names.join(', ')}` : 'я';
+  const via = chat ? ` · ${channelIcon(chat.account)}` : '';
+  if (directionOf(view.event) === 'out') {
+    if (recipients.length > 1) return `я → ${recipients.join(', ')}`;
+    const party = conversationOf(view.event);
+    const name = recipients[0] ?? view.event.payload?.data?.outbound?.chat_title ?? (party && party !== 'me' ? nameOf(party) : null);
+    return name ? `я → ${name}${via}` : 'я';
   }
-  return `${nameOf(partyOfEvent(view.event))} → я${chat ? ` · ${channelIcon(chat.account)}` : ''}`;
+  return `${nameOf(partyOfEvent(view.event))} → я${via}`;
 }
 
 // The replies of one sending (`outbound.broadcast`) become one entry at the place of the first: `recipients` (chat

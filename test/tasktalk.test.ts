@@ -80,8 +80,8 @@ test('threadLabel: «Анна → я · канал» for theirs, «я → Анн
   const name = (party: string) => ({ 'tg:501': 'Анна' }[party] ?? party);
   assert.equal(threadLabel(anna[0], name), 'Анна → я · TG BY');
   assert.equal(threadLabel(wa('w3', '09:00'), name), `tel:${NUM} → я · WA`);
-  assert.equal(threadLabel(reply('r1', '10:00', 'telegram_by', '501', 'Анна'), name), 'я → Анна', 'one recipient: the chat title');
-  assert.equal(threadLabel(reply('r2', '10:00', 'telegram_by', '501', 'Анна'), name, ['Анна', 'Пётр']), 'я → Анна, Пётр');
+  assert.equal(threadLabel(reply('r1', '10:00', 'telegram_by', '501', 'Анна'), name), 'я → Анна · TG BY', 'one recipient: the chat title and its channel');
+  assert.equal(threadLabel(reply('r2', '10:00', 'telegram_by', '501', 'Анна'), name, ['Анна', 'Пётр']), 'я → Анна, Пётр', 'a broadcast: the marks under it name the channels');
 });
 
 test('broadcastGroups: the replies of one sending are one entry with recipients and a delivery per chat', () => {
@@ -228,4 +228,13 @@ test('the shared thread holds the task’s comments by time, each labelled as a 
   assert.deepEqual(merged.map((item: any) => item.label), ['Анна → я · TG BY', 'я · комментарий', 'Анна → я · TG BY', 'ИИ · комментарий']);
   assert.equal(merged[1].comment, true);
   assert.deepEqual(threadWithComments([], [note('n1', '09:01', 'me')]).map((item: any) => item.view.id), ['n1'], 'only comments — still the thread');
+});
+
+test('threadLabel: phone SMS are stored as mine — the direction tells whose («Алла → я · SMS», «я → Алла · SMS»)', () => {
+  const number = '+48600100301';
+  const sms = (id: string, direction: string) => ({ id, deleted: false, event: { id, ts: '2026-11-25T09:00:00Z', author: 'me', source: 'android_phone', kind: 'sms',
+    payload: { text: id, data: { sms: { direction, number, sent_at: '2026-11-25T09:00:00Z' } } } } });
+  const name = (party: string) => ({ [`tel:${number}`]: 'Алла' }[party] ?? party);
+  assert.equal(threadLabel(sms('in1', 'in'), name), 'Алла → я · SMS');
+  assert.equal(threadLabel(sms('out1', 'out'), name), 'я → Алла · SMS');
 });

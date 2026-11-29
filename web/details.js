@@ -146,7 +146,13 @@ export function setupDetails({ feed, composer, notify, doneCards, config, quick,
       input.dispatchEvent(new Event('input'));
       input.focus({ preventScroll: true });
     }
-    requestAnimationFrame(place); // the input row changes height (its participants line hides under the card)
+    // The input row changes height (its participants line hides under the card): the card's bottom moves with it, and a
+    // card read at its end stays at its end — the last message and a broadcast's marks above the tiles.
+    requestAnimationFrame(() => {
+      const end = screenBody.scrollHeight - screenBody.scrollTop - screenBody.clientHeight < 80;
+      place();
+      if (end) screenBody.scrollTop = screenBody.scrollHeight;
+    });
   }
 
   // «✨ Сверить с перепиской» (recheck.js): the request with its toast, the waiting proposals with ✓ ✕.
