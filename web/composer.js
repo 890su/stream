@@ -6,7 +6,7 @@ import { snippet, chatOf } from './projection.js';
 import { enqueue, synchronize } from './outbox.js';
 import { createRecorder, formatDuration } from './voice.js';
 import { createTagRow, leadButtons } from './tagrow.js';
-import { outboundData, phoneAnswerable } from './outbound.js';
+import { sendToChats } from './outsend.js';
 import { openRecipientSheet } from './recipientsheet.js';
 import { createRecipients } from './recipients.js';
 import { createDraftFiles } from './draftfiles.js';
@@ -70,11 +70,12 @@ export function setupComposer(config, { notify, onSent, getViews, linkContext, r
   let mode = null; // null, or { type: 'reply' | 'edit' | 'continue', view }
   // While one messenger chat is shown (chat bar), that chat is the default recipient (CONCEPT.md §8.2).
   let chatDefault = null;
+  let many = []; // several chats chosen on a task card: «Отправить» sends one entry to each (outsend.js)
 
   const hasDraft = () => Boolean(text.value.trim() || draftFiles.list().length);
 
   function updateAction() {
-    const send = hasDraft() || recorder.active() || pendingVoice || mode?.type === 'edit' || Boolean(recipients.selected());
+    const send = hasDraft() || recorder.active() || pendingVoice || mode?.type === 'edit' || Boolean(recipients.selected()) || many.length > 1;
     action.dataset.mode = send ? 'send' : 'voice';
     action.setAttribute('aria-label', recorder.active() ? 'Отправить голосовое' : send ? 'Отправить' : 'Голосовое сообщение');
     action.classList.toggle('recording', recorder.active());
@@ -135,31 +136,17 @@ export function setupComposer(config, { notify, onSent, getViews, linkContext, r
     updateAction();
   }
 
-  // Sending to a recipient is the confirmation (class C, CONCEPT.md §8.2): text only, a personal chat within 24 hours;
-  // Viber (deploy/DESKTOP.md) and WhatsApp (deploy/WHATSAPP.md) — only to a phone.
-  async function sendOutbound(chat) {
-    const message = text.value.trim();
-    const whatsapp = chat.account.startsWith('whatsapp_');
-    const where = chat.account === 'viber' ? 'Viber' : chat.account === 'sms' ? 'SMS' : whatsapp ? 'WhatsApp' : 'Telegram';
-    if (draftFiles.list().length) { notify(`В ${where} уходит только текст: уберите вложения или адресата`); return; }
-    if (!message) { notify(`Напишите текст: в ${where} уходит только текст`); return; }
-    if (!phoneAnswerable(chat)) {
-      notify(whatsapp ? `«${chat.title}»: WhatsApp не показал номер — ответьте в WhatsApp на телефоне`
-        : `«${chat.title}»: Viber не показывает номер — ответьте в Viber на телефоне или добавьте контакт в Viber`);
-      return;
-    }
-    if (!recipients.isOpen(chat)) {
-      notify(`«${chat.title}»: окно 24 часа закрыто — ответьте в Telegram`, { label: 'Открыть', run: () => { location.href = `tg://user?id=${chat.chat_id}`; } });
-      return;
-    }
-    const view = mode?.type === 'reply' ? mode.view : undefined;
+  // Sending to a recipient is the confirmation (class C, CONCEPT.md §8.2); the checks and entries — outsend.js.
+  // Several chosen chats (`chooseMany`) get one entry each, as one broadcast.
+  async function sendOutbound(chats) {
     const continued = continuation();
-    const entry = await makeEntry({ kind: 'text', text: message, tags: tagRow.active(), tagging: tagRow.tagging(), continuation: continued,
-      outbound: outboundData(chat, view, config), replyTo: view?.id });
-    await queue(entry);
+    const view = mode?.type === 'reply' ? mode.view : undefined;
+    const entries = await sendToChats(chats, { text: text.value.trim(), files: draftFiles.list().length, tags: tagRow.active(), tagging: tagRow.tagging(),
+      continuation: continued, replyView: view, config, recipients, notify, queue });
+    if (!entries.length) return;
     text.value = '';
     if (mode) setMode(null);
-    await sent(entry, continued);
+    for (const entry of entries) await sent(entry, continued);
     recipients.reset(chatDefault);
     autosize(); resetTags(); closePanels();
   }
@@ -183,10 +170,10 @@ export function setupComposer(config, { notify, onSent, getViews, linkContext, r
       finally { busy = false; updateAction(); }
       return;
     }
-    const chat = recipients.selected();
-    if (chat) {
+    const chats = many.length > 1 ? many : recipients.selected() ? [recipients.selected()] : [];
+    if (chats.length) {
       busy = true;
-      try { await sendOutbound(chat); } catch (error) { notify(`Сообщение не сохранено. ${error.message}`); }
+      try { await sendOutbound(chats); } catch (error) { notify(`Сообщение не сохранено. ${error.message}`); }
       finally { busy = false; updateAction(); }
       return;
     }
@@ -327,6 +314,8 @@ export function setupComposer(config, { notify, onSent, getViews, linkContext, r
     choose: (chat) => recipients.choose(chat), // a recipient chosen from outside (the long-press list)
     reply: (view) => { setMode({ type: 'reply', view }); const chat = chatOf(view.event); if (chat) recipients.choose(chat); },
     chat: (chat) => { chatDefault = chat; recipients.reset(chat); },
+    // Two or more chats: one message to each as a broadcast; none or one — back to the single recipient.
+    chooseMany: (chats) => { many = chats.length > 1 ? [...chats] : []; updateAction(); },
     recipient: () => recipients.selected(),
     // A draft the AI wrote (taskdraft.js) waits in the input, never sent: only into an empty input, and taken out again
     // when it is still as it was.
