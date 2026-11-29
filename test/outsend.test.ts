@@ -37,6 +37,7 @@ test('a quoted message goes only to its own chat', async () => {
 
 // @ts-ignore: browser module without types
 import { skipNotice, sendToChats } from '../web/outsend.js';
+// @ts-ignore: browser module without types
 import { createLinkState } from '../web/linkstate.js';
 
 test('skipNotice: two skipped and one sent make one notice without an action', () => {
