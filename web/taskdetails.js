@@ -1,6 +1,6 @@
 // The task card (owner, 2026-11-22): it reads like a conversation — the title, the line of dates and the counterparty
-// and the cuts «Описание · Чеклист · Подробности» on top, the conversation with the chosen interlocutor (or the task's
-// comments) under them, the interlocutors at the bottom.
+// and the cuts «Описание · Чеклист · Подробности» on top, the conversation under them — «по задаче» with the people
+// chosen, one person's whole chat or the task's comments — and 💬 with the interlocutors at the bottom (2026-11-25).
 import { checklistBlock } from './checklist.js';
 import { projectLine } from './projectpanel.js';
 import { personOf } from './contacts.js';
@@ -14,7 +14,7 @@ import { dueChips } from './taskactions.js';
 import { taskChips, filledFacts, factsLine } from './taskchips.js';
 import { recheckList } from './recheck.js';
 import { draftCard } from './taskdraft.js';
-import { taskThread, recipientHint } from './tasktalk.js';
+import { taskThread, recipientHint, talkResolve, cardChat, channelIcon, threadLabel, broadcastGroups } from './tasktalk.js';
 import { partyConversation, cardOrder, pagerOrder, readOrder, talkPane, lastSpeaker, taskActivity, frontOrder, pickParty, messageParties } from './cardtalk.js';
 
 const clock = new Intl.DateTimeFormat('ru', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
@@ -90,18 +90,24 @@ export { personParty } from './parties.js'; // moved: the action bar types peopl
 const namer = (directory, conversations, views) => (party) => directory?.people.find((person) => person.status !== 'deleted' && person.points.includes(party))?.name
   ?? (!Object.hasOwn(PARTY_LABELS, party) ? partyConversation(party, conversations)?.title : null) ?? partyName(party, views);
 
-// The interlocutors at the bottom, as over the input of a conversation: a tap chooses whose conversation shows and
-// gets the reply, a tap on the chosen one switches it off — then the card shows the task's comments and the input
-// writes there; the icon edits roles, «+» adds one.
-function peopleStrip(task, { directory, conversations, views, save, onTalk, onAdd, talk }, groups, order, selected) {
+// 💬 and the interlocutors at the bottom (design 2026-11-25). 💬 on — «по задаче»: a tap chooses a person or takes
+// them out, several get one message each, nobody — the task's comment; off — a tap opens that person's whole chat.
+// Each tile with a chat shows its channel; a long press on one with several chats chooses the channel; the icon edits
+// roles, «+» adds one. The chosen go leftmost — in the chat after a swipe only once the owner types (cardpick.js).
+function peopleStrip(task, { directory, conversations, views, save, onTalk, onAdd, onScope = () => {}, onChannel = () => false, talk }, order, state, chatFor) {
   const node = element('div', 'task-people task-people-bottom');
-  // The chosen tile goes leftmost — after a swipe only once the owner types (cardtalk.js frontOrder, details.js).
-  const front = frontOrder(order, selected, !talk?.swiped);
+  const byTask = state.scope === 'task';
+  const toggle = button('icon-button card-talk-toggle', '💬', () => onScope(byTask ? 'chat' : 'task'), 'Переписка по задаче');
+  toggle.setAttribute('aria-pressed', String(byTask));
+  toggle.title = byTask ? 'По задаче: выберите, кому писать' : 'Вся переписка с одним человеком';
+  const chosen = byTask ? state.chosen : [state.party].filter(Boolean);
+  const front = byTask ? [...chosen, ...order.filter((party) => !chosen.includes(party))] : frontOrder(order, state.party, !talk?.swiped);
+  const channelOf = (party) => { const chat = chatFor(party); return chat ? channelIcon(chat.account) : null; };
   const external = participantsBlock(task, { strip: true, views, nameOf: namer(directory, conversations, views), people: directory?.people ?? [],
     save, savePerson: directory?.savePerson, onAdd, menuGroup: 'chat', emptyLabel: 'Нет собеседников — записи идут в комментарии',
-    select: { order: front, selected, onSelect: onTalk } });
+    select: { order: front, selected: chosen, onSelect: onTalk, onHold: onChannel, channelOf } });
   external.classList.add('task-external-people');
-  node.append(external);
+  node.append(toggle, external);
   return node;
 }
 
@@ -132,12 +138,12 @@ function cutsRow(cuts, fold, onFold, onShowTalk) {
 
 // The task card (owner, 2026-11-22): like a conversation — on top the title, the line of dates and the counterparty
 // and the cuts; under them the conversation with the chosen interlocutor (or the task's comments); the interlocutors
-// at the bottom. ctx.talk — { party (undefined — not chosen yet, null — the comments), swiped }; ctx.fold — the open
-// cut; onFold(key), onShowTalk(), onTalk(party).
+// at the bottom. ctx.talk — the talk state (tasktalk.js talkNext; null — fresh); ctx.fold — the open cut; onFold(key),
+// onShowTalk(), onTalk(party), onScope(scope), onChannel(party), onReply(view), onRetry(action id).
 export function taskDetails(original, ctx) {
   let task = original;
   const { views, save, saveTo, notify, projects, doneCards, fields, cardSettings, directory, bar,
-    conversations, onDone, onConversation, talk, bubble, redraw, fold = null, onFold = () => {}, onShowTalk = () => {}, now = new Date() } = ctx;
+    conversations, onDone, talk, bubble, redraw, fold = null, onFold = () => {}, onShowTalk = () => {}, now = new Date() } = ctx;
   const box = element('div', 'details-task card-as-chat');
   // The people of the task's conversations join its tiles as plain members (a role or a mute saves them for good).
   const roled = taskParties(task, views);
@@ -147,7 +153,13 @@ export function taskDetails(original, ctx) {
   const muted = task.muted ?? [];
   const recent = cardOrder(groups.external, { stored: readOrder(task.id), lastAuthor: lastSpeaker(views, groups.external, muted) });
   const order = pagerOrder(recent, talk?.order);
-  const selected = pickParty(talk?.party, groups.external, recent, muted);
+  // Who the card talks with (tasktalk.js talkResolve): at opening «по задаче» with the last writer chosen.
+  const nameOf = namer(directory, conversations, views);
+  const chatFor = (party) => cardChat(party, { taskViews: views, conversations, muted, channels: talk?.channels ?? {} });
+  const fallback = lastSpeaker(views, groups.external, muted) ?? pickParty(undefined, groups.external, recent, muted);
+  const state = talkResolve(talk, { parties: groups.external, reachable: (party) => Boolean(chatFor(party)), fallback });
+  const byTask = state.scope === 'task';
+  const selected = byTask ? state.chosen.at(-1) ?? null : state.party; // null — the task's comments
 
   const head = element('div', 'task-chat-head');
   if (bar) {
@@ -240,17 +252,23 @@ export function taskDetails(original, ctx) {
   }
   box.append(head);
 
-  // «По задаче» (the task's messages of every conversation, with folded context) or the chosen one's whole
-  // conversation; with nobody chosen — the task's comments (CONCEPT.md §5, 2026-11-24).
+  // «По задаче» (the task's messages of every conversation, with folded context, «кто → кому · канал», a broadcast as
+  // one entry with a mark per recipient) or the chosen one's whole conversation; with nobody chosen — the task's
+  // comments (CONCEPT.md §5, 2026-11-25).
   const conversation = selected ? partyConversation(selected, conversations) : null;
-  const thread = taskThread(views, conversations);
-  const scope = talk?.scope ?? (thread.length ? 'task' : 'chat');
-  const name = selected ? namer(directory, conversations, views)(selected) : 'Комментарии задачи';
-  box.append(talkPane({ task, party: selected, conversation, taskViews: views, bubble, name, scope, thread,
-    onScope: ctx.onScope ?? (() => {}), onReply: ctx.onReply ?? (() => {}),
-    log: taskActivity(task), unlink: (id) => save({ op: 'update', remove: [id] }), onMode: redraw }));
-  const writesTo = !selected || muted.includes(selected) || selected.startsWith('name:') ? null : conversation;
-  onConversation(writesTo);
-  box.append(peopleStrip(task, ctx, groups, recent, selected));
-  return { node: box, order, selected, hint: recipientHint(writesTo ? selected : null, writesTo, name), parties: groups.external.filter((party) => !muted.includes(party)), name: namer(directory, conversations, views) };
+  const thread = byTask && selected ? broadcastGroups(taskThread(views, conversations)).map((item) => ({ ...item,
+    label: threadLabel(item.view, nameOf, item.recipients ?? []),
+    deliveries: item.deliveries?.map((entry) => ({ ...entry, channel: channelIcon(entry.account) })) })) : [];
+  const name = selected ? nameOf(selected) : 'Комментарии задачи';
+  box.append(talkPane({ task, party: selected, conversation, taskViews: views, bubble, name, scope: state.scope, thread,
+    onScope: ctx.onScope ?? (() => {}), onReply: ctx.onReply ?? (() => {}), onRetry: ctx.onRetry ?? (() => {}),
+    log: taskActivity(task), unlink: (ids) => save({ op: 'update', remove: [ids].flat() }), onMode: redraw }));
+  box.append(peopleStrip(task, ctx, recent, state, chatFor));
+  // Where «Отправить» sends: each chosen person's chat (two or more — one broadcast), the chat's person, or nothing.
+  const chats = !selected ? [] : byTask ? state.chosen.map(chatFor).filter((chat, index, list) => chat && list.findIndex((other) => other?.key === chat.key) === index)
+    : [chatFor(selected)].filter(Boolean);
+  const hint = !selected ? recipientHint([]) : byTask && state.chosen.length > 1 ? recipientHint(state.chosen.map(nameOf))
+    : recipientHint(selected, chats[0] ? conversation : null, name, chats[0] ?? null);
+  return { node: box, order, talk: state, hint, chats, chatOf: chatFor, comments: !selected, conversation: !byTask && selected ? conversation : null,
+    parties: groups.external.filter((party) => !muted.includes(party)), name: nameOf };
 }

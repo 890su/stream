@@ -2,9 +2,10 @@
 // time order, each message with a folded «контекст» — its neighbours in its conversation that are not in the task;
 // whom the input writes to (the chosen tile; the hint names it) and the long-press list of recipients on «Отправить».
 // Since 2026-11-25 the input can write to several people at once: a chat per person, the targets of a sending, the
-// «кто → кому · канал» labels and the broadcast entries. All pure (tested in node).
+// «кто → кому · канал» labels and the broadcast entries; the card's talk state behind 💬 (`talkNext`, `talkResolve`,
+// `cardChat`). All pure (tested in node).
 import { commentViews, partyConversation } from './cardtalk.js';
-import { partyOfEvent } from './parties.js';
+import { partyOfEvent, PARTY_LABELS } from './parties.js';
 import { chatOf } from './projection.js';
 import { replyChats } from './peoplerow.js';
 import { accountTitle } from './tgbubble.js';
@@ -60,13 +61,14 @@ export function recipientOptions(parties, conversations, nameOf) {
 // The input's hint: whom a message goes to, short enough for one line on a phone («→ Анна · TG BY»).
 // `party` may also be a list of names (the selected people): two or more → «Сообщение для 2: Анна, Пётр».
 const shortChannel = (account) => accountTitle(account).replace(/^Telegram\s*/, 'TG ').replace(/^WhatsApp\s*/, 'WA ');
-export function recipientHint(party, conversation, name) {
+// `chosen` — the chat the message goes through when it is not the conversation's latest (a channel chosen on the tile).
+export function recipientHint(party, conversation, name, chosen = null) {
   if (Array.isArray(party)) {
     if (party.length >= 2) return `Сообщение для ${party.length}: ${party.join(', ')}`;
     return party.length ? `→ ${party[0]}` : COMMENT;
   }
   if (!party) return COMMENT;
-  const chat = replyChats(conversation)[0];
+  const chat = chosen ?? replyChats(conversation)[0];
   return chat ? `→ ${name} · ${shortChannel(chat.account)}` : `→ ${name} (нет чата: заметка в задаче)`;
 }
 
@@ -137,4 +139,61 @@ export function broadcastGroups(thread) {
     result.push({ ...item, recipients: deliveries.map((entry) => entry.title), deliveries, views: members.map(({ view }) => view) });
   }
   return result;
+}
+
+// The card's talk behind 💬 (design 2026-11-25): { scope: 'task' — «по задаче», several people chosen (`chosen`, in
+// tap order), or 'chat' — one person's whole conversation (`party`); party — also the last person chosen, kept for the
+// switch; null in the chat — the task's comments; channels — { party: chat key } chosen by a long press on the tile }.
+// `notice` — what to tell the owner when the action did nothing. Actions: tap { party, reachable } — a tile; only
+// { party, channel? } — «Ответить», a swipe, the long-press list «Кому отправить» (party null — the comment); scope
+// { scope } — 💬 or the head's toggle; channel { party, key }.
+export const NO_CHAT = 'нет чата для ответа';
+export function talkNext(state, action) {
+  const chosen = state.chosen ?? [];
+  const next = { ...state, chosen, channels: state.channels ?? {}, notice: null };
+  if (action.type === 'tap') {
+    const { party } = action;
+    if (state.scope === 'chat') return { ...next, party, chosen: [party] };
+    if (chosen.includes(party)) {
+      const rest = chosen.filter((item) => item !== party);
+      return { ...next, chosen: rest, party: rest.at(-1) ?? party };
+    }
+    if (!action.reachable) return { ...next, notice: NO_CHAT };
+    return { ...next, chosen: [...chosen, party], party };
+  }
+  if (action.type === 'only') {
+    const { party, channel } = action;
+    if (!party) return { ...next, chosen: [], party: state.scope === 'chat' ? null : state.party };
+    return { ...next, chosen: [party], party, channels: channel ? { ...next.channels, [party]: channel } : next.channels };
+  }
+  if (action.type === 'scope') {
+    if (action.scope === 'chat') {
+      const party = chosen.at(-1) ?? state.party ?? null;
+      return { ...next, scope: 'chat', party, chosen: party ? [party] : [] };
+    }
+    return { ...next, scope: 'task', chosen: state.party ? [state.party] : [] };
+  }
+  if (action.type === 'channel') return { ...next, channels: { ...next.channels, [action.party]: action.key } };
+  return next;
+}
+
+// The state as the card draws it: «по задаче» at opening with the last writer chosen (`fallback`) when he has a chat;
+// people no longer in the task (`parties`) or without a chat now (`reachable`) drop out of `chosen`.
+export function talkResolve(state, { parties, reachable, fallback = null }) {
+  const scope = state?.scope ?? 'task';
+  const chosen = state?.chosen === undefined ? [fallback].filter((party) => party && parties.includes(party) && reachable(party))
+    : state.chosen.filter((party) => parties.includes(party) && reachable(party));
+  const party = state?.party === null ? null : state?.party && parties.includes(state.party) ? state.party
+    : chosen.at(-1) ?? (fallback && parties.includes(fallback) ? fallback : null);
+  return { swiped: false, order: [], ...state, scope, chosen, party, channels: state?.channels ?? {}, notice: null };
+}
+
+// The chat a message from the card goes to for one person: theirs (partyChat, with the tile's channel), a group in the
+// group; none for a muted participant, a name-only one, me, the AI or the system.
+export function cardChat(party, { taskViews = [], conversations = [], muted = [], channels = {} } = {}) {
+  if (!party || muted.includes(party) || party.startsWith('name:') || Object.hasOwn(PARTY_LABELS, party)) return null;
+  const chat = partyChat(party, taskViews, conversations, channels[party] ?? null);
+  if (chat) return chat;
+  const reply = partyConversation(party, conversations)?.reply;
+  return reply?.group ? reply : null;
 }

@@ -105,3 +105,94 @@ test('the input hint for two or more people', () => {
   assert.equal(recipientHint(['Анна'], null, ''), '→ Анна');
   assert.equal(recipientHint([]), 'Комментарий к задаче');
 });
+
+// --- Task 11: the card's talk state — 💬 «по задаче» (several chosen) or «чат» (one person) ---
+// @ts-expect-error Browser modules are deliberately buildless JavaScript.
+import { talkNext, talkResolve, cardChat } from '../web/tasktalk.js';
+
+const taskState = (chosen: string[], party: string | null = chosen.at(-1) ?? null) => ({ scope: 'task', chosen, party, channels: {} });
+
+test('talkNext, «по задаче»: a tap toggles the person, the chosen stay in tap order; none — the comment', () => {
+  let state: any = taskState(['tg:501']);
+  state = talkNext(state, { type: 'tap', party: 'tg:502', reachable: true });
+  assert.deepEqual(state.chosen, ['tg:501', 'tg:502']);
+  assert.equal(state.party, 'tg:502');
+  state = talkNext(state, { type: 'tap', party: 'tg:501', reachable: true });
+  assert.deepEqual(state.chosen, ['tg:502']);
+  state = talkNext(state, { type: 'tap', party: 'tg:502', reachable: true });
+  assert.deepEqual(state.chosen, [], 'nobody chosen: the message is a comment of the task');
+  assert.equal(state.party, 'tg:502', 'the last chosen person is kept for the chat');
+  assert.equal(state.notice, null);
+});
+
+test('talkNext, «по задаче»: a person without a chat is not chosen and gets the notice', () => {
+  const state = talkNext(taskState(['tg:501']), { type: 'tap', party: 'tel:+48600999999', reachable: false });
+  assert.deepEqual(state.chosen, ['tg:501']);
+  assert.equal(state.notice, 'нет чата для ответа');
+});
+
+test('talkNext, «чат»: exactly one person; a tap on another switches, on the same one keeps it', () => {
+  let state: any = { scope: 'chat', chosen: ['tg:501'], party: 'tg:501', channels: {} };
+  state = talkNext(state, { type: 'tap', party: 'tg:502', reachable: true });
+  assert.equal(state.party, 'tg:502');
+  assert.deepEqual(state.chosen, ['tg:502']);
+  state = talkNext(state, { type: 'tap', party: 'tg:502', reachable: true });
+  assert.equal(state.party, 'tg:502');
+  assert.equal(talkNext(state, { type: 'tap', party: 'tel:+48600999999', reachable: false }).party, 'tel:+48600999999', 'in the chat a person without a chat shows their calls');
+});
+
+test('talkNext: «Ответить» (and the long-press list) leaves only that person, with that channel', () => {
+  const task = talkNext(taskState(['tg:501', 'tg:502']), { type: 'only', party: `tel:${NUM}`, channel: `viber|${NUM}` });
+  assert.deepEqual(task.chosen, [`tel:${NUM}`]);
+  assert.equal(task.party, `tel:${NUM}`);
+  assert.deepEqual(task.channels, { [`tel:${NUM}`]: `viber|${NUM}` });
+  const chat = talkNext({ scope: 'chat', chosen: ['tg:501'], party: 'tg:501', channels: {} }, { type: 'only', party: 'tg:502' });
+  assert.equal(chat.scope, 'chat');
+  assert.equal(chat.party, 'tg:502');
+  const comment = talkNext(taskState(['tg:501', 'tg:502']), { type: 'only', party: null });
+  assert.deepEqual(comment.chosen, [], 'the comment: nobody chosen');
+});
+
+test('talkNext: switching the scope keeps the last chosen person', () => {
+  const chat = talkNext(taskState(['tg:501', 'tg:502']), { type: 'scope', scope: 'chat' });
+  assert.equal(chat.scope, 'chat');
+  assert.equal(chat.party, 'tg:502', 'the last chosen one');
+  assert.deepEqual(chat.chosen, ['tg:502']);
+  const none = talkNext(taskState([], 'tg:501'), { type: 'scope', scope: 'chat' });
+  assert.equal(none.party, 'tg:501', 'nobody chosen now: the last chosen before');
+  const back = talkNext(talkNext(chat, { type: 'tap', party: 'tg:501', reachable: true }), { type: 'scope', scope: 'task' });
+  assert.equal(back.scope, 'task');
+  assert.deepEqual(back.chosen, ['tg:501'], 'back to the task: only the person of the chat');
+});
+
+test('talkNext: a channel chosen on a tile is kept for that person', () => {
+  const state = talkNext(taskState(['tg:501']), { type: 'channel', party: `tel:${NUM}`, key: `whatsapp_pl|${NUM}` });
+  assert.deepEqual(state.channels, { [`tel:${NUM}`]: `whatsapp_pl|${NUM}` });
+  assert.deepEqual(state.chosen, ['tg:501']);
+});
+
+test('talkResolve: at opening «по задаче» with the last writer chosen; gone or unreachable people drop out', () => {
+  const reachable = (party: string) => party !== 'tel:+48600999999';
+  const first = talkResolve(null, { parties: ['tg:501', 'tg:502'], reachable, fallback: 'tg:502' });
+  assert.deepEqual([first.scope, first.chosen, first.party], ['task', ['tg:502'], 'tg:502']);
+  assert.deepEqual(talkResolve(null, { parties: ['tel:+48600999999'], reachable, fallback: 'tel:+48600999999' }).chosen, [], 'the last writer without a chat: the comment');
+  const kept = talkResolve(taskState(['tg:501', 'tel:+48600999999', 'tg:503']), { parties: ['tg:501', 'tel:+48600999999'], reachable, fallback: null });
+  assert.deepEqual(kept.chosen, ['tg:501']);
+  assert.equal(kept.party, 'tg:501', 'the remembered person left the task: the last chosen');
+  assert.equal(talkResolve({ scope: 'chat', chosen: [], party: null, channels: {} }, { parties: ['tg:501'], reachable, fallback: 'tg:501' }).party, null, 'the comments stay');
+});
+
+test('cardChat: a person’s chat with the override; a group answers in the group; muted, name-only and internal — none', () => {
+  const group = { key: 'tg:-900', group: true, reply: { key: 'by|-900', account: 'by', chat_id: '-900', title: 'Группа', group: true }, views: [] };
+  const ctx = { taskViews: [], conversations: [...all, group], muted: ['tg:502'], channels: { [`tel:${NUM}`]: `whatsapp_pl|${NUM}` } };
+  assert.equal(cardChat('tg:501', ctx).key, 'by|501');
+  assert.equal(cardChat(`tel:${NUM}`, ctx).account, 'whatsapp_pl');
+  assert.equal(cardChat('group:tg:-900', ctx).key, 'by|-900');
+  assert.equal(cardChat('tg:502', ctx), null);
+  assert.equal(cardChat('name:Пётр', ctx), null);
+  assert.equal(cardChat('me', ctx), null);
+});
+
+test('recipientHint: the chosen channel names the hint', () => {
+  assert.equal(recipientHint(`tel:${NUM}`, petr, 'Пётр', { account: 'whatsapp_pl' }), '→ Пётр · WA PL');
+});

@@ -4,7 +4,7 @@
 // The right panel is the day plan (dayplan.js: tasks by days — a day, 4 or 7) by default — the 📅 button, a swipe from
 // the right, the column of a wide screen; a message, a person or a counterparty opens there too; a left-to-right
 // swipe closes it.
-// While a task is open, the composer writes into it — to the participant chosen in the card when they have a chat.
+// While a task is open, the composer writes into it — to the people chosen in the card (cardpick.js), else a comment.
 import { makeTaskChange, makeCorrection, makePersonChange, makeCounterpartyChange, ownTask } from './shared.js';
 import { inChat } from './actions.js';
 import { personCard } from './personcard.js';
@@ -16,8 +16,8 @@ import { STATUSES, taskOfMessage } from './taskfold.js';
 import { accountTitle } from './tgbubble.js';
 import { versionCard } from './versioncard.js';
 import { taskDetails } from './taskdetails.js';
-import { bindTalkSwipe, writeOrder, frontOrder, commentViews, conversationParty } from './cardtalk.js';
-import { recipientOptions } from './tasktalk.js';
+import { bindTalkSwipe, commentViews } from './cardtalk.js';
+import { setupCardTalk } from './cardpick.js';
 import { slideIn } from './swipezones.js';
 import { isWide, onWideChange } from './layout.js';
 import { holdRender } from './holdrender.js';
@@ -38,7 +38,7 @@ function element(tag, className, text) {
   return node;
 }
 
-export function setupDetails({ feed, composer, notify, doneCards, config, quick, onRender = () => {}, openConversation = () => {} }) {
+export function setupDetails({ feed, composer, notify, doneCards, config, quick, onRender = () => {}, openConversation = () => {}, retry = () => {} }) {
   const panel = document.querySelector('#details');
   const backdrop = document.querySelector('#details-backdrop');
   const body = document.querySelector('#details-body');
@@ -48,11 +48,8 @@ export function setupDetails({ feed, composer, notify, doneCards, config, quick,
   const screenBody = document.querySelector('#task-screen-body');
   const moreButton = document.querySelector('#task-screen-more');
   let taskId = null; // the task open on the main screen
-  let talk = null; // the card's conversation: { party (undefined — not chosen yet, null — the comments), order, swiped }
   let fold = null; // the open cut of the card: 'description' | 'checklist' | 'more' | null
   let showBar = false; // ⋯ in the head: the action bar shown in the card
-  let replyKey; // the chat the card put into the composer as the recipient (undefined — none yet: the first steer applies)
-  let before = null; // the composer's recipient when the card opened, given back when it closes
   const openParticipantPicker = setupParticipantPicker(document.querySelector('#task-participant-picker'));
 
   const save = (taskId, change) => composer.queue(makeTaskChange(taskId, change)).then(() => true, (error) => { notify(error.message); return false; });
@@ -133,19 +130,14 @@ export function setupDetails({ feed, composer, notify, doneCards, config, quick,
       views: feed.taskViews(task.id), bubble: (view) => feed.bubble(view), save: (change) => save(task.id, change), saveTo: save,
       notify, projects: feed.projects(), doneCards, fields: config.tasks?.report_fields ?? {}, cardSettings: config.tasks?.card,
       directory: directory(), bar: showBar && quick ? barContext(task, { feed, quick, openConversation }) : null,
-      conversations: feed.conversations(), tasksById: tasksById(), talk, redraw: redrawTask, onConversation: steer, onTalk: openTalk,
-      onScope: (scope) => { if (talk) { talk.scope = scope; showTalk(); } }, onReply: replyIn,
+      conversations: feed.conversations(), tasksById: tasksById(), talk: cardTalk.state(), redraw: redrawTask, onTalk: tapTile,
+      onScope: cardTalk.scope, onReply: replyIn, onChannel: cardTalk.channel, onRetry: retry,
       fold, onFold: (key) => { fold = fold === key ? null : key; drawTask(); }, onShowTalk: showTalk,
       onAdd: (anchor) => addParticipant(task, anchor),
       recheck: recheckContext(task),
       onDone: () => { if (['done', 'cancelled'].includes(task.status)) quick?.act(task, { status: 'todo' }, `Снова в работе: «${task.title}»`); else quick?.done(task); },
     });
-    if (talk) {
-      talk.order = drawn.order;
-      talk.party = drawn.selected;
-    }
-    composer.hint(drawn.hint);
-    lastDrawn = drawn; // the long press on «Отправить» lists its people (recipientsOfCard)
+    cardTalk.apply(drawn); // the composer's recipients and hint; the long press on «Отправить» lists its people
     screenBody.replaceChildren(drawn.node);
     screenBody.scrollTop = atEnd ? screenBody.scrollHeight : scroll;
     const input = screenBody.querySelector('.checklist-add input');
@@ -178,49 +170,17 @@ export function setupDetails({ feed, composer, notify, doneCards, config, quick,
     };
   }
 
-  // A swipe moves to the next interlocutor without reordering the tiles; the first keystroke then puts him leftmost.
-  let swipedTo = null;
-  document.querySelector('#message').addEventListener('input', () => {
-    if (!swipedTo || !talk || talk.party !== swipedTo) { swipedTo = null; return; }
-    const order = frontOrder(talk.order, swipedTo, true);
-    swipedTo = null;
-    talk.swiped = false;
-    writeOrder(taskId, order);
-    drawTask();
-  });
+  // The card's talk: who is chosen, what the composer sends to (cardpick.js).
+  const cardTalk = setupCardTalk({ composer, notify, conversations: () => feed.conversations(), taskId: () => taskId, redraw: redrawTask, showTalk });
+  // «Ответить» under someone's message in the card: that person alone, and the message quoted.
+  const replyIn = (view) => { if (taskId) cardTalk.reply(view); };
+  const recipientsOfCard = () => (taskId ? cardTalk.recipients() : null);
+  // A tap on a tile redraws the card: the focus stays on that tile.
+  const tapTile = (party) => {
+    cardTalk.tap(party);
+    screenBody.querySelector(`.person-tile[data-party="${CSS.escape(party)}"] .person-tile-body`)?.focus({ preventScroll: true });
+  };
 
-  // «Ответить» under someone's message in the card: that person becomes the chosen tile (their chat gets the reply)
-  // and the message is quoted (CONCEPT.md §5, 2026-11-24).
-  function replyIn(view) {
-    if (!taskId || !talk) return;
-    const conversation = feed.conversations().find((item) => item.views.some((each) => each.id === view.id));
-    const party = conversation ? conversationParty(conversation) : null;
-    if (party && party !== talk.party) { talk.party = party; drawTask(); }
-    composer.reply(view);
-  }
-
-  // The long press on «Отправить» while a task card is open: its people with each of their chats, and the comment.
-  let lastDrawn = null;
-  function recipientsOfCard() {
-    if (!taskId || !talk || !lastDrawn) return null;
-    return recipientOptions(lastDrawn.parties, feed.conversations(), lastDrawn.name).map((option) => ({ label: option.label, choose: () => {
-      talk.party = option.party;
-      drawTask();
-      if (option.chat) composer.choose(option.chat);
-    } }));
-  }
-
-  // A tap on a tile: that interlocutor's conversation; on the chosen one — off, the task's comments. The cuts fold
-  // and the newest messages show, as in a conversation.
-  function openTalk(party, { swiped = false } = {}) {
-    if (!taskId || !talk) return;
-    talk.party = !party || party === talk.party ? null : party;
-    swipedTo = swiped ? talk.party : null;
-    talk.swiped = swiped;
-    if (!swiped && talk.party && talk.order.includes(talk.party)) writeOrder(taskId, frontOrder(talk.order, talk.party, true));
-    showTalk();
-    screenBody.querySelector('.person-tile.selected .person-tile-body')?.focus({ preventScroll: true });
-  }
   // 💬: the cuts fold, the conversation shows from its newest message.
   function showTalk() {
     fold = null;
@@ -233,23 +193,14 @@ export function setupDetails({ feed, composer, notify, doneCards, config, quick,
   function topicLast(id) {
     const views = feed.taskViews(id);
     const notes = new Set(commentViews(views));
-    return (talk?.party === null ? [...notes] : views.filter((view) => !notes.has(view))).at(-1) ?? null;
-  }
-
-  // The answer goes to the participant chosen in the conversations when they have a chat; else it is a note in the task.
-  function steer(conversation) {
-    const reply = conversation?.reply ?? null;
-    const key = reply ? `${reply.account}:${reply.chat_id}` : null;
-    if (key === replyKey) return;
-    replyKey = key;
-    composer.chat(reply);
+    return (cardTalk.commenting() ? [...notes] : views.filter((view) => !notes.has(view))).at(-1) ?? null;
   }
 
   function showTask(id) {
     const same = taskId === id;
     const wasOpen = Boolean(taskId);
-    if (!wasOpen) { before = composer.recipient() ?? null; replyKey = undefined; }
-    if (!same) { talk = { party: undefined, order: [], swiped: false }; fold = null; showBar = false; }
+    if (!wasOpen) cardTalk.enter();
+    if (!same) { cardTalk.reset(); fold = null; showBar = false; }
     taskId = id;
     place();
     screen.hidden = false;
@@ -268,14 +219,10 @@ export function setupDetails({ feed, composer, notify, doneCards, config, quick,
   function hideTask() {
     if (!taskId) return;
     taskId = null;
-    talk = null;
     screen.hidden = true;
     screenBody.replaceChildren();
     composer.leaveTopic();
-    // The recipient goes back to what it was before the card (an open conversation's chat, one chosen by hand).
-    if (replyKey !== undefined) composer.chat(before);
-    replyKey = undefined;
-    before = null;
+    cardTalk.leave(); // the recipient goes back to what it was before the card; no several chats left chosen
     onRender();
     feed.render(); // a completion card shown in the card goes back to the feed
   }
@@ -359,7 +306,7 @@ export function setupDetails({ feed, composer, notify, doneCards, config, quick,
       backdrop.hidden = false;
       void panel.offsetWidth; // the closed position first, so the opening slides in
       panel.classList.add('open');
-      if (!history.state?.details) history.pushState({ ...(taskId ? { task: true, talk: Boolean(talk) } : {}), details: true }, '');
+      if (!history.state?.details) history.pushState({ ...(taskId ? { task: true, talk: Boolean(cardTalk.state()) } : {}), details: true }, '');
     }
     if (!taskId) composer.leaveTopic();
     draw();
@@ -417,12 +364,8 @@ export function setupDetails({ feed, composer, notify, doneCards, config, quick,
   // «назад» in the head: from the card to where it was opened.
   document.querySelector('#task-screen-back').onclick = () => closeTask();
   moreButton.onclick = () => { showBar = !showBar; drawTask(); };
-  bindTalkSwipe(screen, () => Boolean(taskId && talk), (step) => {
-    const { order, party } = talk;
-    const index = order.indexOf(party);
-    if (order.length < 2 || index < 0) return;
-    openTalk(order[(index + step + order.length) % order.length], { swiped: true });
-    slideIn(screenBody.querySelector('.card-talk'), step > 0 ? 'next' : 'prev');
+  bindTalkSwipe(screen, () => Boolean(taskId && cardTalk.state()), (step) => {
+    if (cardTalk.swipe(step)) slideIn(screenBody.querySelector('.card-talk'), step > 0 ? 'next' : 'prev');
   });
   // Crossing the breakpoint: a column of its own, or a panel that slides over the feed.
   const dock = (wide) => {

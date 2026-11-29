@@ -137,15 +137,37 @@ function element(tag, className, text) {
   return node;
 }
 
+// Under a broadcast in «По задаче»: a mark per recipient — ✓ sent, ✕ not (with «Повторить»), … on its way.
+function broadcastTicks(deliveries, onRetry) {
+  const line = element('div', 'talk-broadcast');
+  for (const { title, channel, delivery } of deliveries) {
+    const status = delivery?.status ?? 'waiting';
+    const failed = status === 'failed' || status === 'rejected';
+    const tick = element('span', `talk-tick ${status}`, `${status === 'done' ? '✓' : failed ? '✕' : '…'} ${channel} · ${title}`);
+    if (delivery?.error) tick.title = delivery.error;
+    if (status === 'failed' && delivery.action) {
+      const retry = element('button', 'link-button', 'Повторить');
+      retry.type = 'button';
+      retry.setAttribute('aria-label', `Повторить: ${title}`);
+      retry.onclick = (event) => { event.stopPropagation(); onRetry(delivery.action); };
+      tick.append(' · ', retry);
+    }
+    line.append(tick);
+  }
+  return line;
+}
+
 // Message ids whose «контекст» is unfolded in «По задаче», for this session.
 const openContext = new Set();
 
 // One conversation of the task. ctx: { task, party (null — the task's comments), conversation (or null), taskViews,
-// bubble(view), unlink(id), name, log ([{ ts, text }] — the task's changes, shown in the comments), scope ('task' —
-// «По задаче»: `thread` (tasktalk.js taskThread) — the task's messages of every conversation with folded context;
+// bubble(view), unlink(id | ids), name, log ([{ ts, text }] — the task's changes, shown in the comments), scope ('task' —
+// «По задаче»: `thread` (tasktalk.js taskThread, broadcastGroups) — the task's messages of every conversation with
+// folded context, each `label` «кто → кому · канал», a broadcast with `deliveries` [{ title, channel, delivery }];
 // 'chat' — the chosen person's whole conversation), onScope(next), onReply(view) — «Ответить» under someone's message,
-// onMode() — a redraw }. Nothing is folded by task (owner, 2026-11-24); the task's own messages are marked.
-export function talkPane({ task, party, conversation, taskViews, bubble, unlink, name, log = [], scope = 'chat', thread = [], onScope = () => {}, onReply = () => {}, onMode = () => {} }) {
+// onRetry(action id) — «Повторить» for one recipient of a broadcast, onMode() — a redraw }. Nothing is folded by task
+// (owner, 2026-11-24); the task's own messages are marked.
+export function talkPane({ task, party, conversation, taskViews, bubble, unlink, name, log = [], scope = 'chat', thread = [], onScope = () => {}, onReply = () => {}, onRetry = () => {}, onMode = () => {} }) {
   const box = element('div', 'card-talk');
   const comments = party === null;
   const internal = comments || Object.hasOwn(PARTY_LABELS, party);
@@ -164,9 +186,11 @@ export function talkPane({ task, party, conversation, taskViews, bubble, unlink,
   }
   box.append(head);
   const list = element('div', 'details-talk');
-  const message = (view) => {
-    const item = element('div', `details-message${!internal && task.messages.includes(view.id) ? ' task-linked' : ''}`);
+  const message = (view, { label = null, group = null } = {}) => {
+    const item = element('div', `details-message${!internal && task.messages.includes(view.id) ? ' task-linked' : ''}${group ? ' broadcast-entry' : ''}`);
+    if (label) item.append(element('div', 'talk-label', label));
     item.append(bubble(view));
+    if (group) item.append(broadcastTicks(group.deliveries, onRetry));
     if (!internal && isOther(view)) {
       const reply = element('button', 'link-button talk-reply', 'Ответить');
       reply.type = 'button';
@@ -178,7 +202,7 @@ export function talkPane({ task, party, conversation, taskViews, bubble, unlink,
       const remove = element('button', 'icon-button details-unlink', '×');
       remove.type = 'button';
       remove.setAttribute('aria-label', 'Убрать сообщение из задачи');
-      remove.onclick = (event) => { event.stopPropagation(); unlink(view.id); };
+      remove.onclick = (event) => { event.stopPropagation(); unlink(group ? group.views.map((each) => each.id) : view.id); };
       item.append(remove);
     }
     return item;
@@ -200,7 +224,7 @@ export function talkPane({ task, party, conversation, taskViews, bubble, unlink,
     return box;
   }
   if (byTask) {
-    for (const { view, before, after } of thread) {
+    for (const { view, before, after, label, deliveries, views: members } of thread) {
       const around = before.length + after.length;
       const open = openContext.has(view.id);
       if (around) {
@@ -211,7 +235,7 @@ export function talkPane({ task, party, conversation, taskViews, bubble, unlink,
         list.append(toggle);
       }
       if (open) for (const near of before) list.append(contextItem(message(near)));
-      list.append(message(view));
+      list.append(message(view, { label, group: deliveries ? { deliveries, views: members } : null }));
       if (open) for (const near of after) list.append(contextItem(message(near)));
     }
     if (!thread.length) list.append(element('p', 'drawer-empty', 'В задаче пока нет сообщений из переписки'));

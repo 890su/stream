@@ -420,6 +420,23 @@ body:has(#task-screen:not([hidden])) #people-row { display: none; }
 .talk-context-message { opacity: .72; }
 .talk-reply { align-self: flex-start; padding: 0 6px; font-size: 12.5px; }
 
+/* 💬 left of the card's tiles (2026-11-25): on — «по задаче», several chosen; off — one person's whole chat. Each tile
+   shows its channel; the chosen look marks the selection. «кто → кому · канал» over a message; a broadcast — one bubble
+   with a mark per recipient (the bubble's own delivery line gives way to them). */
+.task-people-bottom { display: flex; align-items: center; gap: 6px; }
+.task-people-bottom > .task-external-people { flex: 1; min-width: 0; }
+.card-talk-toggle { flex: none; width: 40px; height: 40px; border-radius: 20px; font-size: 18px; opacity: .55; filter: grayscale(1); }
+.card-talk-toggle[aria-pressed="true"] { opacity: 1; filter: none; background: var(--chip); box-shadow: inset 0 0 0 1.5px var(--accent-strong); }
+.task-people .person-tile-channel { margin: 0 8px 0 0; }
+.task-people .person-tile.selected .person-tile-channel { color: var(--accent-strong); }
+.talk-label { align-self: flex-end; padding: 0 4px 2px; font-size: 12px; color: var(--muted); }
+.details-message:has(> .bubble.incoming) > .talk-label { align-self: flex-start; }
+.broadcast-entry > .bubble .tg-delivery { display: none; }
+.talk-broadcast { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 2px 10px; padding: 2px 4px 0; font-size: 12.5px; color: var(--muted); }
+.talk-tick.done { color: var(--accent-strong); }
+.talk-tick.failed, .talk-tick.rejected { color: var(--danger); font-weight: 600; }
+.talk-tick .link-button { font-size: 12.5px; min-height: 28px; color: inherit; text-decoration: underline; }
+
 /* The long-press list of recipients on «Отправить». */
 .recipient-sheet-layer { position: fixed; inset: 0; z-index: 60; display: flex; align-items: flex-end; justify-content: center; background: rgb(0 0 0 / .35); }
 .recipient-sheet { width: min(420px, 100%); max-height: 60vh; overflow: auto; margin-bottom: 64px; padding: 8px; border-radius: 14px 14px 10px 10px; background: var(--panel); box-shadow: var(--shadow); }

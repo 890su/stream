@@ -100,9 +100,9 @@ function button(className, text, onClick, label) {
 }
 const PERSON = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.5" r="3.6"/><path d="M4.8 20a7.2 7.2 0 0 1 14.4 0"/></svg>';
 
-// A tile: icon (a button), role | (when there is one), name (a button), × — on the chosen tile of the card 📣 (the
-// conversation under the line is with this one).
-function tile({ icon, iconLabel, onIcon, role, name, nameLabel, onName, off = false, onRemove = null, removeLabel, selected = false, selectable = false }) {
+// A tile: icon (a button), role | (when there is one), name (a button), the channel a message goes through (the card,
+// 2026-11-25: in place of 📣), × — not on a chosen tile of the card.
+function tile({ icon, iconLabel, onIcon, role, name, nameLabel, onName, off = false, onRemove = null, removeLabel, selected = false, selectable = false, channel = null }) {
   const node = element('span', `person-tile${role ? ' with-role' : ''}${off ? ' off' : ''}${selected ? ' selected' : ''}`);
   const glyph = button('person-tile-icon', '', onIcon, iconLabel);
   if (icon) glyph.textContent = icon; else glyph.innerHTML = PERSON;
@@ -117,9 +117,30 @@ function tile({ icon, iconLabel, onIcon, role, name, nameLabel, onName, off = fa
     if (off !== null) label.setAttribute('aria-pressed', String(!off));
   }
   node.append(label);
-  if (selected) node.append(element('span', 'person-tile-speaker', '📣'));
-  else if (onRemove) node.append(button('person-tile-remove', '×', onRemove, removeLabel));
+  if (channel) node.append(element('span', 'person-tile-channel', channel));
+  if (!selected && onRemove) node.append(button('person-tile-remove', '×', onRemove, removeLabel));
   return node;
+}
+
+// A long press on a tile of the card (its channel, cardpick.js): `onHold()` true — it acted, the tap that ends the press
+// does nothing; a move (the strip scrolls) cancels it.
+const HOLD_MS = 500;
+function holdable(node, onHold) {
+  let timer = 0;
+  let start = null;
+  let held = false;
+  const cancel = () => { clearTimeout(timer); timer = 0; };
+  node.addEventListener('pointerdown', (event) => {
+    if (event.button > 0) return;
+    held = false;
+    start = { x: event.clientX, y: event.clientY };
+    cancel();
+    timer = setTimeout(() => { timer = 0; held = Boolean(onHold()); if (held) navigator.vibrate?.(10); }, HOLD_MS);
+  });
+  node.addEventListener('pointermove', (event) => { if (timer && start && Math.hypot(event.clientX - start.x, event.clientY - start.y) > 10) cancel(); });
+  for (const type of ['pointerup', 'pointerleave', 'pointercancel']) node.addEventListener(type, cancel);
+  node.addEventListener('contextmenu', (event) => { if (held || timer) event.preventDefault(); });
+  node.addEventListener('click', (event) => { if (!held) return; held = false; event.preventDefault(); event.stopImmediatePropagation(); }, true);
 }
 
 // Up to four rows of tiles; more — the inner box widens until they fit in four rows, and the cloud scrolls sideways.
@@ -144,7 +165,8 @@ let openMenu = null;
 // ctx: { views (the task's messages), people, counterparties (the directory), save(change), savePerson, saveCounterparty,
 //   onOpenCounterparty(id), strip (one sideways line, no counterparty question), readOnly(text) — no task: the tiles
 //   only show who is there, a tap says `text`; select — the task card's line: { order (parties, the chosen first),
-//   selected, onSelect(party) } — a tap on the name chooses whose conversation shows; «Не отвечать» moves to the roles }
+//   selected (a party or a list of them), onSelect(party), channelOf(party) — the tile's channel mark or null,
+//   onHold(party) — a long press } — a tap on the name chooses whose conversation shows; «Не отвечать» moves to the roles }
 export function participantsBlock(task, ctx) {
   const { views = [], people = [], save } = ctx;
   const box = element('div', `card-people${ctx.strip ? ' strip' : ''}`);
@@ -176,23 +198,27 @@ export function participantsBlock(task, ctx) {
   const inner = element('div', 'people-cloud-inner');
   cloud.append(inner);
   const listed = participants(task);
+  const isSelected = (party) => [ctx.select?.selected].flat().includes(party);
   const ordered = ctx.select ? ctx.select.order.map((party) => listed.find((item) => item.party === party) ?? (Object.hasOwn(PARTY_LABELS, party) ? { party, notes: true } : null)).filter(Boolean) : listed;
   for (const { party, roles, muted, notes } of ordered) {
     const key = prefix + party;
     const name = nameOf(party);
     if (notes) {
       const open = () => ctx.select.onSelect(party);
-      inner.append(tile({ icon: '✎', iconLabel: name, name, nameLabel: `Лента: ${name}`, off: null, selected: ctx.select.selected === party, selectable: true, onIcon: open, onName: open }));
+      inner.append(tile({ icon: '✎', iconLabel: name, name, nameLabel: `Лента: ${name}`, off: null, selected: isSelected(party), selectable: true, onIcon: open, onName: open }));
       continue;
     }
     if (ctx.readOnly) { inner.append(tile({ role: '', name, off: null, iconLabel: name, nameLabel: name, onIcon: () => ctx.readOnly(), onName: () => ctx.readOnly() })); continue; }
-    const selected = ctx.select?.selected === party;
+    const selected = isSelected(party);
     const label = roleLabel(roles);
-    inner.append(tile({ role: ctx.compactRoles ? '' : label, name, off: muted, selected, selectable: Boolean(ctx.select),
+    const node = tile({ role: ctx.compactRoles ? '' : label, name, off: muted, selected, selectable: Boolean(ctx.select), channel: ctx.select?.channelOf?.(party) ?? null,
       iconLabel: label ? `${name}: ${label}. Изменить роли` : `${name}: изменить роли`, onIcon: () => (openMenu === key ? show(null) : show(key, rolesMenu(party, roles))),
       nameLabel: ctx.select ? `${Object.hasOwn(PARTY_LABELS, party) ? 'Лента' : 'Беседа'}: ${name}` : muted ? `${name}: отключён, включить` : `${name}: включён, отключить`,
       onName: ctx.select ? () => { show(null); ctx.select.onSelect(party); } : () => save({ op: 'update', muted: toggleMuted(task, party) }),
-      removeLabel: `Убрать ${name}`, onRemove: () => save({ op: 'update', roles: removeParticipant(task.roles, party), ...(muted ? { muted: toggleMuted(task, party) } : {}) }) }));
+      removeLabel: `Убрать ${name}`, onRemove: () => save({ op: 'update', roles: removeParticipant(task.roles, party), ...(muted ? { muted: toggleMuted(task, party) } : {}) }) });
+    if (ctx.select) node.dataset.party = party;
+    if (ctx.select?.onHold) holdable(node.querySelector('.person-tile-body'), () => ctx.select.onHold(party));
+    inner.append(node);
   }
 
   // The counterparty of the directory: ◆ an organization, ⌂ an address; the icon changes it, the name opens its card.

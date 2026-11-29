@@ -1,16 +1,16 @@
 // The long-press list of recipients on «Отправить» (CONCEPT.md §5, 2026-11-24): a small sheet over the input row with
 // the open task card's people and each of their chats, and the task's comment; a tap on a row chooses it (the composer
-// then sends), a tap outside or Esc closes it.
-export function openRecipientSheet(options, pick) {
+// then sends), a tap outside or Esc closes it. The same sheet chooses a tile's channel (`heading` «Канал», cardpick.js).
+export function openRecipientSheet(options, pick, heading = 'Кому отправить') {
   const layer = document.createElement('div');
   layer.className = 'recipient-sheet-layer';
   const sheet = document.createElement('div');
   sheet.className = 'recipient-sheet';
   sheet.setAttribute('role', 'dialog');
-  sheet.setAttribute('aria-label', 'Кому отправить');
+  sheet.setAttribute('aria-label', heading);
   const title = document.createElement('p');
   title.className = 'recipient-sheet-title';
-  title.textContent = 'Кому отправить';
+  title.textContent = heading;
   sheet.append(title);
   const close = () => { layer.remove(); document.removeEventListener('keydown', onKey); };
   const onKey = (event) => { if (event.key === 'Escape') close(); };
