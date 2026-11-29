@@ -482,6 +482,33 @@ test('a snoozed read conversation stays hidden until the snooze ends, then read 
   assert.equal(back.moment, until);
 });
 
+test('a snooze longer than the quiet term: read when it ends, archived only after quiet days from the end', () => {
+  const ask = tg('537', '2026-11-18T09:00:00', 'вопрос');
+  const until = '2026-11-24T09:00:00';
+  const events = [ask, mark(ask.id, '2026-11-18T09:05:00', 'read'), mark(ask.id, '2026-11-18T09:10:00', 'snooze', { until })];
+  assert.equal(queueOf(events, new Date('2026-11-22T09:00:00')).waiting, false, 'hidden during the snooze');
+  const back = queueOf(events, new Date('2026-11-24T10:00:00'));
+  assert.equal(back.section, 'read', 'a 6-day snooze does not archive');
+  assert.equal(back.moment, until);
+  assert.equal(queueOf(events, new Date('2026-11-27T10:00:00')).section, null, '3 quiet days after the end archive it');
+});
+
+test('↧ on an auto-archived conversation brings it back to read at the requeue time', () => {
+  const ask = tg('538', '2026-11-10T09:00:00', 'давно');
+  const read = mark(ask.id, '2026-11-10T09:05:00', 'read');
+  assert.equal(queueOf([ask, read], now).section, null, 'auto-archived');
+  const back = queueOf([ask, read, mark(ask.id, '2026-11-18T11:00:00', 'requeue')], now);
+  assert.equal(back.section, 'read');
+  assert.equal(back.moment, '2026-11-18T11:00:00');
+});
+
+test('a new incoming after the auto-archive is new again', () => {
+  const ask = tg('539', '2026-11-10T09:00:00', 'давно');
+  const read = mark(ask.id, '2026-11-10T09:05:00', 'read');
+  assert.equal(queueOf([ask, read], now).section, null);
+  assert.equal(queueOf([ask, read, tg('539', '2026-11-18T11:00:00', 'ау')], now).section, 'new');
+});
+
 test('group chatter that is not a reply to me is not new', () => {
   const my = mine('-910', '2026-11-18T08:00:00', 'кто свободен?');
   const chatter = tg('-910', '2026-11-18T09:00:00', 'всем привет', {}, 'contact:tg:by:7', 'group');

@@ -108,7 +108,7 @@ export function queueOf(conversation, { now = new Date(), config, owner = new Se
     since = moment;
   } else if (!own) {
     const last = views.at(-1)?.event.ts ?? null;
-    const activity = lastActivity(conversation, all);
+    const activity = lastActivity(conversation, all, now, back);
     const days = config.queue.archive_read_days ?? 3;
     const quiet = days !== 0 && activity && now.getTime() - time(activity) >= days * DAY;
     const notCleared = (last && time(last) > cleared) || Boolean(back);
@@ -131,13 +131,17 @@ export function queueOf(conversation, { now = new Date(), config, owner = new Se
   return { waiting: true, moment, since, pending, snoozedUntil: null, open: reason?.reason ?? null, section, unread };
 }
 
-// Last activity of a read conversation: the latest message, the read correction's own time, and my acts.
-function lastActivity(conversation, views) {
+// Last activity of a read conversation: the latest message, the read correction's own time, my acts, an active ↧ and
+// the end of a snooze that has passed (the quiet days count from there, not from the moment it was set).
+function lastActivity(conversation, views, now, back) {
   const live = views.filter((view) => !view.deleted).sort((a, b) => time(a.event.ts) - time(b.event.ts));
   let at = live.at(-1)?.event.ts ?? null;
   const readAt = latestReadAt(views);
   if (readAt) at = at ? later(at, readAt) : readAt;
-  for (const act of myActs({ ...conversation, views })) if (act) at = at ? later(at, act) : act;
+  const acts = myActs({ ...conversation, views });
+  for (const view of live) for (const item of view.snoozes ?? []) if (time(item.until) <= now.getTime()) acts.push(item.until);
+  if (back) acts.push(back);
+  for (const act of acts) if (act) at = at ? later(at, act) : act;
   return at;
 }
 

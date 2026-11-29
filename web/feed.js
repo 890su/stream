@@ -124,7 +124,7 @@ export function setupFeed({ notify, onQueue, limits, onRender = () => {}, onOpen
     const inSource = (view) => !sourceFilter || sourceKey(view.event) === sourceFilter;
     // Deleted messages stay in the queue's input: a read mark on one still covers what came before it (queue.js).
     const forQueue = projected.filter((view) => showArchive || (!view.archived && !inArchivedTopic(view)));
-    convKeys = conversationKeys(forQueue, { tasksById });
+    convKeys = conversationKeys(projected, { tasksById }); // all views: a note keeps its conversation when its parent is archived
     const inConversation = (view) => !conversationKey || convKeys.get(view.id) === conversationKey;
     // Лента: context-only messages and all-finished tasks show with «Завершённые».
     const finished = (view) => view.taskIds.length ? view.taskIds.every((id) => !isOpen(tasksById.get(id) ?? { status: 'todo' })) : view.conversationOnly;
