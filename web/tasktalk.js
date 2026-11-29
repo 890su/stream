@@ -4,7 +4,7 @@
 // Since 2026-11-25 the input can write to several people at once: a chat per person, the targets of a sending, the
 // «кто → кому · канал» labels and the broadcast entries; the card's talk state behind 💬 (`talkNext`, `talkResolve`,
 // `cardChat`). All pure (tested in node).
-import { commentViews, partyConversation } from './cardtalk.js';
+import { commentViews, partyConversation, lastSpeaker, pickParty } from './cardtalk.js';
 import { partyOfEvent, PARTY_LABELS } from './parties.js';
 import { chatOf } from './projection.js';
 import { replyChats } from './peoplerow.js';
@@ -177,14 +177,23 @@ export function talkNext(state, action) {
   return next;
 }
 
-// The state as the card draws it: «по задаче» at opening with the last writer chosen (`fallback`) when he has a chat;
-// people no longer in the task (`parties`) or without a chat now (`reachable`) drop out of `chosen`.
+// Who the card opens on, best first: the last writer with a reply chat, the most recent one with a chat, then — for
+// the chat only — the last writer at all (a caller) and the most recent one. `recent` — the tiles' order.
+export function openingParties(views, parties, { reachable, recent = parties, muted = [] }) {
+  const reach = parties.filter((party) => reachable(party));
+  return [lastSpeaker(views, reach, muted), pickParty(undefined, reach, recent, muted), lastSpeaker(views, parties, muted), pickParty(undefined, parties, recent, muted)];
+}
+
+// The state as the card draws it: «по задаче» at opening with the first of `fallback` (a party or a list, best first —
+// openingParties) that has a chat chosen, nobody when nobody has one; people no longer in the task (`parties`) or
+// without a chat now (`reachable`) drop out of `chosen`.
 export function talkResolve(state, { parties, reachable, fallback = null }) {
   const scope = state?.scope ?? 'task';
-  const chosen = state?.chosen === undefined ? [fallback].filter((party) => party && parties.includes(party) && reachable(party))
+  const candidates = [fallback].flat().filter((party) => party && parties.includes(party));
+  const chosen = state?.chosen === undefined ? candidates.filter((party) => reachable(party)).slice(0, 1)
     : state.chosen.filter((party) => parties.includes(party) && reachable(party));
   const party = state?.party === null ? null : state?.party && parties.includes(state.party) ? state.party
-    : chosen.at(-1) ?? (fallback && parties.includes(fallback) ? fallback : null);
+    : chosen.at(-1) ?? candidates[0] ?? null;
   return { swiped: false, order: [], ...state, scope, chosen, party, channels: state?.channels ?? {}, notice: null };
 }
 
@@ -196,4 +205,13 @@ export function cardChat(party, { taskViews = [], conversations = [], muted = []
   if (chat) return chat;
   const reply = partyConversation(party, conversations)?.reply;
   return reply?.group ? reply : null;
+}
+
+// The shared thread «по задаче» with the task's comments (mine, the AI's, the system's notes in the task) by time, each
+// labelled «я · комментарий» — a message written with nobody chosen shows there (design 2026-11-25).
+const COMMENT_BY = { me: 'я', ai: 'ИИ', system: 'система' };
+export function threadWithComments(thread, taskViews) {
+  const comments = commentViews(taskViews).filter((view) => !view.deleted)
+    .map((view) => ({ view, before: [], after: [], label: `${COMMENT_BY[view.event.author] ?? 'я'} · комментарий`, comment: true }));
+  return [...thread, ...comments].sort((a, b) => byTime(a.view, b.view));
 }

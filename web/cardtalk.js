@@ -160,17 +160,19 @@ function broadcastTicks(deliveries, onRetry) {
 // Message ids whose «контекст» is unfolded in «По задаче», for this session.
 const openContext = new Set();
 
-// One conversation of the task. ctx: { task, party (null — the task's comments), conversation (or null), taskViews,
+// One conversation of the task. ctx: { task, party (null — the task's comments; in «По задаче» — nobody chosen, the
+// thread still shows), conversation (or null), taskViews,
 // bubble(view), unlink(id | ids), name, log ([{ ts, text }] — the task's changes, shown in the comments), scope ('task' —
 // «По задаче»: `thread` (tasktalk.js taskThread, broadcastGroups) — the task's messages of every conversation with
-// folded context, each `label` «кто → кому · канал», a broadcast with `deliveries` [{ title, channel, delivery }];
+// folded context and the task's comments (`comment`), each `label` «кто → кому · канал» or «я · комментарий», a
+// broadcast with `deliveries` [{ title, channel, delivery }];
 // 'chat' — the chosen person's whole conversation), onScope(next), onReply(view) — «Ответить» under someone's message,
 // onRetry(action id) — «Повторить» for one recipient of a broadcast, onMode() — a redraw }. Nothing is folded by task
 // (owner, 2026-11-24); the task's own messages are marked.
 export function talkPane({ task, party, conversation, taskViews, bubble, unlink, name, log = [], scope = 'chat', thread = [], onScope = () => {}, onReply = () => {}, onRetry = () => {}, onMode = () => {} }) {
   const box = element('div', 'card-talk');
-  const comments = party === null;
-  const internal = comments || Object.hasOwn(PARTY_LABELS, party);
+  const comments = party === null && scope !== 'task';
+  const internal = comments || (party !== null && Object.hasOwn(PARTY_LABELS, party));
   const views = comments ? commentViews(taskViews) : party === 'me' ? taskViews : internal ? taskViews.filter((view) => partyOfEvent(view.event) === party)
     : (conversation?.views ?? []).filter((view) => !view.deleted);
   const byTask = !internal && scope === 'task';
@@ -186,8 +188,8 @@ export function talkPane({ task, party, conversation, taskViews, bubble, unlink,
   }
   box.append(head);
   const list = element('div', 'details-talk');
-  const message = (view, { label = null, group = null } = {}) => {
-    const item = element('div', `details-message${!internal && task.messages.includes(view.id) ? ' task-linked' : ''}${group ? ' broadcast-entry' : ''}`);
+  const message = (view, { label = null, group = null, comment = false } = {}) => {
+    const item = element('div', `details-message${!internal && !comment && task.messages.includes(view.id) ? ' task-linked' : ''}${group ? ' broadcast-entry' : ''}${comment ? ' talk-comment' : ''}`);
     if (label) item.append(element('div', 'talk-label', label));
     item.append(bubble(view));
     if (group) item.append(broadcastTicks(group.deliveries, onRetry));
@@ -224,7 +226,7 @@ export function talkPane({ task, party, conversation, taskViews, bubble, unlink,
     return box;
   }
   if (byTask) {
-    for (const { view, before, after, label, deliveries, views: members } of thread) {
+    for (const { view, before, after, label, deliveries, views: members, comment } of thread) {
       const around = before.length + after.length;
       const open = openContext.has(view.id);
       if (around) {
@@ -235,10 +237,10 @@ export function talkPane({ task, party, conversation, taskViews, bubble, unlink,
         list.append(toggle);
       }
       if (open) for (const near of before) list.append(contextItem(message(near)));
-      list.append(message(view, { label, group: deliveries ? { deliveries, views: members } : null }));
+      list.append(message(view, { label, group: deliveries ? { deliveries, views: members } : null, comment }));
       if (open) for (const near of after) list.append(contextItem(message(near)));
     }
-    if (!thread.length) list.append(element('p', 'drawer-empty', 'В задаче пока нет сообщений из переписки'));
+    if (!thread.length) list.append(element('p', 'drawer-empty', 'В задаче пока нет сообщений: напишите ниже — без выбранных собеседников это комментарий'));
   } else {
     for (const view of views) list.append(message(view));
     if (!views.length) list.append(element('p', 'drawer-empty', 'Сообщений с этим участником пока нет'));

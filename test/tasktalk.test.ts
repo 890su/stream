@@ -196,3 +196,36 @@ test('cardChat: a person’s chat with the override; a group answers in the grou
 test('recipientHint: the chosen channel names the hint', () => {
   assert.equal(recipientHint(`tel:${NUM}`, petr, 'Пётр', { account: 'whatsapp_pl' }), '→ Пётр · WA PL');
 });
+
+// --- Task 11 fixes: the opening choice skips call-only people; comments live in the shared thread ---
+// @ts-expect-error Browser modules are deliberately buildless JavaScript.
+import { openingParties, threadWithComments } from '../web/tasktalk.js';
+
+test('at opening the last writer with a reply chat is chosen: a call-only later caller is passed over', () => {
+  const smsNum = '+48600100200';
+  const callNum = '+48600333444';
+  const sms = { id: 's1', deleted: false, event: { id: 's1', ts: '2026-11-25T09:00:00Z', author: 'x', source: 'android_phone', kind: 'sms',
+    payload: { text: 'Буду в 10', data: { sms: { direction: 'in', number: smsNum, sent_at: '2026-11-25T09:00:00Z' } } } } };
+  const call = { id: 'c1', deleted: false, event: { id: 'c1', ts: '2026-11-25T10:00:00Z', author: 'x', source: 'android_phone', kind: 'call',
+    payload: { data: { call: { direction: 'in', number: callNum } } } } };
+  const conversations = [{ key: `tel:${smsNum}`, title: 'Анна', views: [sms] }, { key: `tel:${callNum}`, title: 'Борис', views: [call] }];
+  const parties = [`tel:${callNum}`, `tel:${smsNum}`];
+  const reachable = (party: string) => Boolean(cardChat(party, { taskViews: [sms, call], conversations }));
+  const fallback = openingParties([sms, call], parties, { reachable, recent: parties });
+  const state = talkResolve(null, { parties, reachable, fallback });
+  assert.deepEqual(state.chosen, [`tel:${smsNum}`], 'the SMS writer, not the later caller');
+  assert.equal(state.scope, 'task');
+  const nobody = talkResolve(null, { parties: [`tel:${callNum}`], reachable, fallback: openingParties([call], [`tel:${callNum}`], { reachable, recent: [`tel:${callNum}`] }) });
+  assert.deepEqual(nobody.chosen, [], 'nobody reachable: nobody chosen');
+  assert.equal(nobody.party, `tel:${callNum}`, 'the caller is still the person of the chat');
+});
+
+test('the shared thread holds the task’s comments by time, each labelled as a comment', () => {
+  const note = (id: string, ts: string, author: string) => ({ id, deleted: false, event: { id, ts: `2026-11-24T${ts}:00Z`, author, kind: 'text', payload: { text: id } } });
+  const thread = [{ view: anna[0], before: [], after: [], label: 'Анна → я · TG BY' }, { view: anna[2], before: [], after: [], label: 'Анна → я · TG BY' }];
+  const merged = threadWithComments(thread, [anna[0], note('n1', '09:01', 'me'), anna[2], note('n2', '09:05', 'ai')]);
+  assert.deepEqual(merged.map((item: any) => item.view.id), ['a1', 'n1', 'a3', 'n2']);
+  assert.deepEqual(merged.map((item: any) => item.label), ['Анна → я · TG BY', 'я · комментарий', 'Анна → я · TG BY', 'ИИ · комментарий']);
+  assert.equal(merged[1].comment, true);
+  assert.deepEqual(threadWithComments([], [note('n1', '09:01', 'me')]).map((item: any) => item.view.id), ['n1'], 'only comments — still the thread');
+});

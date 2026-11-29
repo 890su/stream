@@ -14,8 +14,8 @@ import { dueChips } from './taskactions.js';
 import { taskChips, filledFacts, factsLine } from './taskchips.js';
 import { recheckList } from './recheck.js';
 import { draftCard } from './taskdraft.js';
-import { taskThread, recipientHint, talkResolve, cardChat, channelIcon, threadLabel, broadcastGroups } from './tasktalk.js';
-import { partyConversation, cardOrder, pagerOrder, readOrder, talkPane, lastSpeaker, taskActivity, frontOrder, pickParty, messageParties } from './cardtalk.js';
+import { taskThread, recipientHint, talkResolve, cardChat, channelIcon, threadLabel, broadcastGroups, openingParties, threadWithComments } from './tasktalk.js';
+import { partyConversation, cardOrder, pagerOrder, readOrder, talkPane, lastSpeaker, taskActivity, frontOrder, messageParties } from './cardtalk.js';
 
 const clock = new Intl.DateTimeFormat('ru', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 
@@ -153,13 +153,15 @@ export function taskDetails(original, ctx) {
   const muted = task.muted ?? [];
   const recent = cardOrder(groups.external, { stored: readOrder(task.id), lastAuthor: lastSpeaker(views, groups.external, muted) });
   const order = pagerOrder(recent, talk?.order);
-  // Who the card talks with (tasktalk.js talkResolve): at opening «по задаче» with the last writer chosen.
+  // Who the card talks with (tasktalk.js talkResolve): at opening «по задаче» with the last writer who has a chat.
   const nameOf = namer(directory, conversations, views);
   const chatFor = (party) => cardChat(party, { taskViews: views, conversations, muted, channels: talk?.channels ?? {} });
-  const fallback = lastSpeaker(views, groups.external, muted) ?? pickParty(undefined, groups.external, recent, muted);
-  const state = talkResolve(talk, { parties: groups.external, reachable: (party) => Boolean(chatFor(party)), fallback });
+  const reachable = (party) => Boolean(chatFor(party));
+  const fallback = openingParties(views, groups.external, { reachable, recent, muted });
+  const state = talkResolve(talk, { parties: groups.external, reachable, fallback });
   const byTask = state.scope === 'task';
-  const selected = byTask ? state.chosen.at(-1) ?? null : state.party; // null — the task's comments
+  // «по задаче»: the last chosen (null — nobody: the input writes a comment); the chat: its person (null — the comments).
+  const selected = byTask ? state.chosen.at(-1) ?? null : state.party;
 
   const head = element('div', 'task-chat-head');
   if (bar) {
@@ -252,14 +254,14 @@ export function taskDetails(original, ctx) {
   }
   box.append(head);
 
-  // «По задаче» (the task's messages of every conversation, with folded context, «кто → кому · канал», a broadcast as
-  // one entry with a mark per recipient) or the chosen one's whole conversation; with nobody chosen — the task's
-  // comments (CONCEPT.md §5, 2026-11-25).
+  // «По задаче» — always the shared thread: the task's messages of every conversation with folded context, «кто → кому
+  // · канал», a broadcast as one entry with a mark per recipient, and the task's comments by time; or the chosen one's
+  // whole conversation, the task's comments when nobody is (CONCEPT.md §5, 2026-11-25).
   const conversation = selected ? partyConversation(selected, conversations) : null;
-  const thread = byTask && selected ? broadcastGroups(taskThread(views, conversations)).map((item) => ({ ...item,
+  const thread = byTask ? threadWithComments(broadcastGroups(taskThread(views, conversations)).map((item) => ({ ...item,
     label: threadLabel(item.view, nameOf, item.recipients ?? []),
-    deliveries: item.deliveries?.map((entry) => ({ ...entry, channel: channelIcon(entry.account) })) })) : [];
-  const name = selected ? nameOf(selected) : 'Комментарии задачи';
+    deliveries: item.deliveries?.map((entry) => ({ ...entry, channel: channelIcon(entry.account) })) })), views) : [];
+  const name = selected ? nameOf(selected) : byTask ? 'По задаче' : 'Комментарии задачи';
   box.append(talkPane({ task, party: selected, conversation, taskViews: views, bubble, name, scope: state.scope, thread,
     onScope: ctx.onScope ?? (() => {}), onReply: ctx.onReply ?? (() => {}), onRetry: ctx.onRetry ?? (() => {}),
     log: taskActivity(task), unlink: (ids) => save({ op: 'update', remove: [ids].flat() }), onMode: redraw }));
