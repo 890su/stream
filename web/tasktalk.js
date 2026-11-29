@@ -1,8 +1,11 @@
 // The task card «По задаче» (CONCEPT.md §5, 2026-11-24): the task's discussion from every conversation and channel in
 // time order, each message with a folded «контекст» — its neighbours in its conversation that are not in the task;
 // whom the input writes to (the chosen tile; the hint names it) and the long-press list of recipients on «Отправить».
-// taskThread, recipientOptions and recipientHint are pure (tested in node); threadPane builds the DOM.
+// Since 2026-11-25 the input can write to several people at once: a chat per person, the targets of a sending, the
+// «кто → кому · канал» labels and the broadcast entries. All pure (tested in node).
 import { commentViews, partyConversation } from './cardtalk.js';
+import { partyOfEvent } from './parties.js';
+import { chatOf } from './projection.js';
 import { replyChats } from './peoplerow.js';
 import { accountTitle } from './tgbubble.js';
 
@@ -55,9 +58,83 @@ export function recipientOptions(parties, conversations, nameOf) {
 }
 
 // The input's hint: whom a message goes to, short enough for one line on a phone («→ Анна · TG BY»).
+// `party` may also be a list of names (the selected people): two or more → «Сообщение для 2: Анна, Пётр».
 const shortChannel = (account) => accountTitle(account).replace(/^Telegram\s*/, 'TG ').replace(/^WhatsApp\s*/, 'WA ');
 export function recipientHint(party, conversation, name) {
+  if (Array.isArray(party)) {
+    if (party.length >= 2) return `Сообщение для ${party.length}: ${party.join(', ')}`;
+    return party.length ? `→ ${party[0]}` : COMMENT;
+  }
   if (!party) return COMMENT;
   const chat = replyChats(conversation)[0];
   return chat ? `→ ${name} · ${shortChannel(chat.account)}` : `→ ${name} (нет чата: заметка в задаче)`;
+}
+
+// The mark on a person's tile in place of 📣: the channel the next message goes through.
+export const channelIcon = (account) => (String(account).startsWith('whatsapp_') ? 'WA' : shortChannel(account));
+
+const byTime = (a, b) => String(a.event.ts).localeCompare(String(b.event.ts));
+
+// The chat a message to `party` goes through: the chosen one (`override`, a chat key) if it is among the person's chats,
+// else the chat of their latest message in the task, else their latest chat. Groups never; null — no chat to answer in.
+export function partyChat(party, taskViews, conversations, override = null) {
+  const chats = replyChats(partyConversation(party, conversations)).filter((chat) => !chat.group);
+  if (!chats.length) return null;
+  const chosen = override && chats.find((chat) => chat.key === override);
+  if (chosen) return chosen;
+  for (const view of [...taskViews].sort(byTime).reverse()) {
+    if (view.deleted || partyOfEvent(view.event) !== party) continue;
+    const written = chatOf(view.event);
+    const found = written && chats.find((chat) => chat.key === written.key);
+    if (found) return found;
+  }
+  return chats[0];
+}
+
+// One chat per selected person. A muted person or one without a chat is skipped (reported, the rest still get it).
+export function sendTargets(parties, { taskViews = [], conversations = [], muted = [], overrides = {} } = {}) {
+  const chats = [];
+  const skipped = [];
+  for (const party of parties) {
+    const chat = muted.includes(party) ? null : partyChat(party, taskViews, conversations, overrides[party] ?? null);
+    if (!chat) skipped.push(party);
+    else if (!chats.some((item) => item.key === chat.key)) chats.push(chat);
+  }
+  return { chats, skipped };
+}
+
+// «Анна → я · TG BY» for a message of theirs, «я → Анна, Пётр» for mine (`recipients` — display names; without them the
+// chat the reply went to).
+export function threadLabel(view, nameOf, recipients = []) {
+  const chat = chatOf(view.event);
+  if (view.event.author === 'me') {
+    const names = recipients.length ? recipients : [view.event.payload?.data?.outbound?.chat_title].filter(Boolean);
+    return names.length ? `я → ${names.join(', ')}` : 'я';
+  }
+  return `${nameOf(partyOfEvent(view.event))} → я${chat ? ` · ${channelIcon(chat.account)}` : ''}`;
+}
+
+// The replies of one sending (`outbound.broadcast`) become one entry at the place of the first: `recipients` (chat
+// titles) and `deliveries` — [{ key, account, title, delivery }] per chat, delivery null while there is none.
+export function broadcastGroups(thread) {
+  const groups = new Map();
+  for (const item of thread) {
+    const id = item.view.event.payload?.data?.outbound?.broadcast;
+    if (!id) continue;
+    if (!groups.has(id)) groups.set(id, []);
+    groups.get(id).push(item);
+  }
+  const result = [];
+  for (const item of thread) {
+    const id = item.view.event.payload?.data?.outbound?.broadcast;
+    const members = id && groups.get(id);
+    if (!members || members.length < 2) { result.push(item); continue; }
+    if (members[0] !== item) continue;
+    const deliveries = members.map(({ view }) => {
+      const chat = chatOf(view.event);
+      return { key: chat?.key ?? null, account: chat?.account ?? null, title: chat?.title ?? '', delivery: view.delivery ?? null };
+    });
+    result.push({ ...item, recipients: deliveries.map((entry) => entry.title), deliveries, views: members.map(({ view }) => view) });
+  }
+  return result;
 }
