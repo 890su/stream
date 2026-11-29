@@ -658,6 +658,28 @@
                 "addresses": { "type": "array", "items": { "type": "string", "maxLength": 200 } },
                 "note": { "type": "string", "maxLength": 1000 },
                 "status": { "enum": ["active", "deleted"] },
+                "google": {
+                  "type": "object",
+                  "required": ["account", "identity", "deleted"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "account": { "type": "string", "minLength": 3, "maxLength": 254 },
+                    "identity": { "type": "string", "minLength": 1, "maxLength": 300 },
+                    "deleted": { "type": "boolean" },
+                    "duplicates": { "type": "array", "items": { "type": "string", "format": "uuid" } },
+                    "organizations": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "properties": {
+                          "name": { "type": "string", "maxLength": 200 },
+                          "title": { "type": "string", "maxLength": 200 }
+                        }
+                      }
+                    }
+                  }
+                },
                 "roles": {
                   "type": "array",
                   "description": "Job titles at counterparties: the link person - counterparty.",

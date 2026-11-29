@@ -313,7 +313,13 @@ async function main() {
 
   // Back from Google's sign-in (googlebox.js): say how it went, then drop the mark from the address.
   const googleResult = googleNotice(location.search);
-  if (googleResult) { notify(googleResult); const clean = new URL(location.href); clean.searchParams.delete('google'); history.replaceState(history.state, '', clean); }
+  if (googleResult) {
+    notify(googleResult);
+    const clean = new URL(location.href);
+    clean.searchParams.delete('google');
+    clean.searchParams.delete('google_contacts');
+    history.replaceState(history.state, '', clean);
+  }
   const mode = new URL(location.href).searchParams.get('mode');
   if (new URL(location.href).searchParams.has('shared')) feed.scrollToBottom();
   if (mode === 'voice') await composer.record();

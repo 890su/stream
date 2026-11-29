@@ -9,6 +9,7 @@ import { join } from 'node:path';
 
 export type Fetch = (url: string | URL | Request, init?: RequestInit) => Promise<Response>;
 export const SCOPES = 'openid email https://www.googleapis.com/auth/calendar';
+export const CONTACTS_SCOPE = 'https://www.googleapis.com/auth/contacts.readonly';
 const AUTH = 'https://accounts.google.com/o/oauth2/v2/auth';
 const TOKEN = 'https://oauth2.googleapis.com/token';
 const STATE_MS = 10 * 60_000;
@@ -38,9 +39,10 @@ export function checkState(key: string, state: string, now = Date.now()): boolea
   return want.length === got.length && timingSafeEqual(want, got);
 }
 
-export function authUrl({ clientId, redirectUri, state }: { clientId: string; redirectUri: string; state: string }): string {
+export function authUrl({ clientId, redirectUri, state, contacts = false }: { clientId: string; redirectUri: string; state: string; contacts?: boolean }): string {
   const url = new URL(AUTH);
-  for (const [key, value] of Object.entries({ client_id: clientId, redirect_uri: redirectUri, response_type: 'code', scope: SCOPES, access_type: 'offline', prompt: 'consent', include_granted_scopes: 'true', state })) {
+  const scope = contacts ? `openid email ${CONTACTS_SCOPE}` : SCOPES;
+  for (const [key, value] of Object.entries({ client_id: clientId, redirect_uri: redirectUri, response_type: 'code', scope, access_type: 'offline', prompt: 'consent', include_granted_scopes: String(!contacts), state })) {
     url.searchParams.set(key, value);
   }
   return url.toString();
@@ -60,12 +62,15 @@ const emailOf = (idToken: string): string => {
   return payload.email.toLowerCase();
 };
 
-export async function exchangeCode({ code, clientId, clientSecret, redirectUri, fetch }: { code: string; clientId: string; clientSecret: string; redirectUri: string; fetch: Fetch }) {
+export async function exchangeCode({ code, clientId, clientSecret, redirectUri, fetch, contacts = false }: {
+  code: string; clientId: string; clientSecret: string; redirectUri: string; fetch: Fetch; contacts?: boolean;
+}) {
   const body = await token(fetch, { grant_type: 'authorization_code', code, client_id: clientId, client_secret: clientSecret, redirect_uri: redirectUri });
   if (!body.refresh_token) throw new Error('Google не выдал ключ для работы без входа — отключите Stream в аккаунте Google и подключите снова');
-  // Google lets the owner untick the calendar on the consent screen: then nothing would work, so say so now.
-  if (!String(body.scope ?? '').split(' ').includes('https://www.googleapis.com/auth/calendar')) {
-    throw Object.assign(new Error('Google: не разрешён доступ к календарю — подключите снова и разрешите доступ к календарю'), { code: 'scope' });
+  const required = contacts ? CONTACTS_SCOPE : 'https://www.googleapis.com/auth/calendar';
+  if (!String(body.scope ?? '').split(' ').includes(required)) {
+    const service = contacts ? 'контактам' : 'календарю';
+    throw Object.assign(new Error(`Google: не разрешён доступ к ${service} — подключите снова и разрешите доступ к ${service}`), { code: 'scope' });
   }
   return { access_token: String(body.access_token), refresh_token: String(body.refresh_token), expires_in: Number(body.expires_in ?? 3600), email: emailOf(body.id_token) };
 }

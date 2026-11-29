@@ -28,6 +28,10 @@ export function foldPeople(events) {
       people.set(id, person);
     }
     for (const key of ['name', 'note', 'status', 'roles', ...LISTS]) if (change[key] !== undefined) person[key] = change[key];
+    if (change.google && event.source === 'google_contacts') {
+      const next = change.google;
+      person.google = [...(person.google ?? []).filter((copy) => copy.account !== next.account || copy.identity !== next.identity), next];
+    }
     person.points = pointsOf(person);
   }
   return [...people.values()];

@@ -16,7 +16,12 @@ export function calendarToggles(calendars) {
 
 // The toast after Google's redirect back (`?google=ok|error`), or null.
 export function googleNotice(search) {
-  const result = new URLSearchParams(search).get('google');
+  const query = new URLSearchParams(search);
+  const contacts = query.get('google_contacts');
+  if (contacts === 'ok') return 'Google Контакты подключены. Выберите сторону аккаунта на «Системе».';
+  if (contacts === 'scope') return 'Разрешите чтение Google Контактов при повторном входе.';
+  if (contacts === 'error') return 'Не удалось подключить Google Контакты. Попробуйте ещё раз на «Системе».';
+  const result = query.get('google');
   if (result === 'ok') return 'Google подключён: календари появятся в «Плане» через минуту';
   if (result === 'error') return 'Не удалось подключить Google — попробуйте ещё раз на экране «Система»';
   if (result === 'expired') return 'Ссылка входа устарела — нажмите «Подключить Google» ещё раз';
@@ -35,6 +40,47 @@ function button(className, text, onClick) {
   node.type = 'button';
   node.onclick = onClick;
   return node;
+}
+
+async function contactsBox({ call, notify, rerender }) {
+  const nodes = [element('p', 'picker-section', 'Google Контакты')];
+  let data;
+  try { data = await call('/api/google/contacts'); } catch (error) { return [...nodes, element('p', 'system-empty', error.message)]; }
+  const mutate = async (path, init, notice) => {
+    try {
+      await call(path, init);
+      if (notice) notify(notice);
+      rerender();
+    } catch (error) { notify(error.message); rerender(); }
+  };
+  for (const account of data.accounts) {
+    const path = `/api/google/contacts/accounts/${encodeURIComponent(account.email)}`;
+    const row = element('div', 'system-row connection');
+    const side = element('select', 'details-select');
+    side.setAttribute('aria-label', `Сторона аккаунта ${account.email}`);
+    for (const [value, text] of [['', 'Выбрать сторону'], ['pl', 'PL'], ['by', 'BY']]) {
+      side.append(Object.assign(element('option', '', text), { value }));
+    }
+    side.value = account.side ?? '';
+    side.onchange = () => {
+      side.disabled = true;
+      return mutate(path, { method: 'POST', body: JSON.stringify({ side: side.value || null }) });
+    };
+    const refresh = button('link-button', 'Обновить', async () => { refresh.disabled = true; await mutate(path, { method: 'POST' }); });
+    refresh.disabled = !account.side || account.pending;
+    row.append(element('span', '', account.email), side, refresh,
+      button('link-button', 'Отключить', () => {
+        if (confirm(`Отключить чтение Google Контактов из ${account.email}?`)) return mutate(path, { method: 'DELETE' }, 'Чтение контактов отключено');
+      }));
+    nodes.push(row);
+    const state = account.error || (account.pending ? 'Читаю контакты…' : account.syncedAt
+      ? `Последнее чтение: ${new Date(account.syncedAt).toLocaleString('ru')}` : 'Ожидает первого чтения');
+    nodes.push(element('p', 'system-detail', state));
+  }
+  nodes.push(button('link-button system-google-connect', 'Подключить Google Контакты', async () => {
+    try { const { url } = await call('/api/google/contacts/connect'); location.href = url; } catch (error) { notify(error.message); }
+  }));
+  return nodes;
 }
 
 // The block's nodes. `call(path, init)` — the System screen's authorized fetch; `notify`, `rerender()`.
@@ -77,5 +123,6 @@ export async function googleBox({ call, notify, rerender }) {
   more.className = 'system-keys';
   more.append(Object.assign(document.createElement('summary'), { className: 'picker-section', textContent: 'Ключи Google' }), ...keys);
   nodes.push(more);
+  nodes.push(...await contactsBox({ call, notify, rerender }));
   return nodes;
 }

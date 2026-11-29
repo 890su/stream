@@ -145,6 +145,7 @@ export function createApp({ store, ownerToken, phoneToken, viberToken, telegram,
         if (url.pathname === '/api/calendar' || url.pathname.startsWith('/api/google/')) {
           if (googleConnector && await googleConnector.route(request, response, url)) return;
           if (url.pathname === '/api/calendar') { json(response, 200, { configured: false, accounts: [], calendars: [], events: [] }); return; }
+          if (url.pathname === '/api/google/contacts' && request.method === 'GET') { json(response, 200, { configured: false, accounts: [] }); return; }
           if (url.pathname === '/api/google/connect') throw new HttpError(409, 'Google не настроен: нет STREAM_GOOGLE_CLIENT_ID и STREAM_GOOGLE_CLIENT_SECRET в /srv/stream/.env (deploy/GOOGLE.md)');
         }
         if (url.pathname === '/api/recipients' && request.method === 'GET') { json(response, 200, { recipients: store.recipients.list() }); return; }

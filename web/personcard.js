@@ -77,7 +77,22 @@ export function personCard(person, ctx) {
   for (const [key, label] of FIELDS) box.append(field(label, person[key].join(', '), (text) => save({ [key]: splitList(text) }), { multiline: key === 'addresses' }));
   box.append(field('Заметка', person.note, (note) => save({ note: note.slice(0, 1000) }), { multiline: true }));
 
-  const twins = samePoints(person, ctx.people ?? []);
+  const copies = person.google ?? [];
+  const possible = new Set(copies.filter((copy) => !copy.deleted).flatMap((copy) => copy.duplicates ?? []));
+  if (copies.length) {
+    box.append(element('p', 'picker-section', 'Где хранится'));
+    for (const copy of copies) {
+      const parts = [copy.account, copy.deleted ? 'удалён в Google' : 'Google Контакты'];
+      if (!copy.deleted) for (const role of copy.organizations ?? []) parts.push([role.name, role.title].filter(Boolean).join(' — '));
+      box.append(element('p', 'system-detail', parts.join(' · ')));
+    }
+    const candidates = (ctx.people ?? []).filter((item) => item.status !== 'deleted' && possible.has(item.id) && item.id !== person.id);
+    if (candidates.length) {
+      box.append(element('p', 'picker-section', 'Возможные дубли'));
+      for (const other of candidates) box.append(button('link-button card-link', other.name, () => ctx.onOpenPerson?.(other.id)));
+    }
+  }
+  const twins = samePoints(person, ctx.people ?? []).filter((twin) => !possible.has(twin.id));
   if (twins.length) {
     box.append(element('p', 'picker-section', 'Тот же номер или Telegram у'));
     for (const twin of twins) box.append(button('link-button card-link', twin.name, () => ctx.onOpenPerson?.(twin.id)));

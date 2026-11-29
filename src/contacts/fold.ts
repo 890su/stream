@@ -4,9 +4,13 @@ import type { JournalEvent } from '../contracts/validate.ts';
 import { phoneNumber } from '../tasks/parties.ts';
 
 export interface Role { counterparty: string; title: string }
+interface GoogleSource {
+  account: string; identity: string; deleted: boolean; duplicates?: string[]; organizations?: { name?: string; title?: string }[];
+}
 export interface Person {
   id: string; name: string; phones: string[]; emails: string[]; telegram: string[]; addresses: string[]; note: string;
   status: 'active' | 'deleted'; roles: Role[]; points: string[]; createdAt: string;
+  google?: GoogleSource[];
 }
 export interface Counterparty { id: string; kind: 'org' | 'address'; title: string; address: string; side: 'pl' | 'by' | null; taxId: string; status: 'active' | 'archived' }
 
@@ -33,6 +37,10 @@ export function foldPeople(events: JournalEvent[]): Person[] {
       people.set(id, person);
     }
     for (const key of ['name', 'note', 'status', 'roles', ...LISTS] as const) if (change[key] !== undefined) (person as any)[key] = change[key];
+    if (change.google && event.source === 'google_contacts') {
+      const next = change.google as GoogleSource;
+      person.google = [...(person.google ?? []).filter((copy) => copy.account !== next.account || copy.identity !== next.identity), next];
+    }
     person.points = pointsOf(person);
   }
   return [...people.values()];

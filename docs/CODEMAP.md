@@ -38,7 +38,8 @@ the device (`web/projection.js`, `web/taskfold.js`, `web/conversations.js`) — 
 | `viber.ts` | `/api/viber/*` for the Viber bridge on the agent desktop: messages, pulse, reply actions one by one, hello (deploy/DESKTOP.md) | `viber`, `viberMessage` |
 | `secrets.ts` | `/api/secrets`: the keys of the System screen — list what is set (never a value), set one, remove one | `secretsRoute` |
 | `connectors.ts` | the connections running in the server — Telegram bots, WhatsApp clients, the triage, Google — started, stopped and restarted by keys and switches; switching is written to the feed | `createConnections` |
-| `google.ts` | Google Calendar routes: `/api/google/connect` (sign-in URL), `/api/google/callback` (no owner token — a signed state), `/api/calendar` (accounts, calendars, events for «План»), show/hide a calendar, forget an account; the connector's health | `createGoogle` |
+| `google.ts` | Google Calendar routes and signed OAuth callback shared with Google Contacts; distinct grants and token stores; calendar events for «План», show/hide, disconnect and health | `createGoogle` |
+| `google-contacts.ts` | Google Contacts account setup, PL/BY pairing and read-only polling; prepares and commits imports and publishes new journal events | `createGoogleContacts` |
 | `whatsapp.ts` | `/api/whatsapp/<account>/qr`: the linking QR as a PNG while WhatsApp waits (System screen) | `whatsappQr` |
 | `system.ts` | `/api/system`, retries, trust; state notes | `system`, `stateChanged`, `actionChanged`, `watchSilence` |
 | `live.ts` | SSE `/api/live` | `LiveFeed` |
@@ -64,7 +65,10 @@ the device (`web/projection.js`, `web/taskfold.js`, `web/conversations.js`) — 
 | `ingest.ts` | item → journal event (id by WhatsApp message id and direction) | `toEvent` |
 | `socket.ts` | the only file importing Baileys: auth state, no online presence, quiet logger | `createSocket`, `updateOf` |
 | `types.ts` | the narrow shapes the rest works with (`WaSocket`, `WaMessage`, `WaItem`) | types |
-| **google/** (deploy/GOOGLE.md) | Google Calendar: the owner's own Google client, two accounts | |
+| **google/** (deploy/GOOGLE.md) | Google Calendar and Contacts using the owner's Google client | |
+| `people.ts` | Google Contacts read client (P7 stage 2): complete paginated change sets, deletion notices, and full sync after cursor expiration | `readContactChanges` |
+| `contact-import.ts` | matches Google copies by identity, phone or email; guards manual fields and produces contact changes and candidates for review | `planGoogleImport` |
+| `src/store/google-contacts.ts` | per-account cursors, sides and source copies; JournalStore commits them with derived contact events in a single transaction | `GoogleContactStore` |
 | `oauth.ts` | signed state, sign-in URL, code → tokens, refresh tokens per account in the data volume (mode 600), access tokens cached; revoked → `NeedsLogin` | `GoogleAccounts`, `authUrl`, `exchangeCode`, `signState` |
 | `calendar.ts` | the poll: calendar lists and events of the visible calendars over `window_days`, a shared calendar once, shown/hidden kept in `settings.json`, last good events kept on errors | `CalendarPoller`, `normalizeEvent` |
 | **tasks/** (§2.8) | | |
@@ -136,7 +140,7 @@ the device (`web/projection.js`, `web/taskfold.js`, `web/conversations.js`) — 
 | `dayplan.js` | the right panel by default: my open tasks by days — «День · 4 дня · 7 дней», overdue first — and Google Calendar events grey among them (`plannerDays`, `dayPlan`) |
 | `system.js` / `systemcards.js` | the System screen by cards: «Требуют внимания», Каналы, Сервисы — dot, state, last heard, on/off switch; opened — keys, QR, bot accounts, Google, failed sends; the journal below (`systemGroups`, `cardFacts`, `card`) |
 | `keysbox.js` | keys on the System screen: a hidden field per key, «задан, …последние 4», «Заменить», «Удалить» (`keyFacts`, `keyRows`) |
-| `googlebox.js` | Google on the System screen: «Подключить Google», accounts with «Отключить», a switch per calendar; the toast after the sign-in (`calendarToggles`, `googleNotice`) |
+| `googlebox.js` | Google on the System screen: calendar accounts and their toggles; separate Google Contacts grants, side picker, sync result and disconnect (`calendarToggles`, `googleNotice`) |
 | `taskquick.js` | acting where a task is seen: the «Готово» mark, swipe right (done) / left («Когда?» due chips), every change with «Вернуть» in the toast (`act`, `done`); «▶ В работу» / «Пауза» of the pulse (`start`, `pause` — several tasks, one «Вернуть») |
 | `swipe.js` | a horizontal swipe on a list item (task rows, plaques, conversation rows), only from the middle column: follow, arm, act; not a tap; with a mouse (`peek`) the pointer at an edge shows that side's action and a press runs it (`peekSide`) |
 | `peoplerow.js` | the line of interlocutors over the input of an open conversation: one tile per chat that can be answered (`replyChats`), the chosen one leftmost with 📣 gets the reply (`rowOrder`); `conversationTask`, `chatParties` |
