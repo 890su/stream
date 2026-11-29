@@ -14,6 +14,7 @@ import { proposalsByMessage, proposalOptions } from './proposals.js';
 import { recheckProposals } from './recheck.js';
 import { GROUPINGS } from './tasklist.js';
 import { taskViewNodes } from './taskview.js';
+import { aiDecisionsList } from './archivesheet.js';
 import { pulseBlocks, pulseCount, PULSE_DEFAULTS } from './pulse.js';
 import { dashboardNodes } from './dashboard.js';
 import { createQueueHome } from './queuehome.js';
@@ -204,7 +205,8 @@ export function setupFeed({ notify, onQueue, limits, onRender = () => {}, onOpen
         flip: (key, hiding) => toggleGroup(key, hiding, () => { if (openSections.has(key)) openSections.delete(key); else openSections.add(key); }),
         keepRows: (key, rows) => groupNodes.set(key, rows), project: currentProject(), projects: projectList, projectActions,
         view: viewStore.get(), people: peopleList, counterparties: counterpartyList, onResetView: () => viewStore.reset(),
-        pulseConfig: limits.pulse, onOpenProject: (id) => setProject(id) }));
+        pulseConfig: limits.pulse, onOpenProject: (id) => setProject(id),
+        aiWaiting: convQuick?.acts ? { decisions: aiDecisionsList(asked, proposalList, new Map(taskList.map((task) => [task.id, task]))), acts: convQuick.acts, keyOf: (id) => convKeys.get(id), open: (key) => onOpenConversation(key), tasksById: new Map(taskList.map((task) => [task.id, task])) } : null }));
     } else {
       // One conversation and the Лента: the messages in a row, nothing folded by task (owner, 2026-11-24).
       for (const group of bursts(visible)) renderGroup(group);

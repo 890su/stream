@@ -226,7 +226,7 @@ async function main() {
     start: (task, current) => quick?.start(task, current), pause: (task) => quick?.pause(task) };
   let convQuick = null; // swipes on conversation rows (convquick.js), once the composer's queue exists
   const convQuickRef = { decorate: (row, conversation) => convQuick?.decorate(row, conversation), decorateArchived: (row, conversation) => convQuick?.decorateArchived(row, conversation), newTask: (...args) => convQuick?.newTask(...args),
-    snooze: (...args) => convQuick?.snooze(...args), archive: (...args) => convQuick?.archive(...args), requeue: (...args) => convQuick?.requeue(...args) };
+    snooze: (...args) => convQuick?.snooze(...args), archive: (...args) => convQuick?.archive(...args), acts: { keep: (d) => convQuick.acts.keep(d), reject: (d) => convQuick.acts.reject(d), answer: (d, c) => convQuick.acts.answer(d, c) }, requeue: (...args) => convQuick?.requeue(...args) };
   const feed = setupFeed({ notify, onQueue, limits: config, onOpenTask: (id) => details.openTask(id), onOpenConversation: (key) => goView?.('conversations', key),
     quick: quickRef, convQuick: convQuickRef, onMoreLists: () => drawer?.open('tasks'),
     // The open project (CONCEPT.md §2.11): its changes and a task added to one of its sections.

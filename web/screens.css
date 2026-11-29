@@ -436,3 +436,7 @@ body:has(#task-screen:not([hidden])) #people-row { display: none; }
 /* The card head's one line of what is set (2026-11-24): quiet, one row, scrolls sideways; the editors are in «Подробности». */
 .task-facts { flex-wrap: nowrap; gap: 6px; margin: 2px 0 4px; overflow-x: auto; scrollbar-width: none; }
 .task-facts .task-chip { flex: none; padding: 2px 9px; font-size: 13px; white-space: nowrap; }
+.ai-waiting-item { display: grid; gap: 4px; padding: 8px; border-bottom: 1px solid var(--line, rgb(128 128 128 / .2)); }
+.ai-waiting-reason { opacity: .7; font-size: .9em; }
+.ai-waiting-open { justify-self: start; }
+.ai-waiting-head { margin-top: 4px; cursor: default; }

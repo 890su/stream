@@ -3,6 +3,7 @@
 // the view in words. Returns the nodes; feed.js places them. The pulse became the dashboard (dashboard.js, 2026-11-21).
 import { taskRow, sectionHeader, listHead, groupsOf } from './tasklist.js';
 import { projectHead, projectSectionHead, projectSections } from './projectview.js';
+import { aiWaitingNodes } from './aiwaiting.js';
 import { applyView, dueGroups, viewTitle, DEFAULT_VIEW } from './viewstate.js';
 
 function element(tag, className, text) {
@@ -14,7 +15,8 @@ function element(tag, className, text) {
 
 // ctx: { tasks, viewsOf(task), now, matches (tags / a conversation), view, projects, people, counterparties, grouping,
 //   onGroup, onResetView, onOpen, quick, isOpenSection(key), toggle(key, open), keepRows(key, rows), project,
-//   projectActions, showDone, pulseConfig, onOpenProject(id) }
+//   projectActions, showDone, pulseConfig, onOpenProject(id), aiWaiting }
+// `aiWaiting` — { decisions, acts, keyOf, open, tasksById }: «Ждут решения ИИ» above the «Неподтверждённые» list.
 export function taskViewNodes(ctx) {
   const { viewsOf, now, quick } = ctx;
   const view = ctx.view ?? DEFAULT_VIEW;
@@ -35,6 +37,7 @@ export function taskViewNodes(ctx) {
   }
   const shown = applyView(tasks, view, data);
   nodes.push(listHead({ title: viewTitle(view, ctx) }, shown.length, { grouping: ctx.grouping, onGroup: ctx.onGroup }));
+  if (view.when === 'unconfirmed' && ctx.aiWaiting) nodes.push(...aiWaitingNodes(ctx.aiWaiting));
   const grouped = ctx.grouping === 'due' || !ctx.grouping ? dueGroups(shown, now) : groupsOf(shown, ctx.grouping, viewsOf);
   for (const group of grouped) {
     const key = `view:${group.id}`;

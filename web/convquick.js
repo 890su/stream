@@ -102,5 +102,7 @@ export function createConvQuick({ queue, notify, openTask, config = () => ({ que
   const decorateArchived = (row, conversation) => swipe(row, { right: 'back', left: 'back', peek: true, labels: { right: back, left: back },
     onRight: () => reopen(conversation), onLeft: () => reopen(conversation) });
 
-  return { decorate, decorateArchived, archive, snooze, requeue, newTask };
+  // The acts of the AI's open decisions (archivesheet.js), for «Ждут решения ИИ» in Задачи too.
+  const acts = decisionActs({ queue, notify });
+  return { decorate, decorateArchived, archive, snooze, requeue, newTask, acts };
 }

@@ -7,12 +7,28 @@ import { openAiItems } from './queue.js';
 import { askChoices, answerEvents } from './askline.js';
 import { acceptEvents } from './proposals.js';
 import { makeCorrection, makeTaskChange } from './shared.js';
+import { fromV21 } from './questions.js';
+import { isOpen } from './taskfold.js';
 
 // The conversation's open AI decisions: [{ kind: 'task' | 'question' | 'proposal', id, title, item, choices? }].
 // `choices` — a question's options as buttons (askline.js askChoices).
 export function archiveDecisions(conversation, { questions = new Map(), proposals = new Map(), tasksById = new Map() } = {}) {
   return openAiItems(conversation, { questions, proposals, tasksById }).map((decision) => (decision.kind === 'question'
     ? { ...decision, choices: askChoices(decision.item, tasksById) } : decision));
+}
+
+// What the AI waits on across all conversations («Ждут решения ИИ» in Задачи): the waiting v21 questions and proposals
+// (maps by message, as feed.questions() / feed.proposals()), each once, oldest first; one on a closed or cancelled record
+// is not waiting. → [{ kind: 'question' | 'proposal', id, title, item }].
+export function aiDecisionsList(questions, proposals, tasksById = new Map()) {
+  const found = new Map();
+  const live = (item) => !item.task || !tasksById.has(item.task) || isOpen(tasksById.get(item.task));
+  const add = (kind, map, title) => {
+    for (const item of map.values()) if (!found.has(item.id) && fromV21(item.processor) && live(item)) found.set(item.id, { kind, id: item.id, title: title(item), item });
+  };
+  add('question', questions, (item) => item.text);
+  add('proposal', proposals, (item) => tasksById.get(item.task)?.title ?? item.reason ?? '');
+  return [...found.values()].sort((a, b) => String(a.item.ts).localeCompare(String(b.item.ts)));
 }
 
 // The acts of the sheet over the journal: `queue(entry)` writes one event. Each resolves to true, or to false after
