@@ -50,6 +50,7 @@ export function setupFeed({ notify, onQueue, limits, onRender = () => {}, onOpen
   let conversationKey = null; // the open conversation (Беседы) or the contact filter (Задачи, Лента) — chatview.js
   let current = null; // that conversation as of the last render
   let convList = []; // all conversations, each with its place in the queue (queue.js)
+  let proposalList = new Map(); // the AI's waiting proposals by message (proposals.js)
   let asked = new Map(); // the AI's waiting questions (v21 `ask`) by message (questions.js)
   let rechecks = new Map(); // «✨ Сверить с перепиской» proposals waiting, by record (recheck.js)
   let convKeys = new Map(); // message id -> conversation key (conversations.js)
@@ -106,6 +107,7 @@ export function setupFeed({ notify, onQueue, limits, onRender = () => {}, onOpen
     const now = new Date();
     const questions = questionsByMessage([...events.values()]);
     const proposals = proposalsByMessage([...events.values()]); // the AI's proposals wait for the owner (proposals.js)
+    proposalList = proposals;
     asked = aiQuestionsByMessage([...events.values()]); // the AI's questions (v21 `ask`) hold their conversations in the queue
     rechecks = recheckProposals([...events.values()]);
     for (const view of projected) {
@@ -326,7 +328,7 @@ export function setupFeed({ notify, onQueue, limits, onRender = () => {}, onOpen
   return { pulseCount: pulseTotal, refresh, loadOlder, hasOlder, render: draw, receive, jump, setShowArchive, setTagFilter, tagFilter: () => [...tagFilter], setMode, mode: () => mode, taskViews, setTaskFilter, taskFilter, taskFilters: () => taskFilters, taskMatches,
     task: (id) => taskList.find((task) => task.id === id),
     openConversation, conversation: () => current, queueConfig, conversationKey: () => conversationKey, conversations: () => convList,
-    questions: () => asked, rechecks: (taskId) => rechecks.get(taskId) ?? [], waitingCount: () => waitingCount(convList),
+    questions: () => asked, proposals: () => proposalList, rechecks: (taskId) => rechecks.get(taskId) ?? [], waitingCount: () => waitingCount(convList),
     setSourceFilter, sourceFilter: () => sourceFilter, tasks: () => taskList,
     projects: () => projectList, project: currentProject, setProject, people: () => peopleList, counterparties: () => counterpartyList,
     setShowDone, showDone: () => showDone,

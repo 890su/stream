@@ -166,18 +166,42 @@ function unfinishedOf(conversation, views, start, handled, now, ai) {
 // proposals hold only when made by v21 or later (`fromV21`): an old unanswered v15–v20 proposal keeps the old rule —
 // my reply takes the conversation out. An unconfirmed record held it before v21 too (v18), so in a chat any does; in
 // «Я» only a v21 one (older notes are in their task's conversation). → { reason, moment }.
-function aiWaitOf(conversation, views, { questions, proposals, tasksById = new Map() }, cleared = clearedAt(conversation, views), own = false) {
+function aiWaitOf(conversation, views, ai, cleared = clearedAt(conversation, views), own = false) {
   const lastIn = views.filter((view) => directionOf(view.event) === 'in').at(-1);
   const at = (ts) => (lastIn ? lastIn.event.ts : ts);
-  const live = (item) => !item.task || !tasksById.has(item.task) || isOpen(tasksById.get(item.task)); // a question has no task
-  const fresh = (map) => views.map((view) => map.get(view.id)).find((item) => item && fromV21(item.processor) && time(item.ts) > cleared && live(item));
-  const question = fresh(questions);
-  if (question) return { reason: 'ИИ спрашивает', moment: at(question.ts) };
-  const proposal = fresh(proposals);
-  if (proposal) return { reason: 'ИИ предлагает правку', moment: at(proposal.ts) };
-  const offer = conversation.tasks.find((task) => task.unconfirmed && isOpen(task) && time(task.createdAt) > cleared && (!own || fromV21(task.processor)));
-  if (offer) return { reason: 'ИИ предлагает задачу', moment: at(offer.createdAt) };
+  const { questions, proposals, offers } = aiOpenItems(conversation, views, ai, cleared, own);
+  if (questions.length) return { reason: 'ИИ спрашивает', moment: at(questions[0].ts) };
+  if (proposals.length) return { reason: 'ИИ предлагает правку', moment: at(proposals[0].ts) };
+  if (offers.length) return { reason: 'ИИ предлагает задачу', moment: at(offers[0].createdAt) };
   return null;
+}
+
+// Everything the AI waits on for this conversation, each once: { questions, proposals, offers } (offers — unconfirmed
+// records). The first of each list is the one aiWaitOf reports. `views` — live ones, oldest first.
+function aiOpenItems(conversation, views, { questions, proposals, tasksById = new Map() }, cleared, own) {
+  const live = (item) => !item.task || !tasksById.has(item.task) || isOpen(tasksById.get(item.task)); // a question has no task
+  const fresh = (map) => {
+    const found = new Map();
+    for (const view of views) {
+      const item = map.get(view.id);
+      if (item && !found.has(item.id) && fromV21(item.processor) && time(item.ts) > cleared && live(item)) found.set(item.id, item);
+    }
+    return [...found.values()];
+  };
+  const offers = conversation.tasks.filter((task) => task.unconfirmed && isOpen(task) && time(task.createdAt) > cleared && (!own || fromV21(task.processor)));
+  return { questions: fresh(questions), proposals: fresh(proposals), offers };
+}
+
+// What 🗄 must ask about first (design 2026-11-25): the AI's open decisions of this conversation, all of them, as
+// aiWaitOf sees them. → [{ kind: 'task' | 'question' | 'proposal', id, title, item }].
+export function openAiItems(conversation, ai) {
+  const views = conversation.views.filter((view) => !view.deleted).sort((a, b) => time(a.event.ts) - time(b.event.ts));
+  const { questions, proposals, offers } = aiOpenItems(conversation, views, ai, clearedAt(conversation, views), conversation.key === 'me');
+  return [
+    ...questions.map((item) => ({ kind: 'question', id: item.id, title: item.text, item })),
+    ...proposals.map((item) => ({ kind: 'proposal', id: item.id, title: ai.tasksById?.get(item.task)?.title ?? item.reason ?? '', item })),
+    ...offers.map((item) => ({ kind: 'task', id: item.id, title: item.title, item })),
+  ];
 }
 
 // When the owner last took the conversation out by a mark: the archive mark, a task of mine taking its messages.

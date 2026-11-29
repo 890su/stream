@@ -210,7 +210,7 @@ export function setupChatView({ feed, composer, correct, notify, openTask = () =
     if (conversation && convQuick) snoozeMenu(event.currentTarget, { config: queueConfig(), onPick: (until) => queued((item) => convQuick.snooze(item, until)) });
   };
   $('#chat-requeue').onclick = () => queued((item) => convQuick.requeue(item));
-  $('#chat-archive').onclick = () => queued((item) => convQuick.archive(item));
+  $('#chat-archive').onclick = () => { const conversation = feed.conversation(); if (conversation && convQuick) convQuick.archive(conversation).then((archived) => { if (archived) leave(); }); };
   // «Контакт»: the person of this conversation from the directory, or a new one from the chat or the number.
   let creatingPerson = false; // a double tap must not make two people: the directory updates on the next render
   $('#chat-more').onclick = () => { if (detailsOpen.has(key)) detailsOpen.delete(key); else detailsOpen.add(key); sync(); };

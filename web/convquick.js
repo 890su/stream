@@ -12,6 +12,7 @@ import { snippet } from './projection.js';
 import { directionOf } from './conversations.js';
 import { pickTask, tileTask } from './convlist.js';
 import { snoozeTiles } from './snoozetiles.js';
+import { archiveDecisions, decisionActs, openArchiveSheet } from './archivesheet.js';
 
 export { pickTask };
 
@@ -38,8 +39,9 @@ export function swipePlan(conversation, now = new Date()) {
   return { type: 'create', source: sourceOf(conversation), add: add.length ? add : [sourceOf(conversation)?.id].filter(Boolean) };
 }
 
-// `config()` — the queue settings (registry/conversations.json).
-export function createConvQuick({ queue, notify, openTask, config = () => ({ queue: {} }) }) {
+// `config()` — the queue settings (registry/conversations.json); `ai()` — { questions, proposals, tasksById }, the AI's
+// open decisions that 🗄 asks about first (archivesheet.js).
+export function createConvQuick({ queue, notify, openTask, config = () => ({ queue: {} }), ai = () => ({}) }) {
   const fail = (error) => notify(error.message);
   const mark = (conversation, op, undo, text, options = {}) => {
     const anchor = anchorOf(conversation);
@@ -49,7 +51,14 @@ export function createConvQuick({ queue, notify, openTask, config = () => ({ que
       .catch(fail);
   };
 
-  const archive = (conversation) => mark(conversation, 'answered', 'unanswered', `В архиве: «${conversation.title}»`);
+  const archiveNow = (conversation) => mark(conversation, 'answered', 'unanswered', `В архиве: «${conversation.title}»`);
+  // 🗄: with open AI decisions the sheet comes first. Resolves to true once archived, false when cancelled.
+  const archive = (conversation) => {
+    const decisions = archiveDecisions(conversation, ai());
+    if (!decisions.length) return archiveNow(conversation).then(() => true);
+    return new Promise((resolve) => openArchiveSheet(decisions, { ...decisionActs({ queue, notify }),
+      done: () => archiveNow(conversation).then(() => resolve(true)), cancel: () => resolve(false) }));
+  };
   const snooze = (conversation, until) => mark(conversation, 'snooze', 'unsnooze', `Отложено до ${new Date(until).toLocaleString('ru', { weekday: 'short', hour: '2-digit', minute: '2-digit' })}: «${conversation.title}»`, { until });
   const requeue = (conversation) => mark(conversation, 'requeue', 'unrequeue', `В конце очереди: «${conversation.title}»`);
   const reopen = (conversation) => mark(conversation, 'requeue', 'unrequeue', `Снова в очереди: «${conversation.title}»`);
