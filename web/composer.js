@@ -49,7 +49,8 @@ export function setupComposer(config, { notify, onSent, getViews, linkContext, r
   // of it (the first comment) is added to the task itself. `continued` — the continuation the entry was made with.
   async function sent(entry, continued) {
     await link.sent(entry);
-    if (topic?.task && !continued) await queue(makeTaskChange(topic.task, { op: 'update', add: [entry.event.id] }));
+    const ids = [entry].flat().map((item) => item.event.id);
+    if (topic?.task && !continued) await queue(makeTaskChange(topic.task, { op: 'update', add: ids }));
   }
   let linkWindow = null;
   const rowChanged = () => { tagRow.render(); updateAction(); linkWindow?.refresh(); };
@@ -146,7 +147,7 @@ export function setupComposer(config, { notify, onSent, getViews, linkContext, r
     if (!entries.length) return;
     text.value = '';
     if (mode) setMode(null);
-    for (const entry of entries) await sent(entry, continued);
+    await sent(entries, continued);
     recipients.reset(chatDefault);
     autosize(); resetTags(); closePanels();
   }

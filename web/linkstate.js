@@ -24,11 +24,13 @@ export function createLinkState({ conversation, recipients, queue, onChange }) {
   }
 
   // After the message is queued: into the chosen task; the link is spent either way.
+  // `entry` — one entry or a list (a broadcast): all of them go into the task in one change.
   async function sent(entry) {
+    const ids = [entry].flat().map((item) => item.event.id);
     const task = link?.type === 'task' ? link : null;
     link = null; applied = null;
     onChange();
-    if (task) await queue(makeTaskChange(task.id, { op: 'update', add: [entry.event.id] }));
+    if (task) await queue(makeTaskChange(task.id, { op: 'update', add: ids }));
   }
 
   function chip() {

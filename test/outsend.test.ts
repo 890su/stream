@@ -34,3 +34,42 @@ test('a quoted message goes only to its own chat', async () => {
   assert.equal(outboundOf(entries[0]).reply_to_message_id, undefined);
   assert.equal(outboundOf(entries[1]).reply_to_message_id, 77);
 });
+
+// @ts-ignore: browser module without types
+import { skipNotice, sendToChats } from '../web/outsend.js';
+import { createLinkState } from '../web/linkstate.js';
+
+test('skipNotice: two skipped and one sent make one notice without an action', () => {
+  const skipped = [{ title: 'Анна', short: 'окно 24 часа закрыто', full: 'x', action: { label: 'Открыть' } }, { title: 'Пётр', short: 'нет номера', full: 'y' }];
+  assert.deepEqual(skipNotice(skipped, 1, 3), ['Не отправлено: Анна (окно 24 часа закрыто), Пётр (нет номера); отправлено 1']);
+  assert.equal(skipNotice([], 2, 2), null);
+});
+
+test('skipNotice: one skipped Telegram chat among several keeps «Открыть»; a single recipient keeps its own text', () => {
+  const action = { label: 'Открыть', run() {} };
+  const one = [{ title: 'Анна', short: 'окно 24 часа закрыто', full: '«Анна»: окно', action }];
+  assert.deepEqual(skipNotice(one, 2, 3), ['Не отправлено: Анна (окно 24 часа закрыто); отправлено 2', action]);
+  assert.deepEqual(skipNotice(one, 0, 1), ['«Анна»: окно', action]);
+});
+
+test('sendToChats: one notice for the skipped, the rest queued', async () => {
+  const recipients = { isOpen: (chat: any) => chat.key !== 'by:11' };
+  const notices: any[] = [];
+  const queued: any[] = [];
+  const entries = await sendToChats([anna, boris, sms], { text: 'Привет', files: 0, tags: [], config, recipients,
+    notify: (...args: any[]) => notices.push(args), queue: async (entry: any) => { queued.push(entry); } });
+  assert.equal(entries.length, 2);
+  assert.equal(queued.length, 2);
+  assert.equal(notices.length, 1);
+  assert.match(notices[0][0], /^Не отправлено: Анна \(окно 24 часа закрыто\); отправлено 2$/);
+});
+
+test('link.sent puts every entry of a broadcast into the linked task', async () => {
+  const queued: any[] = [];
+  const state = createLinkState({ conversation: () => undefined, recipients: { selected: () => null, choose() {} }, queue: async (e: any) => { queued.push(e); }, onChange() {} });
+  state.attach({ type: 'task', id: 't1', title: 'Задача' });
+  const entries = await broadcastEntries([anna, boris], base);
+  await state.sent(entries);
+  assert.equal(queued.length, 1);
+  assert.deepEqual(queued[0].event.payload.data.task.add, entries.map((entry: any) => entry.event.id));
+});
