@@ -1,3 +1,4 @@
+// Tests contact activity ordering and search in the left drawer.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 // @ts-expect-error Browser modules are deliberately buildless JavaScript.
@@ -16,13 +17,15 @@ const conversations = [
   { key: 'tg:777', title: 'Кто-то', last: '2026-11-21T11:00:00Z' },
 ];
 
-test('alphabetical, deleted left out, the latest conversation of any point', () => {
+test('newest message across all points first, deleted left out, people without messages last', () => {
   const list = contactList(people, conversations);
   assert.deepEqual(list.map((item: any) => item.name), ['Анна', 'Яна']);
   assert.equal(list[0].key, 'tel:+48500000002');
   assert.equal(list[0].last, '2026-11-21T09:00:00Z');
   assert.equal(list[0].phone, '+48500000002');
   assert.equal(list[1].key, null, 'no conversation yet');
+  const newer = { key: 'tel:+48500000001', title: 'Яна', last: '2026-11-22T10:00:00Z' };
+  assert.deepEqual(contactList(people, [...conversations, newer]).map((item: { name: string }) => item.name), ['Яна', 'Анна']);
 });
 
 test('search by a part of the name or by digits', () => {

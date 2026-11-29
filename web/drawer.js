@@ -1,7 +1,5 @@
-// The left panel (docs/plans/2026-11-21-workspace-redesign-design.md; the queue went to the centre 2026-11-22): two
-// bodies switched by the flat icons at its foot — «Задачи» («Сейчас», the task filters, projects and tags, viewpanel.js;
-// in the Лента — its sources) and «Контакты» (pinned chats, the address book and a conversation search,
-// contactspanel.js). The choice is kept on this device. On a phone
+// The left panel switches between recent conversations, tasks and contacts.
+// The choice is kept on this device. On a phone
 // the panel slides in over the centre (the top-bar icon or a swipe from the left); on a wide screen it is a column.
 import { sourceKey } from './projection.js';
 import { viewPanel } from './viewpanel.js';
@@ -11,10 +9,11 @@ import { isWide, onWideChange } from './layout.js';
 import { holdRender } from './holdrender.js';
 import { contactsNodes } from './contactspanel.js';
 import { favourites, searchConversations } from './favourites.js';
+import { recentConversationNodes, recentTaskNodes } from './drawerrecent.js';
 
-const MODES = ['tasks', 'contacts'];
+const MODES = ['conversations', 'tasks', 'contacts'];
 const MODE_KEY = 'stream.panelMode';
-const TITLES = { contacts: 'Контакты', tasks: 'Задачи' };
+const TITLES = { conversations: 'Беседы', contacts: 'Контакты', tasks: 'Задачи' };
 
 // The stored mode, or «Задачи».
 export const panelMode = (stored) => (MODES.includes(stored) ? stored : 'tasks');
@@ -28,15 +27,19 @@ function element(tag, className, text) {
 
 // `onContact(key)` — open a conversation; `onPerson(id)` — a person's card on the right; `onTasks()` — show the list
 // of the chosen filter; `onNow()` — the dashboard.
-export function setupDrawer({ feed, onContact, onPerson = () => {}, onTasks = () => {}, onNow = () => {}, pinned = () => [], onFilterChange, onCreateProject = () => {} }) {
+export function setupDrawer({ feed, onContact, onTask = () => {}, onPerson = () => {}, onTasks = () => {}, onNow = () => {},
+  recentTaskLimit, pinned = () => [], onFilterChange, onCreateProject = () => {} }) {
   const drawer = document.querySelector('#drawer');
   const backdrop = document.querySelector('#drawer-backdrop');
-  const bodies = { contacts: document.querySelector('#panel-contacts'), tasks: document.querySelector('#panel-tasks') };
+  const bodies = Object.fromEntries(MODES.map((name) => [name, document.querySelector(`#panel-${name}`)]));
+  const recentBox = document.querySelector('#drawer-recent-tasks');
+  const scroll = document.querySelector('.drawer-body');
   const tagSection = document.querySelector('#drawer-tag-section');
   const tagCount = document.querySelector('#drawer-tag-count');
   const tagsBox = document.querySelector('#drawer-tags');
   const modeBox = document.querySelector('#drawer-mode');
   const expanded = new Map();
+  const conversationsState = { query: '' };
   const contactsState = { query: '' };
   let mode = panelMode((() => { try { return localStorage.getItem(MODE_KEY); } catch { return null; } })());
 
@@ -88,6 +91,7 @@ export function setupDrawer({ feed, onContact, onPerson = () => {}, onTasks = ()
   }
 
   function setMode(next, draw = true) {
+    if (next !== mode) scroll.scrollTop = 0;
     mode = panelMode(next);
     try { localStorage.setItem(MODE_KEY, mode); } catch { /* storage may be blocked */ }
     if (draw) render();
@@ -200,7 +204,10 @@ export function setupDrawer({ feed, onContact, onPerson = () => {}, onTasks = ()
     const inFeed = feed.mode() === 'feed';
     document.querySelector('#drawer-title').textContent = mode === 'tasks' && inFeed ? 'Фильтры ленты' : TITLES[mode];
     if (drawer.hidden) return; // drawn when it opens
-    if (mode === 'contacts') {
+    if (mode === 'conversations') {
+      bodies.conversations.replaceChildren(...recentConversationNodes(feed.conversations(), conversationsState,
+        (key) => leaveFor(() => onContact(key))));
+    } else if (mode === 'contacts') {
       const known = new Map(feed.conversations().map((item) => [item.key, item]));
       bodies.contacts.replaceChildren(...contactsNodes({ people: feed.people(), conversations: feed.conversations(), state: contactsState,
         pinned: favourites(pinned()).map((item) => ({ ...item, last: known.get(item.key)?.last ?? null })),
@@ -208,6 +215,8 @@ export function setupDrawer({ feed, onContact, onPerson = () => {}, onTasks = ()
         onConversation: (key) => leaveFor(() => onContact(key)),
         onOpen: (contact) => leaveFor(() => { if (contact.key) onContact(contact.key); onPerson(contact.id); }) }));
     } else {
+      recentBox.replaceChildren(...(inFeed ? [] : recentTaskNodes(feed.tasks(), feed.views(), recentTaskLimit,
+        (id) => leaveFor(() => onTask(id)))));
       if (inFeed) renderSources(); else renderTaskFilters();
       renderTags();
     }

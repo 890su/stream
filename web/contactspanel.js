@@ -1,6 +1,6 @@
 // The address book in the left panel (docs/plans/2026-11-21-workspace-redesign-design.md): first, always, «Я · мои
 // записи» — my own notes without an addressee (design 2026-11-23 «Мой ввод — беседа «Я»»); pinned chats
-// («Избранные», folded), the directory's people in alphabetical order with a search by name or number; each knows its
+// («Избранные», folded), the directory's people by latest message with a search by name or number; each knows its
 // latest conversation over any of its points. A search also finds conversations by name or number (since 2026-11-22,
 // when the queue left the panel). A tap opens that conversation in the centre and the person's card on the right
 // (drawer.js). contactList is pure.
@@ -28,7 +28,7 @@ export function contactList(people, conversations, query = '') {
       const phone = person.points.find((point) => point.startsWith('tel:'))?.slice(4) ?? null;
       return { id: person.id, name: person.name, phone, key: chat?.key ?? null, last: chat?.last ?? null };
     })
-    .sort((a, b) => a.name.localeCompare(b.name, 'ru'));
+    .sort((a, b) => String(b.last ?? '').localeCompare(String(a.last ?? '')) || a.name.localeCompare(b.name, 'ru'));
 }
 
 function element(tag, className, text) {
@@ -45,10 +45,11 @@ function age(ts) {
 }
 
 // A conversation row: its title and how long ago.
-function conversationRow({ title, last }, onClick) {
+export function conversationRow({ title, last, preview }, onClick) {
   const row = element('button', 'drawer-contact');
   row.type = 'button';
   row.append(element('span', 'drawer-title', title), element('span', 'drawer-count', age(last)));
+  if (preview) row.append(element('span', 'drawer-preview', preview));
   row.onclick = onClick;
   return row;
 }
@@ -76,7 +77,8 @@ export function contactsNodes({ people, conversations, state, onOpen, pinned = [
     const contacts = list.map((contact) => {
       const row = element('button', 'drawer-contact contact-row');
       row.type = 'button';
-      row.append(element('span', 'drawer-title', contact.name), element('span', 'drawer-count', contact.phone ?? ''));
+      row.append(element('span', 'drawer-title', contact.name),
+        element('span', 'drawer-count', [contact.phone, age(contact.last)].filter(Boolean).join(' · ')));
       row.onclick = () => onOpen(contact);
       return row;
     });

@@ -71,6 +71,8 @@ body.selecting .composer-area > :not(#select-bar):not(#tag-row), body.selecting 
 .drawer-contact.on { background: var(--chip); }
 .drawer-title { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 15.5px; padding-right: 4px; }
 .drawer-count { display: block; color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
+.drawer-preview { display: block; color: var(--muted); font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#drawer-recent-tasks > .drawer-section:first-child { margin-top: 6px; }
 .drawer-section { margin: 18px 6px 8px; font-size: 14px; color: var(--muted); font-weight: 500; }
 .drawer-empty { margin: 10px 6px; font-size: 14px; color: var(--muted); }
 

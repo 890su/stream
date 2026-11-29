@@ -692,11 +692,16 @@ have no buttons (owner, 2026-11-22): swipes do it; with a mouse the pointer near
 little and shows the left-swipe action (⏱; on an archive tile ↩), near the left edge the right-swipe one (☑), a click
 on it runs it. The open conversation's head keeps ⏱ ↧ 🗄.
 
+**Left panel 2026-11-29** (owner; supersedes earlier left-panel layouts): the icons at the foot switch «Беседы»,
+«Задачи» and «Контакты». «Беседы» shows the newest message first across conversations, with a search by name or
+number. Tapping a row opens that conversation in the centre. The centre still opens on the conversation queue,
+whose order follows §2.5. «Задачи» starts with recent tasks by their newest linked message, followed by «Сейчас»,
+filters, projects and tags. «Контакты» orders people by the newest message across their conversation points, then
+lists people without messages alphabetically. It keeps «Я · мои записи», favourites and search.
+
 **Queue home 2026-11-22** (owner; it overrides the redesign below where they differ): the centre opens on the
 conversation queue again — the longest waiting on top, the folded archive under it; a conversation opened from it goes
-back to the same tile. The left panel has two bodies: «Задачи» (first «▶ Сейчас» — the dashboard, then the filters,
-projects, tags) and «Контакты» (folded «Избранные», the address book; its search also finds conversations by name or
-number). A tile's actions (by swipes since the same day, below): «Отложить», «В архив», «В конец очереди». 🗄 takes the conversation out until the
+back to the same tile. A tile's actions (by swipes since the same day, below): «Отложить», «В архив», «В конец очереди». 🗄 takes the conversation out until the
 day of a task of mine in it (its planned start, due date or reminder) or a new incoming message, whichever comes
 first; with no such task — until a new incoming message. On the task day the tile says «сегодня: <задача>» (or
 «просрочено: …») until I deal with the conversation that day.

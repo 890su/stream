@@ -158,6 +158,8 @@ function setupMessageActions(feed, composer, config) {
     feed,
     onCreateProject: (project) => composer.queue(makeProjectChange(crypto.randomUUID(), { op: 'create', status: 'active', ...project })).catch((error) => notify(error.message)),
     onContact: (key) => goView?.('conversations', key),
+    onTask: (id) => details.openTask(id),
+    recentTaskLimit: config.drawer_recent_tasks,
     onPerson: (id) => details.openPerson(id),
     onTasks: () => goView?.('tasks'),
     onNow: () => goView?.('now'),
