@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { createHash } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { event, fixture } from './helpers.ts';
 import { validateEvent } from '../src/contracts/validate.ts';
 
@@ -128,5 +128,16 @@ test('the archive term is saved and capture-config carries it; 31 and 1.5 are re
       assert.match(((await response.json()) as { error: string }).error, /Нужно число дней от 0 до 30/);
     }
     assert.equal(await days(), 5, 'a refused value leaves the saved term');
+  } finally { await f.stop(); }
+});
+
+test('a reply may carry a broadcast id shared by one sending; it must be a UUID', async () => {
+  const f = await fixture();
+  try {
+    const post = (value: unknown) => f.request('/api/events', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(value) });
+    const reply = (broadcast: string) => ({ id: randomUUID(), schema_version: 1, source: 'app', author: 'me', ts: '2026-11-25T09:00:00.000Z', kind: 'text',
+      payload: { text: 'Буду в 10', data: { outbound: { connector: 'sms', chat_id: '+48500000002', broadcast } } } });
+    assert.equal((await post(reply(randomUUID()))).status, 201);
+    assert.equal((await post(reply('x'))).status, 400);
   } finally { await f.stop(); }
 });

@@ -540,6 +540,11 @@
                 "reply_to_message_id": {
                   "type": "integer",
                   "minimum": 1
+                },
+                "broadcast": {
+                  "type": "string",
+                  "format": "uuid",
+                  "description": "One sending of the task card to several people: the replies of that sending (one event per recipient, each in its own chat) share this id; the task thread shows them once, with delivery per recipient (2026-11-25)."
                 }
               }
             },

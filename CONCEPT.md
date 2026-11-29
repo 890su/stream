@@ -664,14 +664,19 @@ what is set — when, due, project, counterparty, repeat; nothing when nothing i
 «Без повтора»). A tap opens «Подробности», which starts with the chips that set and change them; «✨ Сверить с
 перепиской» is there too, the tab title counts its waiting proposals («Подробности ✨2»).
 
-**Task card «по задаче» 2026-11-24** (owner): the task's discussion gathers itself — messages are linked to records
-selectively (§2.8), and the card shows them. With an interlocutor chosen, the card opens on «По задаче»: every message
-of the task from every person and channel in time order, each with a folded «контекст» — the neighbouring messages of
-its conversation that are not in the task; «Вся переписка с …» switches to that person's whole conversation and back.
-Whom the input writes to stays the chosen tile (by default the last one who wrote about the task); «Ответить» under
-someone's message chooses that person and that chat and quotes the message; the input names the recipient
-(«→ Анна · TG BY»), with no tile chosen it says «Комментарий к задаче». A long press on «Отправить» lists the
-task's people with each of their chats and the comment: the choice sends there. Nothing goes to several at once.
+**Task card «по задаче» 2026-11-24, 💬 and several recipients 2026-11-25** (owner): the task's discussion gathers itself —
+messages are linked to records selectively (§2.8), and the card shows them. A 💬 stands left of the participant tiles,
+on at opening. **On:** the task's thread — every message of the task from every person and channel in time order, each
+with who → whom and its channel, and a folded «контекст» (the neighbouring messages of its conversation that are not in
+the task). The tiles toggle: the selected ones move left, and a send goes to each selected person in their own chat as a
+separate message (one event per recipient, sharing `outbound.broadcast`), shown once in the task thread with delivery per
+recipient; none selected → a task comment. **Off:** a tap on a tile opens the whole chat with that one person, one
+selected, and the send goes only there. A tile per person; the channel is an icon in place of 📣, and a long press on the
+tile picks the channel when the person has several chats. At opening only the last writer is selected; «Ответить» under
+someone's message selects only that person and quotes the message; the input names the recipient(s) («→ Анна · TG BY»,
+«Сообщение для 2: Анна, Борис») or says «Комментарий к задаче». Kept (owner, 2026-11-25): the head toggle «По задаче /
+Вся переписка с …» switches the same mode as 💬, and the long press on «Отправить» lists «Кому отправить» — choosing
+selects only that person with that channel.
 
 **Queue tile 2026-11-24** (owner): the line under the name shows the conversation's task only when it has one — no
 «+ задача…» field on the tile, no empty line; a tap anywhere on the tile opens the conversation card, never the task
