@@ -6,9 +6,18 @@
 // swipes (and the mouse at a tile's edge) — convlist.js, convquick.js. feed.js
 // places the nodes and keeps the row being read across redraws (scrollpin.js).
 import { convRow } from './convlist.js';
-import { queueList, archiveList, handledToday } from './queue.js';
+import { queueList, archiveList, handledToday, SECTION_TITLES } from './queue.js';
 import { createArchive } from './convarchive.js';
 import { PULSE_DEFAULTS } from './pulse.js';
+
+// The queue's sections in screen order with their head text: «Новые · 2», «Ждут решения · 1», «Прочитанные» (no count);
+// an empty section has none. `list` is queueList's order. Pure.
+export function sectionHeads(list) {
+  return ['new', 'decide', 'read'].map((section) => {
+    const items = list.filter((item) => item.queue?.section === section);
+    return { section, title: section === 'read' ? SECTION_TITLES.read : `${SECTION_TITLES[section]} · ${items.length}`, items };
+  }).filter((head) => head.items.length);
+}
 
 function element(tag, className, text) {
   const node = document.createElement(tag);
@@ -33,12 +42,17 @@ export function createQueueHome({ scroller, list, render, active, hasOlder, load
     const tile = (item, inArchive) => convRow(item, { now, hotHours, counterparties, questions, archived: inArchive, decorate: inArchive ? convQuick?.decorateArchived : convQuick?.decorate, on: {
       open: (key) => open(key),
     } });
-    const children = waiting.map((item) => tile(item, false));
-    if (!waiting.length && tags.length) children.push(element('div', 'empty', 'Под фильтр ничего не подходит.'));
-    else if (!waiting.length) {
+    const heads = sectionHeads(waiting);
+    const children = [];
+    const needMe = heads.some((head) => head.section !== 'read');
+    if (!needMe && tags.length) children.push(element('div', 'empty', 'Под фильтр ничего не подходит.'));
+    else if (!needMe) {
       const done = element('div', 'empty queue-done');
       done.append(element('strong', 'queue-done-title', 'Всё распределено ✓'), element('span', 'queue-done-count', ` · разобрано сегодня: ${handledToday(conversations, now)}`));
       children.push(done);
+    }
+    for (const head of heads) {
+      children.push(element('div', `queue-section queue-section-${head.section}`, head.title), ...head.items.map((item) => tile(item, false)));
     }
     children.push(...archive.nodes(archiveList(shown), (item) => tile(item, true)));
     return children;

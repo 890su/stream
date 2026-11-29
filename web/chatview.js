@@ -12,6 +12,8 @@ import { topicLine } from './cardhead.js';
 import { tileFacts } from './convlist.js';
 import { answerEvents, conversationQuestions } from './askline.js';
 import { pendingDraft, draftLine } from './taskdraft.js';
+import { readMark } from './convquick.js';
+import { makeCorrection } from './shared.js';
 
 const $ = (selector) => document.querySelector(selector);
 
@@ -150,6 +152,17 @@ export function setupChatView({ feed, composer, correct, notify, openTask = () =
     people.render(conversation);
     steer();
     showDraft(conversation);
+    markRead(conversation, inList);
+  };
+
+  // Opening a conversation reads it, and so does a live message while it is open (design 2026-11-25): one `read` mark
+  // per latest incoming message, no toast. A tile's text in the queue never gets here.
+  const marked = new Set();
+  const markRead = (conversation, inList) => {
+    const id = inList && conversation ? readMark(conversation) : null;
+    if (!id || marked.has(id)) return;
+    marked.add(id);
+    composer.queue(makeCorrection(id, 'read')).catch((error) => { marked.delete(id); notify(error.message); });
   };
 
   // The drawer closes by going back in history; a new entry pushed before that back lands would be popped by it.

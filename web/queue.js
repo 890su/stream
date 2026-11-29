@@ -14,7 +14,7 @@ const later = (a, b) => (time(b) > time(a) ? b : a);
 const DAY = 24 * 60 * 60 * 1000;
 export const SECTION_TITLES = { new: 'Новые', decide: 'Ждут решения', read: 'Прочитанные' };
 const SECTION_ORDER = { new: 0, decide: 1, read: 2 };
-const NONE = { waiting: false, moment: null, since: null, pending: [], snoozedUntil: null, open: null, section: null, unread: 0 };
+const NONE = { waiting: false, moment: null, since: null, pending: [], snoozedUntil: null, open: null, section: null, unread: 0, requeued: false };
 
 // The latest `read` mark, as the time of the message it points at. Deleted anchors count: call this before dropping them.
 function readWatermark(views) {
@@ -128,7 +128,7 @@ export function queueOf(conversation, { now = new Date(), config, owner = new Se
     else if (section) moment = later(moment, snooze.until);
   }
   if (!section) return { ...NONE, pending, unread };
-  return { waiting: true, moment, since, pending, snoozedUntil: null, open: reason?.reason ?? null, section, unread };
+  return { waiting: true, moment, since, pending, snoozedUntil: null, open: reason?.reason ?? null, section, unread, requeued: Boolean(back) };
 }
 
 // Last activity of a read conversation: the latest message, the read correction's own time, my acts, an active ↧ and
@@ -217,6 +217,9 @@ export function queueList(list) {
     (SECTION_ORDER[a.queue.section] ?? 9) - (SECTION_ORDER[b.queue.section] ?? 9)
     || time(a.queue.moment) - time(b.queue.moment) || a.key.localeCompare(b.key));
 }
+
+// The top bar's «Ждут решения: N»: the conversations that need me — «Новые» and «Ждут решения», not «Прочитанные».
+export const waitingCount = (list) => list.filter((item) => item.queue?.section === 'new' || item.queue?.section === 'decide').length;
 
 // When the owner last dealt with a conversation: its latest message (a reply is one), the archive mark, a snooze, an
 // answer to the AI's question, a task of theirs taking its messages — whichever is latest.

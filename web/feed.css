@@ -213,6 +213,9 @@ body.picking #feed-list .burst > .bubble { box-shadow: inset 0 0 0 2px color-mix
 .link-mark { display: inline-flex; align-items: center; gap: 2px; max-width: 100%; color: var(--muted); }
 .link-mark-title { min-width: 0; padding: 2px 0; color: inherit; font: inherit; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .link-mark-undo { flex: none; min-width: 28px; min-height: 28px; color: var(--accent); font: inherit; font-size: 15px; }
+/* The queue's section heads «Новые · N», «Ждут решения · N», «Прочитанные» (queuehome.js); an unread tile is bolder. */
+.queue-section { align-self: stretch; margin: 10px 12px 2px; color: var(--muted); font-size: 12px; font-weight: 600; letter-spacing: .02em; }
+.conv-tile.unread .conv-title, .conv-tile.unread .conv-snippet { font-weight: 600; color: var(--bar-text); }
 /* An empty queue: «Всё распределено ✓ · разобрано сегодня: N» (queuehome.js). */
 .queue-done-title { font-weight: 600; }
 .conv-time { flex: none; margin-left: auto; padding-left: 6px; color: var(--muted); font-size: 12.5px; font-variant-numeric: tabular-nums; }

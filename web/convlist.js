@@ -90,9 +90,12 @@ export function tileFacts(conversation, { now = new Date(), hotHours = 2, counte
     // Unfinished (queue.js): what the other side still waits for; the state line says it instead of «ждёт».
     open: conversation.queue?.open ?? null,
     ask,
-    state: ask ? `${ask} · ${waitedLabel(waitedMs)}` : conversation.queue?.open ? `${conversation.queue.open} · ${waitedLabel(waitedMs)}` : `ждёт ${waitedLabel(waitedMs)}`,
+    section: conversation.queue?.section ?? null,
+    // «Прочитанные» wait for nothing: the time like an archive tile, or «из архива» after ↧ (queue.js `requeued`).
+    state: conversation.queue?.section === 'read' ? (conversation.queue.requeued ? 'из архива' : `прочитана ${moment(conversation.queue.moment, now)}`)
+      : ask ? `${ask} · ${waitedLabel(waitedMs)}` : conversation.queue?.open ? `${conversation.queue.open} · ${waitedLabel(waitedMs)}` : `ждёт ${waitedLabel(waitedMs)}`,
     hot: waitedMs >= hotHours * 3_600_000,
-    count: pending.length,
+    count: conversation.queue?.unread ?? 0,
     counterparty,
     tags: [...new Set(pending.flatMap((view) => view.tags ?? []))].slice(0, 2),
     // The archive (queue.js archiveList): handled when, or snoozed until when.
@@ -112,7 +115,7 @@ function element(tag, className, text) {
 // `archived` — a tile of the archive above the queue.
 export function convRow(conversation, { now = new Date(), hotHours, counterparties, questions, on, decorate, archived = false }) {
   const facts = tileFacts(conversation, { now, hotHours, counterparties, questions });
-  const row = element('div', `conv-tile${archived ? ' archived' : facts.hot ? ' hot' : ''}`);
+  const row = element('div', `conv-tile${archived ? ' archived' : facts.hot && facts.section !== 'read' ? ' hot' : ''}${!archived && facts.count > 0 ? ' unread' : ''}`);
   row.dataset.conversation = conversation.key;
   const body = element('div', 'conv-body');
   body.setAttribute('role', 'button');
@@ -127,7 +130,7 @@ export function convRow(conversation, { now = new Date(), hotHours, counterparti
   // opens the conversation card; the task opens from its head or by a swipe.
   const taskLine = facts.task ? element('div', `conv-task${facts.task.guessed ? ' guessed' : ''}`, `▸ ${facts.task.title}${facts.task.guessed ? ' ?' : ''}`) : null;
   const text = element('div', 'conv-snippet', `${facts.mine ? 'Вы: ' : ''}${facts.snippet}`);
-  const meta = element('div', `conv-meta${facts.ask && !archived ? ' asks' : ''}`, [state, !archived && facts.count > 1 ? `${facts.count} новых` : '', facts.counterparty ?? '', ...facts.tags].filter(Boolean).join(' · '));
+  const meta = element('div', `conv-meta${facts.ask && !archived ? ' asks' : ''}`, [state, !archived && facts.count > 0 ? `${facts.count} новых` : '', facts.counterparty ?? '', ...facts.tags].filter(Boolean).join(' · '));
   body.append(...[head, taskLine, text, meta].filter(Boolean));
   body.onclick = () => on.open(conversation.key);
   body.onkeydown = (event) => { if (event.key === 'Enter' && event.target === body) on.open(conversation.key); };

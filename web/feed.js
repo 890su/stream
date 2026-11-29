@@ -23,7 +23,7 @@ import { foldProjects, markNext } from './projects.js';
 import { holdRender } from './holdrender.js';
 import { dayKey, dayLabel } from './days.js';
 import { conversations, conversationKeys } from './conversations.js';
-import { queueList } from './queue.js';
+import { queueList, waitingCount } from './queue.js';
 import { linkMarks } from './linkmark.js';
 import { rowOnScreen, putBack } from './scrollpin.js';
 import { grow, shrink, reduced, play } from './motion.js';
@@ -326,7 +326,7 @@ export function setupFeed({ notify, onQueue, limits, onRender = () => {}, onOpen
   return { pulseCount: pulseTotal, refresh, loadOlder, hasOlder, render: draw, receive, jump, setShowArchive, setTagFilter, tagFilter: () => [...tagFilter], setMode, mode: () => mode, taskViews, setTaskFilter, taskFilter, taskFilters: () => taskFilters, taskMatches,
     task: (id) => taskList.find((task) => task.id === id),
     openConversation, conversation: () => current, queueConfig, conversationKey: () => conversationKey, conversations: () => convList,
-    questions: () => asked, rechecks: (taskId) => rechecks.get(taskId) ?? [], waitingCount: () => queueList(convList).length,
+    questions: () => asked, rechecks: (taskId) => rechecks.get(taskId) ?? [], waitingCount: () => waitingCount(convList),
     setSourceFilter, sourceFilter: () => sourceFilter, tasks: () => taskList,
     projects: () => projectList, project: currentProject, setProject, people: () => peopleList, counterparties: () => counterpartyList,
     setShowDone, showDone: () => showDone,

@@ -23,6 +23,10 @@ export const anchorOf = (conversation) => live(conversation).at(-1) ?? null;
 // The message a new task starts from: the latest incoming one, else the latest.
 export const sourceOf = (conversation) => live(conversation).filter((view) => directionOf(view.event) === 'in').at(-1) ?? anchorOf(conversation);
 
+// The message a `read` mark goes on when I open the conversation: the latest incoming one — only while something is
+// unread (queue.js), else null. Seeing a tile's text never calls it.
+export const readMark = (conversation) => ((conversation.queue?.unread ?? 0) > 0 ? sourceOf(conversation)?.id ?? null : null);
+
 const pendingIds = (conversation) => (conversation.queue?.pending ?? []).map((view) => view.id);
 
 // What a swipe right does: { type: 'confirm', task, add } | { type: 'open', task } | { type: 'create', source, add }.
