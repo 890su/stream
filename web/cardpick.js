@@ -39,8 +39,10 @@ export function setupCardTalk({ composer, notify, conversations, taskId, redraw,
   composer.onRecipient((chat) => {
     if (!state || !drawn) return;
     const party = partyOfChat(chat, drawn.parties, conversations());
-    outside = party ? null : chat;
-    if (party) act({ type: 'only', party, channel: chat.key });
+    // A person with no tile to choose (muted, no reachable chat) is kept like an outsider: the pick stays the recipient.
+    const tile = party && drawn.chatOf(party) ? party : null;
+    outside = tile ? null : chat;
+    if (tile) act({ type: 'only', party: tile, channel: chat.key });
     else { act({ type: 'only', party: null }); replyKey = null; composer.dropDefault(); } // the pick stays, no tile
     redraw();
   });
@@ -121,6 +123,8 @@ export function setupCardTalk({ composer, notify, conversations, taskId, redraw,
       return recipientOptions(drawn.parties, conversations(), drawn.name).map((option) => ({ label: option.label, choose: () => {
         if (!state) return false; // a sheet left over a closed card: nothing to choose or send
         act({ type: 'only', party: option.party, channel: option.chat?.key });
+        outside = null; // the list's choice replaces a pick made in «связь»; the comment option leaves no recipient
+        if (!option.chat) composer.choose(null);
         redraw();
         if (option.chat) composer.choose(option.chat);
       } }));
