@@ -24,6 +24,7 @@ import { OwnerSettings } from '../ownersettings.ts';
 import { createConnections, type TriageOptions } from './connectors.ts';
 import { retriage } from '../tasks/retriage.ts';
 import { recheck } from '../tasks/recheck.ts';
+import { draftAssist } from '../tasks/draft.ts';
 import { directiveAdded, ownerAnswerOf } from '../tasks/directive.ts';
 
 const bearer = (value: string) => createHash('sha256').update(`Bearer ${value}`).digest();
@@ -126,6 +127,17 @@ export function createApp({ store, ownerToken, phoneToken, viberToken, telegram,
           const ids = Array.isArray(body.ids) ? body.ids.filter((id): id is string => typeof id === 'string').slice(0, 2000) : [];
           if (!ids.length) throw new HttpError(400, 'Нужны ids — сообщения беседы');
           json(response, 200, await retriage({ store, live, triage: connections.triage, ids }));
+          return;
+        }
+        // ✨ «Подсказать ответ» and «Перевести» (src/tasks/draft.ts): the conversation and the typed text; the text comes back.
+        if (url.pathname === '/api/ai/draft' && request.method === 'POST') {
+          const writer = connections.writer();
+          if (!writer) throw new HttpError(409, 'Нет ключа ИИ — введите его на «Системе» (Разбор задач)');
+          let body: { mode?: unknown; ids?: unknown; draft?: unknown };
+          try { body = JSON.parse((await readBody(request, 128 * 1024)).toString('utf8') || '{}'); } catch { throw new HttpError(400, 'Некорректный JSON'); }
+          if (body.mode !== 'reply' && body.mode !== 'translate') throw new HttpError(400, 'mode — reply или translate');
+          const ids = Array.isArray(body.ids) ? body.ids.filter((id): id is string => typeof id === 'string').slice(-200) : [];
+          json(response, 200, await draftAssist({ store, writer, mode: body.mode, ids, draft: typeof body.draft === 'string' ? body.draft : '' }));
           return;
         }
         // «✨ Сверить с перепиской» (src/tasks/recheck.ts): the record's conversations to the AI; only proposals come back.

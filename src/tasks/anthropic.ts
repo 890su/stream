@@ -3,6 +3,7 @@ import { tasksConfig } from '../config.ts';
 import { PLAN_INSTRUCTIONS, PLAN_SCHEMA, restoreNulls, type PlanInput, type PlanOutput, type Planner } from './planner.ts';
 import { TITLE_RULE, type NameInput, type NameOutput, type Namer } from './namer.ts';
 import { RECHECK_INSTRUCTIONS, RECHECK_SCHEMA, restoreRecheck, type RecheckInput, type Rechecker } from './recheckplan.ts';
+import type { DraftInput, DraftWriter } from './draft.ts';
 
 // The AI planner for the task triage (CONCEPT.md §2.8, §6): one structured-output call per batch.
 // Model, effort and limits — registry/tasks.json; the key — ANTHROPIC_API_KEY in /srv/stream/.env.
@@ -72,5 +73,34 @@ ${JSON.stringify(input)}` }],
     const text = response.content.find((block) => block.type === 'text');
     if (response.stop_reason === 'refusal' || !text || text.type !== 'text') throw new Error('модель не дала названия');
     return { title: (JSON.parse(text.text) as { title: string }).title, usage: { input_tokens: response.usage.input_tokens, output_tokens: response.usage.output_tokens } };
+  };
+}
+
+// ✨ «Подсказать ответ» and «Перевести» (draft.ts): one small structured-output call; the instruction is cached.
+const DRAFT_SCHEMA = { type: 'object', additionalProperties: false, required: ['text'], properties: { text: { type: 'string' } } };
+export const DRAFT_INSTRUCTIONS = `Ты помогаешь владельцу (сервис: компьютеры, сети, видеонаблюдение, умный дом) писать собеседнику в мессенджере.
+Даны последние сообщения беседы (messages: from — кто, direction — incoming от собеседника, outgoing и note — владелец) и
+то, что владелец уже набрал (draft). Верни только готовый текст в поле text — без кавычек, пояснений и подписи.
+mode = reply — ответ владельца на последнее, что ждёт ответа. Если draft не пустой — это начало или мысль владельца:
+сохрани её смысл и доведи до готового сообщения. Пиши на языке, на котором пишет собеседник (по его последним
+сообщениям), в манере владельца по его прошлым сообщениям: коротко, по делу, как в мессенджере. Не выдумывай цены, даты,
+сроки, адреса и обещания, которых нет в переписке или в draft, — на их место ставь «…».
+mode = translate — переведи draft на язык собеседника (язык его последних сообщений). Если draft уже на этом языке —
+исправь только ошибки. Сохрани смысл, тон, имена, числа и ссылки; ничего не добавляй.`;
+export function anthropicWriter(apiKey: string, baseURL?: string): DraftWriter {
+  const client = new Anthropic({ apiKey, ...(baseURL ? { baseURL } : {}) });
+  return async (input: DraftInput) => {
+    const response = await client.messages.create({
+      model: tasksConfig.ai.model, max_tokens: 1500,
+      system: [{ type: 'text', text: DRAFT_INSTRUCTIONS, cache_control: { type: 'ephemeral' } }],
+      output_config: { effort: 'low', format: { type: 'json_schema', schema: DRAFT_SCHEMA } },
+      messages: [{ role: 'user', content: `Беседа, набранное и режим (JSON):
+${JSON.stringify(input)}` }],
+    });
+    if (response.stop_reason === 'refusal') throw new Error('модель отказалась');
+    if (response.stop_reason === 'max_tokens') throw new Error('ответ не уместился');
+    const text = response.content.find((block) => block.type === 'text');
+    if (!text || text.type !== 'text') throw new Error('модель не вернула текст');
+    return { text: (JSON.parse(text.text) as { text: string }).text, usage: { input_tokens: response.usage.input_tokens, output_tokens: response.usage.output_tokens } };
   };
 }

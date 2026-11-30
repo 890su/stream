@@ -335,6 +335,9 @@ export function setupComposer(config, { notify, onSent, getViews, linkContext, r
       text.value = value; autosize(); tagRow.update(text.value); updateAction();
       return true;
     },
+    // ✨ «Подсказать ответ» and «Перевести» (magic.js): what is typed goes to the AI, what comes back replaces it.
+    typed: () => text.value,
+    replaceText: (value) => { text.value = value; autosize(); tagRow.update(text.value); updateAction(); text.focus(); },
     unfill: (value) => { if (text.value === value) { text.value = ''; autosize(); tagRow.update(''); updateAction(); } },
     topic: () => topic,
     proceed: (view) => setMode({ type: 'continue', view }),

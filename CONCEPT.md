@@ -867,6 +867,13 @@ Everything behind one interface `interpret(event, context) → Interpretation`; 
 - **Heavy work** (weekly analysis, offer drafts, code): the owner's subscriptions through headless CLIs
   (`claude -p`, `codex exec`, `grok -p`) — for the owner only, never shared.
 - Before sending clients' messages to a free tier of any provider, check its data-use terms.
+- **Reply and translation on request** (owner, 2026-11-30): ✨ over the input has «Подсказать ответ» and «Перевести».
+  The open conversation's latest messages (up to 30) and what I have typed go to the same API model; «Ответ» suggests my
+  reply — it carries on what I started, in the language the other person writes, no facts that are not in the
+  conversation (an unknown price or date is left as «…»); «Перевод» puts my typed text into the other person's language
+  (corrects it when it already is). What comes back replaces the input's text — nothing is sent or written to the journal
+  until I send it myself. Works while the triage is switched off (it is my request, not the stream); the monthly limit
+  and the AI log hold as for the triage.
 
 ## 7. Steps
 

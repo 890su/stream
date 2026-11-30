@@ -277,6 +277,14 @@ async function main() {
   setupLinkMarks({ getTask: (id) => feed.task(id), queue: composer.queue, notify }); // «↩» under a message (linkmark.js)
   setupMessageActions(feed, composer, config);
   // ✨ in the tags row (magic.js): about the open task card, else the open conversation.
+  // What ✨ «Подсказать ответ» / «Перевести» send as the conversation: the open conversation's messages, or in a task
+  // card the task's messages.
+  const magicTalk = () => {
+    const open = details?.taskOpen() ? feed.task(details.current()?.id ?? '') ?? null : null;
+    if (open) return [...(open.messages ?? [])];
+    const conversation = feed.mode() === 'conversations' ? feed.conversation() : null;
+    return conversation && conversation.key !== 'me' ? conversation.views.filter((view) => !view.pending).map((view) => view.id) : [];
+  };
   setupMagic({ button: $('#magic-button'),
     topic: () => {
       const open = details?.taskOpen() ? feed.task(details.current()?.id ?? '') ?? null : null;
@@ -285,7 +293,23 @@ async function main() {
       return conversation ? topicOf(conversation) : null;
     },
     conversation: () => !details?.taskOpen() && feed.mode() === 'conversations' && Boolean(feed.conversation()),
+    talk: () => Boolean(magicTalk().length),
     on: {
+      // «Подсказать ответ» / «Перевести» (src/tasks/draft.ts): the conversation and what is typed; the answer replaces it.
+      draft: async (mode) => {
+        const typed = composer.typed();
+        if (mode === 'translate' && !typed.trim()) { notify('Напишите текст во вводе — переведу его'); return; }
+        notify(mode === 'reply' ? 'ИИ пишет ответ…' : 'ИИ переводит…');
+        try {
+          const response = await fetch('/api/ai/draft', { method: 'POST', body: JSON.stringify({ mode, ids: magicTalk(), draft: typed }),
+            headers: { Authorization: `Bearer ${await getSetting('ownerToken')}`, 'Content-Type': 'application/json' } });
+          const body = await response.json().catch(() => ({}));
+          if (!response.ok) { notify(body.error ?? `ИИ не ответил (${response.status})`); return; }
+          if (composer.typed() !== typed) { notify('Текст во вводе изменился — ответ ИИ не подставлен'); return; }
+          composer.replaceText(body.text);
+          notify(typed.trim() ? 'Текст заменён ответом ИИ' : 'Ответ ИИ во вводе', { label: 'Вернуть', run: () => composer.replaceText(typed) });
+        } catch (error) { notify(error.message); }
+      },
       // «Разобрать заново» (src/tasks/retriage.ts): the last session goes to the AI again, replacing its old decisions.
       again: async () => {
         const ids = (feed.conversation()?.views ?? []).filter((view) => !view.pending).map((view) => view.id);
