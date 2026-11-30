@@ -1,8 +1,8 @@
 // Acting on a task where it is seen (CONCEPT.md §2.8, 2026-11-19): the round «Готово» mark, a swipe right (done)
-// and left («Когда?» — due today, tomorrow, this week, a date) on task rows and conversation plaques, and every
+// and left («Когда?» — the boxes, a day and a time, the due; whenpicker.js) on task rows and conversation plaques, and every
 // change with «Вернуть» in the toast — the undo is one more task_change with the replaced values.
 import { closeChange, undoOf } from './taskactions.js';
-import { whenRowIcons } from './taskbar.js';
+import { whenWindow } from './whenpicker.js';
 import { reportKeys } from './donecard.js';
 import { makeTaskChange } from './shared.js';
 import { reduced } from './motion.js';
@@ -57,8 +57,12 @@ export function createTaskQuick({ queue, notify, config, onHold = null }) {
     const row = element('div', 'task-when');
     row.setAttribute('aria-label', 'Когда сделать');
     const close = () => { whenFor = null; row.remove(); };
-    // One compact row of icons (☀ сегодня, 🌙 завтра, 🗓 на неделе, 📅 дата, ✕), not a card of words.
-    row.append(whenRowIcons((due, label) => { close(); setDue(task, due, label); }, { onClose: close }));
+    // The boxes, a day and a time, the due (whenpicker.js, CONCEPT.md §2.12).
+    row.append(whenWindow(task, {
+      onBox: (change, label) => { close(); if (Object.keys(change).length) act(task, change, `${label}: «${task.title}»`); },
+      onDue: (due, label) => { close(); setDue(task, due, label); },
+      onClose: close,
+    }));
     item.append(row);
     if (focus) row.querySelector('button')?.focus({ preventScroll: true });
   }

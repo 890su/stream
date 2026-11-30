@@ -5,6 +5,7 @@
 import { changeFor, dueChips, delegateOptions } from './taskactions.js';
 import { holding } from './holdrender.js';
 import { personParty } from './parties.js';
+import { whenWindow } from './whenpicker.js';
 
 function element(tag, className, text) {
   const node = document.createElement(tag);
@@ -107,7 +108,11 @@ export function actionBar(task, ctx) {
     reopen: () => run('reopen', undefined, `Снова в работе: «${task.title}»`),
     start: () => { ctx.quick.start(task, ctx.current); finish(); },
     pause: () => { ctx.quick.pause(task); finish(); },
-    when: () => show('when', dates((due, label) => { ctx.quick.act(task, { due }, `Срок «${label}»: «${task.title}»`); finish(); })),
+    when: () => show('when', [whenWindow(task, {
+      onBox: (change, label) => { if (Object.keys(change).length) ctx.quick.act(task, change, `${label}: «${task.title}»`); finish(); },
+      onDue: (due, label) => { ctx.quick.act(task, { due }, `Срок «${label}»: «${task.title}»`); finish(); },
+      onClose: () => show('when', []),
+    })]),
     delegate: () => show('delegate', people('delegate', `Поручено: «${task.title}»`, true)),
     reply: () => { finish(); ctx.onReply?.(); },
     more: () => show('more', moreActions(task).map((item) => button('chip suggest', item.label, () => {

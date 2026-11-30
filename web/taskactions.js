@@ -1,6 +1,7 @@
 // One-tap actions of a task (P14, 2026-11-19): which actions a task offers by status, the task change each one
 // makes and the change that undoes it, due-date chips, and the parties a task can be handed to. Pure: no DOM — tested in node.
 import { partyOfEvent, partyName, LIST_ROLES } from './parties.js';
+import { localDay } from './boxes.js';
 
 const ACTION_LABELS = { accept: 'Принять', delegate: 'Поручить…', defer: 'Отложить…', wait: 'Жду…', done: 'Готово', verify: 'Проверил', reopen: 'Вернуть в работу', cancel: 'Отменить' };
 export const actionLabel = (action) => ACTION_LABELS[action] ?? action;
@@ -31,7 +32,8 @@ export function changeFor(action, task, arg, now = new Date(), reportKeys = []) 
   switch (action) {
     case 'accept': return { status: 'todo', roles: { executors: ['me'] } };
     case 'delegate': return { roles: { executors: [arg], controller: 'me' } };
-    case 'defer': return { status: 'deferred', remind_at: arg };
+    // «Отложить до…» sets when to take it on (CONCEPT.md §2.12): the start; `deferred` is not written any more.
+    case 'defer': return { start: { date: localDay(new Date(arg)), time: null }, ...(['deferred', 'inbox'].includes(task.status) ? { status: 'todo' } : {}) };
     case 'wait': return { status: 'waiting', waiting_for: { party: arg, since: now.toISOString() } };
     case 'done': case 'verify': return closeChange(reportKeys, task.report);
     case 'reopen': return { status: 'todo' };
@@ -55,6 +57,7 @@ export function undoOf(task, change) {
       continue;
     }
     if (key === 'resume_note') { undo.resume_note = task.resumeNote ?? ''; continue; } // a string: '' clears
+    if (key === 'someday') { undo.someday = Boolean(task.someday); continue; } // a boolean, never null
     undo[key] = task[FIELD_OF[key] ?? key] ?? null;
   }
   return undo;

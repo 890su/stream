@@ -1,0 +1,121 @@
+// GTD boxes of a task (CONCEPT.md §2.12, after Doit.im): when to take it on. A box is computed, never stored — the
+// first rule that matches wins, so a task is in one box and moves from «Запланировано» to «Завтра» and «Сегодня» by
+// itself. Pure: no DOM, no storage — tested in node; the server mirrors it in src/tasks/boxes.ts.
+import { isOpen } from './taskfold.js';
+
+export const BOXES = [
+  { id: 'inbox', title: 'Входящие', icon: '📥', group: 'collect' },
+  { id: 'today', title: 'Сегодня', icon: '⭐', group: 'focus' },
+  { id: 'next', title: 'Следующие', icon: '⏭', group: 'focus' },
+  { id: 'tomorrow', title: 'Завтра', icon: '1️⃣', group: 'focus' },
+  { id: 'scheduled', title: 'Запланировано', icon: '🗓', group: 'focus' },
+  { id: 'someday', title: 'Когда-нибудь', icon: '💭', group: 'focus' },
+  { id: 'waiting', title: 'Жду', icon: '⏳', group: 'focus' },
+];
+export const boxTitle = (id) => BOXES.find((box) => box.id === id)?.title ?? '';
+
+const pad = (value) => String(value).padStart(2, '0');
+export const localDay = (date) => `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+export const addDays = (day, days) => {
+  const [year, month, date] = day.split('-').map(Number);
+  return localDay(new Date(year, month - 1, date + days));
+};
+
+// Someone else does it and I check: delegated work waits like a promise to me.
+const delegated = (task) => task.roles?.controller === 'me' && (task.roles.executors?.length ?? 0) > 0 && !task.roles.executors.includes('me');
+
+// The day to take the task on: its start; an old deferred task — the day of its reminder (2026-11-30, no events
+// written); a block in the calendar — its day. null — no start.
+export function startDay(task) {
+  if (task.start?.date) return task.start.date;
+  if (task.status === 'deferred' && task.remindAt) return localDay(new Date(task.remindAt));
+  if (task.plan?.start) return localDay(new Date(task.plan.start));
+  return null;
+}
+
+// The box of an open task, or null for a closed one.
+export function boxOf(task, now = new Date()) {
+  if (!isOpen(task)) return null;
+  if (task.unconfirmed === true || task.status === 'inbox') return 'inbox';
+  if (task.status === 'waiting' || delegated(task)) return 'waiting';
+  if (task.someday || task.idea) return 'someday';
+  const today = localDay(now);
+  if (task.status === 'doing') return 'today';
+  const start = startDay(task);
+  const due = task.due ? String(task.due).slice(0, 10) : null;
+  if ((start && start <= today) || (due && due <= today)) return 'today';
+  if (start === addDays(today, 1)) return 'tomorrow';
+  if (start) return 'scheduled';
+  return 'next';
+}
+
+// How many tasks each box holds: Map(box id → count).
+export function boxCounts(tasks, now = new Date()) {
+  const counts = new Map(BOXES.map((box) => [box.id, 0]));
+  for (const task of tasks) {
+    const box = boxOf(task, now);
+    if (box) counts.set(box, counts.get(box) + 1);
+  }
+  return counts;
+}
+
+// The change that puts a task into a box (the «Когда?» window): a day for Сегодня, Завтра, Запланировано; the rest
+// clear the start. The status leaves `deferred`, `inbox` and `waiting` when the box says otherwise. `time` not given
+// keeps the task's time (Сегодня → Завтра at the same hour); null clears it.
+export function boxChange(task, box, { now = new Date(), date = null, time = task.start?.time ?? null } = {}) {
+  const today = localDay(now);
+  const change = {};
+  const status = (next) => { if (task.status !== next) change.status = next; };
+  const dated = { today, tomorrow: addDays(today, 1), scheduled: date ?? addDays(today, 2) }[box];
+  if (dated) {
+    change.start = { date: dated, time: time ?? null }; // a day picked in the window decides only «Запланировано»
+    if (task.someday) change.someday = false;
+    if (['deferred', 'inbox', 'waiting'].includes(task.status)) status('todo');
+    return change;
+  }
+  if (task.start) change.start = null;
+  if (box === 'someday') { change.someday = true; if (['deferred', 'inbox'].includes(task.status)) status('todo'); }
+  if (box === 'next') { if (task.someday) change.someday = false; if (['deferred', 'inbox', 'waiting'].includes(task.status)) status('todo'); }
+  if (box === 'waiting') { if (task.someday) change.someday = false; status('waiting'); }
+  if (box === 'inbox') { if (task.someday) change.someday = false; status('inbox'); }
+  return change;
+}
+
+const dayName = new Intl.DateTimeFormat('ru', { weekday: 'short', day: 'numeric', month: 'short' });
+
+// The groups of a box's list: «Сегодня» — what is late (a start or a due before today) and today; «Запланировано» —
+// by the start day; other boxes — null (the list keeps its usual grouping). Empty groups left out.
+export function boxGroups(tasks, box, now = new Date()) {
+  const today = localDay(now);
+  if (box === 'today') {
+    const late = (task) => { const start = startDay(task); const due = task.due ? String(task.due).slice(0, 10) : null; return (start && start < today) || (due && due < today); };
+    const groups = [{ id: 'box:late', title: 'До сегодня', tasks: tasks.filter(late) }, { id: 'box:today', title: 'Сегодня', tasks: tasks.filter((task) => !late(task)) }];
+    return groups.filter((group) => group.tasks.length);
+  }
+  if (box === 'scheduled') {
+    const byDay = new Map();
+    for (const task of [...tasks].sort((a, b) => (startDay(a) ?? '').localeCompare(startDay(b) ?? ''))) {
+      const day = startDay(task) ?? '';
+      if (!byDay.has(day)) byDay.set(day, []);
+      byDay.get(day).push(task);
+    }
+    return [...byDay.entries()].map(([day, list]) => ({ id: `box:${day}`, title: day ? dayName.format(new Date(`${day}T00:00:00`)) : 'Без даты', tasks: list }));
+  }
+  return null;
+}
+
+// The start under a row's title: «▷ 5 дек.» for a start ahead, «▷ 10:00» for a time today; '' otherwise.
+export function startLabel(task, now = new Date()) {
+  const day = startDay(task);
+  if (!day || !isOpen(task)) return '';
+  const today = localDay(now);
+  if (day === today) return task.start?.time ? `▷ ${task.start.time}` : '';
+  if (day < today) return '';
+  if (day === addDays(today, 1)) return `▷ завтра${task.start?.time ? ` ${task.start.time}` : ''}`;
+  return `▷ ${new Intl.DateTimeFormat('ru', { day: 'numeric', month: 'short' }).format(new Date(`${day}T00:00:00`))}`;
+}
+
+// Taken on later: a start after today (the old «отложено» is read the same way) — out of «Сегодня» until its day.
+export const startsLater = (task, now = new Date()) => { const day = startDay(task); return Boolean(day) && day > localDay(now); };
+// A start that has come: today or before.
+export const startsBy = (task, now = new Date()) => { const day = startDay(task); return Boolean(day) && day <= localDay(now); };

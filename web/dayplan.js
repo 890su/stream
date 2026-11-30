@@ -12,7 +12,8 @@ export const RANGES = [1, 4, 7];
 
 // When a task is planned: { key (local day), time ('HH:MM' or null) }, or null without a date.
 export function whenOf(task) {
-  const at = task.status === 'deferred' && task.remindAt ? task.remindAt : task.plan?.start ?? task.due ?? null;
+  if (task.start?.date) return { key: task.start.date, time: task.start.time ?? null }; // when to take it on (§2.12)
+  const at =task.status === 'deferred' && task.remindAt ? task.remindAt : task.plan?.start ?? task.due ?? null;
   if (!at) return null;
   const text = String(at);
   if (/^\d{4}-\d{2}-\d{2}$/.test(text)) return { key: text, time: null };

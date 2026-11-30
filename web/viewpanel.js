@@ -1,9 +1,18 @@
 // Renders task shortcuts and optional filters in the left panel.
 import { PANEL_FILTERS, WHEN, WHOSE, applyView, countsFor, viewTitle, isDefaultView } from './viewstate.js';
 import { projectTreeBlock } from './projectpanel.js';
+import { BOXES } from './boxes.js';
 
 export function taskShortcuts(tasks, data) {
   return PANEL_FILTERS.map(({ title, view }) => ({ view, title, count: applyView(tasks, view, data).length }));
+}
+
+// The GTD boxes of the panel (CONCEPT.md §2.12): «Собрать» and «Фокус», each with its count.
+export function boxShortcuts(tasks, data) {
+  return BOXES.map((box) => {
+    const view = { when: 'all', whose: 'all', where: {}, box: box.id };
+    return { ...box, view, count: applyView(tasks, view, data).length };
+  });
 }
 
 function element(tag, className, text) {
@@ -49,19 +58,29 @@ export function viewPanel(ctx) {
 
   // «Сейчас» — the dashboard (in work, paused, next; dashboard.js), since the queue took the main screen (2026-11-22).
   if (ctx.now) box.append(row('▶ Сейчас', ctx.now.count, ctx.now.on, ctx.now.open));
-  const shortcuts = taskShortcuts(tasks, data);
   const located = Object.values(view.where ?? {}).some(Boolean);
-  const simple = !located && shortcuts.some(({ view: next }) => next.when === view.when && next.whose === view.whose);
-  for (const item of shortcuts) {
-    const on = ctx.inTasks && !ctx.now?.on && simple && item.view.when === view.when && item.view.whose === view.whose;
-    box.append(row(item.title, item.count, on, () => open(item.view)));
+  // The boxes: «Собрать» (Входящие), «Фокус» (the rest); a box with a person or a project narrowed shows in words.
+  for (const item of boxShortcuts(tasks, data)) {
+    if (item.id === 'today') box.append(element('h3', 'drawer-section', 'Фокус'));
+    if (item.id === 'inbox') box.append(element('h3', 'drawer-section', 'Собрать'));
+    const on = ctx.inTasks && !ctx.now?.on && !located && view.box === item.id;
+    const node = row(`${item.icon} ${item.title}`, item.count, on, () => open(item.view));
+    node.classList.add(`box-row`, `box-${item.id}`);
+    box.append(node);
   }
-  if (!simple) box.append(element('div', 'view-scope', viewTitle(view, ctx)));
+  const shortcuts = taskShortcuts(tasks, data);
+  const simple = !view.box && !located && shortcuts.some(({ view: next }) => next.when === view.when && next.whose === view.whose);
+  if (view.box ? located : !simple) box.append(element('div', 'view-scope', viewTitle(view, ctx)));
+  const filterRows = shortcuts.map((item) => {
+    const on = ctx.inTasks && !ctx.now?.on && simple && item.view.when === view.when && item.view.whose === view.whose;
+    return row(item.title, item.count, on, () => open(item.view));
+  });
 
   const project = view.where?.project;
   const tree = projectTreeBlock({ projects, tasks, current: project, onCreate: ctx.onCreateProject,
     onOpen: (id) => open({ when: 'all', whose: 'all', where: { project: id } }) });
   box.append(section('projects', 'Проекты', expanded, Boolean(project), tree));
+  box.append(section('lists', 'Фильтры', expanded, simple && ctx.inTasks && !ctx.now?.on, ...filterRows));
 
   const chips = (axis, options) => {
     const counts = countsFor(tasks, view, axis, data);
@@ -69,7 +88,7 @@ export function viewPanel(ctx) {
     for (const option of options) {
       const on = view[axis] === option.id;
       const count = counts.get(option.id);
-      const chip = button(`chip ${on ? 'on' : 'suggest'}`, `${option.title}${count ? ` ${count}` : ''}`, () => set({ [axis]: option.id }));
+      const chip = button(`chip ${on ? 'on' : 'suggest'}`, `${option.title}${count ? ` ${count}` : ''}`, () => set({ [axis]: option.id, box: null }));
       chip.setAttribute('aria-pressed', String(on));
       wrap.append(chip);
     }
@@ -82,7 +101,7 @@ export function viewPanel(ctx) {
     ...savedViews(ctx, view, data, open),
   ];
   if (ctx.showApply) options.push(button('chip on view-apply', 'Показать задачи', done));
-  box.append(section('filters', 'Ещё фильтры', expanded, !simple && !project, ...options.filter(Boolean)));
+  box.append(section('filters', 'Ещё фильтры', expanded, !simple && !project && !view.box, ...options.filter(Boolean)));
   return box;
 }
 

@@ -56,7 +56,7 @@ export function foldTasks(events, { filedTemplates = [] } = {}) {
       task = { id, title: change.title, status: 'todo', assignee: 'me', roles: emptyRoles(), filed: false, messages: [], items: [], ownerTitled: false, history: [], createdBy: event.author, createdAt: event.ts, updatedAt: event.ts };
       tasks.set(id, task);
     }
-    for (const key of ['title', 'status', 'assignee', 'person', 'template', 'due', 'confidence', 'processor', 'note', 'proposed', 'report', 'plan', 'promise', 'project', 'section', 'project_options', 'counterparty', 'counterparty_options', 'counterparty_hint', 'muted', 'repeat', 'repeat_of', 'draft']) {
+    for (const key of ['title', 'status', 'assignee', 'person', 'template', 'due', 'confidence', 'processor', 'note', 'proposed', 'report', 'plan', 'promise', 'project', 'section', 'project_options', 'counterparty', 'counterparty_options', 'counterparty_hint', 'muted', 'repeat', 'repeat_of', 'draft', 'start', 'someday']) {
       if (change[key] !== undefined) task[key] = change[key];
     }
     if (change.waiting_for !== undefined) task.waitingFor = change.waiting_for;
@@ -111,6 +111,8 @@ export function describeChange(change) {
   if (change.assignee) parts.push(`исполнитель: ${ASSIGNEES[change.assignee] ?? change.assignee}`);
   if (change.due !== undefined) parts.push(change.due ? `срок: ${change.due}` : 'без срока');
   if (change.plan !== undefined) parts.push(change.plan ? 'время запланировано' : 'план снят');
+  if (change.start !== undefined) parts.push(change.start ? `начало: ${change.start.date}${change.start.time ? ` ${change.start.time}` : ''}` : 'без начала');
+  if (change.someday !== undefined) parts.push(change.someday ? 'когда-нибудь' : 'не «когда-нибудь»');
   if (change.repeat !== undefined) parts.push(change.repeat ? 'повтор настроен' : 'повтор отключён');
   if (change.project !== undefined) parts.push(change.project ? 'проект изменён' : 'без проекта');
   if (change.note !== undefined) parts.push('описание изменено');

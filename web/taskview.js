@@ -5,6 +5,7 @@ import { taskRow, sectionHeader, listHead, groupsOf } from './tasklist.js';
 import { projectHead, projectSectionHead, projectSections } from './projectview.js';
 import { aiWaitingNodes } from './aiwaiting.js';
 import { applyView, dueGroups, viewTitle, DEFAULT_VIEW } from './viewstate.js';
+import { boxGroups } from './boxes.js';
 
 function element(tag, className, text) {
   const node = document.createElement(tag);
@@ -37,8 +38,15 @@ export function taskViewNodes(ctx) {
   }
   const shown = applyView(tasks, view, data);
   nodes.push(listHead({ title: viewTitle(view, ctx) }, shown.length, { grouping: ctx.grouping, onGroup: ctx.onGroup }));
-  if (view.when === 'unconfirmed' && ctx.aiWaiting) nodes.push(...aiWaitingNodes(ctx.aiWaiting));
-  const grouped = ctx.grouping === 'due' || !ctx.grouping ? dueGroups(shown, now) : groupsOf(shown, ctx.grouping, viewsOf);
+  if ((view.when === 'unconfirmed' || view.box === 'inbox') && ctx.aiWaiting) nodes.push(...aiWaitingNodes(ctx.aiWaiting));
+  const byDue = ctx.grouping === 'due' || !ctx.grouping;
+  // A box groups by when to take it on (Сегодня: late and today; Запланировано: by day), the others by due.
+  let grouped = byDue ? (view.box && boxGroups(shown, view.box, now)) || dueGroups(shown, now) : groupsOf(shown, ctx.grouping, viewsOf);
+  // A box whose tasks have no due at all: one list without the «Без срока» head.
+  if (view.box && grouped.length === 1 && grouped[0].id === 'none') {
+    nodes.push(...grouped[0].tasks.map((task) => row(task)));
+    grouped = [];
+  }
   for (const group of grouped) {
     const key = `view:${group.id}`;
     const open = !ctx.isOpenSection(key); // every group starts open; a tap folds it

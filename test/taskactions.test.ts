@@ -50,7 +50,8 @@ test('«Вернуть» puts back exactly what a change replaced', () => {
 test('accept, delegate, defer and wait changes', () => {
   assert.deepEqual(changeFor('accept', task('inbox')), { status: 'todo', roles: { executors: ['me'] } });
   assert.deepEqual(changeFor('delegate', task('todo'), 'tel:+48500100200'), { roles: { executors: ['tel:+48500100200'], controller: 'me' } });
-  assert.deepEqual(changeFor('defer', task('todo'), '2026-11-20T09:00:00.000Z'), { status: 'deferred', remind_at: '2026-11-20T09:00:00.000Z' });
+  // «Отложить до…» sets the start (CONCEPT.md §2.12); the day is the local one of the moment given.
+  assert.deepEqual(changeFor('defer', task('todo'), '2026-11-20T09:00:00'), { start: { date: '2026-11-20', time: null } });
   const wait = changeFor('wait', task('todo'), 'tg:42', NOW);
   assert.deepEqual(wait, { status: 'waiting', waiting_for: { party: 'tg:42', since: NOW.toISOString() } });
 });

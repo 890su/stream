@@ -219,6 +219,24 @@ button.task-section[aria-expanded="true"]::after { transform: rotate(90deg); }
 .when-icons { display: flex; align-items: center; gap: 4px; }
 .when-icon { width: 44px; height: 40px; display: grid; place-items: center; border-radius: 10px; background: var(--chip); font-size: 19px; }
 .when-icon.muted { background: none; color: var(--muted); font-size: 16px; }
+/* The «Когда?» window (whenpicker.js, CONCEPT.md §2.12): boxes left, a day and a time right, the due below. */
+.when-window { display: flex; flex-direction: column; gap: 8px; width: 100%; max-width: 460px; padding: 8px; border-radius: 12px; background: var(--surface, var(--bg)); box-shadow: 0 2px 10px rgb(0 0 0 / 14%); }
+.when-head { display: flex; align-items: center; justify-content: space-between; }
+.when-title { font-weight: 600; }
+.when-close { width: 36px; height: 36px; }
+.when-body { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px; }
+.when-boxes { display: flex; flex-direction: column; gap: 2px; }
+.when-box { min-height: 36px; padding: 0 8px; border-radius: 8px; text-align: left; background: none; white-space: nowrap; }
+.when-box.on { background: var(--chip); font-weight: 600; }
+.when-calendar { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.when-day { width: 100%; min-width: 0; }
+.when-time-row { display: flex; align-items: center; gap: 6px; }
+.when-time-label { display: flex; align-items: center; gap: 4px; color: var(--muted); }
+.when-time { flex: 1; min-width: 0; }
+.when-ok { align-self: flex-start; min-height: 36px; }
+.when-due { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; border-top: 1px solid var(--line, rgb(0 0 0 / 10%)); padding-top: 8px; }
+.when-due-title { color: var(--muted); min-width: 4.5em; }
+.task-when .when-window { margin-top: 4px; }
 .when-date { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
 /* Tabs of the card (taskcard.js cardTabs): Переписка · Участники · Подробности · Лог; a dot where the triage asks. */
 .card-tabs { display: flex; gap: 2px; margin: 8px 0 6px; border-bottom: 1px solid var(--line); }

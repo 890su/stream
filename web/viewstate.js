@@ -5,6 +5,7 @@
 import { dueState, involvesMe, isOpen } from './taskfold.js';
 import { isMineToDo, inWork } from './focus.js';
 import { projectScope } from './projects.js';
+import { boxOf, boxTitle, startDay, startsLater, startsBy } from './boxes.js';
 
 export const WHEN = [
   { id: 'current', title: 'Текущие', icon: '⏵' },
@@ -28,7 +29,8 @@ export const WHOSE = [
   { id: 'review', title: 'На проверке' },
   { id: 'team', title: 'Команда' },
 ];
-export const DEFAULT_VIEW = { when: 'all', whose: 'mine', where: {} };
+// `box` — a GTD box (boxes.js, CONCEPT.md §2.12): when set, it replaces `when`.
+export const DEFAULT_VIEW = { when: 'all', whose: 'mine', where: {}, box: null };
 
 // The left panel's filters, in order (docs/plans/2026-11-21-workspace-redesign-design.md).
 export const PANEL_FILTERS = [
@@ -42,7 +44,8 @@ export const PANEL_FILTERS = [
   { title: 'Отменённые', view: { when: 'cancelled', whose: 'all', where: {} } },
 ];
 
-const snoozed = (task, now) => task.status === 'deferred' && Boolean(task.remindAt) && Date.parse(task.remindAt) > now.getTime();
+// Put off until a later day (CONCEPT.md §2.12): a start ahead, or an old deferred task with its reminder ahead.
+const snoozed = (task, now) => startsLater(task, now) || (task.status === 'deferred' && Boolean(task.remindAt) && Date.parse(task.remindAt) > now.getTime());
 
 const dayEnd = (now) => new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1).getTime();
 
@@ -59,8 +62,8 @@ function whenMatch(task, when, now, working) {
   switch (when) {
     case 'current': return working.has(task.id);
     case 'waiting': return task.status === 'waiting';
-    case 'future': return dueState(task, now) === 'later' || task.status === 'deferred' || (Boolean(task.plan?.start) && Date.parse(task.plan.start) >= dayEnd(now));
-    case 'today': return !snoozed(task, now) && (['overdue', 'today'].includes(dueState(task, now)) || Boolean(task.next) || task.status === 'deferred');
+    case 'future': return dueState(task, now) === 'later' || task.status === 'deferred' || startsLater(task, now) || (Boolean(task.plan?.start) && Date.parse(task.plan.start) >= dayEnd(now));
+    case 'today': return !snoozed(task, now) && (['overdue', 'today'].includes(dueState(task, now)) || Boolean(task.next) || task.status === 'deferred' || startsBy(task, now));
     case 'inbox': return task.status === 'inbox';
     case 'upcoming': return dueState(task, now) === 'later';
     case 'deferred': return task.status === 'deferred';
@@ -96,6 +99,12 @@ export function applyView(tasks, view, ctx = {}) {
   const where = view.where ?? {};
   const focus = view.when === 'current' ? inWork(tasks) : null;
   const working = new Set(focus ? [focus.current, ...focus.paused].filter(Boolean).map((task) => task.id) : []);
+  if (view.box) {
+    // A box: open tasks I take part in, by when to take them on; the soonest start or due first.
+    const key = (task) => startDay(task) ?? (task.due ? String(task.due).slice(0, 10) : '￿');
+    return tasks.filter((task) => !task.filed && boxOf(task, now) === view.box && whoseMatch(task, view.whose) && whereMatch(task, where, ctx))
+      .sort((a, b) => key(a).localeCompare(key(b)) || b.updatedAt.localeCompare(a.updatedAt));
+  }
   const shown = tasks.filter((task) => !task.filed && whenMatch(task, view.when, now, working) && whoseMatch(task, view.whose) && whereMatch(task, where, ctx));
   if (view.when === 'upcoming') return shown.sort((a, b) => String(a.due).localeCompare(String(b.due)));
   if (view.when === 'done' || view.when === 'cancelled') return shown.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
@@ -105,14 +114,17 @@ export function applyView(tasks, view, ctx = {}) {
 // How many tasks each option of an axis would show, the other axes kept: Map(option id → count).
 export function countsFor(tasks, view, axis, ctx = {}) {
   const options = axis === 'when' ? WHEN : WHOSE;
-  return new Map(options.map((option) => [option.id, applyView(tasks, { ...view, [axis]: option.id }, ctx).length]));
+  return new Map(options.map((option) => [option.id, applyView(tasks, { ...view, [axis]: option.id, ...(axis === 'when' ? { box: null } : {}) }, ctx).length]));
 }
 
-export const isDefaultView = (view) => view.when === DEFAULT_VIEW.when && view.whose === DEFAULT_VIEW.whose && !Object.values(view.where ?? {}).some(Boolean);
+export const isDefaultView = (view) => !view.box && view.when === DEFAULT_VIEW.when && view.whose === DEFAULT_VIEW.whose && !Object.values(view.where ?? {}).some(Boolean);
 
 // The view in words: «Все открытые · Слежу · ▸ Проект · ◆ Контрагент · Человек».
 export function viewTitle(view, { projects = [], counterparties = [], people = [] } = {}) {
   const where = view.where ?? {};
+  if (view.box) return [boxTitle(view.box), where.project ? `▸ ${projects.find((item) => item.id === where.project)?.title ?? 'проект'}` : '',
+    where.counterparty ? `◆ ${counterparties.find((item) => item.id === where.counterparty)?.title ?? 'контрагент'}` : '',
+    where.person ? people.find((item) => item.id === where.person)?.name ?? 'человек' : ''].filter(Boolean).join(' · ');
   const panel = !Object.values(where).some(Boolean) && PANEL_FILTERS.find((item) => item.view.when === view.when && item.view.whose === view.whose);
   if (panel) return panel.title;
   return [

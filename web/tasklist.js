@@ -5,6 +5,7 @@ import { STATUSES, dueState, itemsProgress } from './taskfold.js';
 import { withWhom } from './conversations.js';
 import { partyName } from './parties.js';
 import { matchesFilter } from './filters.js';
+import { startLabel } from './boxes.js';
 
 const day = new Intl.DateTimeFormat('ru', { day: 'numeric', month: 'short' });
 const weekday = new Intl.DateTimeFormat('ru', { weekday: 'short' });
@@ -78,6 +79,8 @@ export function taskRow(task, views, { onOpen, showAssignee, showProject = true,
   const text = element('span', 'task-text');
   text.append(element('span', 'task-title', task.title));
   const parts = rowParts(task, views, { showAssignee, showProject });
+  const start = startLabel(task);
+  if (start) parts.unshift(start);
   if (parts.length) text.append(element('span', 'task-meta', parts.join(' · ')));
   main.append(text);
   const due = dueLabel(task);

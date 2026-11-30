@@ -4,6 +4,7 @@
 // Pure: no DOM — tested in node; dashboard.js draws the work, paused and next blocks.
 import { dueState, involvesMe, isOpen } from './taskfold.js';
 import { inWork, isMineToDo } from './focus.js';
+import { startsLater, startsBy } from './boxes.js';
 
 // Used when the capture config has no `pulse` (an old cached config): the values of registry/pulse.json v1.
 export const PULSE_DEFAULTS = { rows: 4, hot_wait_hours: 2, watch_alert_days: 1, stale_days: 7, paused_remind_hours: 2, money_templates: ['lead', 'money'],
@@ -14,7 +15,8 @@ const daysSince = (iso, now) => Math.max(0, Math.floor((now.getTime() - Date.par
 const dayOf = (date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
 const isTomorrow = (task, now) => Boolean(task.due) && String(task.due).slice(0, 10) === dayOf(new Date(now.getTime() + DAY));
 const dueNow = (task, now) => ['overdue', 'today'].includes(dueState(task, now));
-const snoozed = (task, now) => task.status === 'deferred' && Boolean(task.remindAt) && Date.parse(task.remindAt) > now.getTime();
+// Put off until a later day (CONCEPT.md §2.12): a start ahead, or an old deferred task with its reminder ahead.
+const snoozed = (task, now) => startsLater(task, now) || (task.status === 'deferred' && Boolean(task.remindAt) && Date.parse(task.remindAt) > now.getTime());
 const checksMine = (task) => task.status === 'review' && task.roles?.controller === 'me';
 // Someone else does it and I control it, or I wait for someone.
 const watched = (task) => task.status === 'waiting'
@@ -68,7 +70,7 @@ export function pulseBlocks({ tasks, projects = [], now = new Date(), config }) 
   for (const task of eligible) {
     const mineOrNew = isMineToDo(task) || task.status === 'inbox';
     const forToday = mineOrNew && task.status !== 'waiting'
-      && (dueNow(task, now) || task.next || task.status === 'inbox' || task.status === 'deferred');
+      && (dueNow(task, now) || task.next || task.status === 'inbox' || task.status === 'deferred' || startsBy(task, now));
     if (forToday || checksMine(task)) today.push(task);
     else if (watched(task)) watch.push(task);
     else if (isMineToDo(task)) later.push(task);

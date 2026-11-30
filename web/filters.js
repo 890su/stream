@@ -6,13 +6,15 @@
 // Fields: status, role.<key> (role.executors / role.watchers are arrays), involves_me, due, filed,
 //   report_missing (array of unfilled report fields), updated_days (whole days since the last change),
 //   idea (in a project's «ideas» section), next (an open task in the «next» section of an active goal project, CONCEPT.md §2.11),
-//   snoozed (deferred and its `remind_at` still ahead — hidden until then, back by itself after).
+//   snoozed (a start ahead, or deferred with its `remind_at` ahead — hidden until then, back by itself after),
+//   box (the GTD box of boxes.js: inbox, today, tomorrow, scheduled, next, someday, waiting; null when closed).
 //   `due` values: today, overdue, none, later, and `week` — due today or within the next 7 days
 //   (today .. today + 7, inclusive; overdue and later dates are not «week»).
 // Ops: eq, ne, in, not_in, includes, excludes, empty, not_empty, lte, gte. The owner is the party `me`.
 // An unknown field or op makes the condition (and so a filter relying on it) match nothing; it never throws.
 import { ROLE_KEYS } from './parties.js';
 import { dueState, involvesMe } from './taskfold.js';
+import { boxOf, startsLater } from './boxes.js';
 
 const DAY = 86_400_000;
 const dayStart = (date) => new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();
@@ -41,7 +43,8 @@ function read(task, field, now) {
     case 'report_missing': return { known: true, value: task.report?.missing ?? [] };
     case 'next': return { known: true, value: Boolean(task.next) }; // a next action of a project (projects.js)
     case 'idea': return { known: true, value: Boolean(task.idea) }; // in a project's «ideas» section
-    case 'snoozed': return { known: true, value: task.status === 'deferred' && Boolean(task.remindAt) && Date.parse(task.remindAt) > now.getTime() };
+    case 'snoozed': return { known: true, value: startsLater(task, now) || (task.status === 'deferred' && Boolean(task.remindAt) && Date.parse(task.remindAt) > now.getTime()) };
+    case 'box': return { known: true, value: boxOf(task, now) }; // the GTD box (boxes.js)
     case 'updated_days': return { known: true, value: Math.floor((now.getTime() - Date.parse(task.updatedAt)) / DAY) };
     default: return { known: false };
   }

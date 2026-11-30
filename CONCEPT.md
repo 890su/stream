@@ -107,7 +107,7 @@ project may have a mirror, a task without a project or in a project without one 
 mirrors (Google Tasks, Calendar) may also select by saved filters (§5).
 
 - **Now:** title, source messages, roles (§2.8), statuses, due, plan, reminder, promise, a checklist (§2.8),
-  one project (§2.11).
+  one project (§2.11); a start and «someday» — the boxes of §2.12.
 - **Repeats:** finishing an occurrence creates the next one with the same roles, project, description and unchecked checklist.
   The due date and planned start advance by the interval, or the due date is set from completion if neither was set.
   Reopening the original cancels an untouched successor. Finishing again restores that successor.
@@ -582,6 +582,39 @@ golden example; it moves the task to the other mirror by the projects' settings.
 board (drag between sections changes the section, not the status), and a project with a goal also as its
 roadmap. The same saved filters (§5) work inside a project; «Сегодня» gathers next actions from all active
 projects.
+
+### 2.12 The GTD skeleton: boxes, contexts, goals, own filters (2026-11-30)
+
+The owner used Doit.im and wants its GTD skeleton inside Stream (spec `docs/plans/2026-11-30-gtd-tasks-spec.md`,
+plan `docs/plans/2026-11-30-gtd-tasks-plan.md`, approved 2026-11-30). It adds structure to the tasks; conversations,
+triage, roles, the dashboard and the task card stay. Every new field is optional: the triage fills what it can
+(«завтра» — a start, «позвонить» — the Phone context), the owner corrects.
+
+**A box is computed, never stored** — «when to take it on», first match wins: Входящие (open and unconfirmed or
+`inbox`) · Жду (`waiting`, or delegated: I control, someone else executes) · Когда-нибудь (`someday`, or in a
+project's «Идеи») · Сегодня (`doing`, a start or a due on or before today) · Завтра (start tomorrow) · Запланировано
+(start later) · Следующие (the rest). A task moves from Запланировано to Завтра and Сегодня by itself. **The start**
+(`start`: a date and an optional time) is when to take a task on; the due is what it must be done by; `plan` stays the
+block in the calendar (its day counts as a start). **`deferred` is folded into the start:** «Отложить до…» sets the
+start; an old deferred task reads its `remind_at` day as the start (derived, no events written). **The «Задачи»
+panel:** «▶ Сейчас», then «Собрать» (Входящие) and «Фокус» (Сегодня · Следующие · Завтра · Запланировано ·
+Когда-нибудь · Жду, with counts), «Проекты», «Фильтры» (the earlier eight and «Ещё фильтры», folded). **«Когда?»**
+(a swipe left on a row, the card's chips) opens one window: the boxes on the left, a calendar and a time on the right,
+the due below.
+
+**Stages** (one deploy and a week of use each): 1 boxes and the «Когда?» window; 2 quick add with a syntax (`#` tag or
+project, `@` context, `!`–`!!!` priority, `^` start, «до …» due, `~` someday, `→` assignee), batches, priority (a weight
+in the importance formula, set by the AI only on explicit urgency), the task's own tags, an estimate; 3 contexts
+(`context_change`, five by default in `registry/contexts.json`, one per task) and goals above projects (`goal_change`,
+a project's `goal`; the project kind `goal` is shown as «проект с результатом»), a project's start, due, context,
+«Сделать проектом»; 4 own filters as journal events (`filter_change`: conditions in the language of
+`registry/filters.json`, grouping, order), the trash; 5 repeats like Doit (weekdays, «2nd Tuesday», an end) and
+several reminders delivered by the Android companion; 6 reviews (morning, evening, weekly); 7 the triage sets the new
+fields. Manual order of rows — only inside a project.
+
+**Ready for sync, not syncing yet:** later any project, goal, context or own filter may be mirrored both ways to
+another service (a CRM, a personal task manager, a Google Sheet) through a connector (§2.3, rule 6). So all four get
+stable ids in the journal and one condition language; the journal's order is the change cursor.
 
 ## 3. Pipeline
 
