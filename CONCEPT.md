@@ -211,11 +211,12 @@ request and the job given to a partner).
   after my reply (a work request answered «yes, we can come» without a task must not drop out), until a task of mine,
   🗄, a later verdict «finished», ✓ or ✕. Incoming from before the queue started (`queue.since`,
   `registry/conversations.json`) waits for nobody — the history imported with the channels.
-- **The archive above the queue** (owner, 2026-11-21): over the newest waiting conversation a folded «🗄 Архив»
-  divider. Opened, it shows above itself the five conversations handled last (archived by me, by a task of mine, or by the quiet-days rule; read before the queue
+- **The archive below the queue** (owner, 2026-11-21; below since the top-down order of the same day): under the
+  queue's last section a folded «🗄 Архив» divider. Opened, it shows below itself the five conversations handled last
+  (archived by me, by a task of mine, or by the quiet-days rule; read before the queue
   started; snoozed — with «⏱ до …»); the latest handled stands nearest
-  the divider, earlier ones higher. «Загрузить ещё» on top, or scrolling on up, adds the next five (from older history
-  when the loaded part runs out). A tile there says «разобрана <когда>» and has no ⏱ / ↥.
+  the divider, earlier ones lower. «Загрузить ещё» at the bottom, or scrolling on down, adds the next five (from older
+  history when the loaded part runs out). A tile there says «разобрана <когда>» and has no ⏱ / ↥.
 - «ждёт меня» uses the triage outcome, not just the last message: an incoming "ok, thanks" filed as «без дела»
   waits for nothing. In a group a message waits for me only when addressed to me or part of my task. My reply in
   any channel of the conversation is an answer.
@@ -705,7 +706,8 @@ filters, projects and tags. «Контакты» orders people by the newest mes
 lists people without messages alphabetically. It keeps «Я · мои записи», favourites and search.
 
 **Queue home 2026-11-22** (owner; it overrides the redesign below where they differ): the centre opens on the
-conversation queue again — the longest waiting on top, the folded archive under it; a conversation opened from it goes
+conversation queue again — the longest waiting on top (since 2026-11-25 in three sections: Новые · Ждут решения ·
+Прочитанные), the folded archive under it; a conversation opened from it goes
 back to the same tile. A tile's actions (by swipes since the same day, below): «Отложить», «В архив», «В конец очереди». 🗄 takes the conversation out until the
 day of a task of mine in it (its planned start, due date or reminder) or a new incoming message, whichever comes
 first; with no such task — until a new incoming message. On the task day the tile says «сегодня: <задача>» (or
@@ -750,7 +752,8 @@ root; the paragraphs on «Беседы» states, «Завершённые» and 
   tasks (a tap shows Задачи filtered by it); the Задачи list — conversations «срочно» and «ждёт меня»; an open task —
   its conversations in those states (a tap opens the first of them, or its first conversation).
 - **«Беседы»** — the queue (§2.5, 2026-11-20; top-down since 2026-11-21): the longest waiting on top, opening starts
-  there; the folded «🗄 Архив» under the newest waiting, opening downward five at a time.
+  there; since 2026-11-25 in three sections — Новые · Ждут решения · Прочитанные (§2.5); the folded «🗄 Архив» under
+  them, opening downward five at a time.
   A tile of four lines: chat kind icon, channel short name — contact; the conversation's task (a tap opens it) or
   «+ задача…» to type one; two lines of the last message; on the right the time and two buttons — «⏱ Отложить»
   (15 min, 1 h, 3 h, noon, evening, morning — offered by the time of day; «📅» — a date) and «↥ В конец очереди»;
