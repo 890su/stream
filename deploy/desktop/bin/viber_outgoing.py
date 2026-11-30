@@ -43,18 +43,21 @@ def _recently_sent(state, who, text):
     return any(s['who'] == who and s['text'] == body for s in state.get('out_sent', []))
 
 
-def _received_at(when):
-    """ISO time for a bubble: today at its HH:MM when the OCR read one, else now (the local desktop clock)."""
-    now = datetime.datetime.now().astimezone()
+def _stamp(when, newer, now):
+    """When a bubble was sent. A bubble shows only HH:MM, and a read goes newest first: today at its HH:MM, a day
+    earlier while that is later than now or than the newer bubble of the same read (it was sent on an earlier day);
+    without a time read — a second before the newer bubble, else now (the newest one is the one just written)."""
     if when and ':' in when:
         try:
             hh, mm = (int(p) for p in when.split(':'))
             stamped = now.replace(hour=hh, minute=mm, second=0, microsecond=0)
-            if stamped <= now:
-                return stamped.isoformat()
+            limit = min(now, newer) if newer else now
+            while stamped > limit:
+                stamped -= datetime.timedelta(days=1)
+            return stamped
         except ValueError:
             pass
-    return now.isoformat()
+    return newer - datetime.timedelta(seconds=1) if newer else now
 
 
 def _read_chat(api, state, who, phone, log):
@@ -68,6 +71,8 @@ def _read_chat(api, state, who, phone, log):
     if done.returncode != 0:           # 2 no window · 3 wrong chat · 4 busy — try again later
         log('read-out', done.returncode, who, done.stderr.strip()[-120:]); return 0
     posted = 0
+    now = datetime.datetime.now().astimezone()
+    newer = None                       # the stamp of the newer bubble of this read (lines come newest first)
     for line in done.stdout.splitlines():
         try:
             message = json.loads(line)
@@ -76,10 +81,13 @@ def _read_chat(api, state, who, phone, log):
         text = (message.get('text') or '').strip()
         chat = message.get('chat') or who
         ph = message.get('phone') or (phone or '')
-        if not text or _recently_sent(state, ph or chat, text):
+        if not text:
+            continue
+        newer = _stamp(message.get('time'), newer, now)
+        if _recently_sent(state, ph or chat, text):
             continue
         body = {'key': f'out|{ph or chat}|{message.get("time", "")}|{_sha12(text)}', 'chat': chat,
-                'text': text, 'mine': True, 'received_at': _received_at(message.get('time'))}
+                'text': text, 'mine': True, 'received_at': newer.isoformat()}
         if ph:
             body['phone'] = ph
         if api('messages', body)[0] == 201:

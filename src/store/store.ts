@@ -1,4 +1,4 @@
-// JournalStore: the append-only events table, media files, and the derived stores (actions, status, Telegram, tasks).
+// JournalStore: the append-only events table, media files, and the derived stores (actions, status, Telegram, Viber, tasks).
 import { DatabaseSync } from 'node:sqlite';
 import { createHash, randomUUID } from 'node:crypto';
 import { mkdirSync, readFileSync, writeFileSync, renameSync, rmSync, existsSync, copyFileSync } from 'node:fs';
@@ -15,6 +15,7 @@ import { checkTask } from '../contracts/task.ts';
 import { ActionStore } from './actions.ts';
 import { StatusStore } from './status.ts';
 import { TelegramQueries } from './telegram.ts';
+import { ViberQueries } from './viber.ts';
 import { ConnectionStore } from './connections.ts';
 import { RecipientQueries } from './recipients.ts';
 import { TriageStore } from './triage.ts';
@@ -47,6 +48,7 @@ export class JournalStore {
   readonly actions: ActionStore;
   readonly status: StatusStore;
   readonly telegram: TelegramQueries;
+  readonly viber: ViberQueries;
   readonly connections: ConnectionStore;
   readonly recipients: RecipientQueries;
   readonly triage: TriageStore;
@@ -62,6 +64,7 @@ export class JournalStore {
     this.actions = new ActionStore(this.#db);
     this.status = new StatusStore(this.#db);
     this.telegram = new TelegramQueries(this.#db);
+    this.viber = new ViberQueries(this.#db);
     this.connections = new ConnectionStore(this.#db);
     this.recipients = new RecipientQueries(this.#db, this.connections, this.telegram);
     this.triage = new TriageStore(this.#db);

@@ -51,6 +51,7 @@ the device (`web/projection.js`, `web/taskfold.js`, `web/conversations.js`) — 
 | `actions.ts` | outbound actions: create from event, take, finish, retry | `ActionStore` |
 | `status.ts` | pulse / state of sources (System screen) | `StatusStore` |
 | `telegram.ts` | exclusions, forward origin, albums, 24 h window | `TelegramQueries` |
+| `viber.ts` | my own Viber message read back again with another key (its OCR'd time read differently): the one already written | `ViberQueries` |
 | `connections.ts` | bot connections, owner trust, groups | `ConnectionStore` |
 | `recipients.ts` | address book of the «кому» row: chats, bot groups, pins, frequency, 24 h window (`/api/recipients`) | `RecipientQueries` |
 | `triage.ts` | pending messages, all messages since a time (sessions), task events, context-only results, AI spending | `TriageStore` |

@@ -67,12 +67,22 @@ export function viberMessage(body: Body): JournalEvent {
   };
 }
 
+// How far apart in time my two equal texts in one chat are still one message read twice (the bubble's time is OCR'd,
+// a first read may miss it and stamp the read's time): two identical messages of mine within it become one.
+const MINE_SAME_MS = 3 * 86_400_000;
+
 export async function viber(request: IncomingMessage, response: ServerResponse, path: string, store: JournalStore, live: LiveFeed): Promise<void> {
   const upload = /^media\/([a-f0-9]{64})$/.exec(path);
   if (upload && request.method === 'PUT') return media(request, response, upload[1]!, store);
   if (request.method !== 'POST') throw new HttpError(405, 'Метод не поддерживается');
   if (path === 'messages') {
-    const result = store.appendEvent(viberMessage(await readJson(request)));
+    const event = viberMessage(await readJson(request));
+    // My message read back again with its time read differently (another key): the one already written.
+    const viber = event.payload.data!.viber as { chat: string; phone?: string };
+    const seen = event.author === 'me' && event.kind === 'text' && !store.getEvent(event.id)
+      ? store.viber.mineSeen({ phone: viber.phone, name: viber.chat }, event.payload.text as string, event.ts, MINE_SAME_MS) : undefined;
+    if (seen) { json(response, 200, { id: seen }); return; }
+    const result = store.appendEvent(event);
     if (result.created) { live.publish(result.event); store.status.seen(VIBER_CONNECTOR, result.event.received_at!); }
     json(response, result.created ? 201 : 200, { id: result.event.id });
     return;

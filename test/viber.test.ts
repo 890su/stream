@@ -98,6 +98,22 @@ test('the owner own Viber message read back from the window: author me, same con
   } finally { await f.stop(); }
 });
 
+test('my Viber message read again with another time is not written twice; the same text days later is', async () => {
+  const f = await fixture();
+  try {
+    const own = (key: string, at: string, text = 'Буду в четверг в 10') => ({ key, chat: 'Пётр', phone: '+375290000002', mine: true, text, received_at: at });
+    const first = await bridge(f, '/api/viber/messages', own('out|+375290000002||aaa111', '2026-11-30T09:23:35+01:00'));
+    assert.equal(first.status, 201);
+    const again = await bridge(f, '/api/viber/messages', own('out|+375290000002|09:16|aaa111', '2026-11-30T09:16:00+01:00'));
+    assert.equal(again.status, 200, 'the time read this time changed the key, not the message');
+    assert.equal((await again.json() as { id: string }).id, (await first.json() as { id: string }).id);
+    assert.equal((await bridge(f, '/api/viber/messages', own('out|+375290000002|09:16|aaa111', '2026-12-04T09:16:00+01:00'))).status, 201, 'days later it is a new message');
+    assert.equal((await bridge(f, '/api/viber/messages', { ...own('out|Аня||bbb', '2026-11-30T09:20:00+01:00'), chat: 'Аня', phone: undefined })).status, 201, 'another chat');
+    const incoming = { key: 'n9', chat: 'Пётр', phone: '+375290000002', text: 'Буду в четверг в 10', received_at: '2026-11-30T09:30:00+01:00' };
+    assert.equal((await bridge(f, '/api/viber/messages', incoming)).status, 201, 'their message with the same words is theirs');
+  } finally { await f.stop(); }
+});
+
 test('the channel state is a pulse; a change becomes a system event in the feed', async () => {
   const f = await fixture();
   try {

@@ -91,12 +91,17 @@ def clip_set(text):
 
 
 def ocr_time(bottom):
-    """HH:MM OCR'd from the bubble's bottom-right corner (read before the menu can cover it), or ''."""
-    subprocess.run(['convert', SHOT, '-crop', f'170x34+1100+{max(0, bottom - 30)}', '+repage',
-                    '-resize', '300%', '-colorspace', 'Gray', '/tmp/read-time.png'], capture_output=True)
-    text = subprocess.run(['tesseract', '/tmp/read-time.png', '-', '--psm', '7'], capture_output=True, text=True).stdout
-    m = re.search(r'(\d{1,2}):(\d{2})', text)
-    return f'{int(m.group(1)):02d}:{m.group(2)}' if m else ''
+    """HH:MM OCR'd from the bubble's bottom-right corner (read before the menu can cover it), or ''. White digits on
+    purple read best negated to dark on white, digits and the colon only (2026-11-30: read 2 of 3 bubbles where the
+    plain grey crop read 1); the plain crop is the fallback."""
+    crop = ['convert', SHOT, '-crop', f'170x34+1100+{max(0, bottom - 30)}', '+repage', '-resize', '300%', '-colorspace', 'Gray']
+    for extra, options in ((['-negate', '-threshold', '55%'], ['-c', 'tessedit_char_whitelist=0123456789:']), ([], [])):
+        subprocess.run(crop + extra + ['/tmp/read-time.png'], capture_output=True)
+        text = subprocess.run(['tesseract', '/tmp/read-time.png', '-', '--psm', '7'] + options, capture_output=True, text=True).stdout
+        m = re.search(r'(\d{1,2}):(\d{2})', text)
+        if m and int(m.group(1)) < 24 and int(m.group(2)) < 60:
+            return f'{int(m.group(1)):02d}:{m.group(2)}'
+    return ''
 
 
 def locate_copy(cx, cy):
