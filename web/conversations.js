@@ -23,7 +23,8 @@ export function conversationOf(event) {
     const number = phoneNumber(event.kind === 'call' ? data.call?.number : data.sms?.number);
     return number ? `tel:${number}` : null;
   }
-  if (event?.author === 'me' && (event.source === 'app' || event.source === 'share')) return 'me';
+  // My notes: written in the app, shared, or a call description from the phone's notification (it continues the call).
+  if (event?.author === 'me' && (event.source === 'app' || event.source === 'share' || event.source === 'android_phone')) return 'me';
   return null;
 }
 

@@ -89,10 +89,11 @@ export async function recheck({ store, live, rechecker, taskId }: { store: Journ
 function conversationsOf(store: JournalStore, own: JournalEvent[], inRecord: Set<string>): JournalEvent[] {
   const first = [...own].sort((a, b) => (before(a, b) ? -1 : 1))[0]!;
   const since = new Date(Date.parse(first.received_at ?? first.ts) - tasksConfig.history_days * 86_400_000).toISOString();
-  const keys = new Set(own.map(conversationOf));
+  const parentOf = (id: string) => store.getEvent(id) ?? undefined;
+  const keys = new Set(own.map((event) => conversationOf(event, parentOf)));
   const byKey = new Map<string, JournalEvent[]>();
   for (const event of store.triage.messages(since)) {
-    const key = conversationOf(event);
+    const key = conversationOf(event, parentOf);
     if (keys.has(key)) byKey.set(key, [...(byKey.get(key) ?? []), event]);
   }
   const taken = new Map(own.map((event) => [event.id, event]));

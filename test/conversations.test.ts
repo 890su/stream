@@ -137,6 +137,15 @@ test('own notes that continue or answer a message join its conversation, through
   assert.deepEqual(byKey.get('me').views.map((view: any) => view.id), [plain.id]);
 });
 
+test('a call description written in the phone notification joins the call\'s conversation', () => {
+  const call = phone('call', 'incoming', '2026-11-18T09:00:00', '+48 600 300 401');
+  const described = { id: `p${++n}`, schema_version: 1, source: 'android_phone', author: 'me', ts: '2026-11-18T09:05:00', kind: 'text',
+    payload: { text: 'договорились на выезд', data: { continuation: { target: call.id, on: true } } } };
+  const { views, tasks } = build([call, described]);
+  const byKey = new Map<string, any>(conversations(views, tasks, { now, config }).map((item: any) => [item.key, item]));
+  assert.deepEqual(byKey.get('tel:+48600300401').views.map((view: any) => view.id), [call.id, described.id]);
+});
+
 const answered = (target: string, ts: string, op = 'answered') => ({
   id: `a${++n}`, schema_version: 1, source: 'app', author: 'me', ts, kind: 'correction', payload: { ref: { type: 'event', id: target }, data: { op } },
 });

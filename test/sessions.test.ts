@@ -20,6 +20,21 @@ test('a conversation is the queue one: a chat, one number across calls, SMS and 
   assert.equal(conversationOf(call('')), 'phone', 'a hidden number keeps the old phone stream');
 });
 
+test('my note that continues or answers a message is in that message’s conversation, as in the queue', () => {
+  const ring = call('+48 600 100 201');
+  const described = event({ source: 'android_phone', kind: 'text', payload: { text: 'договорились на выезд', data: { continuation: { target: ring.id, on: true } } } });
+  const more = event({ payload: { text: 'и взять кабель', data: { continuation: { target: described.id, on: true } } } });
+  const ask = event({ source: 'telegram', author: 'contact:tg:by:7001', payload: { text: 'можно счёт?', data: { telegram: { account: 'by', chat_id: '7001' } } } });
+  const answer = event({ reply_to: ask.id, payload: { text: 'пришлю завтра' } });
+  const byId = new Map([ring, described, more, ask, answer].map((item) => [item.id, item]));
+  const parentOf = (id: string) => byId.get(id);
+  assert.equal(conversationOf(described, parentOf), 'tel:+48600100201', 'a call description from the phone joins the call');
+  assert.equal(conversationOf(more, parentOf), 'tel:+48600100201', 'through chains of notes');
+  assert.equal(conversationOf(answer, parentOf), 'tg:7001');
+  assert.equal(conversationOf(described), 'phone', 'without a lookup — its own stream, as before');
+  assert.equal(conversationOf(event({ payload: { text: 'x', data: { continuation: { target: 'gone', on: true } } } }), parentOf), 'me', 'a missing parent keeps the note mine');
+});
+
 test('sessions split where the pause is longer than the gap, in message time', () => {
   const a = at('2026-11-20T09:00:00.000Z'); const b = at('2026-11-20T11:00:00.000Z');
   const c = at('2026-11-20T18:00:00.000Z'); const d = at('2026-11-20T18:30:00.000Z');

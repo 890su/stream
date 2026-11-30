@@ -42,6 +42,8 @@ export class Triage {
   #busy = false;
   #chain: Promise<unknown> = Promise.resolve();
   #newTasks: () => TriageNewTasks;
+  // A journal lookup for conversationOf: my note goes with the message it continues or answers (sessions.ts).
+  #parentOf = (id: string): JournalEvent | undefined => this.#store.getEvent(id) ?? undefined;
 
   // `planner` null — triage is off (no AI key); `reason` says why on the System screen.
   // `namer` — titles of tasks the owner made by hand (namer.ts); none — they keep the text they were made from.
@@ -70,7 +72,7 @@ export class Triage {
     const since = new Date(now - tasksConfig.lookback_h * 3_600_000).toISOString();
     const conversations = new Map<string, JournalEvent[]>();
     for (const event of this.#store.triage.pending(since)) {
-      const key = conversationOf(event);
+      const key = conversationOf(event, this.#parentOf);
       conversations.set(key, [...(conversations.get(key) ?? []), event]);
     }
     return [...conversations.values()]
@@ -121,15 +123,15 @@ export class Triage {
     // Context (v19, sessions.ts): the conversation's messages before this batch, from the last session back as many
     // sessions as the AI asks for; a batch alone may not say what it is about.
     const stream = streamOf(batch[0]!);
-    const key = conversationOf(batch[0]!);
+    const key = conversationOf(batch[0]!, this.#parentOf);
     const inBatch = new Set(batch.map((event) => event.id));
     const start = [...batch].sort((a, b) => (before(a, b) ? -1 : 1))[0]!;
     const recent = this.#store.triage.messages(new Date(Date.now() - tasksConfig.history_days * 86_400_000).toISOString());
-    const history = recent.filter((event) => !inBatch.has(event.id) && conversationOf(event) === key && before(event, start));
+    const history = recent.filter((event) => !inBatch.has(event.id) && conversationOf(event, this.#parentOf) === key && before(event, start));
     // A record's conversation keys come from its own messages (any age), looked up once and only when needed.
     const keyCache = new Map<string, string | null>();
     const keyOf = (id: string) => {
-      if (!keyCache.has(id)) { const found = this.#store.getEvent(id); keyCache.set(id, found ? conversationOf(found) : null); }
+      if (!keyCache.has(id)) { const found = this.#store.getEvent(id); keyCache.set(id, found ? conversationOf(found, this.#parentOf) : null); }
       return keyCache.get(id)!;
     };
     const contextAt = (steps: number) => {
@@ -277,8 +279,8 @@ export class Triage {
   async rerun(messageId: string, cause = messageId, answers: OwnerAnswer[] = []): Promise<number> {
     const message = this.#store.getEvent(messageId);
     if (!message || !this.#planner || this.#store.triage.spent(new Date().toISOString().slice(0, 7)) >= tasksConfig.ai.monthly_budget_usd) return 0;
-    const key = conversationOf(message);
-    const conversation = this.#store.triage.messages(new Date(Date.now() - tasksConfig.history_days * 86_400_000).toISOString()).filter((event) => conversationOf(event) === key);
+    const key = conversationOf(message, this.#parentOf);
+    const conversation = this.#store.triage.messages(new Date(Date.now() - tasksConfig.history_days * 86_400_000).toISOString()).filter((event) => conversationOf(event, this.#parentOf) === key);
     const session = sessionsOf(conversation, tasksConfig.session_gap_h * 3_600_000).find((events) => events.some((event) => event.id === messageId)) ?? [message];
     const start = Math.max(0, Math.min(session.findIndex((event) => event.id === messageId), session.length - tasksConfig.max_batch));
     return this.secondLook(session.slice(start, start + tasksConfig.max_batch), `rerun|${cause}`, answers);

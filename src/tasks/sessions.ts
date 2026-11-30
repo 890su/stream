@@ -6,7 +6,26 @@ import type { JournalEvent } from '../contracts/validate.ts';
 import { phoneNumber } from './parties.ts';
 import { streamOf } from './streams.ts';
 
-export function conversationOf(event: JournalEvent): string {
+// `parentOf` — a journal lookup: my note that continues or answers a message (a call description, a reply written
+// without a recipient) is in that message's conversation, through chains of notes, as in the queue. Without it, or
+// when the parent is gone, the note keeps its own stream.
+export function conversationOf(event: JournalEvent, parentOf?: (id: string) => JournalEvent | undefined): string {
+  const own = ownKey(event);
+  if (!parentOf || (own !== 'me' && own !== 'phone') || event.kind === 'call' || event.kind === 'sms') return own;
+  const seen = new Set([event.id]);
+  for (let current = event; ;) {
+    const data = (current.payload.data ?? {}) as Record<string, any>;
+    const target = data.continuation?.on ? data.continuation.target : current.reply_to;
+    const parent = typeof target === 'string' && !seen.has(target) ? parentOf(target) : undefined;
+    if (!parent) return own;
+    seen.add(parent.id);
+    const key = ownKey(parent);
+    if ((key !== 'me' && key !== 'phone') || parent.kind === 'call' || parent.kind === 'sms') return key;
+    current = parent;
+  }
+}
+
+function ownKey(event: JournalEvent): string {
   const data = (event.payload.data ?? {}) as Record<string, any>;
   if (data.viber) return data.viber.phone ? `tel:${data.viber.phone}` : `viber:${data.viber.chat}`;
   if (data.outbound?.connector === 'viber') return `tel:${data.outbound.chat_id}`;
