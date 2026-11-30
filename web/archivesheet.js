@@ -1,7 +1,8 @@
 // «Перед архивом — решить» (design 2026-11-25, Part 1): 🗄 on a conversation whose AI decisions are still open (an
 // unconfirmed record, a question, a proposal — queue.js openAiItems) first shows this bottom sheet. Per item: ✓ / ✕
 // (a question shows its options instead) and «Потом»; each choice acts at once and the item leaves the sheet.
-// «В архив» then archives with whatever is left as «Потом»; «Отмена», Esc and a tap outside archive nothing.
+// «В архив» then archives with whatever is left as «Потом»; «Отмена», Esc, the system back and a tap outside archive
+// nothing.
 // archiveDecisions and decisionActs carry no DOM; openArchiveSheet builds it.
 import { openAiItems } from './queue.js';
 import { askChoices, answerEvents } from './askline.js';
@@ -9,6 +10,7 @@ import { acceptEvents } from './proposals.js';
 import { makeCorrection, makeTaskChange } from './shared.js';
 import { fromV21 } from './questions.js';
 import { isOpen } from './taskfold.js';
+import { backStack } from './backclose.js';
 
 // The conversation's open AI decisions: [{ kind: 'task' | 'question' | 'proposal', id, title, item, choices? }].
 // `choices` — a question's options as buttons (askline.js askChoices).
@@ -77,7 +79,9 @@ export function openArchiveSheet(decisions, { keep, reject, answer, done, cancel
   sheet.append(element('p', 'recipient-sheet-title', 'Перед архивом — решить'));
   const list = element('div', 'archive-sheet-list');
   sheet.append(list);
-  const close = () => { layer.remove(); document.removeEventListener('keydown', onKey); };
+  const remove = () => { layer.remove(); document.removeEventListener('keydown', onKey); };
+  const release = backStack?.opened(() => { remove(); cancel(); }); // the system back (Android): as «Отмена»
+  const close = () => { remove(); release?.(); };
   const onKey = (event) => { if (event.key === 'Escape') { close(); cancel(); } };
 
   for (const decision of decisions) {

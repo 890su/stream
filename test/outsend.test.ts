@@ -74,3 +74,38 @@ test('link.sent puts every entry of a broadcast into the linked task', async () 
   assert.equal(queued.length, 1);
   assert.deepEqual(queued[0].event.payload.data.task.add, entries.map((entry: any) => entry.event.id));
 });
+
+// --- Final review fixes: the owner's own recipient wins; a broadcast continues and quotes only in its own chat ---
+// @ts-ignore: browser module without types
+import { outgoingChats, idsForTask } from '../web/outsend.js';
+
+test('outgoingChats: a recipient the owner chose wins over the card’s several people', () => {
+  assert.deepEqual(outgoingChats(sms, [anna, boris]), [sms], 'chosen in «связь» while two are chosen on the card');
+  assert.deepEqual(outgoingChats(null, [anna, boris]), [anna, boris]);
+  assert.deepEqual(outgoingChats(anna, []), [anna]);
+  assert.deepEqual(outgoingChats(null, [anna]), [], 'one chat of several is not a broadcast');
+  assert.deepEqual(outgoingChats(null, []), []);
+});
+
+test('a broadcast continues the message only in that message’s own chat', async () => {
+  const continuation = { target: 'm1', on: true };
+  const entries = await broadcastEntries([anna, boris], { ...base, continuation, continuedChat: boris.key });
+  const continued = entries.map((entry: any) => entry.event.payload.data.continuation ?? null);
+  assert.deepEqual(continued, [null, continuation]);
+  const none = await broadcastEntries([anna, boris], { ...base, continuation, continuedChat: sms.key });
+  assert.deepEqual(none.map((entry: any) => entry.event.payload.data.continuation ?? null), [null, null], 'the continued chat is not among them');
+  const [single] = await broadcastEntries([anna], { ...base, continuation, continuedChat: boris.key });
+  assert.deepEqual(single.event.payload.data.continuation, continuation, 'one chat: the continuation as before');
+});
+
+test('a broadcast quotes the message only in its own chat', async () => {
+  const view = { id: 'v1', event: { payload: { data: { telegram: { account: 'by', chat_id: '22', message_id: 77 } } } } };
+  const entries = await broadcastEntries([{ ...anna, key: 'by|11' }, { ...boris, key: 'by|22' }], { ...base, replyView: view });
+  assert.deepEqual(entries.map((entry: any) => entry.event.reply_to ?? null), [null, 'v1']);
+});
+
+test('idsForTask: a broadcast always goes into the task; one entry — only when it continues nothing', () => {
+  assert.deepEqual(idsForTask(['a', 'b'], { target: 'm1', on: true }), ['a', 'b']);
+  assert.deepEqual(idsForTask(['a'], { target: 'm1', on: true }), []);
+  assert.deepEqual(idsForTask(['a'], undefined), ['a']);
+});

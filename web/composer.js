@@ -6,7 +6,7 @@ import { snippet, chatOf } from './projection.js';
 import { enqueue, synchronize } from './outbox.js';
 import { createRecorder, formatDuration } from './voice.js';
 import { createTagRow, leadButtons } from './tagrow.js';
-import { sendToChats } from './outsend.js';
+import { sendToChats, outgoingChats, idsForTask } from './outsend.js';
 import { openRecipientSheet } from './recipientsheet.js';
 import { createRecipients } from './recipients.js';
 import { createDraftFiles } from './draftfiles.js';
@@ -46,11 +46,12 @@ export function setupComposer(config, { notify, onSent, getViews, linkContext, r
   const continuation = () => (mode?.type === 'continue' ? { target: mode.view.id, on: true }
     : link.continuation() ?? (topic?.last() ? { target: topic.last().id, on: true } : undefined));
   // After a message is queued: into the task chosen in «связь»; in an open task card a message that continues nothing
-  // of it (the first comment) is added to the task itself. `continued` — the continuation the entry was made with.
+  // of it (the first comment) and every entry of a broadcast are added to the task itself (outsend.js idsForTask).
+  // `continued` — the continuation the entries were made with.
   async function sent(entry, continued) {
     await link.sent(entry);
-    const ids = [entry].flat().map((item) => item.event.id);
-    if (topic?.task && !continued) await queue(makeTaskChange(topic.task, { op: 'update', add: ids }));
+    const ids = idsForTask([entry].flat().map((item) => item.event.id), continued);
+    if (topic?.task && ids.length) await queue(makeTaskChange(topic.task, { op: 'update', add: ids }));
   }
   let linkWindow = null;
   const rowChanged = () => { tagRow.render(); updateAction(); linkWindow?.refresh(); };
@@ -61,8 +62,11 @@ export function setupComposer(config, { notify, onSent, getViews, linkContext, r
   });
   // «кому»: no recipient — a note to myself (CONCEPT.md §2.9).
   const recipients = createRecipients({ getViews, notify, queue: (entry) => queue(entry), onChange: rowChanged });
-  const link = createLinkState({ conversation: (key) => linkContext().conversations.find((item) => item.key === key), recipients, queue: (entry) => queue(entry), onChange: rowChanged });
-  linkWindow = setupLinkWindow({ tagRow, recipients, context: linkContext, attached: link.attached, attach: link.attach, notify, close: () => togglePanel(linkPanel, linkButton, false) });
+  // A recipient the owner picks in «связь» (a contact, a conversation's chat) is told to an open task card (cardpick.js).
+  let onPick = null;
+  const picking = { ...recipients, choose: (item) => { recipients.choose(item); if (item) onPick?.(item); } };
+  const link = createLinkState({ conversation: (key) => linkContext().conversations.find((item) => item.key === key), recipients: picking, queue: (entry) => queue(entry), onChange: rowChanged });
+  linkWindow = setupLinkWindow({ tagRow, recipients: picking, context: linkContext, attached: link.attached, attach: link.attach, notify, close: () => togglePanel(linkPanel, linkButton, false) });
   const draftFiles = createDraftFiles(config, { notify, onChange: () => updateAction() });
   let pendingVoice; // a finished recording that could not be queued yet
   let pressedAt = 0;
@@ -141,9 +145,10 @@ export function setupComposer(config, { notify, onSent, getViews, linkContext, r
   // Several chosen chats (`chooseMany`) get one entry each, as one broadcast.
   async function sendOutbound(chats) {
     const continued = continuation();
+    const target = continued && getViews().find((item) => item.id === continued.target);
     const view = mode?.type === 'reply' ? mode.view : undefined;
     const entries = await sendToChats(chats, { text: text.value.trim(), files: draftFiles.list().length, tags: tagRow.active(), tagging: tagRow.tagging(),
-      continuation: continued, replyView: view, config, recipients, notify, queue });
+      continuation: continued, continuedChat: target ? chatOf(target.event)?.key : null, replyView: view, config, recipients, notify, queue });
     if (!entries.length) return;
     text.value = '';
     if (mode) setMode(null);
@@ -171,7 +176,7 @@ export function setupComposer(config, { notify, onSent, getViews, linkContext, r
       finally { busy = false; updateAction(); }
       return;
     }
-    const chats = many.length > 1 ? many : recipients.selected() ? [recipients.selected()] : [];
+    const chats = outgoingChats(recipients.selected(), many);
     if (chats.length) {
       busy = true;
       try { await sendOutbound(chats); } catch (error) { notify(`Сообщение не сохранено. ${error.message}`); }
@@ -250,7 +255,7 @@ export function setupComposer(config, { notify, onSent, getViews, linkContext, r
       if (!options?.length) return;
       listed = true;
       navigator.vibrate?.(10);
-      openRecipientSheet(options, (option) => { option.choose(); sendDraft(); });
+      openRecipientSheet(options, (option) => { if (option.choose() !== false) sendDraft(); }); // false — the card is gone
     }, SEND_HOLD_MS);
   });
   for (const type of ['pointerup', 'pointerleave', 'pointercancel']) action.addEventListener(type, () => clearTimeout(holdTimer));
@@ -317,6 +322,11 @@ export function setupComposer(config, { notify, onSent, getViews, linkContext, r
     chat: (chat) => { chatDefault = chat; recipients.reset(chat); },
     // Two or more chats: one message to each as a broadcast; none or one — back to the single recipient.
     chooseMany: (chats) => { many = chats.length > 1 ? [...chats] : []; updateAction(); },
+    // The card moved to several people: a quote of one person's message does not go to all of them.
+    dropReply: () => { if (mode?.type === 'reply') setMode(null); },
+    // The card no longer gives a default recipient; the one the owner picked stays until sent or taken back.
+    dropDefault: () => { chatDefault = null; },
+    onRecipient: (fn) => { onPick = fn; },
     recipient: () => recipients.selected(),
     // A draft the AI wrote (taskdraft.js) waits in the input, never sent: only into an empty input, and taken out again
     // when it is still as it was.

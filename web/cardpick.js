@@ -1,9 +1,10 @@
 // The task card's talk (design 2026-11-25): the state behind 💬 and the tiles (tasktalk.js talkNext) — «по задаче»
 // with several people chosen, or one person's whole conversation; after each draw what the composer sends to (one chat,
 // several as one broadcast, or the task's comment) and its hint; the `read` mark when a person's whole conversation
-// shows; a tile's channel chosen by a long press; «Ответить», a swipe to the next interlocutor and the long-press list
-// «Кому отправить» on «Отправить» — each leaves only that person chosen.
-import { talkNext, recipientOptions } from './tasktalk.js';
+// shows; a tile's channel chosen by a long press; «Ответить» and the long-press list «Кому отправить» on «Отправить» —
+// each leaves only that person chosen; a swipe opens the next interlocutor's whole conversation. A recipient the owner
+// picks in «связь» wins: a task participant becomes the one chosen, anyone else clears the tiles.
+import { talkNext, recipientOptions, partyOfChat, recipientHint } from './tasktalk.js';
 import { conversationParty, frontOrder, writeOrder } from './cardtalk.js';
 import { chatOf } from './projection.js';
 import { readMark } from './convquick.js';
@@ -18,6 +19,7 @@ export function setupCardTalk({ composer, notify, conversations, taskId, redraw,
   let replyKey; // the single chat put into the composer (undefined — none yet: the first draw applies)
   let before = null; // the composer's recipient when the card opened, given back when it closes
   let swipedTo = null; // after a swipe the chosen tile goes leftmost once the owner types
+  let outside = null; // a recipient the owner picked in «связь» who is not one of the task's people
   const marked = new Set(); // `read` marks sent (one per message id)
 
   const steer = (chat) => {
@@ -34,6 +36,15 @@ export function setupCardTalk({ composer, notify, conversations, taskId, redraw,
   };
   const act = (action) => { state = talkNext(state, action); return state; };
 
+  composer.onRecipient((chat) => {
+    if (!state || !drawn) return;
+    const party = partyOfChat(chat, drawn.parties, conversations());
+    outside = party ? null : chat;
+    if (party) act({ type: 'only', party, channel: chat.key });
+    else { act({ type: 'only', party: null }); replyKey = null; composer.dropDefault(); } // the pick stays, no tile
+    redraw();
+  });
+
   document.querySelector('#message').addEventListener('input', () => {
     if (!swipedTo || !state || state.party !== swipedTo) { swipedTo = null; return; }
     const order = frontOrder(state.order, swipedTo, true);
@@ -48,11 +59,12 @@ export function setupCardTalk({ composer, notify, conversations, taskId, redraw,
     // The card opens over no card: the composer's recipient is kept to give back.
     enter() { before = composer.recipient() ?? null; replyKey = undefined; },
     // Another task: a fresh talk — «по задаче» with the last writer chosen (talkResolve).
-    reset() { state = { order: [], swiped: false }; drawn = null; swipedTo = null; },
+    reset() { state = { order: [], swiped: false }; drawn = null; swipedTo = null; outside = null; },
     leave() {
       state = null;
       drawn = null;
       swipedTo = null;
+      outside = null;
       composer.chooseMany([]);
       if (replyKey !== undefined) composer.chat(before); // back to what it was before the card
       replyKey = undefined;
@@ -63,8 +75,9 @@ export function setupCardTalk({ composer, notify, conversations, taskId, redraw,
     apply(result) {
       drawn = result;
       state = { ...result.talk, order: result.order, swiped: state?.swiped ?? false };
-      composer.hint(result.hint);
-      if (result.chats.length > 1) { composer.chooseMany(result.chats); steer(null); } else { composer.chooseMany([]); steer(result.chats[0] ?? null); }
+      if (outside && (result.chats.length || composer.recipient()?.key !== outside.key)) outside = null;
+      composer.hint(outside ? recipientHint(outside.key, null, outside.title, outside) : result.hint);
+      if (result.chats.length > 1) { composer.chooseMany(result.chats); steer(null); composer.dropReply(); } else { composer.chooseMany([]); steer(result.chats[0] ?? null); }
       if (state.scope === 'chat' && result.conversation) markRead(result.conversation);
     },
     // A tap on a tile: «по задаче» — chosen or not (a person without a chat says so); «чат» — that person's conversation.
@@ -81,14 +94,14 @@ export function setupCardTalk({ composer, notify, conversations, taskId, redraw,
     },
     // 💬 and the head's «По задаче / Вся переписка с …».
     scope(next) { if (!state) return; act({ type: 'scope', scope: next }); showTalk(); },
-    // A swipe: the next interlocutor alone, the tiles keep their places until the owner types.
+    // A swipe: the next interlocutor's whole conversation, the tiles keep their places until the owner types.
     swipe(step) {
       if (!state) return false;
       const { order, party } = state;
       const index = order.indexOf(party);
       if (order.length < 2 || index < 0) return false;
       const next = order[(index + step + order.length) % order.length];
-      act({ type: 'only', party: next });
+      act({ type: 'swipe', party: next });
       state.swiped = true;
       swipedTo = next;
       showTalk();
@@ -106,6 +119,7 @@ export function setupCardTalk({ composer, notify, conversations, taskId, redraw,
     recipients() {
       if (!state || !drawn) return null;
       return recipientOptions(drawn.parties, conversations(), drawn.name).map((option) => ({ label: option.label, choose: () => {
+        if (!state) return false; // a sheet left over a closed card: nothing to choose or send
         act({ type: 'only', party: option.party, channel: option.chat?.key });
         redraw();
         if (option.chat) composer.choose(option.chat);

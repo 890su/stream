@@ -3,7 +3,7 @@
 // whom the input writes to (the chosen tile; the hint names it) and the long-press list of recipients on «Отправить».
 // Since 2026-11-25 the input can write to several people at once: a chat per person, the targets of a sending, the
 // «кто → кому · канал» labels and the broadcast entries; the card's talk state behind 💬 (`talkNext`, `talkResolve`,
-// `cardChat`). All pure (tested in node).
+// `cardChat`, `partyOfChat`). All pure (tested in node).
 import { commentViews, partyConversation, lastSpeaker, pickParty } from './cardtalk.js';
 import { partyOfEvent, PARTY_LABELS } from './parties.js';
 import { chatOf } from './projection.js';
@@ -94,18 +94,6 @@ export function partyChat(party, taskViews, conversations, override = null) {
   return chats[0];
 }
 
-// One chat per selected person. A muted person or one without a chat is skipped (reported, the rest still get it).
-export function sendTargets(parties, { taskViews = [], conversations = [], muted = [], overrides = {} } = {}) {
-  const chats = [];
-  const skipped = [];
-  for (const party of parties) {
-    const chat = muted.includes(party) ? null : partyChat(party, taskViews, conversations, overrides[party] ?? null);
-    if (!chat) skipped.push(party);
-    else if (!chats.some((item) => item.key === chat.key)) chats.push(chat);
-  }
-  return { chats, skipped };
-}
-
 // «Анна → я · TG BY» for a message of theirs, «я → Анна · TG BY» for mine, «я → Анна, Пётр» for a broadcast (`recipients`
 // — display names; its marks name the channels). Whose it is goes by the direction (conversations.js directionOf): the
 // phone stores its calls and SMS as mine either way.
@@ -150,7 +138,8 @@ export function broadcastGroups(thread) {
 // tap order), or 'chat' — one person's whole conversation (`party`); party — also the last person chosen, kept for the
 // switch; null in the chat — the task's comments; channels — { party: chat key } chosen by a long press on the tile }.
 // `notice` — what to tell the owner when the action did nothing. Actions: tap { party, reachable } — a tile; only
-// { party, channel? } — «Ответить», a swipe, the long-press list «Кому отправить» (party null — the comment); scope
+// { party, channel? } — «Ответить», the long-press list «Кому отправить» (party null — the comment); swipe { party } —
+// the next interlocutor's whole conversation (in «по задаче» too: several chosen are not cut to one in place); scope
 // { scope } — 💬 or the head's toggle; channel { party, key }.
 export const NO_CHAT = 'нет чата для ответа';
 export function talkNext(state, action) {
@@ -171,6 +160,7 @@ export function talkNext(state, action) {
     if (!party) return { ...next, chosen: [], party: state.scope === 'chat' ? null : state.party };
     return { ...next, chosen: [party], party, channels: channel ? { ...next.channels, [party]: channel } : next.channels };
   }
+  if (action.type === 'swipe') return { ...next, scope: 'chat', party: action.party, chosen: [action.party] };
   if (action.type === 'scope') {
     if (action.scope === 'chat') {
       const party = chosen.at(-1) ?? state.party ?? null;
@@ -210,6 +200,16 @@ export function cardChat(party, { taskViews = [], conversations = [], muted = []
   if (chat) return chat;
   const reply = partyConversation(party, conversations)?.reply;
   return reply?.group ? reply : null;
+}
+
+// The task participant a recipient chosen outside the card («связь») belongs to: one of whose chats (or whose group's
+// chat) it is; null — not one of the task's people.
+export function partyOfChat(chat, parties, conversations) {
+  if (!chat) return null;
+  return parties.find((party) => {
+    const conversation = partyConversation(party, conversations);
+    return replyChats(conversation).some((item) => item.key === chat.key) || conversation?.reply?.key === chat.key;
+  }) ?? null;
 }
 
 // The shared thread «по задаче» with the task's comments (mine, the AI's, the system's notes in the task) by time, each

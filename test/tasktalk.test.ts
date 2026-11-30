@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 // @ts-expect-error Browser modules are deliberately buildless JavaScript.
-import { taskThread, recipientOptions, recipientHint, partyChat, sendTargets, channelIcon, threadLabel, broadcastGroups } from '../web/tasktalk.js';
+import { taskThread, recipientOptions, recipientHint, partyChat, channelIcon, threadLabel, broadcastGroups } from '../web/tasktalk.js';
 
 const tg = (id: string, chat: string, ts: string, author = `contact:tg:by:${chat}`) => ({ id, deleted: false, event: { id, ts: `2026-11-24T${ts}:00Z`, author, kind: 'text',
   payload: { text: id, data: { telegram: { account: 'by', chat_id: chat, chat_type: 'private', chat_title: chat === '501' ? 'Анна' : 'Борис', from_name: 'x', message_id: 1, sent_at: '' } } } } });
@@ -63,13 +63,6 @@ test('partyChat: the chat the person last wrote from by the task, else their lat
   assert.equal(partyChat('tel:+48600999999', [], all), null);
   const group = { key: 'tg:-900', group: true, views: [{ ...tg('g1', '-900', '09:00'), event: { ...tg('g1', '-900', '09:00').event, payload: { text: 'g', data: { telegram: { account: 'by', chat_id: '-900', chat_type: 'group', chat_title: 'Группа', from_name: 'x', message_id: 1, sent_at: '' } } } } }] };
   assert.equal(partyChat('group:tg:-900', [], [group]), null);
-});
-
-test('sendTargets: one chat per person; muted ones and people without a chat are skipped, the rest still get it', () => {
-  const result = sendTargets(['tg:501', 'tg:502', `tel:${NUM}`, 'tel:+48600999999'], { taskViews: [], conversations: all, muted: ['tg:502'], overrides: { [`tel:${NUM}`]: `viber|${NUM}` } });
-  assert.deepEqual(result.chats.map((chat: any) => chat.key), ['by|501', `viber|${NUM}`]);
-  assert.deepEqual(result.skipped, ['tg:502', 'tel:+48600999999']);
-  assert.deepEqual(sendTargets([], { taskViews: [], conversations: all }), { chats: [], skipped: [] });
 });
 
 test('channelIcon: the short mark of a channel', () => {
@@ -237,4 +230,42 @@ test('threadLabel: phone SMS are stored as mine — the direction tells whose (�
   const name = (party: string) => ({ [`tel:${number}`]: 'Алла' }[party] ?? party);
   assert.equal(threadLabel(sms('in1', 'in'), name), 'Алла → я · SMS');
   assert.equal(threadLabel(sms('out1', 'out'), name), 'я → Алла · SMS');
+});
+
+// --- Final review fixes: a swipe in «по задаче», the owner's own recipient, skipping people without a chat ---
+// @ts-expect-error Browser modules are deliberately buildless JavaScript.
+import { partyOfChat, NO_CHAT } from '../web/tasktalk.js';
+
+test('talkNext: a swipe in «по задаче» opens the next person’s chat — the selection of several is not reduced in place', () => {
+  const swiped = talkNext(taskState(['tg:501', 'tg:502']), { type: 'swipe', party: `tel:${NUM}` });
+  assert.equal(swiped.scope, 'chat');
+  assert.equal(swiped.party, `tel:${NUM}`);
+  assert.deepEqual(swiped.chosen, [`tel:${NUM}`]);
+  const inChat = talkNext({ scope: 'chat', chosen: ['tg:501'], party: 'tg:501', channels: { 'tg:501': 'by|501' } }, { type: 'swipe', party: 'tg:502' });
+  assert.deepEqual([inChat.scope, inChat.party, inChat.chosen], ['chat', 'tg:502', ['tg:502']], 'in the chat — the next person, as before');
+  assert.deepEqual(inChat.channels, { 'tg:501': 'by|501' }, 'the channels chosen on tiles stay');
+});
+
+test('partyOfChat: the task participant a chosen recipient belongs to; someone else — null', () => {
+  const group = { key: 'tg:-900', group: true, reply: { key: 'by|-900', account: 'by', chat_id: '-900', title: 'Группа', group: true }, views: [] };
+  const parties = ['tg:501', `tel:${NUM}`, 'group:tg:-900'];
+  assert.equal(partyOfChat({ key: 'by|501' }, parties, [...all, group]), 'tg:501');
+  assert.equal(partyOfChat({ key: `viber|${NUM}` }, parties, [...all, group]), `tel:${NUM}`, 'any chat of the person');
+  assert.equal(partyOfChat({ key: 'by|-900' }, parties, [...all, group]), 'group:tg:-900');
+  assert.equal(partyOfChat({ key: 'by|502' }, parties, [...all, group]), null, 'not among the task’s people');
+  assert.equal(partyOfChat(null, parties, all), null);
+});
+
+test('sending to several: a muted person or one without a chat is not chosen (notice), the rest stay chosen', () => {
+  const ctx = { taskViews: [], conversations: all, muted: ['tg:502'], channels: {} };
+  const reachable = (party: string) => Boolean(cardChat(party, ctx));
+  const parties = ['tg:501', 'tg:502', `tel:${NUM}`, 'tel:+48600999999'];
+  const muted = talkNext(taskState(['tg:501']), { type: 'tap', party: 'tg:502', reachable: reachable('tg:502') });
+  assert.deepEqual([muted.chosen, muted.notice], [['tg:501'], NO_CHAT]);
+  const noChat = talkNext(taskState(['tg:501']), { type: 'tap', party: 'tel:+48600999999', reachable: reachable('tel:+48600999999') });
+  assert.deepEqual([noChat.chosen, noChat.notice], [['tg:501'], NO_CHAT]);
+  // Chosen before the person was muted: the draw drops them, the others still get the message.
+  const drawn = talkResolve(taskState(['tg:501', 'tg:502', `tel:${NUM}`]), { parties, reachable });
+  assert.deepEqual(drawn.chosen, ['tg:501', `tel:${NUM}`]);
+  assert.deepEqual(drawn.chosen.map((party: string) => cardChat(party, ctx).key), ['by|501', `viber|${NUM}`]);
 });
