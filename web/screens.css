@@ -449,6 +449,10 @@ body:has(#task-screen:not([hidden])) #people-row { display: none; }
 .archive-sheet-title { font-size: 14px; }
 .archive-sheet-buttons, .archive-sheet-footer { display: flex; flex-wrap: wrap; gap: 6px; padding-top: 4px; }
 .archive-sheet-footer { justify-content: flex-end; padding: 8px 8px 0; }
+/* The quick task under a message (msgtask.js): a title and the participant tiles of the task card. */
+.quick-task { margin-bottom: 0; padding-bottom: 12px; max-height: 75vh; }
+.quick-task-title { width: 100%; box-sizing: border-box; }
+.quick-task-people { padding: 8px 0 0; }
 
 /* The card head's one line of what is set (2026-11-24): quiet, one row, scrolls sideways; the editors are in «Подробности». */
 .task-facts { flex-wrap: nowrap; gap: 6px; margin: 2px 0 4px; overflow-x: auto; scrollbar-width: none; }

@@ -679,6 +679,16 @@ someone's message selects only that person and quotes the message; the input nam
 Вся переписка с …» switches the same mode as 💬, and the long press on «Отправить» lists «Кому отправить» — choosing
 selects only that person with that channel.
 
+**Quick task under a message 2026-11-30** (owner: «внизу сообщения… иконка добавить задачу с открытием быстрого поля»):
+in the icon row under a message (continue · link) a «☑+» opens a quick sheet over the input — the title (the message's
+start, selected) and the same participant tiles as the task card: the interlocutor of the message (its author; for my
+message in a private conversation — the other person; none for my message in a group) as «Участник», the role changed
+by the tile's icon, × takes out, «+» adds; me as author, responsible and executor, as any task I make; the
+interlocutor's counterparty from the directory (who the service is for) as its tile, changed or removed there, or chosen
+when none. «Создать» makes the task with this message in it; the message stays in its conversation (no split). While
+the triage is switched off (owner, 2026-11-30: «пока отключить автоматическое предложение ии задач и привязки») this
+is how messages get tasks.
+
 **Queue tile 2026-11-24** (owner): the line under the name shows the conversation's task only when it has one — no
 «+ задача…» field on the tile, no empty line; a tap anywhere on the tile opens the conversation card, never the task
 card (a task opens from the conversation's head or by a swipe).

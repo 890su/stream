@@ -10,7 +10,8 @@ import { setupFeed } from './feed.js';
 import { startSync } from './outbox.js';
 import { startLive } from './live.js';
 import { setupActions } from './actions.js';
-import { makeCorrection, makeProjectChange, makeTaskChange } from './shared.js';
+import { makeCorrection, makeProjectChange, makeTaskChange, makePersonChange, makeCounterpartyChange } from './shared.js';
+import { openQuickTask } from './msgtask.js';
 import { setupPicker } from './picker.js';
 import { setupBulk } from './bulk.js';
 import { setupStatus, setupSettings, registerWorker } from './settings.js';
@@ -167,6 +168,20 @@ function setupMessageActions(feed, composer, config) {
     pinned: () => composer.pinned(),
     onFilterChange: updateFilter,
   });
+  // «☑+» under a message (msgtask.js): a task with this message, its interlocutor and their counterparty.
+  const quickTask = (view) => {
+    const conversation = feed.conversations().find((item) => item.views.some((each) => each.id === view.id)) ?? null;
+    const queueEntry = (entry) => composer.queue(entry).catch((error) => { notify(error.message); throw error; });
+    openQuickTask(view, { conversation, views: conversation?.views ?? [view], people: feed.people(), counterparties: feed.counterparties(),
+      savePerson: (id, change) => queueEntry(makePersonChange(id, change)).catch(() => {}),
+      saveCounterparty: (id, change) => queueEntry(makeCounterpartyChange(id, change)),
+      create: async (change) => {
+        const id = crypto.randomUUID();
+        try { await composer.queue(makeTaskChange(id, change)); } catch (error) { notify(`Задача не создана. ${error.message}`); return false; }
+        notify(`Задача «${change.title}» создана`, { label: 'Открыть', run: () => details.openTask(id) });
+        return true;
+      } });
+  };
   setupActions({
     list: document.body, // the centre and the details panel share the same message actions
     getView: (id) => feed.view(id),
@@ -190,6 +205,7 @@ function setupMessageActions(feed, composer, config) {
         await correct(next, 'unlink');
         notify('Следующее сообщение отвязано', { label: 'Отменить', run: () => link(next, view.id) });
       } else if (op === 'link-from') pickLink(view);
+      else if (op === 'quick-task') quickTask(view);
       else if (op === 'pick') picker.take(view);
       else if (op === 'select') bulk.enter(view);
       else if (op === 'toggle') bulk.toggle(view);

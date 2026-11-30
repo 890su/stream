@@ -18,6 +18,7 @@ const ICONS = {
   link: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg>',
   continue: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4v8a4 4 0 0 0 4 4h9"/><path d="m15 12 4 4-4 4"/></svg>',
   more: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5.5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="18.5" cy="12" r="1.7"/></svg>',
+  task: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="11" height="11" rx="2" fill="none" stroke="currentColor"/><path d="m6.8 9.6 2 2 3.4-3.6"/><path d="M18 13.5v7M14.5 17h7"/></svg>',
   file: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8l-5-5Z"/><path d="M14 3v5h5"/></svg>',
 };
 const clock = new Intl.DateTimeFormat('ru', { hour: '2-digit', minute: '2-digit' });
@@ -204,7 +205,7 @@ function topicLine(chain, jump) {
 }
 
 // Icon buttons under the message, bottom left: continue; unlink the next message (when one continues this);
-// link this message to another (picker).
+// link this message to another (picker); a new task from this message (msgtask.js).
 function linkRow(next) {
   const row = element('span', 'link-row');
   const icon = (name, data, label) => {
@@ -218,6 +219,7 @@ function linkRow(next) {
   row.append(icon('continue', 'continue', 'Продолжить это сообщение'));
   if (next) row.append(icon('unlink', 'unlinkNext', 'Отвязать следующее сообщение'));
   row.append(icon('link', 'linkFrom', 'Связать с другим сообщением'));
+  row.append(icon('task', 'quickTask', 'Новая задача из сообщения'));
   return row;
 }
 

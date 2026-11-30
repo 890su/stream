@@ -112,7 +112,7 @@ export function setupActions({ list, getView, onAction }) {
     }
     const topic = event.target.closest('[data-topic-open]');
     if (topic) { event.stopPropagation(); const view = getView(bubbleOf(topic).dataset.id); if (view) onAction('topic-open', view); return; }
-    for (const [attribute, op] of [['data-unlink-next', 'unlink-next'], ['data-link-from', 'link-from'], ['data-chat-open', 'chat-open'], ['data-retry', 'retry']]) {
+    for (const [attribute, op] of [['data-unlink-next', 'unlink-next'], ['data-link-from', 'link-from'], ['data-chat-open', 'chat-open'], ['data-retry', 'retry'], ['data-quick-task', 'quick-task']]) {
       const control = event.target.closest(`[${attribute}]`);
       if (control) { event.stopPropagation(); const view = getView(bubbleOf(control).dataset.id); if (view) onAction(op, view); return; }
     }
