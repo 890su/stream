@@ -192,6 +192,34 @@ test('a reply goes through the business connection once; a group gets it from th
   } finally { await stop(); }
 });
 
+test('a connection without the right to reply: the reply fails in words without calling Telegram, the System screen says what to do', async () => {
+  const { telegram, f, trust, post, stop } = await setup();
+  try {
+    const noReply = { business_connection: { ...connection(OWNER, 'Владелец').business_connection, rights: { can_read_messages: true } } };
+    telegram.push(noReply);
+    await until(() => f.store.connections.get(`conn-${OWNER}`), 'connection');
+    await trust(OWNER);
+    telegram.push(businessMessage({ message_id: 60 }));
+    await until(() => f.store.getEvent(tgId(CLIENT, 60)), 'incoming is still read');
+    await until(() => f.store.status.get('telegram_by')?.state === 'login_required' && f.store.status.get('telegram_by'), 'state');
+    assert.match(f.store.status.get('telegram_by')!.detail ?? '', /права отвечать/);
+    const reply: JournalEvent = { id: randomUUID(), schema_version: 1, source: 'app', author: 'me', ts: new Date().toISOString(), kind: 'text',
+      payload: { text: 'Буду в 15:00', data: { outbound: { connector: 'telegram_by', chat_id: String(CLIENT), chat_title: 'Клиент А' } } } };
+    await post(reply);
+    const failed = await until(() => f.store.actions.recent(10).find((a) => a.source_event === reply.id && a.status === 'failed'), 'refused');
+    assert.match(failed.error!, /права отвечать/);
+    assert.equal(telegram.calls.filter((c) => c.method === 'sendMessage').length, 0, 'Telegram was not asked');
+    telegram.push(connection(OWNER, 'Владелец')); // the owner gave the right: Telegram sends the connection again
+    await until(() => f.store.connections.get(`conn-${OWNER}`)?.can_reply, 'right given');
+    await until(() => f.store.status.get('telegram_by')?.state === 'ok', 'ok again');
+  } finally { await stop(); }
+});
+
+test('the BUSINESS_PEER_INVALID error is told in words', async () => {
+  const { sendError } = await import('../src/telegram/bot.ts');
+  assert.match(sendError(new Error('Bad Request: BUSINESS_PEER_INVALID')), /права бота/);
+});
+
 test('the System screen lists connections; untrusting stops reading', async () => {
   const { telegram, f, trust, stop } = await setup();
   try {

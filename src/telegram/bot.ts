@@ -23,6 +23,7 @@ export class TelegramError extends Error {
 export function sendError(error: unknown): string {
   const text = error instanceof Error ? error.message : String(error);
   if (/BUSINESS_PEER_USAGE_MISSING|PEER_ID_INVALID|chat not found/i.test(text)) return 'Окно 24 часа закрыто: клиент давно не писал — ответьте в Telegram';
+  if (/BUSINESS_PEER_INVALID/i.test(text)) return 'Бот не может писать в этот чат — проверьте права бота и доступ к чатам: Telegram → Настройки → Telegram для бизнеса → Чат-боты';
   if (/blocked/i.test(text)) return 'Собеседник заблокировал аккаунт';
   if (/Too Many Requests/i.test(text)) return 'Telegram просит подождать — повторите позже';
   return `Telegram: ${text}`.slice(0, 300);
@@ -92,9 +93,17 @@ export class TelegramBot {
     stateChanged(this.#store, this.#live, this.connector, state, previous, detail);
   }
 
-  // The bot's own state: connected and trusted → ok; otherwise what the owner has to do.
+  // Telegram gives the bot the right to reply per account (Telegram для бизнеса → Чат-боты → the bot's rights); without
+  // it the messages are read but every reply fails (BUSINESS_PEER_INVALID).
+  #noReply(): string {
+    return `у @${this.#username ?? 'бота'} нет права отвечать: Telegram → Настройки → Telegram для бизнеса → Чат-боты → @${this.#username ?? 'бот'} → разрешить отвечать на сообщения`;
+  }
+
+  // The bot's own state: connected and trusted → ok (reading); without the right to reply — what to give; otherwise
+  // what the owner has to do.
   #state(): [SourceState, string | null] {
-    if (this.#store.connections.active(this.account)) return ['ok', null];
+    const active = this.#store.connections.active(this.account);
+    if (active) return active.can_reply ? ['ok', null] : ['login_required', this.#noReply()];
     const pending = this.#store.connections.list().some((item) => item.account === this.account && item.enabled && item.trusted === null);
     return ['login_required', pending ? 'подтвердите подключение на экране «Система»'
       : `подключите @${this.#username ?? 'бота'}: Настройки → Telegram для бизнеса → Чат-боты`];
@@ -168,6 +177,7 @@ export class TelegramBot {
     const connection = this.#store.connections.active(this.account);
     if (group && !this.#store.connections.groupAllowed(this.account, params.chat_id)) { fail('Бота нет в этой группе или его добавили не вы — экран «Система»'); return true; }
     if (!group && !connection) { fail('Бот не подключён к аккаунту — экран «Система»'); return true; }
+    if (!group && !connection!.can_reply) { fail(`Нет права отвечать — ${this.#noReply()}`); return true; }
     const last = this.#store.telegram.lastIncomingAt(this.account, params.chat_id);
     if (!group && (!last || Date.now() - Date.parse(last) > WINDOW_MS)) { fail('Окно 24 часа закрыто: клиент давно не писал — ответьте в Telegram'); return true; }
     let sent: { message_id: number };
