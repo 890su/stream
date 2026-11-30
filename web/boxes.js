@@ -83,13 +83,16 @@ export function boxChange(task, box, { now = new Date(), date = null, time = tas
 
 const dayName = new Intl.DateTimeFormat('ru', { weekday: 'short', day: 'numeric', month: 'short' });
 
-// The groups of a box's list: «Сегодня» — what is late (a start or a due before today) and today; «Запланировано» —
+// The groups of a box's list: «Сегодня» — ⚡ in work now, what is late (a start or a due before today) and today; «Запланировано» —
 // by the start day; other boxes — null (the list keeps its usual grouping). Empty groups left out.
 export function boxGroups(tasks, box, now = new Date()) {
   const today = localDay(now);
   if (box === 'today') {
     const late = (task) => { const start = startDay(task); const due = task.due ? String(task.due).slice(0, 10) : null; return (start && start < today) || (due && due < today); };
-    const groups = [{ id: 'box:late', title: 'До сегодня', tasks: tasks.filter(late) }, { id: 'box:today', title: 'Сегодня', tasks: tasks.filter((task) => !late(task)) }];
+    // ⚡ — what is in work now goes on top (Doit Now), then what is late, then today.
+    const doing = (task) => task.status === 'doing';
+    const groups = [{ id: 'box:now', title: '⚡ Сейчас', tasks: tasks.filter(doing) }, { id: 'box:late', title: 'До сегодня', tasks: tasks.filter((task) => !doing(task) && late(task)) },
+      { id: 'box:today', title: 'Сегодня', tasks: tasks.filter((task) => !doing(task) && !late(task)) }];
     return groups.filter((group) => group.tasks.length);
   }
   if (box === 'scheduled') {
@@ -102,17 +105,6 @@ export function boxGroups(tasks, box, now = new Date()) {
     return [...byDay.entries()].map(([day, list]) => ({ id: `box:${day}`, title: day ? dayName.format(new Date(`${day}T00:00:00`)) : 'Без даты', tasks: list }));
   }
   return null;
-}
-
-// The start under a row's title: «▷ 5 дек.» for a start ahead, «▷ 10:00» for a time today; '' otherwise.
-export function startLabel(task, now = new Date()) {
-  const day = startDay(task);
-  if (!day || !isOpen(task)) return '';
-  const today = localDay(now);
-  if (day === today) return task.start?.time ? `▷ ${task.start.time}` : '';
-  if (day < today) return '';
-  if (day === addDays(today, 1)) return `▷ завтра${task.start?.time ? ` ${task.start.time}` : ''}`;
-  return `▷ ${new Intl.DateTimeFormat('ru', { day: 'numeric', month: 'short' }).format(new Date(`${day}T00:00:00`))}`;
 }
 
 // Taken on later: a start after today (the old «отложено» is read the same way) — out of «Сегодня» until its day.

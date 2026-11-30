@@ -64,6 +64,24 @@ button.task-section[aria-expanded="true"]::after { transform: rotate(90deg); }
 .task-item[data-swipe="done"].armed { background: color-mix(in srgb, var(--ok) 22%, var(--panel)); }
 .task-item[data-swipe="when"].armed { background: color-mix(in srgb, var(--accent) 22%, var(--panel)); }
 .task-item.closing { opacity: .35; }
+.task-line { display: flex; align-items: baseline; gap: 6px; min-width: 0; }
+.task-line .task-title { min-width: 0; }
+/* The row like Doit.im (2026-11-30): ⠿ handle · ○ · the date before the title · ⚡ at the end. */
+.task-date { flex: none; font-size: 13px; font-weight: 600; color: var(--muted); font-variant-numeric: tabular-nums; }
+.task-date.today { color: var(--accent-strong); }
+.task-date.late { color: #e8913a; }
+.task-drag { flex: none; align-self: stretch; width: 20px; margin-right: -8px; padding: 0; border-radius: 12px 0 0 12px; touch-action: none; cursor: grab; color: var(--muted); opacity: .45; font-size: 15px; line-height: 1; }
+.task-drag:hover, .task-drag:focus-visible { opacity: .9; }
+.task-drag:active { cursor: grabbing; }
+.task-now { flex: none; width: 40px; height: 44px; display: grid; place-items: center; border-radius: 10px; font-size: 17px; filter: grayscale(1); opacity: .35; }
+.task-now:hover, .task-now:focus-visible { opacity: .8; filter: none; }
+.task-now.on { filter: none; opacity: 1; }
+.task-item.doing { box-shadow: inset 3px 0 0 #f2c230, var(--shadow); }
+.task-item.dragging { opacity: .3; }
+.task-ghost { opacity: .92; box-shadow: 0 8px 24px rgb(0 0 0 / 30%); }
+.task-item.drop-before { box-shadow: 0 -3px 0 var(--accent), var(--shadow); }
+.task-item.drop-after { box-shadow: 0 3px 0 var(--accent), var(--shadow); }
+.drop-into { outline: 2px solid var(--accent); outline-offset: -2px; border-radius: 10px; }
 .task-main { flex: 1 1 0; min-width: 0; display: flex; align-items: flex-start; gap: 8px; padding: 10px 12px 10px 0; text-align: left; min-height: 52px; color: inherit; }
 .task-text { flex: 1 1 0; min-width: 0; display: grid; gap: 2px; }
 .task-main:active { opacity: .7; }
@@ -479,3 +497,12 @@ body:has(#task-screen:not([hidden])) #people-row { display: none; }
 .ai-waiting-reason { opacity: .7; font-size: .9em; }
 .ai-waiting-open { justify-self: start; }
 .ai-waiting-head { margin-top: 4px; cursor: default; }
+/* The task card like Doit.im (2026-11-30): ⚡ beside the title, subtasks under it, the estimate and 🗑 below. */
+.card-title-row .task-now { margin-left: auto; }
+.card-foot { display: flex; flex-wrap: nowrap; align-items: center; gap: 8px; padding: 6px 12px 4px; color: var(--muted); font-size: 13px; }
+.card-estimate-label { display: flex; align-items: center; gap: 4px; }
+.card-estimate { width: 2.9em; min-height: 32px; padding: 2px 6px; text-align: right; }
+.card-worked { white-space: nowrap; }
+.card-trash { margin-left: auto; opacity: .7; }
+.card-trash:hover { opacity: 1; }
+.task-chat-head .checklist { padding: 0 12px; }

@@ -5,7 +5,8 @@ import { STATUSES, dueState, itemsProgress } from './taskfold.js';
 import { withWhom } from './conversations.js';
 import { partyName } from './parties.js';
 import { matchesFilter } from './filters.js';
-import { startLabel } from './boxes.js';
+import { startDay } from './boxes.js';
+import { rowDate } from './taskorder.js';
 
 const day = new Intl.DateTimeFormat('ru', { day: 'numeric', month: 'short' });
 const weekday = new Intl.DateTimeFormat('ru', { weekday: 'short' });
@@ -70,24 +71,29 @@ export function listCount(tasks, filter, now = new Date()) {
   return sectionsOf(tasks, filter, now).filter((section) => !section.folded).reduce((sum, section) => sum + section.tasks.length, 0);
 }
 
-// One task row: «Готово» mark · title and facts · due date. `quick` (taskquick.js) adds the mark and the swipes.
-export function taskRow(task, views, { onOpen, showAssignee, showProject = true, quick }) {
+// One task row, like Doit.im (owner, 2026-11-30): ⠿ handle (when the list can be reordered) · «Готово» mark · the date
+// (the start, else «до» the due; a passed one in colour) and the title · facts under it · ⚡ (taskquick.js).
+// `group` — the list group the row is in (a drag lands in it); `onDrop` — what a drag of this row changes.
+export function taskRow(task, views, { onOpen, showAssignee, showProject = true, quick, onDrop = null, group = null }) {
   const item = element('div', `task-item ${task.status}${task.proposed === 'done' ? ' proposed' : ''}`);
   item.dataset.task = task.id;
+  if (group !== null) item.dataset.group = group;
   const main = element('button', 'task-main');
   main.type = 'button';
   const text = element('span', 'task-text');
-  text.append(element('span', 'task-title', task.title));
+  const line = element('span', 'task-line');
+  const date = rowDate(task);
+  if (date) line.append(element('span', `task-date ${date.state}`, date.text));
+  line.append(element('span', 'task-title', task.title));
+  text.append(line);
   const parts = rowParts(task, views, { showAssignee, showProject });
-  const start = startLabel(task);
-  if (start) parts.unshift(start);
+  // The start is the date shown; a due as well goes under the title, red once passed.
+  if (startDay(task) && task.due) parts.unshift(`⏰ ${dueLabel(task)?.text ?? String(task.due).slice(0, 10)}`);
   if (parts.length) text.append(element('span', 'task-meta', parts.join(' · ')));
   main.append(text);
-  const due = dueLabel(task);
-  if (due) main.append(element('span', `task-due-label ${due.state}`, due.text));
   main.onclick = () => onOpen(task.id);
   item.append(main);
-  quick?.decorate(item, task);
+  quick?.decorate(item, task, { onDrop });
   return item;
 }
 

@@ -34,6 +34,7 @@ import { setupSwipeZones } from './swipezones.js';
 import { setupMagic } from './magic.js';
 import { topicOf } from './topic.js';
 import { visibleTasks } from './filters.js';
+import { inWork } from './focus.js';
 
 let details; // right panel «Подробности» (CONCEPT.md §5)
 let doneCards;
@@ -239,8 +240,8 @@ async function main() {
   setAccounts(config.telegram?.accounts);
   const onQueue = setupStatus();
   let quick = null; // task actions where a task is seen (taskquick.js), once the composer's queue exists
-  const quickRef = { decorate: (item, task) => quick?.decorate(item, task), done: (task) => quick?.done(task), act: (...args) => quick?.act(...args), reset: () => quick?.reset(),
-    start: (task, current) => quick?.start(task, current), pause: (task) => quick?.pause(task) };
+  const quickRef = { decorate: (item, task, options) => quick?.decorate(item, task, options), done: (task) => quick?.done(task), act: (...args) => quick?.act(...args), reset: () => quick?.reset(),
+    start: (task, current) => quick?.start(task, current), pause: (task) => quick?.pause(task), many: (...args) => quick?.many(...args) };
   let convQuick = null; // swipes on conversation rows (convquick.js), once the composer's queue exists
   const convQuickRef = { decorate: (row, conversation) => convQuick?.decorate(row, conversation), decorateArchived: (row, conversation) => convQuick?.decorateArchived(row, conversation), newTask: (...args) => convQuick?.newTask(...args),
     snooze: (...args) => convQuick?.snooze(...args), archive: (...args) => convQuick?.archive(...args), acts: { keep: (d) => convQuick.acts.keep(d), reject: (d) => convQuick.acts.reject(d), answer: (d, c) => convQuick.acts.answer(d, c) }, requeue: (...args) => convQuick?.requeue(...args) };
@@ -266,7 +267,7 @@ async function main() {
         today: today ? visibleTasks(feed.tasks(), { filter: today }) : [] };
     } });
   composerRef = composer;
-  taskQuick = quick = createTaskQuick({ queue: composer.queue, notify, config,
+  taskQuick = quick = createTaskQuick({ queue: composer.queue, notify, config, current: () => inWork(feed.tasks()).current,
     onHold: (task) => openTaskSheet(task, { feed, quick, openConversation: (key) => goView?.('conversations', key) }) });
   // A new task is opened once the feed has drawn it (the queue redraws without waiting).
   convActions = convQuick = createConvQuick({ queue: composer.queue, notify, config: () => feed.queueConfig(),

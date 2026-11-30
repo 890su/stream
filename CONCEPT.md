@@ -610,7 +610,19 @@ a project's `goal`; the project kind `goal` is shown as «проект с рез
 «Сделать проектом»; 4 own filters as journal events (`filter_change`: conditions in the language of
 `registry/filters.json`, grouping, order), the trash; 5 repeats like Doit (weekdays, «2nd Tuesday», an end) and
 several reminders delivered by the Android companion; 6 reviews (morning, evening, weekly); 7 the triage sets the new
-fields. Manual order of rows — only inside a project.
+fields. **Rows and the card like Doit.im** (owner, 2026-11-30): a row is ⠿ (drag handle) · ○ · the date before the
+title (the start: a time today, «завтра», a weekday, «4.12»; else «до» the due; a passed one orange) · the facts
+under it · ⚡ at the end. **Manual order everywhere** (owner, 2026-11-30, overrides «only in a project»): one
+`order` per task (Doit's `pos`); a list sorts each group by it, unordered tasks after the ordered; a drag writes it —
+the whole group once, then one task between its neighbours. A drag into another day of «Запланировано» moves the
+start, into «Сегодня» — the start today, into another section of a project — the section; onto a box or a project of
+the left panel — the box or the project; ↑ ↓ on a focused handle move by one row. **⚡ (Doit Now)** puts the task in
+work («▶ В работу»: the one in work before is paused), on top of «Сегодня» in the group «⚡ Сейчас» and of «▶ Сейчас»;
+again — a pause. The time is in the task's log and comments: «⚡ в работе» and «⏸ пауза · в работе 25 мин»; order
+changes are not logged. **The card:** the box and the date, the project above the title; ○ title ⚡; the subtasks (the
+checklist) right under it with «Добавить подзадачу»; «Описание» and «✎ Изменить» (the «Когда?» window first, then the
+fields); the estimate (`estimate_min`, h and min), the time in work and 🗑 (cancel, with «Вернуть»); then the
+conversation — a task with nobody to talk with shows its comments and log.
 
 **Ready for sync, not syncing yet:** later any project, goal, context or own filter may be mirrored both ways to
 another service (a CRM, a personal task manager, a Google Sheet) through a connector (§2.3, rule 6). So all four get

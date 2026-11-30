@@ -8,6 +8,7 @@ import { makeTaskChange } from './shared.js';
 import { reduced } from './motion.js';
 import { swipe } from './swipe.js';
 import { startWork, pauseWork } from './focus.js';
+import { dragHandle } from './taskdrag.js';
 
 
 function element(tag, className, text) {
@@ -26,8 +27,9 @@ function button(className, text, onClick, label) {
 }
 
 // `queue(event)` — the composer's queue; `notify(text, action)` — the toast; `config` — capture config (tasks).
-// `onHold(task)` — a long press (or right click) on a row: the action sheet (tasksheet.js).
-export function createTaskQuick({ queue, notify, config, onHold = null }) {
+// `onHold(task)` — a long press (or right click) on a row: the action sheet (tasksheet.js). `current()` — my task in
+// work now (focus.js inWork), paused by ⚡ on another one.
+export function createTaskQuick({ queue, notify, config, onHold = null, current = () => null }) {
   const tasksConfig = config.tasks ?? {};
 
   // Saves a change and offers «Вернуть» for it. One change per task at a time: a second tap while the first is
@@ -67,8 +69,9 @@ export function createTaskQuick({ queue, notify, config, onHold = null }) {
     if (focus) row.querySelector('button')?.focus({ preventScroll: true });
   }
 
-  // Adds the «Готово» mark (first child) and the swipes to a task row or plaque.
-  function decorate(item, task) {
+  // Adds the «Готово» mark (first child), ⚡ (last) and the swipes to a task row or plaque; `onDrop` — the row can be
+  // dragged by a handle before the mark (taskdrag.js), the caller decides what a drop changes.
+  function decorate(item, task, { onDrop = null } = {}) {
     const isOpen = open(task);
     const mark = button(`task-check${isOpen ? '' : ' checked'}`, '', () => {
       if (item.classList.contains('closing')) return;
@@ -79,7 +82,16 @@ export function createTaskQuick({ queue, notify, config, onHold = null }) {
     }, isOpen ? `Готово: ${task.title}` : `Вернуть в работу: ${task.title}`);
     mark.append(element('span', 'task-check-ring'));
     item.prepend(mark);
-    if (isOpen) swipe(item, { right: 'done', left: 'when', labels: { right: { icon: '✓', text: 'Готово' }, left: { icon: '🕒', text: 'Когда?' } }, skip: (event) => Boolean(event.target.closest('.task-when')), onRight: () => { item.classList.add('closing'); done(task); }, onLeft: () => whenRow(item, task) });
+    if (onDrop && isOpen) item.prepend(dragHandle(item, task, onDrop));
+    // ⚡ (Doit Now): in work now and on top of «▶ Сейчас»; the task in work before is paused with where I stopped.
+    // The time is in the task's log (cardtalk.js taskActivity: «⚡ в работе», on leaving — how long). Again — a pause.
+    if (isOpen && item.classList.contains('task-item')) {
+      const doing = task.status === 'doing';
+      const now = button(`task-now${doing ? ' on' : ''}`, '⚡', () => (doing ? pause(task) : start(task, current())), doing ? `Пауза: ${task.title}` : `В работу сейчас: ${task.title}`);
+      now.title = doing ? 'В работе — пауза' : 'В работу сейчас (Doit Now)';
+      item.append(now);
+    }
+    if (isOpen) swipe(item, { right: 'done', left: 'when', labels: { right: { icon: '✓', text: 'Готово' }, left: { icon: '🕒', text: 'Когда?' } }, skip: (event) => Boolean(event.target.closest('.task-when, .task-drag, .task-now')), onRight: () => { item.classList.add('closing'); done(task); }, onLeft: () => whenRow(item, task) });
     if (isOpen && whenFor === task.id) whenRow(item, task, false);
     if (onHold) holdOn(item, task);
   }
@@ -92,7 +104,7 @@ export function createTaskQuick({ queue, notify, config, onHold = null }) {
     let held = false;
     const cancel = () => { clearTimeout(timer); timer = null; };
     item.addEventListener('pointerdown', (event) => {
-      if (event.pointerType === 'mouse' || event.target.closest('.task-check, .task-when')) return;
+      if (event.pointerType === 'mouse' || event.target.closest('.task-check, .task-when, .task-drag, .task-now')) return;
       at = { x: event.clientX, y: event.clientY };
       held = false;
       timer = setTimeout(() => { timer = null; held = true; navigator.vibrate?.(10); onHold(task); }, 450);
@@ -125,5 +137,5 @@ export function createTaskQuick({ queue, notify, config, onHold = null }) {
   // A list or view change closes an open «Когда?» row (it would come back later out of context).
   const reset = () => { whenFor = null; };
 
-  return { decorate, done, act, reset, start, pause };
+  return { decorate, done, act, reset, start, pause, many: actAll };
 }

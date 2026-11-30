@@ -56,7 +56,7 @@ export function foldTasks(events, { filedTemplates = [] } = {}) {
       task = { id, title: change.title, status: 'todo', assignee: 'me', roles: emptyRoles(), filed: false, messages: [], items: [], ownerTitled: false, history: [], createdBy: event.author, createdAt: event.ts, updatedAt: event.ts };
       tasks.set(id, task);
     }
-    for (const key of ['title', 'status', 'assignee', 'person', 'template', 'due', 'confidence', 'processor', 'note', 'proposed', 'report', 'plan', 'promise', 'project', 'section', 'project_options', 'counterparty', 'counterparty_options', 'counterparty_hint', 'muted', 'repeat', 'repeat_of', 'draft', 'start', 'someday']) {
+    for (const key of ['title', 'status', 'assignee', 'person', 'template', 'due', 'confidence', 'processor', 'note', 'proposed', 'report', 'plan', 'promise', 'project', 'section', 'project_options', 'counterparty', 'counterparty_options', 'counterparty_hint', 'muted', 'repeat', 'repeat_of', 'draft', 'start', 'someday', 'order', 'estimate_min']) {
       if (change[key] !== undefined) task[key] = change[key];
     }
     if (change.waiting_for !== undefined) task.waitingFor = change.waiting_for;
@@ -107,11 +107,12 @@ export function describeChange(change) {
   if (change.op === 'create') return `создана${change.status && change.status !== 'todo' ? ` · ${STATUSES[change.status]}` : ''}`;
   const parts = [];
   if (change.title) parts.push(`название: ${change.title}`);
-  if (change.status) parts.push(STATUSES[change.status] ?? change.status);
+  if (change.status) parts.push(change.status === 'doing' ? '⚡ в работе' : change.status === 'todo' && change.resume_note ? '⏸ пауза' : STATUSES[change.status] ?? change.status);
   if (change.assignee) parts.push(`исполнитель: ${ASSIGNEES[change.assignee] ?? change.assignee}`);
   if (change.due !== undefined) parts.push(change.due ? `срок: ${change.due}` : 'без срока');
   if (change.plan !== undefined) parts.push(change.plan ? 'время запланировано' : 'план снят');
   if (change.start !== undefined) parts.push(change.start ? `начало: ${change.start.date}${change.start.time ? ` ${change.start.time}` : ''}` : 'без начала');
+  if (change.estimate_min !== undefined) parts.push(change.estimate_min ? `оценка: ${change.estimate_min} мин` : 'без оценки');
   if (change.someday !== undefined) parts.push(change.someday ? 'когда-нибудь' : 'не «когда-нибудь»');
   if (change.repeat !== undefined) parts.push(change.repeat ? 'повтор настроен' : 'повтор отключён');
   if (change.project !== undefined) parts.push(change.project ? 'проект изменён' : 'без проекта');

@@ -9,7 +9,9 @@ import { contactLinks } from './taskcard.js';
 import { counterpartyLine } from './counterpartyline.js';
 import { taskParties, participantsBlock } from './participants.js';
 import { partyName, PARTY_LABELS } from './parties.js';
-import { STATUSES } from './taskfold.js';
+import { STATUSES, isOpen } from './taskfold.js';
+import { workedMinutes } from './focus.js';
+import { whenWindow } from './whenpicker.js';
 import { dueChips } from './taskactions.js';
 import { taskChips, filledFacts, factsLine } from './taskchips.js';
 import { recheckList } from './recheck.js';
@@ -136,6 +138,41 @@ function cutsRow(cuts, fold, onFold, onShowTalk) {
   return row;
 }
 
+// The foot of the head, like Doit.im: the estimate (hours and minutes, saved on leaving a field), the time in work
+// from the history (⚡), 🗑 — cancelled, with «Вернуть» in the toast.
+function cardFoot(task, { save, bar, now }) {
+  const foot = element('div', 'card-foot');
+  const estimate = task.estimate_min ?? 0;
+  const field = (value, label, max) => {
+    const input = Object.assign(document.createElement('input'), { type: 'number', min: 0, max, inputMode: 'numeric', className: 'details-input card-estimate', value: value ? String(value) : '' });
+    input.placeholder = '0';
+    input.setAttribute('aria-label', label);
+    return input;
+  };
+  const hours = field(Math.floor(estimate / 60), 'Оценка: часы', 999);
+  const minutes = field(estimate % 60, 'Оценка: минуты', 59);
+  const store = () => {
+    const next = Math.max(0, (Number(hours.value) || 0) * 60 + (Number(minutes.value) || 0));
+    if (next !== estimate) save({ op: 'update', estimate_min: next || null });
+  };
+  hours.onchange = store;
+  minutes.onchange = store;
+  const label = element('label', 'card-estimate-label');
+  label.append(element('span', '', 'Оценка'), hours, element('span', '', 'ч'), minutes, element('span', '', 'мин'));
+  foot.append(label);
+  const worked = workedMinutes(task, now);
+  if (worked) foot.append(element('span', 'card-worked', `⚡ ${worked >= 60 ? `${Math.floor(worked / 60)} ч ${worked % 60} мин` : `${worked} мин`}`));
+  if (isOpen(task)) {
+    const trash = button('icon-button card-trash', '🗑', () => {
+      if (bar?.quick) bar.quick.act(task, { status: 'cancelled' }, `В корзине: «${task.title}»`);
+      else save({ op: 'update', status: 'cancelled' });
+    }, 'В корзину (отменить задачу)');
+    trash.title = 'В корзину';
+    foot.append(trash);
+  }
+  return foot;
+}
+
 // The task card (owner, 2026-11-22): like a conversation — on top the title, the line of dates and the counterparty
 // and the cuts; under them the conversation with the chosen interlocutor (or the task's comments); the interlocutors
 // at the bottom. ctx.talk — the talk state (tasktalk.js talkNext; null — fresh); ctx.fold — the open cut; onFold(key),
@@ -159,7 +196,8 @@ export function taskDetails(original, ctx) {
   const reachable = (party) => Boolean(chatFor(party));
   const fallback = openingParties(views, groups.external, { reachable, recent, muted });
   const state = talkResolve(talk, { parties: groups.external, reachable, fallback });
-  const byTask = state.scope === 'task';
+  // Nobody to talk with: the card shows the task's comments and log (⚡ and every change with its time), like Doit.im.
+  const byTask = state.scope === 'task' && groups.external.length > 0;
   // «по задаче»: the last chosen (null — nobody: the input writes a comment); the chat: its person (null — the comments).
   const selected = byTask ? state.chosen.at(-1) ?? null : state.party;
 
@@ -170,23 +208,31 @@ export function taskDetails(original, ctx) {
     head.append(actions);
   }
   // ○ and the title: the round mark closes the task (and takes back a closed one), like every task manager.
-  const titleRow = element('div', 'card-title-row');
-  const closed = ['done', 'cancelled'].includes(task.status);
-  const mark = button(`task-check icon-button card-done${closed ? ' checked' : ''}`, '', onDone, closed ? 'Вернуть в работу' : task.status === 'review' ? 'Проверил' : 'Готово');
-  mark.append(element('span', 'task-check-ring'));
-  titleRow.append(mark, titleBlock(task, save));
-  head.append(titleRow);
-  if (task.status !== 'todo') head.append(element('p', 'card-headline', STATUSES[task.status]));
-  if (task.resumeNote && task.resumeNote !== 'в работе') head.append(element('p', 'card-next', `дальше: ${task.resumeNote}`));
-
-  // One quiet line of what is set — when, due, project, counterparty, repeat; nothing when nothing is (owner,
-  // 2026-11-24: the conversation needs the room). A tap opens «Подробности», where the chips edit them.
+  // Like Doit.im (owner, 2026-11-30): the box, the date and the project above the title — what is set, a tap opens
+  // «✎ Изменить»; then ○ and the title with ⚡; the subtasks right under it; the estimate and 🗑 below the cuts.
   const counterparty = task.counterparty ? directory?.counterparties.find((item) => item.id === task.counterparty) : null;
   const counterpartyChip = counterparty ? button('chip suggest task-chip', `${counterparty.kind === 'address' ? '⌂' : '◆'} ${counterparty.title}`, () => directory?.onOpen?.(counterparty.id), 'Карточка контрагента') : null;
   const project = task.project ? projects.find((item) => item.id === task.project) : null;
   const facts = factsLine(filledFacts(task, { now, repeats: cardSettings?.repeats ?? [], projectTitle: project?.title ?? null, counterpartyTitle: counterparty?.title ?? null }),
     () => { if (fold !== 'more') onFold('more'); });
   if (facts) head.append(facts);
+  const titleRow = element('div', 'card-title-row');
+  const closed = ['done', 'cancelled'].includes(task.status);
+  const mark = button(`task-check icon-button card-done${closed ? ' checked' : ''}`, '', onDone, closed ? 'Вернуть в работу' : task.status === 'review' ? 'Проверил' : 'Готово');
+  mark.append(element('span', 'task-check-ring'));
+  titleRow.append(mark, titleBlock(task, save));
+  const lightningCtx = ctx.quick ?? bar;
+  if (lightningCtx?.quick && isOpen(task)) {
+    const doing = task.status === 'doing';
+    const lightning = button(`task-now card-now${doing ? ' on' : ''}`, '⚡', () => (doing ? lightningCtx.quick.pause(task) : lightningCtx.quick.start(task, lightningCtx.current)), doing ? 'Пауза' : 'В работу сейчас');
+    lightning.title = doing ? 'В работе — пауза' : 'В работу сейчас (Doit Now)';
+    titleRow.append(lightning);
+  }
+  head.append(titleRow);
+  if (task.status !== 'todo') head.append(element('p', 'card-headline', STATUSES[task.status]));
+  if (task.resumeNote && task.resumeNote !== 'в работе') head.append(element('p', 'card-next', `дальше: ${task.resumeNote}`));
+  const subtasks = checklistBlock(task, { save, saveTo, notify });
+  if (subtasks) head.append(subtasks);
   const card = doneCards.card(task);
   if (card) head.append(card);
   const draft = draftCard(task, { notify }); // #поручить: the text to the executor, to copy when there is no chat with them
@@ -222,10 +268,13 @@ export function taskDetails(original, ctx) {
     }
     return nodes;
   };
-  const checklist = () => [checklistBlock(task, { save, saveTo, notify }) ?? element('p', 'drawer-empty', 'Пунктов нет')];
   const more = () => {
-    // The fields first: when, due, project, counterparty, repeat — each a tap to change.
-    const nodes = [taskChips(task, { save, now, dueChips, settings: cardSettings, project: projectLine(task, { projects, save }), counterparty: counterpartyChip })];
+    // The fields first: the box with its day and time, the due (the «Когда?» window), then when, project,
+    // counterparty, repeat — each a tap to change.
+    const nodes = isOpen(task) ? [whenWindow(task, { now,
+      onBox: (change) => { if (Object.keys(change).length) save({ op: 'update', ...change }); },
+      onDue: (due) => save({ op: 'update', due }), onClose: () => onFold('more') })] : [];
+    nodes.push(taskChips(task, { save, now, dueChips, settings: cardSettings, project: projectLine(task, { projects, save }), counterparty: counterpartyChip }));
     const recheck = recheckBlock();
     if (recheck) nodes.push(recheck);
     nodes.push(internalPeople(task, ctx, groups));
@@ -239,11 +288,9 @@ export function taskDetails(original, ctx) {
     }
     return nodes;
   };
-  const items = task.items?.length ? ` ${task.items.filter((item) => item.done).length}/${task.items.length}` : '';
   const cuts = [
     { key: 'description', title: task.note ? 'Описание' : 'Описание +', nodes: description },
-    { key: 'checklist', title: `Чеклист${items}`, nodes: checklist },
-    { key: 'more', title: waitingProposals ? `Подробности ✨${waitingProposals}` : 'Подробности', nodes: more },
+    { key: 'more', title: waitingProposals ? `✎ Изменить ✨${waitingProposals}` : '✎ Изменить', nodes: more },
   ];
   head.append(cutsRow(cuts, fold, onFold, onShowTalk));
   const open = cuts.find((cut) => cut.key === fold);
@@ -252,6 +299,7 @@ export function taskDetails(original, ctx) {
     body.append(...open.nodes());
     head.append(body);
   }
+  head.append(cardFoot(task, { save, bar: lightningCtx, now }));
   box.append(head);
 
   // «По задаче» — always the shared thread: the task's messages of every conversation with folded context, «кто → кому
@@ -262,7 +310,7 @@ export function taskDetails(original, ctx) {
     label: threadLabel(item.view, nameOf, item.recipients ?? []),
     deliveries: item.deliveries?.map((entry) => ({ ...entry, channel: channelIcon(entry.account) })) })), views) : [];
   const name = selected ? nameOf(selected) : byTask ? 'По задаче' : 'Комментарии задачи';
-  box.append(talkPane({ task, party: selected, conversation, taskViews: views, bubble, name, scope: state.scope, thread,
+  box.append(talkPane({ task, party: selected, conversation, taskViews: views, bubble, name, scope: byTask ? 'task' : state.scope === 'task' ? 'chat' : state.scope, thread,
     onScope: ctx.onScope ?? (() => {}), onReply: ctx.onReply ?? (() => {}), onRetry: ctx.onRetry ?? (() => {}),
     log: taskActivity(task), unlink: (ids) => save({ op: 'update', remove: [ids].flat() }), onMode: redraw }));
   box.append(peopleStrip(task, ctx, recent, state, chatFor));

@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 // @ts-expect-error Browser modules are deliberately buildless JavaScript.
-import { boxOf, boxChange, boxCounts, boxGroups, startLabel, startDay } from '../web/boxes.js';
+import { boxOf, boxChange, boxCounts, boxGroups, startDay } from '../web/boxes.js';
 // @ts-expect-error Browser modules are deliberately buildless JavaScript.
 import { applyView, viewTitle, DEFAULT_VIEW } from '../web/viewstate.js';
 // @ts-expect-error Browser modules are deliberately buildless JavaScript.
@@ -118,7 +118,7 @@ test('box views: counts, order, a person narrows, title, filter field box', () =
   assert.equal(matchesFilter(tasks[0], { all: [{ field: 'snoozed', op: 'eq', value: true }] }, { now }), false);
 });
 
-test('box groups and the start under a row', () => {
+test('box groups', () => {
   const late = t('поздно', { start: { date: '2026-11-28' } });
   const today = t('сегодня', { start: { date: '2026-11-30', time: '15:00' } });
   assert.deepEqual(boxGroups([today, late], 'today', now).map((group: any) => [group.title, group.tasks.map((task: any) => task.id)]),
@@ -126,10 +126,6 @@ test('box groups and the start under a row', () => {
   const groups = boxGroups([t('b', { start: { date: '2026-12-09' } }), t('a', { start: { date: '2026-12-04' } }), t('c', { start: { date: '2026-12-04' } })], 'scheduled', now);
   assert.deepEqual(groups.map((group: any) => group.tasks.map((task: any) => task.id)), [['a', 'c'], ['b']]);
   assert.equal(boxGroups([], 'next', now), null);
-  assert.equal(startLabel(today, now), '▷ 15:00');
-  assert.equal(startLabel(late, now), '');
-  assert.equal(startLabel(t('z', { start: { date: '2026-12-01', time: '09:00' } }), now), '▷ завтра 09:00');
-  assert.match(startLabel(t('z', { start: { date: '2026-12-04' } }), now), /^▷ 4 дек/);
   assert.equal(startDay(t('z')), null);
 });
 

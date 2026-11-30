@@ -113,11 +113,17 @@ export const readOrder = (taskId) => { try { return JSON.parse(localStorage.getI
 export const writeOrder = (taskId, order) => { try { localStorage.setItem(ORDER_KEY + taskId, JSON.stringify(order.slice(0, 12))); } catch { /* storage may be blocked */ } };
 const clock = new Intl.DateTimeFormat('ru', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 
+// A change of the manual order only (a drag) is not shown; leaving «в работе» says how long it was (⚡, 2026-11-30).
 export function taskActivity(task) {
-  return (task.history ?? []).map(({ author, change, ts }) => {
+  let since = null;
+  return (task.history ?? []).flatMap(({ author, change, ts }) => {
+    if (change && Object.keys(change).every((key) => key === 'op' || key === 'order')) return [];
     const party = author === 'me' ? 'me' : change?.processor || author === 'ai' ? 'ai' : 'system';
     const who = { me: 'вы', ai: 'ИИ', system: 'система' }[party];
-    return { ts, party, text: `${who}: ${describeChange(change ?? {})}` };
+    let text = describeChange(change ?? {});
+    if (change?.status && change.status !== 'doing' && since !== null) text += ` · в работе ${Math.max(1, Math.round((Date.parse(ts) - since) / 60_000))} мин`;
+    if (change?.status) since = change.status === 'doing' ? Date.parse(ts) : null;
+    return [{ ts, party, text: `${who}: ${text}` }];
   });
 }
 

@@ -5,7 +5,8 @@ import { taskRow, sectionHeader, listHead, groupsOf } from './tasklist.js';
 import { projectHead, projectSectionHead, projectSections } from './projectview.js';
 import { aiWaitingNodes } from './aiwaiting.js';
 import { applyView, dueGroups, viewTitle, DEFAULT_VIEW } from './viewstate.js';
-import { boxGroups } from './boxes.js';
+import { boxGroups, boxChange, boxTitle } from './boxes.js';
+import { byOrder, reorder, groupDrop } from './taskorder.js';
 
 function element(tag, className, text) {
   const node = document.createElement(tag);
@@ -24,7 +25,28 @@ export function taskViewNodes(ctx) {
   const data = { now, projects: ctx.projects ?? [], people: ctx.people ?? [] };
   const tasks = ctx.tasks.filter(ctx.matches ?? (() => true));
   const nodes = [];
-  const row = (task, { showProject = true } = {}) => taskRow(task, viewsOf(task), { onOpen: ctx.onOpen, showAssignee: true, showProject, quick });
+  // The rows of each group as shown — a drag lands among them (taskdrag.js, owner 2026-11-30).
+  const shownIn = new Map();
+  const byId = new Map(ctx.tasks.map((task) => [task.id, task]));
+  const dropFor = (task, key) => (drop) => {
+    if (!quick?.many) return;
+    if (drop.box) { quick.act(task, boxChange(task, drop.box, { now }), `${boxTitle(drop.box)}: «${task.title}»`); return; }
+    if (drop.project) { quick.act(task, { project: drop.project, section: null }, `В проект: «${task.title}»`); return; }
+    const other = drop.group !== key;
+    // Into another group: a day of «Запланировано» (the start), «Сегодня», a section of the project; elsewhere only
+    // the order inside a group changes.
+    const moved = other ? (drop.group?.startsWith('section:') ? { section: drop.group.slice(8) === 'loose' ? null : drop.group.slice(8) } : groupDrop(task, drop.group, now)) : null;
+    if (other && !moved) { ctx.notify?.('Сюда — только порядок внутри своей группы'); return; }
+    const list = shownIn.get(drop.group) ?? [];
+    const orders = reorder(other ? [...list, task] : list, task.id, drop.target, drop.place);
+    const parts = orders.map(({ id, order }) => ({ id, change: { op: 'update', order, ...(id === task.id && moved ? moved : {}) } }));
+    if (moved && !orders.some((item) => item.id === task.id)) parts.push({ id: task.id, change: { op: 'update', ...moved } });
+    if (parts.length) quick.many(parts, byId, moved ? `Перенесено: «${task.title}»` : 'Порядок изменён');
+  };
+  const row = (task, { showProject = true, group = null } = {}) => taskRow(task, viewsOf(task), { onOpen: ctx.onOpen, showAssignee: true, showProject, quick,
+    group, onDrop: group === null ? null : dropFor(task, group) });
+  // A group in the manual order; in a box what is in work (⚡) comes first.
+  const ordered = (list) => { const sorted = byOrder(list); return view.box ? [...sorted.filter((task) => task.status === 'doing'), ...sorted.filter((task) => task.status !== 'doing')] : sorted; };
 
   if (ctx.project) {
     // One project: its header, then every section (empty ones too: the plan stays visible), loose tasks first.
@@ -32,7 +54,10 @@ export function taskViewNodes(ctx) {
     nodes.push(projectHead(ctx.project, shown, ctx.projectActions));
     for (const section of projectSections(ctx.project, shown)) {
       if (section.title) nodes.push(projectSectionHead(section, ctx.project, ctx.projectActions));
-      nodes.push(...section.tasks.map((task) => row(task, { showProject: false })));
+      const key = `section:${section.id}`;
+      const list = byOrder(section.tasks);
+      shownIn.set(key, list);
+      nodes.push(...list.map((task) => row(task, { showProject: false, group: key })));
     }
     return nodes;
   }
@@ -44,17 +69,21 @@ export function taskViewNodes(ctx) {
   let grouped = byDue ? (view.box && boxGroups(shown, view.box, now)) || dueGroups(shown, now) : groupsOf(shown, ctx.grouping, viewsOf);
   // A box whose tasks have no due at all: one list without the «Без срока» head.
   if (view.box && grouped.length === 1 && grouped[0].id === 'none') {
-    nodes.push(...grouped[0].tasks.map((task) => row(task)));
+    const list = ordered(grouped[0].tasks);
+    shownIn.set('view:none', list);
+    nodes.push(...list.map((task) => row(task, { group: 'view:none' })));
     grouped = [];
   }
   for (const group of grouped) {
     const key = `view:${group.id}`;
+    group.tasks = ordered(group.tasks);
+    shownIn.set(key, group.tasks);
     const open = !ctx.isOpenSection(key); // every group starts open; a tap folds it
     const head = sectionHeader({ ...group, folded: true }, { open, onToggle: () => ctx.flip(key, open) });
     head.dataset.group = key;
     nodes.push(head);
     if (open) {
-      const rows = group.tasks.map((task) => row(task));
+      const rows = group.tasks.map((task) => row(task, { group: key }));
       ctx.keepRows(key, rows);
       nodes.push(...rows);
     }

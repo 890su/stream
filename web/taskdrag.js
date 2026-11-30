@@ -1,0 +1,103 @@
+// Dragging a task row by its handle (owner, 2026-11-30, like Doit.im): anywhere in its list, into another day of
+// «Запланировано», onto a box or a project in the left panel. The handle takes the pointer at once (no long press:
+// it has `touch-action: none`), a ghost follows it, a line shows where it lands; near the list's edges the list
+// scrolls. ↑ / ↓ on the focused handle move the row by one. What a drop changes is the caller's (`onDrop`).
+
+function scrollParent(node) {
+  for (let at = node.parentElement; at; at = at.parentElement) {
+    const style = getComputedStyle(at);
+    if (/(auto|scroll)/.test(style.overflowY) && at.scrollHeight > at.clientHeight) return at;
+  }
+  return document.scrollingElement;
+}
+
+const MARKS = ['drop-before', 'drop-after', 'drop-into'];
+const clear = () => { for (const node of document.querySelectorAll(MARKS.map((mark) => `.${mark}`).join(','))) node.classList.remove(...MARKS); };
+
+// Where the pointer is: a task row (before or after it), a box or a project of the panel, or nothing.
+function targetAt(x, y, item) {
+  const under = document.elementFromPoint(x, y);
+  const row = under?.closest('.task-item[data-task]');
+  if (row && row !== item && row.dataset.group !== undefined) {
+    const rect = row.getBoundingClientRect();
+    return { node: row, mark: y < rect.top + rect.height / 2 ? 'drop-before' : 'drop-after', target: row.dataset.task, group: row.dataset.group };
+  }
+  const box = under?.closest('[data-drop-box]');
+  if (box) return { node: box, mark: 'drop-into', box: box.dataset.dropBox };
+  const project = under?.closest('[data-drop-project]');
+  if (project) return { node: project, mark: 'drop-into', project: project.dataset.dropProject };
+  return null;
+}
+
+// The handle of one row. `onDrop({ target, place, group } | { box } | { project })`.
+export function dragHandle(item, task, onDrop) {
+  const handle = document.createElement('button');
+  handle.type = 'button';
+  handle.className = 'task-drag';
+  handle.textContent = '⠿';
+  handle.setAttribute('aria-label', `Перетащить: ${task.title}`);
+  handle.title = 'Перетащить (↑ ↓ — на одну строку)';
+  let drag = null;
+
+  const stop = (drop) => {
+    if (!drag) return;
+    const { ghost, found, timer } = drag;
+    cancelAnimationFrame(timer);
+    ghost?.remove();
+    item.classList.remove('dragging');
+    clear();
+    drag = null;
+    if (!drop || !found) return;
+    if (found.target) onDrop({ target: found.target, place: found.mark === 'drop-before' ? 'before' : 'after', group: found.group });
+    else if (found.box) onDrop({ box: found.box });
+    else if (found.project) onDrop({ project: found.project });
+  };
+
+  // Near the top or bottom edge of the list, it scrolls while the pointer stays there.
+  const edgeScroll = () => {
+    if (!drag) return;
+    const area = drag.scroller === document.scrollingElement ? { top: 0, bottom: innerHeight } : drag.scroller.getBoundingClientRect();
+    const step = drag.y < area.top + 48 ? -12 : drag.y > area.bottom - 48 ? 12 : 0;
+    if (step) drag.scroller.scrollBy(0, step);
+    drag.timer = requestAnimationFrame(edgeScroll);
+  };
+
+  handle.addEventListener('pointerdown', (event) => {
+    if (event.button !== 0) return;
+    event.preventDefault();
+    event.stopPropagation(); // not a swipe, not a long press of the row
+    handle.setPointerCapture(event.pointerId);
+    const rect = item.getBoundingClientRect();
+    drag = { x0: event.clientX, y0: event.clientY, y: event.clientY, dy: event.clientY - rect.top, rect, ghost: null, found: null, scroller: scrollParent(item), timer: 0 };
+  });
+  handle.addEventListener('pointermove', (event) => {
+    if (!drag) return;
+    drag.y = event.clientY;
+    if (!drag.ghost) {
+      if (Math.abs(event.clientY - drag.y0) < 4 && Math.abs(event.clientX - drag.x0) < 4) return;
+      const ghost = item.cloneNode(true);
+      ghost.classList.add('task-ghost');
+      Object.assign(ghost.style, { position: 'fixed', left: `${drag.rect.left}px`, width: `${drag.rect.width}px`, top: '0', margin: '0', pointerEvents: 'none', zIndex: '1000' });
+      document.body.append(ghost);
+      item.classList.add('dragging');
+      drag.ghost = ghost;
+      drag.timer = requestAnimationFrame(edgeScroll);
+    }
+    drag.ghost.style.transform = `translate(${event.clientX - drag.x0}px, ${event.clientY - drag.dy}px)`;
+    clear();
+    drag.found = targetAt(event.clientX, event.clientY, item);
+    drag.found?.node.classList.add(drag.found.mark);
+  });
+  handle.addEventListener('pointerup', () => stop(true));
+  handle.addEventListener('pointercancel', () => stop(false));
+  handle.addEventListener('lostpointercapture', () => stop(true));
+  handle.addEventListener('click', (event) => event.stopPropagation());
+  handle.addEventListener('keydown', (event) => {
+    if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return;
+    event.preventDefault();
+    const rows = [...(item.parentElement?.querySelectorAll(`.task-item[data-group="${CSS.escape(item.dataset.group ?? '')}"]`) ?? [])];
+    const next = rows[rows.indexOf(item) + (event.key === 'ArrowUp' ? -1 : 1)];
+    if (next) onDrop({ target: next.dataset.task, place: event.key === 'ArrowUp' ? 'before' : 'after', group: item.dataset.group, keyboard: true });
+  });
+  return handle;
+}

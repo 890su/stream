@@ -65,7 +65,8 @@ export function viewPanel(ctx) {
     if (item.id === 'inbox') box.append(element('h3', 'drawer-section', 'Собрать'));
     const on = ctx.inTasks && !ctx.now?.on && !located && view.box === item.id;
     const node = row(`${item.icon} ${item.title}`, item.count, on, () => open(item.view));
-    node.classList.add(`box-row`, `box-${item.id}`);
+    node.classList.add('box-row', `box-${item.id}`);
+    node.dataset.dropBox = item.id; // a task row dragged here goes into the box (taskdrag.js)
     box.append(node);
   }
   const shortcuts = taskShortcuts(tasks, data);

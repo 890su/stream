@@ -22,7 +22,7 @@ export function checklistBlock(task, { save, saveTo, notify }) {
   const open = isOpen(task);
   const box = element('div', 'checklist');
   if (!open && !task.items?.length) return null;
-  box.append(element('p', 'picker-section', `Чеклист${task.items?.length ? ` · ${itemsProgress(task)}` : ''}`));
+  if (task.items?.length) box.append(element('p', 'picker-section', `Подзадачи · ${itemsProgress(task)}`)); // like Doit.im (2026-11-30)
   for (const item of task.items ?? []) {
     const row = element('div', `checklist-item${item.done ? ' done' : ''}`);
     const tick = button('checklist-tick', item.done ? '☑' : '☐', () => save({ op: 'update', items_set: [{ id: item.id, done: !item.done }] }), item.done ? `Не сделано: ${item.text}` : `Сделано: ${item.text}`);
@@ -42,11 +42,11 @@ export function checklistBlock(task, { save, saveTo, notify }) {
   if (!open) return box;
 
   const form = element('form', 'checklist-add');
-  const input = Object.assign(document.createElement('input'), { maxLength: 200, enterKeyHint: 'done', placeholder: 'Пункт' });
-  input.setAttribute('aria-label', 'Новый пункт чеклиста');
+  const input = Object.assign(document.createElement('input'), { maxLength: 200, enterKeyHint: 'done', placeholder: 'Добавить подзадачу' });
+  input.setAttribute('aria-label', 'Новая подзадача');
   const add = element('button', 'icon-button checklist-plus');
   add.type = 'submit';
-  add.setAttribute('aria-label', 'Добавить пункт чеклиста');
+  add.setAttribute('aria-label', 'Добавить подзадачу');
   add.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v8m-4-4h8"/></svg>';
   add.disabled = true;
   input.oninput = () => { add.disabled = !line(input.value); };

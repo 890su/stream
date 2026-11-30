@@ -25,6 +25,7 @@ export function projectTreeBlock({ projects, tasks, current, onOpen, onCreate, a
   const rows = projectTree(projects, tasks, { all });
   for (const { project, depth, open } of rows) {
     const row = button(`drawer-contact project-row${project.id === current ? ' on' : ''}${project.status === 'active' ? '' : ' muted'}`, '', () => onOpen(project.id));
+    row.dataset.dropProject = project.id; // a task row dragged here moves into the project (taskdrag.js)
     row.style.paddingInlineStart = `${12 + depth * 16}px`;
     row.append(element('span', 'drawer-title', `${project.kind === 'goal' ? '◎' : '▸'} ${project.title}`), element('span', 'drawer-count', open ? String(open) : ''));
     row.setAttribute('aria-pressed', String(project.id === current));

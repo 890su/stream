@@ -2,6 +2,8 @@
 // «when I do it» and «the due date» apart, each a tap to change): 📅 Когда — the planned start and its length,
 // ⏰ Срок — the due date, 🔁 — the repeat (the server makes the next one on closing, src/tasks/repeat.ts). chipFacts is
 // pure (tested in node); taskChips builds the row and its editors.
+import { BOXES, boxOf, startDay } from './boxes.js';
+import { rowDate } from './taskorder.js';
 
 const pad = (n) => String(n).padStart(2, '0');
 const dayKey = (date) => `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
@@ -46,7 +48,14 @@ export function chipFacts(task, now = new Date(), repeats = []) {
 export function filledFacts(task, { now = new Date(), repeats = [], projectTitle = null, counterpartyTitle = null } = {}) {
   const facts = chipFacts(task, now, repeats);
   const items = [];
-  if (task.plan?.start) items.push({ key: 'when', text: `📅 ${facts.when}`, late: false });
+  // The box and the date first, like the line above a Doit.im task (CONCEPT.md §2.12).
+  const box = boxOf(task, now);
+  if (box) {
+    const date = startDay(task) ? rowDate({ ...task, due: null }, now) : null;
+    const meta = BOXES.find((item) => item.id === box);
+    items.push({ key: 'box', text: `${meta.icon} ${meta.title}${date ? ` · ${date.text}` : ''}`, late: date?.state === 'late' });
+  }
+  if (task.plan?.start && !task.start) items.push({ key: 'when', text: `📅 ${facts.when}`, late: false });
   if (task.due) items.push({ key: 'due', text: `⏰ ${facts.due}`, late: facts.late });
   if (projectTitle) items.push({ key: 'project', text: `▸ ${projectTitle}`, late: false });
   else if (!task.project && task.project_options?.length) items.push({ key: 'project', text: '▸ В какой проект?', late: false });
