@@ -935,6 +935,9 @@ needed; notification reading goes there later (§8).
 
 **SMS out and staying awake (2026-11-25, owner: «нельзя переделать приложение чтобы она могла отправлять
 эсэмэски»; «если я его принудительно не открываю какое-то время то оно перестаёт быть активным»).**
+- A call and an SMS of one number are one channel (owner, 2026-11-30): a number that only called has the «SMS» tile
+  too (not chosen by default — a note stays the default after a call); in the task card such a caller counts as
+  reachable. A hidden caller has none.
 - A conversation with SMS from a number has an «SMS» tile over the input, like Viber and WhatsApp; a reply to it
   is an owner text with `outbound` to the connector `sms` (by phone only) and becomes a class C `send_message`
   action, as any reply. The server never sends SMS itself: the companion takes the next action, sends it from the

@@ -52,6 +52,19 @@ test('an SMS conversation has an SMS tile by its number; a sender without a numb
   assert.equal(deliveryText({ connector: 'sms', status: 'failed' }), 'не отправлено');
 });
 
+test('a call and an SMS of one number are one channel: a number that only called has an SMS tile', () => {
+  const call = (number: string, ts: string, name?: string, direction = 'in') => ({ deleted: false, event: { author: 'me', source: 'android_phone', ts, kind: 'call',
+    payload: { data: { call: { direction, number, started_at: ts, ...(name ? { name } : {}) } } } } });
+  const sms = (number: string, ts: string) => ({ deleted: false, event: { author: 'me', source: 'android_phone', ts, kind: 'sms',
+    payload: { text: 'Буду в 10', data: { sms: { direction: 'in', number, sent_at: ts } } } } });
+  assert.deepEqual(replyChats({ views: [call('+48 600 100 300', '2026-11-25T09:00:00Z', 'Борис Тестовый')] }).map((chat: any) => [chat.key, chat.account, chat.chat_id, chat.title]),
+    [['sms|+48600100300', 'sms', '+48600100300', 'Борис Тестовый']], 'a missed or answered call gives the SMS tile');
+  assert.equal(replyChats({ views: [call('+48600100300', '2026-11-25T09:00:00Z', undefined, 'out')] }).length, 1, 'my own call too');
+  const both = replyChats({ views: [sms('+48600100300', '2026-11-25T08:00:00Z'), call('+48600100300', '2026-11-25T09:00:00Z', 'Борис Тестовый')] });
+  assert.deepEqual(both.map((chat: any) => [chat.key, chat.last, chat.title]), [['sms|+48600100300', '2026-11-25T09:00:00Z', 'Борис Тестовый']], 'one tile, not two');
+  assert.equal(replyChats({ views: [call('', '2026-11-25T09:00:00Z')] }).length, 0, 'a hidden number has none');
+});
+
 test('my SMS reply belongs to the number conversation, with its calls and SMS', async () => {
   // @ts-expect-error Browser modules are deliberately buildless JavaScript.
   const { conversationOf } = await import('../web/conversations.js');

@@ -65,6 +65,16 @@ export function chatOf(event) {
   return null;
 }
 
+// The SMS chat of a call's number: a call and an SMS of one number are one channel (owner, 2026-11-30) — a number that
+// only called can be answered by SMS. A hidden caller or a name without a number — none. Not a chat of the call itself:
+// chatOf(call) stays null, so a call is labelled a call, not an SMS.
+export function callChatOf(event) {
+  if (event?.kind !== 'call') return null;
+  const call = event.payload?.data?.call ?? {};
+  const number = phoneNumber(call.number);
+  return SMS_NUMBER.test(number) ? { key: `sms|${number}`, account: 'sms', chat_id: number, title: (call.name ?? '').trim() || number, group: false } : null;
+}
+
 export function project(events, pendingIds = new Set()) {
   const views = new Map();
   const corrections = [];

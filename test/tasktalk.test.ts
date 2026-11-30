@@ -194,23 +194,26 @@ test('recipientHint: the chosen channel names the hint', () => {
 // @ts-expect-error Browser modules are deliberately buildless JavaScript.
 import { openingParties, threadWithComments } from '../web/tasktalk.js';
 
-test('at opening the last writer with a reply chat is chosen: a call-only later caller is passed over', () => {
+test('at opening the last writer with a reply chat is chosen: a later caller counts (answered by SMS), a hidden caller does not', () => {
   const smsNum = '+48600100200';
   const callNum = '+48600333444';
   const sms = { id: 's1', deleted: false, event: { id: 's1', ts: '2026-11-25T09:00:00Z', author: 'x', source: 'android_phone', kind: 'sms',
     payload: { text: 'Буду в 10', data: { sms: { direction: 'in', number: smsNum, sent_at: '2026-11-25T09:00:00Z' } } } } };
-  const call = { id: 'c1', deleted: false, event: { id: 'c1', ts: '2026-11-25T10:00:00Z', author: 'x', source: 'android_phone', kind: 'call',
-    payload: { data: { call: { direction: 'in', number: callNum } } } } };
-  const conversations = [{ key: `tel:${smsNum}`, title: 'Анна', views: [sms] }, { key: `tel:${callNum}`, title: 'Борис', views: [call] }];
+  const call = (id: string, number: string, name?: string) => ({ id, deleted: false, event: { id, ts: '2026-11-25T10:00:00Z', author: 'x', source: 'android_phone', kind: 'call',
+    payload: { data: { call: { direction: 'in', number, ...(name ? { name } : {}) } } } } });
+  const ring = call('c1', callNum);
+  const conversations = [{ key: `tel:${smsNum}`, title: 'Анна', views: [sms] }, { key: `tel:${callNum}`, title: 'Борис', views: [ring] }];
   const parties = [`tel:${callNum}`, `tel:${smsNum}`];
-  const reachable = (party: string) => Boolean(cardChat(party, { taskViews: [sms, call], conversations }));
-  const fallback = openingParties([sms, call], parties, { reachable, recent: parties });
-  const state = talkResolve(null, { parties, reachable, fallback });
-  assert.deepEqual(state.chosen, [`tel:${smsNum}`], 'the SMS writer, not the later caller');
+  const reachable = (party: string) => Boolean(cardChat(party, { taskViews: [sms, ring], conversations }));
+  const state = talkResolve(null, { parties, reachable, fallback: openingParties([sms, ring], parties, { reachable, recent: parties }) });
+  assert.deepEqual(state.chosen, [`tel:${callNum}`], 'a call and an SMS are one channel (2026-11-30): the later caller');
   assert.equal(state.scope, 'task');
-  const nobody = talkResolve(null, { parties: [`tel:${callNum}`], reachable, fallback: openingParties([call], [`tel:${callNum}`], { reachable, recent: [`tel:${callNum}`] }) });
+  const hidden = call('c2', '', 'Скрытый');
+  const quiet = [{ key: 'name:Скрытый', title: 'Скрытый', views: [hidden] }];
+  const unreachable = (party: string) => Boolean(cardChat(party, { taskViews: [hidden], conversations: quiet }));
+  const nobody = talkResolve(null, { parties: ['name:Скрытый'], reachable: unreachable, fallback: openingParties([hidden], ['name:Скрытый'], { reachable: unreachable, recent: ['name:Скрытый'] }) });
   assert.deepEqual(nobody.chosen, [], 'nobody reachable: nobody chosen');
-  assert.equal(nobody.party, `tel:${callNum}`, 'the caller is still the person of the chat');
+  assert.equal(nobody.party, 'name:Скрытый', 'the caller is still the person of the chat');
 });
 
 test('the shared thread holds the task’s comments by time, each labelled as a comment', () => {

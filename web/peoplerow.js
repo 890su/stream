@@ -1,9 +1,10 @@
 // The line over the input of an open conversation (owner, 2026-11-21): only who I talk with — one tile per chat
-// that can be answered (a person in Telegram BY or PL, Viber, WhatsApp; a group), no roles, no «Я», no «Система».
+// that can be answered (a person in Telegram BY or PL, Viber, WhatsApp, SMS — a number that only called too; a group),
+// no roles, no «Я», no «Система».
 // As in the task card, the chosen one stands leftmost with 📣 and gets the reply; a tap on another chooses it, a tap
 // on the chosen one switches it off — the next message is then a note in the conversation. Roles stay in the task
 // card. Pure helpers are tested in node.
-import { chatOf } from './projection.js';
+import { callChatOf, chatOf } from './projection.js';
 import { partyOfEvent } from './parties.js';
 import { accountTitle } from './tgbubble.js';
 
@@ -34,12 +35,14 @@ export function replyChats(conversation) {
   for (const view of conversation?.views ?? []) {
     if (view.deleted) continue;
     const data = view.event?.payload?.data ?? {};
-    if (!data.telegram && !data.viber && !data.whatsapp && !data.outbound && !data.sms) continue;
-    const chat = chatOf(view.event);
+    if (!data.telegram && !data.viber && !data.whatsapp && !data.outbound && !data.sms && !data.call) continue;
+    const chat = chatOf(view.event) ?? callChatOf(view.event); // a call is answered by SMS to its number
     if (!chat || chat.chat_id === '' || chat.chat_id === undefined || chat.chat_id === null) continue;
     const last = view.event.ts;
     const known = chats.get(chat.key);
-    if (!known || last >= known.last) chats.set(chat.key, { ...chat, last, title: chat.title || known?.title || 'Чат' });
+    // A bare number does not replace a name an earlier message gave.
+    const title = chat.title && (chat.title !== chat.chat_id || !known?.title) ? chat.title : known?.title || chat.title || 'Чат';
+    if (!known || last >= known.last) chats.set(chat.key, { ...chat, last, title });
   }
   return [...chats.values()].sort((a, b) => b.last.localeCompare(a.last) || a.key.localeCompare(b.key));
 }

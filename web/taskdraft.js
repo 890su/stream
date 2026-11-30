@@ -24,8 +24,8 @@ const same = (party, executor, people) => {
 };
 
 // The open task with a draft whose executor is the one person of this private conversation, not handled or cleared
-// yet: { task, text } or null. A group, a conversation with anyone else too, or one with no chat to answer in (calls
-// and SMS only) never gets it.
+// yet: { task, text } or null. A group, a conversation with anyone else too, or one with no chat to answer in (a
+// hidden caller, a messenger chat without a phone) never gets it; a number that only called is answered by SMS.
 export function pendingDraft(conversation, tasks, people = []) {
   if (!conversation || conversation.key === 'me' || conversation.key?.startsWith('task:')) return null;
   const chats = replyChats(conversation);

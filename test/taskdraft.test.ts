@@ -46,11 +46,12 @@ test('the executor is found through the points of the same person', () => {
   assert.equal(pendingDraft(phone, [task()], [{ ...people[0]!, points: ['tel:+48500100200'] }]), null, 'tg: is not the same person');
 });
 
-test('a conversation with no chat to answer in (calls and SMS only) never gets the draft', () => {
+test('a number that only called is answered by SMS and gets the draft; a hidden caller has no chat and does not', () => {
   const people = [{ id: 'p1', status: 'active', createdAt: '2026-11-01T00:00:00Z', points: ['tel:+48500100200', 'tg:7410'] }];
-  const call = { deleted: false, text: '', event: { author: 'contact:tel:+48500100200', ts: '2026-11-24T09:00:00Z', kind: 'call',
-    payload: { data: { call: { direction: 'in', number: '+48500100200' } } } } };
-  assert.equal(pendingDraft({ key: 'tel:+48500100200', views: [call] }, [task()], people), null);
+  const call = (number: string) => ({ deleted: false, text: '', event: { author: 'contact:tel:+48500100200', ts: '2026-11-24T09:00:00Z', kind: 'call',
+    payload: { data: { call: { direction: 'in', number } } } } });
+  assert.notEqual(pendingDraft({ key: 'tel:+48500100200', views: [call('+48500100200')] }, [task()], people), null, 'a call and an SMS are one channel (2026-11-30)');
+  assert.equal(pendingDraft({ key: 'tel:+48500100200', views: [call('')] }, [task()], people), null);
 });
 
 test('the task card shows an open task\'s draft with «Скопировать»; none when closed or cleared', async () => {
