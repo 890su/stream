@@ -73,10 +73,8 @@ button.task-section[aria-expanded="true"]::after { transform: rotate(90deg); }
 .task-drag { flex: none; align-self: stretch; width: 20px; margin-right: -8px; padding: 0; border-radius: 12px 0 0 12px; touch-action: none; cursor: grab; color: var(--muted); opacity: .45; font-size: 15px; line-height: 1; }
 .task-drag:hover, .task-drag:focus-visible { opacity: .9; }
 .task-drag:active { cursor: grabbing; }
-.task-now { flex: none; width: 40px; height: 44px; display: grid; place-items: center; border-radius: 10px; font-size: 17px; filter: grayscale(1); opacity: .35; }
-.task-now:hover, .task-now:focus-visible { opacity: .8; filter: none; }
-.task-now.on { filter: none; opacity: 1; }
-.task-item.doing { box-shadow: inset 3px 0 0 #f2c230, var(--shadow); }
+.task-now { flex: none; width: 40px; height: 44px; display: grid; place-items: center; border-radius: 10px; }
+.task-item.doing { background: color-mix(in srgb, #f2c230 9%, var(--panel)); } /* in work (⚡): a warm tint, the lit bolt says it */
 .task-item.dragging { opacity: .3; }
 .task-ghost { opacity: .92; box-shadow: 0 8px 24px rgb(0 0 0 / 30%); }
 .task-item.drop-before { box-shadow: 0 -3px 0 var(--accent), var(--shadow); }
@@ -497,12 +495,46 @@ body:has(#task-screen:not([hidden])) #people-row { display: none; }
 .ai-waiting-reason { opacity: .7; font-size: .9em; }
 .ai-waiting-open { justify-self: start; }
 .ai-waiting-head { margin-top: 4px; cursor: default; }
-/* The task card like Doit.im (2026-11-30): ⚡ beside the title, subtasks under it, the estimate and 🗑 below. */
-.card-title-row .task-now { margin-left: auto; }
-.card-foot { display: flex; flex-wrap: nowrap; align-items: center; gap: 8px; padding: 6px 12px 4px; color: var(--muted); font-size: 13px; }
-.card-estimate-label { display: flex; align-items: center; gap: 4px; }
-.card-estimate { width: 2.9em; min-height: 32px; padding: 2px 6px; text-align: right; }
-.card-worked { white-space: nowrap; }
-.card-trash { margin-left: auto; opacity: .7; }
-.card-trash:hover { opacity: 1; }
-.task-chat-head .checklist { padding: 0 12px; }
+/* The task card on a phone (2026-11-30, «ничего не влезает»): the header carries «когда · срок · проект», the head is
+   ○ title ⚡ and one row of tabs; the open tab takes the rest of the screen. 4-px rhythm: 4 / 8 / 12 / 16. */
+.ui-icon, .card-meta .ui-icon, .card-worked .ui-icon { width: 15px; height: 15px; flex: none; stroke-width: 1.9; }
+.task-screen-head h2 { min-width: 0; overflow: hidden; }
+.card-meta { display: flex; align-items: center; gap: 12px; max-width: 100%; min-height: 40px; padding: 0 6px; border-radius: 8px; color: var(--muted);
+  font-size: 13.5px; font-weight: 500; white-space: nowrap; overflow: hidden; text-align: left; }
+.card-meta:hover, .card-meta:active { background: var(--press); }
+.card-meta-part { flex: none; display: inline-flex; align-items: center; gap: 4px; color: var(--bar-text); }
+.card-meta-part:last-child { flex: 0 1 auto; min-width: 0; }
+.card-meta-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.card-meta-part .ui-icon { color: var(--muted); }
+.card-meta-part.late, .card-meta-part.late .ui-icon { color: #e8913a; }
+.card-meta-part.empty { color: var(--link); }
+.task-chat-head { padding: 4px 0 0; border-bottom: 0; }
+.card-title-row { align-items: center; gap: 2px; }
+.card-title-row .details-title { font-size: 17px; line-height: 1.3; min-height: 40px; padding: 4px 6px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.card-headline { margin: 0 0 2px 48px; font-size: 13px; }
+.task-now { color: var(--muted); }
+.task-now .bolt { width: 19px; height: 19px; stroke-width: 1.7; transition: fill .15s ease-out, color .15s ease-out; }
+.task-now:hover, .task-now:focus-visible { color: var(--bar-text); }
+.task-now.on { color: #c99a0a; }
+.task-now.on .bolt { fill: #f2c230; }
+.card-now { flex: none; width: 44px; height: 44px; display: grid; place-items: center; border-radius: 22px; }
+.card-pages { display: flex; justify-content: space-between; gap: 2px; margin: 2px -12px 0; padding: 0 8px; border-bottom: 1px solid var(--line); overflow-x: auto; scrollbar-width: none; }
+.card-page { flex: 1 0 auto; display: flex; align-items: baseline; justify-content: center; gap: 4px; min-height: 42px; padding: 0 6px;
+  color: var(--muted); font-size: 13.5px; font-weight: 500; box-shadow: inset 0 -2px 0 transparent; align-items: center; transition: color .15s ease-out, box-shadow .15s ease-out; }
+.card-page:hover { color: var(--bar-text); }
+.card-page.on { color: var(--bar-text); font-weight: 600; box-shadow: inset 0 -2px 0 var(--accent-strong); }
+.card-page-title { white-space: nowrap; }
+.card-page-count { flex: none; font-size: 12px; font-weight: 500; color: var(--muted); font-variant-numeric: tabular-nums; }
+.card-tab-body { flex: 1; padding: 12px 0 16px; display: flex; flex-direction: column; gap: 16px; }
+.card-tab-body .checklist { gap: 0; }
+.card-tab-body .checklist-item { min-height: 44px; }
+.card-empty { margin: 8px 0; color: var(--muted); }
+.card-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; color: var(--muted); font-size: 14px; }
+.card-estimate-label { display: flex; align-items: center; gap: 6px; }
+.card-foot-title { color: var(--bar-text); }
+.card-estimate { width: 3.4em; min-height: 36px; padding: 2px 6px; text-align: right; font-variant-numeric: tabular-nums; }
+.card-worked { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+.card-worked .bolt { fill: #f2c230; stroke: #c99a0a; }
+.card-trash { margin-left: auto; color: var(--danger); }
+.task-item .task-now:not(.on) { opacity: .55; }
+.task-item .task-now:not(.on):hover { opacity: 1; }

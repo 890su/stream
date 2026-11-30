@@ -619,10 +619,13 @@ start, into «Сегодня» — the start today, into another section of a pr
 the left panel — the box or the project; ↑ ↓ on a focused handle move by one row. **⚡ (Doit Now)** puts the task in
 work («▶ В работу»: the one in work before is paused), on top of «Сегодня» in the group «⚡ Сейчас» and of «▶ Сейчас»;
 again — a pause. The time is in the task's log and comments: «⚡ в работе» and «⏸ пауза · в работе 25 мин»; order
-changes are not logged. **The card:** the box and the date, the project above the title; ○ title ⚡; the subtasks (the
-checklist) right under it with «Добавить подзадачу»; «Описание» and «✎ Изменить» (the «Когда?» window first, then the
-fields); the estimate (`estimate_min`, h and min), the time in work and 🗑 (cancel, with «Вернуть»); then the
-conversation — a task with nobody to talk with shows its comments and log.
+changes are not logged. **The card on a phone** (owner, 2026-11-30, «ничего не влезает» — the head took 70% of the
+screen): the screen's header carries «когда · срок · проект» (a passed day orange; a tap opens «Поля») instead of the
+word «Задача»; the head is ○ title (two lines at most) ⚡ and one row of tabs «Переписка N · Подзадачи 0/3 · Описание ·
+Поля»; the rest of the screen is the open tab's — the conversation by default, the subtasks with «Добавить
+подзадачу», the description with a call and a map, the fields: the «Когда?» window, the chips, the estimate
+(`estimate_min`), the time in work, «В корзину» (cancel, with «Вернуть»), «✨ Сверить», roles, counterparty, origin. A
+task with nobody to talk with shows its comments and log.
 
 **Ready for sync, not syncing yet:** later any project, goal, context or own filter may be mirrored both ways to
 another service (a CRM, a personal task manager, a Google Sheet) through a connector (§2.3, rule 6). So all four get

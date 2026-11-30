@@ -47,6 +47,7 @@ export function setupDetails({ feed, composer, notify, doneCards, config, quick,
   const screen = document.querySelector('#task-screen');
   const screenBody = document.querySelector('#task-screen-body');
   const moreButton = document.querySelector('#task-screen-more');
+  const taskHeading = document.querySelector('#task-screen-heading');
   let taskId = null; // the task open on the main screen
   let fold = null; // the open cut of the card: 'description' | 'checklist' | 'more' | null
   let showBar = false; // ⋯ in the head: the action bar shown in the card
@@ -133,13 +134,15 @@ export function setupDetails({ feed, composer, notify, doneCards, config, quick,
       quick: quick ? barContext(task, { feed, quick, openConversation }) : null, // ⚡ beside the title
       conversations: feed.conversations(), tasksById: tasksById(), talk: cardTalk.state(), redraw: redrawTask, onTalk: tapTile,
       onScope: cardTalk.scope, onReply: replyIn, onChannel: cardTalk.channel, onRetry: retry,
-      fold, onFold: (key) => { fold = fold === key ? null : key; drawTask(); }, onShowTalk: showTalk,
+      fold, onFold: (key) => { fold = fold === key ? null : key; drawTask(); screenBody.scrollTop = fold ? 0 : screenBody.scrollHeight; }, onShowTalk: showTalk, // a tab opens at its top
       onAdd: (anchor) => addParticipant(task, anchor),
       recheck: recheckContext(task),
       onDone: () => { if (['done', 'cancelled'].includes(task.status)) quick?.act(task, { status: 'todo' }, `Снова в работе: «${task.title}»`); else quick?.done(task); },
     });
     cardTalk.apply(drawn); // the composer's recipients and hint; the long press on «Отправить» lists its people
     screenBody.replaceChildren(drawn.node);
+    // The header says when and where the task is instead of the bare word «Задача» (cardparts.js metaLine).
+    taskHeading.replaceChildren(Object.assign(document.createElement('span'), { className: 'visually-hidden', textContent: 'Задача: ' }), drawn.headline);
     screenBody.scrollTop = atEnd ? screenBody.scrollHeight : scroll;
     const input = screenBody.querySelector('.checklist-add input');
     if (input && draft !== null) {

@@ -10,10 +10,10 @@ import { counterpartyLine } from './counterpartyline.js';
 import { taskParties, participantsBlock } from './participants.js';
 import { partyName, PARTY_LABELS } from './parties.js';
 import { STATUSES, isOpen } from './taskfold.js';
-import { workedMinutes } from './focus.js';
+import { metaParts, metaLine, cardTabs, cardFoot, boltButton } from './cardparts.js';
 import { whenWindow } from './whenpicker.js';
 import { dueChips } from './taskactions.js';
-import { taskChips, filledFacts, factsLine } from './taskchips.js';
+import { taskChips } from './taskchips.js';
 import { recheckList } from './recheck.js';
 import { draftCard } from './taskdraft.js';
 import { taskThread, recipientHint, talkResolve, cardChat, channelIcon, threadLabel, broadcastGroups, openingParties, threadWithComments } from './tasktalk.js';
@@ -121,58 +121,6 @@ function internalPeople(task, { directory, conversations, views, save }, groups)
   return block;
 }
 
-// The cuts of the card (owner, 2026-11-22): «Описание», «Чеклист», «Подробности» — one open at a time; 💬 folds them
-// and shows the conversation. `fold` — the open one's key or null.
-function cutsRow(cuts, fold, onFold, onShowTalk) {
-  const row = element('div', 'card-cuts');
-  for (const cut of cuts) {
-    const on = fold === cut.key;
-    const node = button(`card-cut${on ? ' open' : ''}`, cut.title, () => onFold(cut.key));
-    node.setAttribute('aria-expanded', String(on));
-    row.append(node);
-  }
-  const talk = button('icon-button card-talk-open', '', onShowTalk, 'Беседа');
-  talk.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H9l-5 3V7a2 2 0 0 1 1-2Z"/><path d="M8 10h8m-8 3h5"/></svg>';
-  talk.setAttribute('aria-expanded', String(!fold));
-  row.append(talk);
-  return row;
-}
-
-// The foot of the head, like Doit.im: the estimate (hours and minutes, saved on leaving a field), the time in work
-// from the history (⚡), 🗑 — cancelled, with «Вернуть» in the toast.
-function cardFoot(task, { save, bar, now }) {
-  const foot = element('div', 'card-foot');
-  const estimate = task.estimate_min ?? 0;
-  const field = (value, label, max) => {
-    const input = Object.assign(document.createElement('input'), { type: 'number', min: 0, max, inputMode: 'numeric', className: 'details-input card-estimate', value: value ? String(value) : '' });
-    input.placeholder = '0';
-    input.setAttribute('aria-label', label);
-    return input;
-  };
-  const hours = field(Math.floor(estimate / 60), 'Оценка: часы', 999);
-  const minutes = field(estimate % 60, 'Оценка: минуты', 59);
-  const store = () => {
-    const next = Math.max(0, (Number(hours.value) || 0) * 60 + (Number(minutes.value) || 0));
-    if (next !== estimate) save({ op: 'update', estimate_min: next || null });
-  };
-  hours.onchange = store;
-  minutes.onchange = store;
-  const label = element('label', 'card-estimate-label');
-  label.append(element('span', '', 'Оценка'), hours, element('span', '', 'ч'), minutes, element('span', '', 'мин'));
-  foot.append(label);
-  const worked = workedMinutes(task, now);
-  if (worked) foot.append(element('span', 'card-worked', `⚡ ${worked >= 60 ? `${Math.floor(worked / 60)} ч ${worked % 60} мин` : `${worked} мин`}`));
-  if (isOpen(task)) {
-    const trash = button('icon-button card-trash', '🗑', () => {
-      if (bar?.quick) bar.quick.act(task, { status: 'cancelled' }, `В корзине: «${task.title}»`);
-      else save({ op: 'update', status: 'cancelled' });
-    }, 'В корзину (отменить задачу)');
-    trash.title = 'В корзину';
-    foot.append(trash);
-  }
-  return foot;
-}
-
 // The task card (owner, 2026-11-22): like a conversation — on top the title, the line of dates and the counterparty
 // and the cuts; under them the conversation with the chosen interlocutor (or the task's comments); the interlocutors
 // at the bottom. ctx.talk — the talk state (tasktalk.js talkNext; null — fresh); ctx.fold — the open cut; onFold(key),
@@ -201,44 +149,36 @@ export function taskDetails(original, ctx) {
   // «по задаче»: the last chosen (null — nobody: the input writes a comment); the chat: its person (null — the comments).
   const selected = byTask ? state.chosen.at(-1) ?? null : state.party;
 
+  // The head on a phone (owner, 2026-11-30, «ничего не влезает»): ○ the title ⚡ and one row of tabs; the line «когда ·
+  // срок · проект» goes into the screen's header (`headline`); the rest of the screen is the open tab's — the
+  // conversation by default, or the subtasks, the description, the fields.
   const head = element('div', 'task-chat-head');
   if (bar) {
     const actions = element('div', 'card-bar');
     actions.append(actionBar(task, bar));
     head.append(actions);
   }
-  // ○ and the title: the round mark closes the task (and takes back a closed one), like every task manager.
-  // Like Doit.im (owner, 2026-11-30): the box, the date and the project above the title — what is set, a tap opens
-  // «✎ Изменить»; then ○ and the title with ⚡; the subtasks right under it; the estimate and 🗑 below the cuts.
   const counterparty = task.counterparty ? directory?.counterparties.find((item) => item.id === task.counterparty) : null;
   const counterpartyChip = counterparty ? button('chip suggest task-chip', `${counterparty.kind === 'address' ? '⌂' : '◆'} ${counterparty.title}`, () => directory?.onOpen?.(counterparty.id), 'Карточка контрагента') : null;
   const project = task.project ? projects.find((item) => item.id === task.project) : null;
-  const facts = factsLine(filledFacts(task, { now, repeats: cardSettings?.repeats ?? [], projectTitle: project?.title ?? null, counterpartyTitle: counterparty?.title ?? null }),
-    () => { if (fold !== 'more') onFold('more'); });
-  if (facts) head.append(facts);
+  const headline = metaLine(metaParts(task, { now, projectTitle: project?.title ?? null }), () => { if (fold !== 'more') onFold('more'); });
+  // ○ and the title: the round mark closes the task (and takes back a closed one), like every task manager.
   const titleRow = element('div', 'card-title-row');
   const closed = ['done', 'cancelled'].includes(task.status);
   const mark = button(`task-check icon-button card-done${closed ? ' checked' : ''}`, '', onDone, closed ? 'Вернуть в работу' : task.status === 'review' ? 'Проверил' : 'Готово');
   mark.append(element('span', 'task-check-ring'));
   titleRow.append(mark, titleBlock(task, save));
-  const lightningCtx = ctx.quick ?? bar;
-  if (lightningCtx?.quick && isOpen(task)) {
-    const doing = task.status === 'doing';
-    const lightning = button(`task-now card-now${doing ? ' on' : ''}`, '⚡', () => (doing ? lightningCtx.quick.pause(task) : lightningCtx.quick.start(task, lightningCtx.current)), doing ? 'Пауза' : 'В работу сейчас');
-    lightning.title = doing ? 'В работе — пауза' : 'В работу сейчас (Doit Now)';
-    titleRow.append(lightning);
-  }
+  const focus = ctx.quick ?? bar; // ⚡: in work now (the one before is paused), again — a pause
+  if (focus?.quick && isOpen(task)) titleRow.append(boltButton(task, () => (task.status === 'doing' ? focus.quick.pause(task) : focus.quick.start(task, focus.current)), 'task-now card-now'));
   head.append(titleRow);
-  if (task.status !== 'todo') head.append(element('p', 'card-headline', STATUSES[task.status]));
-  if (task.resumeNote && task.resumeNote !== 'в работе') head.append(element('p', 'card-next', `дальше: ${task.resumeNote}`));
-  const subtasks = checklistBlock(task, { save, saveTo, notify });
-  if (subtasks) head.append(subtasks);
+  const state2 = [task.status !== 'todo' ? STATUSES[task.status] : '', task.resumeNote && task.resumeNote !== 'в работе' ? `дальше: ${task.resumeNote}` : ''].filter(Boolean);
+  if (state2.length) head.append(element('p', 'card-headline', state2.join(' · ')));
   const card = doneCards.card(task);
   if (card) head.append(card);
   const draft = draftCard(task, { notify }); // #поручить: the text to the executor, to copy when there is no chat with them
   if (draft) head.append(draft);
   // «✨ Сверить с перепиской» (recheck.js): the record against its conversations — only proposals, ✓ ✕ under the button;
-  // it lives in «Подробности», whose title counts the waiting proposals.
+  // it lives in «Поля», whose tab counts the waiting proposals.
   const recheckBlock = () => {
     if (!ctx.recheck || !task.messages?.length) return null;
     const recheck = element('div', 'card-recheck');
@@ -251,7 +191,8 @@ export function taskDetails(original, ctx) {
   };
   const waitingProposals = ctx.recheck?.proposals?.length ?? 0;
 
-  // The cuts.
+  // The tabs' bodies.
+  const subtasks = () => [checklistBlock(task, { save, saveTo, notify }) ?? element('p', 'card-empty', 'Подзадач нет')];
   const description = () => {
     const nodes = [descriptionBlock(task, save)];
     // A call and a map in one tap: the author from the directory, the counterparty's address.
@@ -268,13 +209,13 @@ export function taskDetails(original, ctx) {
     }
     return nodes;
   };
-  const more = () => {
-    // The fields first: the box with its day and time, the due (the «Когда?» window), then when, project,
-    // counterparty, repeat — each a tap to change.
+  const fieldsTab = () => {
+    // When first: the box with its day and time, the due (the «Когда?» window); then the fields, the estimate and 🗑.
     const nodes = isOpen(task) ? [whenWindow(task, { now,
       onBox: (change) => { if (Object.keys(change).length) save({ op: 'update', ...change }); },
-      onDue: (due) => save({ op: 'update', due }), onClose: () => onFold('more') })] : [];
+      onDue: (due) => save({ op: 'update', due }), onClose: onShowTalk })] : [];
     nodes.push(taskChips(task, { save, now, dueChips, settings: cardSettings, project: projectLine(task, { projects, save }), counterparty: counterpartyChip }));
+    nodes.push(cardFoot(task, { save, quick: focus, now }));
     const recheck = recheckBlock();
     if (recheck) nodes.push(recheck);
     nodes.push(internalPeople(task, ctx, groups));
@@ -288,19 +229,23 @@ export function taskDetails(original, ctx) {
     }
     return nodes;
   };
-  const cuts = [
-    { key: 'description', title: task.note ? 'Описание' : 'Описание +', nodes: description },
-    { key: 'more', title: waitingProposals ? `✎ Изменить ✨${waitingProposals}` : '✎ Изменить', nodes: more },
+  const done = task.items?.filter((item) => item.done).length ?? 0;
+  const tabs = [
+    { key: null, title: 'Переписка', count: task.messages?.length ? String(task.messages.length) : '' },
+    { key: 'checklist', title: 'Подзадачи', count: task.items?.length ? `${done}/${task.items.length}` : '', nodes: subtasks },
+    { key: 'description', title: 'Описание', count: task.note ? '•' : '', nodes: description },
+    { key: 'more', title: 'Поля', count: waitingProposals ? `✨${waitingProposals}` : '', nodes: fieldsTab },
   ];
-  head.append(cutsRow(cuts, fold, onFold, onShowTalk));
-  const open = cuts.find((cut) => cut.key === fold);
-  if (open) {
-    const body = element('div', `card-cut-body cut-${open.key}`);
-    body.append(...open.nodes());
-    head.append(body);
-  }
-  head.append(cardFoot(task, { save, bar: lightningCtx, now }));
+  const open = tabs.find((tab) => tab.key === fold && tab.key !== null) ?? null;
+  head.append(cardTabs(tabs, open?.key ?? null, (key) => (key === null ? onShowTalk() : key !== fold ? onFold(key) : null)));
   box.append(head);
+  if (open) {
+    // Another tab than the conversation: its body takes the screen; the people and the input stay below.
+    const body = element('div', `card-tab-body tab-${open.key}`);
+    body.setAttribute('role', 'tabpanel');
+    body.append(...open.nodes());
+    box.append(body, peopleStrip(task, ctx, recent, state, chatFor));
+  }
 
   // «По задаче» — always the shared thread: the task's messages of every conversation with folded context, «кто → кому
   // · канал», a broadcast as one entry with a mark per recipient, and the task's comments by time; or the chosen one's
@@ -310,15 +255,17 @@ export function taskDetails(original, ctx) {
     label: threadLabel(item.view, nameOf, item.recipients ?? []),
     deliveries: item.deliveries?.map((entry) => ({ ...entry, channel: channelIcon(entry.account) })) })), views) : [];
   const name = selected ? nameOf(selected) : byTask ? 'По задаче' : 'Комментарии задачи';
-  box.append(talkPane({ task, party: selected, conversation, taskViews: views, bubble, name, scope: byTask ? 'task' : state.scope === 'task' ? 'chat' : state.scope, thread,
-    onScope: ctx.onScope ?? (() => {}), onReply: ctx.onReply ?? (() => {}), onRetry: ctx.onRetry ?? (() => {}),
-    log: taskActivity(task), unlink: (ids) => save({ op: 'update', remove: [ids].flat() }), onMode: redraw }));
-  box.append(peopleStrip(task, ctx, recent, state, chatFor));
+  if (!open) {
+    box.append(talkPane({ task, party: selected, conversation, taskViews: views, bubble, name, scope: byTask ? 'task' : state.scope === 'task' ? 'chat' : state.scope, thread,
+      onScope: ctx.onScope ?? (() => {}), onReply: ctx.onReply ?? (() => {}), onRetry: ctx.onRetry ?? (() => {}),
+      log: taskActivity(task), unlink: (ids) => save({ op: 'update', remove: [ids].flat() }), onMode: redraw }));
+    box.append(peopleStrip(task, ctx, recent, state, chatFor));
+  }
   // Where «Отправить» sends: each chosen person's chat (two or more — one broadcast), the chat's person, or nothing.
   const chats = !selected ? [] : byTask ? state.chosen.map(chatFor).filter((chat, index, list) => chat && list.findIndex((other) => other?.key === chat.key) === index)
     : [chatFor(selected)].filter(Boolean);
   const hint = !selected ? recipientHint([]) : byTask && state.chosen.length > 1 ? recipientHint(state.chosen.map(nameOf))
     : recipientHint(selected, chats[0] ? conversation : null, name, chats[0] ?? null);
-  return { node: box, order, talk: state, hint, chats, chatOf: chatFor, comments: !selected, conversation: !byTask && selected ? conversation : null,
+  return { node: box, headline, order, talk: state, hint, chats, chatOf: chatFor, comments: !selected, conversation: !byTask && selected ? conversation : null,
     parties: groups.external.filter((party) => !muted.includes(party)), name: nameOf };
 }

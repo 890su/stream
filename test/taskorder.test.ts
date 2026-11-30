@@ -65,3 +65,15 @@ test('the card head line starts with the box and the date', () => {
   assert.equal(facts[0].text, '1️⃣ Завтра · завтра 09:00');
   assert.equal(filledFacts(t('a', { someday: true }), { now })[0].text, '💭 Когда-нибудь');
 });
+
+test('the card header line: when, the due, the project; a box when there is no day; closed — when', async () => {
+  // @ts-expect-error Browser modules are deliberately buildless JavaScript.
+  const { metaParts } = await import('../web/cardparts.js');
+  const text = (task: any, extra = {}) => metaParts(task, { now, ...extra }).map((part: any) => `${part.key}:${part.text}${part.late ? '!' : ''}`);
+  assert.deepEqual(text(t('a', { start: { date: '2026-11-30', time: '14:00' }, due: '2026-12-01' }), { projectTitle: 'Сервис PL' }),
+    ['start:сегодня 14:00', 'due:до завтра', 'project:Сервис PL']);
+  assert.deepEqual(text(t('a', { start: { date: '2026-11-28' }, due: '2026-11-29' })), ['start:28.11!', 'due:до 29.11!']);
+  assert.deepEqual(text(t('a', { someday: true })), ['start:Когда-нибудь']);
+  assert.deepEqual(text(t('a', { repeat: { every: 'week', n: 1 } })), ['start:Следующие', 'repeat:']);
+  assert.match(text(t('a', { status: 'done', doneAt: '2026-11-30T10:05:00' }))[0], /^start:Готово сегодня 10:05$/);
+});

@@ -9,6 +9,7 @@ import { reduced } from './motion.js';
 import { swipe } from './swipe.js';
 import { startWork, pauseWork } from './focus.js';
 import { dragHandle } from './taskdrag.js';
+import { boltButton } from './cardparts.js';
 
 
 function element(tag, className, text) {
@@ -86,10 +87,7 @@ export function createTaskQuick({ queue, notify, config, onHold = null, current 
     // ⚡ (Doit Now): in work now and on top of «▶ Сейчас»; the task in work before is paused with where I stopped.
     // The time is in the task's log (cardtalk.js taskActivity: «⚡ в работе», on leaving — how long). Again — a pause.
     if (isOpen && item.classList.contains('task-item')) {
-      const doing = task.status === 'doing';
-      const now = button(`task-now${doing ? ' on' : ''}`, '⚡', () => (doing ? pause(task) : start(task, current())), doing ? `Пауза: ${task.title}` : `В работу сейчас: ${task.title}`);
-      now.title = doing ? 'В работе — пауза' : 'В работу сейчас (Doit Now)';
-      item.append(now);
+      item.append(boltButton(task, () => (task.status === 'doing' ? pause(task) : start(task, current()))));
     }
     if (isOpen) swipe(item, { right: 'done', left: 'when', labels: { right: { icon: '✓', text: 'Готово' }, left: { icon: '🕒', text: 'Когда?' } }, skip: (event) => Boolean(event.target.closest('.task-when, .task-drag, .task-now')), onRight: () => { item.classList.add('closing'); done(task); }, onLeft: () => whenRow(item, task) });
     if (isOpen && whenFor === task.id) whenRow(item, task, false);
