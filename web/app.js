@@ -2,6 +2,7 @@
 // the Лента from ⋮), the
 // left panel (conversations, contacts, task filters), details on the right, the composer, and starts sync and live
 // updates.
+import { watchEdges } from './edges.js';
 import { getSetting } from './db.js';
 import { watchDialogs } from './backclose.js';
 import { openTaskSheet } from './tasksheet.js';
@@ -240,6 +241,7 @@ async function main() {
   watchDialogs(); // the system back closes an open dialog instead of leaving the app
   // Chrome on Android: let the keyboard overlay the page so CSS can slide the layout instead of a jump resize.
   if ('virtualKeyboard' in navigator) navigator.virtualKeyboard.overlaysContent = true;
+  watchEdges(); // the task card and the panels end where the composer is, wherever it moves (edges.js)
   const response = await fetch('/capture-config.json');
   if (!response.ok) throw new Error('Не удалось загрузить настройки приложения. Повторите запуск');
   const config = await response.json();

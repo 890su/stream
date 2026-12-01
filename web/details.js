@@ -5,6 +5,7 @@
 // the right, the column of a wide screen; a message, a person or a counterparty opens there too; a left-to-right
 // swipe closes it.
 // While a task is open, the composer writes into it — to the people chosen in the card (cardpick.js), else a comment.
+import { placeEdges } from './edges.js';
 import { makeTaskChange, makeCorrection, makePersonChange, makeCounterpartyChange, ownTask } from './shared.js';
 import { inChat } from './actions.js';
 import { personCard } from './personcard.js';
@@ -61,12 +62,7 @@ export function setupDetails({ feed, composer, notify, doneCards, config, quick,
     saveCounterparty: (id, change) => queue(makeCounterpartyChange(id, change)), savePerson: (id, change) => queue(makePersonChange(id, change)).catch(() => {}),
     onOpen: (id) => openCounterparty(id) });
 
-  function place() {
-    const top = document.querySelector('.topbar').getBoundingClientRect().bottom;
-    const bottom = window.innerHeight - document.querySelector('.composer-area').getBoundingClientRect().top;
-    document.documentElement.style.setProperty('--drawer-top', `${Math.max(0, top)}px`);
-    document.documentElement.style.setProperty('--drawer-bottom', `${Math.max(0, bottom)}px`);
-  }
+  const place = placeEdges; // the card and the panel end at the composer, and follow it (edges.js)
 
   function messageDetails(view) {
     const box = element('div', 'details-messagecard');
@@ -386,7 +382,6 @@ export function setupDetails({ feed, composer, notify, doneCards, config, quick,
   };
   onWideChange(dock);
   if (isWide()) dock(true);
-  window.addEventListener('resize', () => { if (!panel.hidden || !screen.hidden) place(); });
 
   document.querySelector('#planner-button').onclick = () => (current?.kind === 'planner' && !isWide() ? close() : openPlanner());
 

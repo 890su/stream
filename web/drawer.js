@@ -1,6 +1,7 @@
 // The left panel switches between recent conversations, tasks and contacts.
 // The choice is kept on this device. On a phone
 // the panel slides in over the centre (the top-bar icon or a swipe from the left); on a wide screen it is a column.
+import { placeEdges } from './edges.js';
 import { sourceKey } from './projection.js';
 import { viewPanel } from './viewpanel.js';
 import { viewStore } from './viewstore.js';
@@ -43,13 +44,8 @@ export function setupDrawer({ feed, onContact, onTask = () => {}, onPerson = () 
   const contactsState = { query: '' };
   let mode = panelMode((() => { try { return localStorage.getItem(MODE_KEY); } catch { return null; } })());
 
-  // The drawer sits between the top bar and the composer; both stay visible and usable.
-  function place() {
-    const top = document.querySelector('.topbar').getBoundingClientRect().bottom;
-    const bottom = window.innerHeight - document.querySelector('.composer-area').getBoundingClientRect().top;
-    document.documentElement.style.setProperty('--drawer-top', `${Math.max(0, top)}px`);
-    document.documentElement.style.setProperty('--drawer-bottom', `${Math.max(0, bottom)}px`);
-  }
+  // The drawer sits between the top bar and the composer; both stay visible and usable (edges.js keeps it there).
+  const place = placeEdges;
   const isOpen = () => drawer.classList.contains('open');
 
   // A tap in the panel opens something in the centre: on a phone the panel closes first (its history entry is
@@ -136,7 +132,6 @@ export function setupDrawer({ feed, onContact, onTask = () => {}, onPerson = () 
   window.addEventListener('pointermove', (event) => { if (!drag?.external) move(event); }, { passive: true });
   window.addEventListener('pointerup', (event) => { if (!drag?.external) end(event); });
   window.addEventListener('pointercancel', () => { if (drag?.external) return; if (drag?.horizontal) show(drag.opening ? false : true); drag = null; });
-  window.addEventListener('resize', () => { if (!drawer.hidden) place(); });
 
   // Sources (CONCEPT.md §8.2): my notes, each messenger account, the phone, the system. One at a time.
   const SOURCE_TITLES = { me: 'Мои', phone: 'Телефон', viber: 'Viber', whatsapp: 'WhatsApp', system: 'Система' };

@@ -184,6 +184,7 @@ the device (`web/projection.js`, `web/taskfold.js`, `web/conversations.js`) — 
 | `recipients.js` | recipients: address book, the chosen one's chip, items and pins for the Контакты section |
 | `actions.js` | tap / long press / context menu → action panel and ops |
 | `select.js` / `bulk.js` | selection mode; bulk actions on the selection |
+| `edges.js` | where the fixed layers end: `--drawer-top` / `--drawer-bottom` follow the top bar and the composer as the keyboard, the bottom navigation or a row over the input move them (`placeEdges`, `watchEdges`) |
 | `drawer.js` / `favourites.js` | «Беседы», «Задачи» and «Контакты» switched by the icons at the foot; recent rows in drawerrecent.js; task filters, projects and tags remain under task shortcuts (source filters in the Лента). Mode is kept on the device (`panelMode`); pinned chats (`favourites`) and conversation lookup (`searchConversations`) |
 | `taskfold.js` | pure: tasks from `task_change` (with history, roles, checklist — `foldItems`, `itemsProgress`, `ownerTitled`), due state, a task's messages (`taskMembers`), the task a message leads to (`taskOfMessage`) |
 | `filters.js` | pure: saved task filters (`registry/filters.json`) — `matchesFilter` (fields incl. `snoozed`), `visibleTasks` |
