@@ -127,3 +127,23 @@ export function swipe(item, { onRight, onLeft, right = 'right', left = 'left', s
   // A swipe is not a tap: the click after it does not open the item.
   item.addEventListener('click', (event) => { if (swiped) { event.stopPropagation(); event.preventDefault(); } }, true);
 }
+
+// A long press (450 ms without moving) or a right click on an item: `run()`. The click after it does not open the
+// item; moving the finger (a scroll, a swipe) cancels it. `skip(event)` — a press that is not one (a control in it).
+export function hold(item, run, { skip = () => false } = {}) {
+  let timer = null;
+  let at = null;
+  let held = false;
+  const cancel = () => { clearTimeout(timer); timer = null; };
+  item.addEventListener('pointerdown', (event) => {
+    if (event.pointerType === 'mouse' || skip(event)) return;
+    at = { x: event.clientX, y: event.clientY };
+    held = false;
+    timer = setTimeout(() => { timer = null; held = true; navigator.vibrate?.(10); run(); }, 450);
+  });
+  item.addEventListener('pointermove', (event) => { if (timer && (Math.abs(event.clientX - at.x) > 10 || Math.abs(event.clientY - at.y) > 10)) cancel(); });
+  item.addEventListener('pointerup', cancel);
+  item.addEventListener('pointercancel', cancel);
+  item.addEventListener('contextmenu', (event) => { if (skip(event)) return; event.preventDefault(); cancel(); if (!held) run(); });
+  item.addEventListener('click', (event) => { if (held) { held = false; event.stopPropagation(); event.preventDefault(); } }, true);
+}

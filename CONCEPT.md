@@ -766,6 +766,10 @@ either way comes back to the end of the queue («из архива»), a snooze 
 have no buttons (owner, 2026-11-22): swipes do it; with a mouse the pointer near a tile's right edge slides it a
 little and shows the left-swipe action (⏱; on an archive tile ↩), near the left edge the right-swipe one (☑), a click
 on it runs it. The open conversation's head keeps ⏱ ↧ 🗄.
+**Since 2026-12-01** (owner): that row opens on a long press of the tile (a right click with a mouse); a left swipe
+archives at once with «Вернуть» — unless the AI waits for a decision there (an unconfirmed task, a question, a
+proposal): then «Перед архивом — решить» first. With the AI switched off its unconfirmed tasks are hidden, so the swipe
+archives. The mouse near the right edge shows «🗄 В архив».
 
 **Left panel 2026-11-29** (owner; supersedes earlier left-panel layouts): the icons at the foot switch «Беседы»,
 «Задачи» and «Контакты». «Беседы» shows the newest message first across conversations, with a search by name or

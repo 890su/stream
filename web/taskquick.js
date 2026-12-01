@@ -6,7 +6,7 @@ import { whenWindow } from './whenpicker.js';
 import { reportKeys } from './donecard.js';
 import { makeTaskChange } from './shared.js';
 import { reduced } from './motion.js';
-import { swipe } from './swipe.js';
+import { swipe, hold } from './swipe.js';
 import { startWork, pauseWork } from './focus.js';
 import { dragHandle } from './taskdrag.js';
 import { boltButton } from './cardparts.js';
@@ -94,25 +94,8 @@ export function createTaskQuick({ queue, notify, config, onHold = null, current 
     if (onHold) holdOn(item, task);
   }
 
-  // A long press (450 ms without moving) or a right click opens the action sheet; the click after it does not open
-  // the card. Moving the finger (a scroll, a swipe) cancels it.
-  function holdOn(item, task) {
-    let timer = null;
-    let at = null;
-    let held = false;
-    const cancel = () => { clearTimeout(timer); timer = null; };
-    item.addEventListener('pointerdown', (event) => {
-      if (event.pointerType === 'mouse' || event.target.closest('.task-check, .task-when, .task-drag, .task-now')) return;
-      at = { x: event.clientX, y: event.clientY };
-      held = false;
-      timer = setTimeout(() => { timer = null; held = true; navigator.vibrate?.(10); onHold(task); }, 450);
-    });
-    item.addEventListener('pointermove', (event) => { if (timer && (Math.abs(event.clientX - at.x) > 10 || Math.abs(event.clientY - at.y) > 10)) cancel(); });
-    item.addEventListener('pointerup', cancel);
-    item.addEventListener('pointercancel', cancel);
-    item.addEventListener('contextmenu', (event) => { event.preventDefault(); cancel(); if (!held) onHold(task); });
-    item.addEventListener('click', (event) => { if (held) { held = false; event.stopPropagation(); event.preventDefault(); } }, true);
-  }
+  // A long press or a right click opens the action sheet (swipe.js `hold`); not on the row's own controls.
+  const holdOn = (item, task) => hold(item, () => onHold(task), { skip: (event) => Boolean(event.target.closest('.task-check, .task-when, .task-drag, .task-now')) });
 
   // Several tasks changed by one tap (focus.js: «▶ В работу» pauses the current task) — saved in order, and
   // «Вернуть» puts every one back. `parts` — [{ id, change }]; `byId` — the tasks as they were.
