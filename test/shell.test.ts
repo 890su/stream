@@ -86,10 +86,12 @@ test('capture config carries the pulse thresholds and weights (registry/pulse.js
   } finally { await f.stop(); }
 });
 
-test('an open conversation\'s bar has «⏱ Отложить», «↧ В конец очереди» and «В архив» (the queue, CONCEPT.md §5)', async () => {
+test('an open conversation\'s bar has «⏱ Отложить» and «В архив», «В конец очереди» under ⋮ (the queue, CONCEPT.md §5)', async () => {
   const { readFileSync } = await import('node:fs');
   const html = readFileSync(new URL('../web/index.html', import.meta.url), 'utf8');
-  for (const [id, label] of [['chat-snooze', 'Отложить'], ['chat-requeue', 'В конец очереди'], ['chat-archive', 'В архив']]) {
+  for (const [id, label] of [['chat-snooze', 'Отложить'], ['chat-archive', 'В архив']]) {
     assert.match(html, new RegExp(`<button id="${id}" type="button"[^>]*aria-label="${label}"`), id);
   }
+  // «↧ В конец очереди» moved under ⋮ (review 2026-12-01: one row on top).
+  assert.match(html, /<div id="chat-details"[^>]*>\s*<button id="chat-requeue" type="button"[^>]*>В конец очереди</);
 });

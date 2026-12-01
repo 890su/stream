@@ -14,6 +14,7 @@ import { answerEvents, conversationQuestions } from './askline.js';
 import { pendingDraft, draftLine } from './taskdraft.js';
 import { readMark } from './convquick.js';
 import { makeCorrection } from './shared.js';
+import { headParts } from './chathead.js';
 
 const $ = (selector) => document.querySelector(selector);
 
@@ -111,8 +112,10 @@ export function setupChatView({ feed, composer, correct, notify, openTask = () =
     const ours = !composer.recipient() || composer.recipient().key === applied?.key;
     if (ours && (reply?.key ?? null) !== (applied?.key ?? null)) { composer.chat(reply); applied = reply; }
     const wanted = Boolean(key && key !== 'me' && !reply && conversation);
-    if (wanted && !composer.topic()) composer.enterTopic(topic, 'Сообщение в беседу');
+    if (wanted && !composer.topic()) composer.enterTopic(topic, 'Заметка в беседу');
     else if (!wanted && composer.topic() === topic) composer.leaveTopic();
+    // Whom the reply goes to, in the input itself (the tile over it is gone when there is no choice).
+    if (key && reply && ours) composer.hint(`→ ${reply.title} · ${accountTitle(reply.account).replace(/^Telegram\s*/, 'TG ')}`);
   }
 
   // The bar follows the view: «назад» in Беседы, × elsewhere.
@@ -124,7 +127,15 @@ export function setupChatView({ feed, composer, correct, notify, openTask = () =
     $('#chat-close').hidden = inList;
     const chat = conversation?.reply ?? null;
     const channels = (conversation?.channels ?? []).filter((channel) => channel === 'by' || channel === 'pl').map(accountTitle);
-    $('#chat-title').textContent = [channels.join(', '), conversation?.title ?? 'Беседа'].filter(Boolean).join(' · ');
+    // One row (review 2026-12-01): the name, the channel quiet beside it; under it the task or how long it waits.
+    const name = document.createElement('span');
+    name.className = 'chat-name';
+    name.textContent = conversation?.title ?? 'Беседа';
+    const channel = document.createElement('span');
+    channel.className = 'chat-channel';
+    channel.textContent = channels.map((item) => item.replace(/^Telegram\s*/, 'TG ')).join(', ');
+    $('#chat-title').replaceChildren(name, ...(channel.textContent ? [channel] : []));
+    $('#chat-title').setAttribute('aria-label', `${conversation?.title ?? 'Беседа'}${channels.length ? `, ${channels.join(', ')}` : ''}: карточка собеседника`);
     // The topic line and the facts: own notes and task notes have no topic of their own; the AI's questions show in
     // any conversation, «Я» included.
     const topical = conversation && key !== 'me' && !key.startsWith('task:');
@@ -134,10 +145,20 @@ export function setupChatView({ feed, composer, correct, notify, openTask = () =
     const active = document.activeElement;
     const typing = $('#chat-topic').contains(active) && Boolean(active.value || active.classList.contains('ask-input'));
     const tasksById = new Map(feed.tasks().map((task) => [task.id, task]));
-    if (!typing) $('#chat-topic').replaceChildren(...(topical || questions.length ? [topicLine({ topic: topical ? topicOf(conversation) : null, on: topicActs, questions, tasksById })] : []));
-    $('#chat-topic').hidden = !topical && !questions.length;
     const facts = conversation?.queue?.waiting ? tileFacts(conversation, { now: new Date(), hotHours: 2, counterparties: feed.counterparties() }) : null;
-    $('#chat-facts').textContent = facts ? facts.state : conversation?.queue?.snoozedUntil ? 'отложена' : '';
+    const topicNow = topical ? topicOf(conversation) : null;
+    const head = headParts({ topic: topicNow, questions, facts, snoozed: Boolean(conversation?.queue?.snoozedUntil) });
+    const sub = $('#chat-sub');
+    sub.hidden = !head.sub;
+    sub.textContent = head.sub ? `${head.sub.taskId ? '▸ ' : ''}${head.sub.text}` : '';
+    sub.classList.toggle('task', Boolean(head.sub?.taskId));
+    sub.onclick = head.sub?.taskId ? () => openTask(head.sub.taskId) : () => $('#chat-more').click();
+    sub.setAttribute('aria-label', head.sub?.taskId ? `Задача: ${head.sub.text}` : head.sub?.text ?? '');
+    // The topic line keeps its own row only for a decision: the AI's question or its task with ✓ ✕.
+    if (!typing) $('#chat-topic').replaceChildren(...(head.row ? [topicLine({ topic: topicNow, on: topicActs, questions, tasksById })] : []));
+    $('#chat-topic').hidden = !head.row;
+    $('#chat-facts').textContent = facts && head.sub?.taskId ? facts.state : '';
+    $('#chat-task').hidden = !topical || Boolean(topicNow?.tasks.length);
     const unfolded = detailsOpen.has(key);
     $('#chat-details').hidden = !unfolded;
     $('#chat-more').setAttribute('aria-expanded', String(unfolded));
@@ -149,6 +170,8 @@ export function setupChatView({ feed, composer, correct, notify, openTask = () =
     // The queue (CONCEPT.md §2.5): «прочитал, но откладываю» — only for a conversation with someone, only in Беседы.
     for (const id of ['#chat-snooze', '#chat-requeue', '#chat-archive']) $(id).hidden = !inList || key === 'me' || key.startsWith('task:');
     $('#chat-person').hidden = !personFromConversation(conversation ?? { key });
+    // «+» → «Заметка»: the reply switched off, the next message is a note in the conversation (the line shows again).
+    $('#note-instead').hidden = !chosen(conversation);
     people.render(conversation);
     steer();
     showDraft(conversation);
@@ -180,6 +203,7 @@ export function setupChatView({ feed, composer, correct, notify, openTask = () =
     if (!history.state?.conversation) history.pushState({ conversation: true }, '');
     if (next !== key) { applied = null; composer.chat(null); dropFilled(); }
     key = next;
+    document.body.classList.add('in-chat'); // a phone shows the conversation's own row instead of the app's (CSS)
     await feed.openConversation(next);
     reveal(bar, 'translateY(-8px)');
     sync();
@@ -193,6 +217,9 @@ export function setupChatView({ feed, composer, correct, notify, openTask = () =
     composer.chat(null);
     dropFilled();
     $('#chat-draft').hidden = true;
+    $('#note-instead').hidden = true;
+    document.body.classList.remove('in-chat');
+    composer.hint('Сообщение');
     if (composer.topic() === topic) composer.leaveTopic();
     await feed.openConversation(null);
     onLeave();
@@ -210,6 +237,17 @@ export function setupChatView({ feed, composer, correct, notify, openTask = () =
     if (conversation && convQuick) snoozeMenu(event.currentTarget, { config: queueConfig(), onPick: (until) => queued((item) => convQuick.snooze(item, until)) });
   };
   $('#chat-requeue').onclick = () => queued((item) => convQuick.requeue(item));
+  $('#chat-task').onclick = () => { detailsOpen.delete(key); topicActs.makeTask(); sync(); };
+  $('#note-instead').onclick = () => {
+    const conversation = feed.conversation();
+    if (!conversation) return;
+    $('#attach-button').click(); // the menu closes
+    picked.set(conversation.key, null);
+    composer.chat(null);
+    applied = null;
+    sync();
+    notify('Следующее сообщение — заметка в беседе, никуда не уйдёт');
+  };
   $('#chat-archive').onclick = () => { const conversation = feed.conversation(); if (conversation && convQuick) convQuick.archive(conversation).then((archived) => { if (archived) leave(); }); };
   // «Контакт»: the person of this conversation from the directory, or a new one from the chat or the number.
   let creatingPerson = false; // a double tap must not make two people: the directory updates on the next render

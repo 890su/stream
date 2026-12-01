@@ -48,6 +48,9 @@ export function setupActions({ list, getView, onAction }) {
     splitButton.hidden = !inChat(view);
     splitButton.querySelector('span').textContent = view.split ? 'В беседу' : 'Отдельно';
     splitButton.setAttribute('aria-label', view.split ? 'Вернуть в беседу' : 'Отдельной беседой');
+    // What the row under each message used to hold (review 2026-12-01): continue, a quick task, unlink the next one.
+    panel.querySelector('[data-op="unlink-next"]').hidden = bubble.dataset.next === undefined;
+    panel.querySelector('[data-op="continue"]').hidden = view.event.kind === 'system';
     const linkButton = panel.querySelector('[data-op="link"]');
     linkButton.querySelector('span').textContent = view.continues ? 'Отделить' : 'Связать';
     linkButton.setAttribute('aria-label', view.continues ? 'Отделить от предыдущего' : 'Связать с предыдущим сообщением');

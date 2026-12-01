@@ -71,6 +71,7 @@ export function messengerBlock(view) {
   head.type = 'button';
   head.dataset.chatOpen = '';
   head.setAttribute('aria-label', `Показать переписку: ${label.head}`);
+  head.dataset.channel = label.head.replace(/^→\s*/, ''); // a series shows it once (chathead.js seriesHeads)
   box.append(head);
   if (label.forward) box.append(element('div', 'tg-forward', label.forward));
   if (label.skipped) box.append(element('div', 'tg-skipped', label.skipped));

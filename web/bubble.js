@@ -204,25 +204,6 @@ function topicLine(chain, jump) {
   return line;
 }
 
-// Icon buttons under the message, bottom left: continue; unlink the next message (when one continues this);
-// link this message to another (picker); a new task from this message (msgtask.js).
-function linkRow(next) {
-  const row = element('span', 'link-row');
-  const icon = (name, data, label) => {
-    const button = element('button', 'continue-link');
-    button.type = 'button';
-    button.innerHTML = ICONS[name];
-    button.setAttribute('aria-label', label);
-    button.dataset[data] = '';
-    return button;
-  };
-  row.append(icon('continue', 'continue', 'Продолжить это сообщение'));
-  if (next) row.append(icon('unlink', 'unlinkNext', 'Отвязать следующее сообщение'));
-  row.append(icon('link', 'linkFrom', 'Связать с другим сообщением'));
-  row.append(icon('task', 'quickTask', 'Новая задача из сообщения'));
-  return row;
-}
-
 export function createBubble(view, queued, { load, notify, jump, chain, limits, next, faded }) {
   const event = view.event;
   const payload = event.payload ?? {};
@@ -284,7 +265,7 @@ export function createBubble(view, queued, { load, notify, jump, chain, limits, 
   if (view.delivery) bubble.append(deliveryLine(view));
   if (view.question) bubble.append(questionBlock(view));
   if (view.links?.length) bubble.append(linkMarkBlock(view)); // «→ «…» ↩» — the triage's links (linkmark.js)
-  bubble.append(linkRow(next));
+  if (next) bubble.dataset.next = next; // «Отвязать следующее» in the action panel (actions.js)
   bubble.append(meta(view, queued, onlyPhoto ? 'photo-meta' : '', Boolean(view.edited || view.replyTo || view.replies || chain)));
   if (queued?.error) bubble.append(element('div', 'error-text', queued.error));
   return bubble;

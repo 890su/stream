@@ -176,3 +176,35 @@ body.selecting .composer-area > :not(#select-bar):not(#tag-row), body.selecting 
 .panel-modes button[aria-pressed="true"] { color: var(--accent-strong); }
 .panel-modes button:active { background: var(--press); }
 .contacts-search { margin: 8px 4px; }
+
+/* The conversation on a phone (review 2026-12-01, step 1): one row on top — ←, the name with the task or «ждёт …»
+   under it, ⏱ 🗄 ⋮; the app's own top row steps aside while a conversation is open (it comes back offline, so «нет
+   сети» stays visible); the channel line once per series of bubbles; the tag row only when it carries chips. */
+.chat-bar .card-row { min-height: 52px; }
+.chat-head { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: center; }
+.chat-head .chat-title { flex: none; min-height: 0; padding: 2px 8px 0; display: flex; align-items: baseline; gap: 6px; }
+.chat-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 16px; font-weight: 600; }
+.chat-channel { flex: none; font-size: 12px; font-weight: 600; color: var(--muted); }
+.chat-sub { align-self: stretch; min-height: 0; padding: 0 8px 2px; text-align: left; font-size: 13px; color: var(--muted);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; border-radius: 6px; }
+.chat-sub.task { color: var(--accent); }
+.chat-sub:active { background: var(--press); }
+.chat-bar .chat-queue { width: 44px; height: 44px; color: var(--muted); }
+.chat-bar .chat-queue svg { width: 22px; height: 22px; }
+.chat-bar .card-more svg { width: 22px; height: 22px; }
+.card-details .card-facts { flex-basis: 100%; padding: 0 5px 4px; }
+.card-details .card-facts:empty { display: none; }
+@media (max-width: 1099px) {
+  body.in-chat:has(#network.online) .topbar { display: none; }
+  body.in-chat .chat-bar { padding-top: max(2px, env(safe-area-inset-top)); }
+}
+.bubble.series .tg-head { display: none; }
+.bubble.series .tg-block:not(:has(.tg-forward, .tg-skipped)) { display: none; }
+.tag-row:has(#tag-chips:empty) { display: none; }
+.composer .attach-plus, .composer .magic-button { flex: none; width: 44px; height: 44px; color: var(--muted); }
+.composer .attach-plus[aria-expanded="true"] { color: var(--link); }
+.composer .magic-button svg { width: 22px; height: 22px; }
+.composer .magic-button[aria-expanded="true"], .composer .magic-button.active { color: var(--link); }
+.attach-menu { flex-wrap: wrap; gap: 8px 0; justify-content: space-evenly; }
+.attach-menu button { width: 66px; font-size: 12.5px; }
+.task-mark { min-width: 32px; min-height: 32px; display: inline-grid; place-items: center; }

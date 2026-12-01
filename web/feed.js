@@ -24,6 +24,7 @@ import { foldProjects, markNext } from './projects.js';
 import { holdRender } from './holdrender.js';
 import { dayKey, dayLabel } from './days.js';
 import { conversations, conversationKeys } from './conversations.js';
+import { seriesHeads } from './chathead.js';
 import { queueList, waitingCount } from './queue.js';
 import { linkMarks } from './linkmark.js';
 import { rowOnScreen, putBack } from './scrollpin.js';
@@ -215,6 +216,18 @@ export function setupFeed({ notify, onQueue, limits, onRender = () => {}, onOpen
       if (!visible.length) empty(inside ? 'В этой беседе нет сообщений.' : filtered ? 'Под фильтр ничего не подходит.'
         : showArchive || !projected.length ? 'Здесь появятся ваши записи. Напишите, наговорите голосом или приложите фото.'
         : 'Все сообщения в архиве. Показать их: ⋮ → «Показывать архив».');
+      // The channel line «Telegram PL · Анна» once per series, not on every bubble (chathead.js, review 2026-12-01).
+      const series = [];
+      let pillBefore = false;
+      for (const child of children) {
+        if (child.classList?.contains('date-pill')) { pillBefore = true; continue; }
+        for (const bubble of child.classList?.contains('bubble') ? [child] : [...(child.querySelectorAll?.('.bubble') ?? [])]) {
+          series.push({ bubble, channel: bubble.querySelector('.tg-head')?.dataset.channel ?? null, author: bubble.classList.contains('incoming') ? 'in' : 'out', break: pillBefore });
+          pillBefore = false;
+        }
+      }
+      const heads = seriesHeads(series, { inConversation: inside });
+      series.forEach((item, index) => item.bubble.classList.toggle('series', !heads[index]));
     }
     const chipsLeft = list.querySelector('.task-lists')?.scrollLeft ?? 0; // live redraws keep the chips where they were
     // Off the bottom, a redraw (a live message, older history, the archive) keeps the row on screen where it was.

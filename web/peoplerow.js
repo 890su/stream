@@ -94,7 +94,9 @@ export function setupPeopleRow({ chosen, onPick }) {
     line.append(cloud);
     box.append(line);
     row.replaceChildren(box);
-    row.hidden = false;
+    // One chat, and the reply goes to it: the input's hint («→ Анна · TG PL») says it, the row would only repeat it
+    // (review 2026-12-01). It shows when there is a choice or the reply is switched off («+» → «Заметка»).
+    row.hidden = chats.length === 1 && current?.key === chats[0].key;
   }
   return { render };
 }

@@ -906,6 +906,22 @@ the companion send a pulse; a lost pulse or login is a service message in the fe
 exclusions («Не отслеживать») and their return are here too. The pulse is current state in its own table, not the
 journal; only state transitions go to the journal.
 
+**The conversation on a phone** (owner, 2026-12-01, review `docs/reviews/2026-12-01-mobile-ui-review.md` step 1;
+before: four rows over the messages, three under them, a row of icons under every message):
+- **one row on top**: ←, the name with the channel quiet beside it, one line under it — the conversation's task (a tap
+  opens it, «+N» for more) or how long it waits; ⏱ and 🗄; ⋮ — «В конец очереди», «+ Задача» (no task yet), «Контакт»,
+  «В Telegram», «Не отслеживать», the state. The app's own top row steps aside while a conversation is open on a phone
+  (it stays offline, so «нет сети» is seen). The topic line keeps a row of its own only for a decision: the AI's
+  question or its unconfirmed task with ✓ ✕;
+- **a message's actions on a tap** (the panel): Ответить · Продолжить · Задача (the quick task sheet) · Отдельно ·
+  Копировать · Связать · Отвязать следующее (when one continues it) · В архив · Удалить; nothing under the bubble but
+  the time and the task mark;
+- the channel line «Telegram PL · Анна» once per series (in a conversation — when the channel changes, the side tells
+  who wrote; elsewhere — when the author or the channel does);
+- **one row at the bottom**: «+» (Связь, Заметка, Камера, Галерея, Файл) · the input saying whom the reply goes to
+  («→ Анна Тестова · TG PL») · ✨ · send or voice. The tile of the interlocutor shows only when there is a choice
+  (two chats or more) or the reply is switched off («+» → «Заметка»); the tag row only when it carries chips.
+
 ## 6. AI
 
 Everything behind one interface `interpret(event, context) → Interpretation`; the provider is a setting.
