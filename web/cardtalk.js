@@ -185,14 +185,14 @@ export function talkPane({ task, party, conversation, taskViews, bubble, unlink,
     : (conversation?.views ?? []).filter((view) => !view.deleted);
   const byTask = !internal && scope === 'task';
   const head = element('div', 'card-talk-head');
-  if (byTask) head.append(element('span', 'card-talk-title', 'По задаче'));
+  if (byTask) head.append(element('span', 'card-talk-title', 'Лента задачи'));
   else if (internal || !conversation) head.append(element('span', 'card-talk-title', comments ? 'Комментарии задачи' : internal ? (party === 'me' ? 'Лента задачи' : name) : `${name}: переписки нет`));
   else head.append(element('span', 'card-talk-title', name));
   if (!internal) {
     box.setAttribute('role', 'region');
-    box.setAttribute('aria-label', byTask ? 'Переписка по задаче' : `Переписка: ${name}`);
+    box.setAttribute('aria-label', byTask ? 'Лента задачи' : `Переписка: ${name}`);
     if (byTask && conversation) head.append(scopeButton(`Вся переписка с ${name}`, () => onScope('chat')));
-    if (!byTask) head.append(scopeButton('По задаче', () => onScope('task')));
+    if (!byTask) head.append(scopeButton('Лента задачи', () => onScope('task')));
   }
   box.append(head);
   const list = element('div', 'details-talk');

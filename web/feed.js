@@ -99,6 +99,9 @@ export function setupFeed({ notify, onQueue, limits, onRender = () => {}, onOpen
     for (const entry of queued) events.set(entry.event.id, entry.event);
     const projected = project([...events.values()], new Set(pending.keys()));
     taskList = foldTasks([...events.values()], { filedTemplates: limits.tasks?.filed_templates ?? [] });
+    // The AI triage switched off on «Система» (owner, 2026-12-01): what it made and I have not confirmed is not shown.
+    const aiOff = limits.ai_triage === false;
+    if (aiOff) taskList = taskList.filter((task) => !task.unconfirmed);
     projectList = foldProjects([...events.values()]);
     peopleList = foldPeople([...events.values()]);
     counterpartyList = foldCounterparties([...events.values()]);
@@ -107,10 +110,10 @@ export function setupFeed({ notify, onQueue, limits, onRender = () => {}, onOpen
     const byMessage = tasksByMessage(taskList);
     const tasksById = new Map(taskList.map((task) => [task.id, task]));
     const now = new Date();
-    const questions = questionsByMessage([...events.values()]);
-    const proposals = proposalsByMessage([...events.values()]); // the AI's proposals wait for the owner (proposals.js)
+    const questions = aiOff ? new Map() : questionsByMessage([...events.values()]);
+    const proposals = aiOff ? new Map() : proposalsByMessage([...events.values()]); // the AI's proposals wait for the owner (proposals.js)
     proposalList = proposals;
-    asked = aiQuestionsByMessage([...events.values()]); // the AI's questions (v21 `ask`) hold their conversations in the queue
+    asked = aiOff ? new Map() : aiQuestionsByMessage([...events.values()]); // the AI's questions (v21 `ask`) hold their conversations in the queue
     rechecks = recheckProposals([...events.values()]);
     for (const view of projected) {
       view.taskIds = byMessage.get(view.id) ?? [];
@@ -132,7 +135,7 @@ export function setupFeed({ notify, onQueue, limits, onRender = () => {}, onOpen
     const inConversation = (view) => !conversationKey || convKeys.get(view.id) === conversationKey;
     // Лента: context-only messages and all-finished tasks show with «Завершённые».
     const finished = (view) => view.taskIds.length ? view.taskIds.every((id) => !isOpen(tasksById.get(id) ?? { status: 'todo' })) : view.conversationOnly;
-    convList = conversations(forQueue, taskList, { now, config: queueConfig(), keys: convKeys, questions: asked, proposals });
+    convList = conversations(forQueue, taskList, { now, config: { ...queueConfig(), ai_off: aiOff }, keys: convKeys, questions: asked, proposals });
     current = conversationKey ? convList.find((item) => item.key === conversationKey) ?? null : null;
     const inside = mode === 'conversations' && Boolean(conversationKey);
     const visible = inside ? kept.filter(inConversation)

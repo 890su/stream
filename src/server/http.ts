@@ -185,7 +185,7 @@ export function createApp({ store, ownerToken, phoneToken, viberToken, telegram,
       if (url.pathname === '/capture-config.json') {
         const telegram = { accounts: Object.fromEntries(Object.entries(telegramConfig.accounts).map(([key, account]) => [key, { title: account.title, connector: account.connector }])), address_book: telegramConfig.address_book };
         const conversations = { ...conversationsConfig, queue: { ...conversationsConfig.queue, archive_read_days: settings?.archiveReadDays() ?? 3 } };
-        json(response, 200, { ...captureConfig, tagging: tagConfig, conversations, filters: filtersConfig.filters, pulse: pulseConfig, telegram, tasks: { filed_templates: tasksConfig.templates.filter((template) => template.filed).map((template) => template.name),
+        json(response, 200, { ...captureConfig, ai_triage: Boolean(connections.triage) && connections.isOn('ai_triage'), tagging: tagConfig, conversations, filters: filtersConfig.filters, pulse: pulseConfig, telegram, tasks: { filed_templates: tasksConfig.templates.filter((template) => template.filed).map((template) => template.name),
           card: tasksConfig.card, report_fields: tasksConfig.report_fields, report_default: tasksConfig.report_default, currencies: tasksConfig.currencies,
           reports: Object.fromEntries(tasksConfig.templates.filter((template) => template.report).map((template) => [template.name, template.report])) } }); return;
       }

@@ -555,3 +555,32 @@ body:has(#task-screen:not([hidden])) #people-row { display: none; }
 .person-tile-speaker .ui-icon { width: 14px; height: 14px; }
 .card-talk-toggle .ui-icon { width: 20px; height: 20px; }
 .card-talk-toggle { filter: none; }
+/* The card's talk (owner, 2026-12-01): «Лента» first, then a tile per person; ⌄ N unfolds the whole list. */
+.task-people-bottom .feed-tile { flex: none; display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 12px; border-radius: 18px;
+  background: var(--chip); color: var(--bar-text); font-size: var(--fs-sm); font-weight: 600; }
+.task-people-bottom .feed-tile .feed-icon { width: 18px; height: 18px; color: var(--muted); }
+.task-people-bottom .feed-tile.selected { box-shadow: inset 0 0 0 1.5px var(--accent-strong); }
+.task-people-bottom .feed-tile.selected .feed-icon { color: var(--link); }
+.people-more { flex: none; width: auto; min-width: 44px; height: 36px; padding: 0 8px; display: inline-flex; align-items: center; gap: 2px; border-radius: 18px; color: var(--muted); font-size: var(--fs-sm); font-weight: 600; }
+.people-more-arrow { transition: transform .15s ease-out; }
+.task-people-bottom.open .people-more-arrow { transform: rotate(180deg); }
+.task-people-bottom.open { align-items: flex-start; }
+.task-people-bottom.open .people-cloud { overflow: visible; -webkit-mask-image: none; mask-image: none; }
+.task-people-bottom.open .card-people.strip .people-cloud-inner { flex-wrap: wrap; }
+/* «Лента» on — filled: it is the view; a person chosen in it is a recipient — outlined only. A person's chat — filled. */
+.task-people-bottom .feed-tile.selected { background: color-mix(in srgb, var(--accent) 26%, var(--chip)); }
+.task-people-bottom:has(.feed-tile.selected) .person-tile.selected:not(.feed-tile) { background: var(--chip); }
+/* Unfolded by ⌄ N: one person per row, whole names, roles and channels seen. */
+.task-people-bottom.open .card-people.strip .people-cloud-inner { flex-direction: column; align-items: stretch; }
+.task-people-bottom.open .person-tile:not(.feed-tile) { width: 100%; max-width: none; }
+.task-people-bottom.open .person-tile-body { flex: 1; }
+.task-people-bottom.open .person-tile-caption { max-width: none; overflow: visible; white-space: normal; }
+.task-people-bottom.open { flex-wrap: wrap; }
+.task-people-bottom.open > .people-more { margin-left: auto; }
+.task-people-bottom.open > .task-external-people { order: 3; flex-basis: 100%; }
+.task-people-bottom.open .person-tile:not(.feed-tile) { display: flex; align-items: center; }
+.task-people-bottom.open .person-tile-role { flex: none; }
+.task-people-bottom.open .person-tile-channel { margin-left: auto; }
+.task-people-bottom.open .person-tile-role { max-width: none; }
+.task-people-bottom.open .people-row { flex-wrap: wrap; }
+.task-people-bottom.open .people-cloud { flex: 1 1 100%; }

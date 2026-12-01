@@ -57,3 +57,19 @@ test('a bot switched off stops, its token kept; switched on it starts again', as
     assert.deepEqual(await bots(), ['by']);
   } finally { await f.stop(); }
 });
+
+test('the AI triage is off until switched on (owner, 2026-12-01); an old file with only `off` keeps it off', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'switches-'));
+  try {
+    const file = join(dir, 'switches.json');
+    const switches = new ConnectorSwitches(file);
+    assert.equal(switches.isOn('ai_triage'), false);
+    assert.deepEqual(switches.off(), ['ai_triage']);
+    switches.set('ai_triage', true);
+    assert.equal(new ConnectorSwitches(file).isOn('ai_triage'), true);
+    switches.set('viber', false);
+    assert.deepEqual(new ConnectorSwitches(file).off(), ['viber']);
+    switches.set('ai_triage', false);
+    assert.equal(new ConnectorSwitches(file).isOn('ai_triage'), false);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});

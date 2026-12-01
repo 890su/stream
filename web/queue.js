@@ -93,7 +93,9 @@ export function queueOf(conversation, { now = new Date(), config, owner = new Se
   const cleared = clearedAt(conversation, views);
   const back = requeue && time(requeue) > cleared ? requeue : null;
   const ai = { questions, proposals, tasksById };
-  const reason = unread ? null : own ? aiWaitOf(conversation, views, ai, undefined, true) : unfinishedOf(conversation, views, start, handled, now, ai);
+  // With the AI triage off nothing of the AI holds a conversation: only a day of my task does (owner, 2026-12-01).
+  const reason = unread ? null : config.ai_off ? (own ? null : taskDayOf(conversation, Math.max(clearedAt(conversation, views), handled), now))
+    : own ? aiWaitOf(conversation, views, ai, undefined, true) : unfinishedOf(conversation, views, start, handled, now, ai);
 
   let section = null;
   let moment = null;

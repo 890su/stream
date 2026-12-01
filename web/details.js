@@ -132,7 +132,7 @@ export function setupDetails({ feed, composer, notify, doneCards, config, quick,
       notify, projects: feed.projects(), doneCards, fields: config.tasks?.report_fields ?? {}, cardSettings: config.tasks?.card,
       directory: directory(), bar: showBar && quick ? barContext(task, { feed, quick, openConversation }) : null,
       quick: quick ? barContext(task, { feed, quick, openConversation }) : null, // ⚡ beside the title
-      conversations: feed.conversations(), tasksById: tasksById(), talk: cardTalk.state(), redraw: redrawTask, onTalk: tapTile,
+      conversations: feed.conversations(), tasksById: tasksById(), talk: cardTalk.state(), redraw: redrawTask, onTalk: tapTile, onFeed: () => cardTalk.feed(), onOpenChat: (party) => cardTalk.open(party),
       onScope: cardTalk.scope, onReply: replyIn, onChannel: cardTalk.channel, onRetry: retry,
       fold, onFold: (key) => { fold = fold === key ? null : key; drawTask(); screenBody.scrollTop = fold ? 0 : screenBody.scrollHeight; }, onShowTalk: showTalk, // a tab opens at its top
       onAdd: (anchor) => addParticipant(task, anchor),

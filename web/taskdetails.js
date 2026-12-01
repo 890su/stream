@@ -18,7 +18,7 @@ import { recheckList } from './recheck.js';
 import { draftCard } from './taskdraft.js';
 import { taskThread, recipientHint, talkResolve, cardChat, channelIcon, threadLabel, broadcastGroups, openingParties, threadWithComments } from './tasktalk.js';
 import { partyConversation, cardOrder, pagerOrder, readOrder, talkPane, lastSpeaker, taskActivity, frontOrder, messageParties } from './cardtalk.js';
-import { setIcon, icon as drawIcon } from './icons.js';
+import { setIcon, icon as drawIcon, icon } from './icons.js';
 
 const clock = new Intl.DateTimeFormat('ru', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 
@@ -97,22 +97,37 @@ const namer = (directory, conversations, views) => (party) => directory?.people.
 // them out, several get one message each, nobody — the task's comment; off — a tap opens that person's whole chat.
 // Each tile with a chat shows its channel; a long press on one with several chats chooses the channel; the icon edits
 // roles, «+» adds one. The chosen go leftmost — in the chat after a swipe only once the owner types (cardpick.js).
-function peopleStrip(task, { directory, conversations, views, save, onTalk, onAdd, onScope = () => {}, onChannel = () => false, talk }, order, state, chatFor) {
-  const node = element('div', 'task-people task-people-bottom');
+function peopleStrip(task, { directory, conversations, views, save, onTalk, onAdd, onFeed = () => {}, onOpenChat = () => {}, onChannel = () => false, talk }, order, state, chatFor) {
+  const node = element('div', `task-people task-people-bottom${stripOpen ? ' open' : ''}`);
   const byTask = state.scope === 'task';
-  const toggle = setIcon(button('icon-button card-talk-toggle', '', () => onScope(byTask ? 'chat' : 'task'), 'Переписка по задаче'), 'chat');
-  toggle.setAttribute('aria-pressed', String(byTask));
-  toggle.title = byTask ? 'По задаче: выберите, кому писать' : 'Вся переписка с одним человеком';
+  // «Лента» first: the task's messages of every conversation and its comments by time (owner, 2026-12-01).
+  const feedTile = button(`person-tile feed-tile${byTask ? ' selected' : ''}`, '', onFeed, 'Лента задачи: вся переписка и комментарии');
+  feedTile.setAttribute('aria-pressed', String(byTask));
+  feedTile.append(icon('chat', 'feed-icon'), element('span', 'feed-name', 'Лента'));
+  // In the thread the chosen are recipients (📣); in a chat — the person whose chat it is.
   const chosen = byTask ? state.chosen : [state.party].filter(Boolean);
   const front = byTask ? [...chosen, ...order.filter((party) => !chosen.includes(party))] : frontOrder(order, state.party, !talk?.swiped);
   const channelOf = (party) => { const chat = chatFor(party); return chat ? channelIcon(chat.account) : null; };
   const external = participantsBlock(task, { strip: true, views, nameOf: namer(directory, conversations, views), people: directory?.people ?? [],
-    save, savePerson: directory?.savePerson, onAdd, menuGroup: 'chat', emptyLabel: 'Нет собеседников — записи идут в комментарии',
-    select: { order: front, selected: chosen, onSelect: onTalk, onHold: onChannel, channelOf } });
+    save, savePerson: directory?.savePerson, onAdd, menuGroup: 'chat', emptyLabel: 'Нет собеседников — пишите в ленту задачи',
+    // A tap opens that person's chat; a long press in the thread adds or takes out a recipient, in a chat — its channel.
+    select: { order: front, selected: chosen, onSelect: onOpenChat, onHold: (party) => (byTask ? onTalk(party) : onChannel(party)), channelOf } });
   external.classList.add('task-external-people');
-  node.append(toggle, external);
+  node.append(feedTile, external);
+  // More people than fit: ⌄ with their count unfolds the whole list (owner, 2026-12-01).
+  const count = order.length;
+  if (count > 1) {
+    const more = button('icon-button people-more', '', () => { stripOpen = !stripOpen; node.classList.toggle('open', stripOpen); more.setAttribute('aria-expanded', String(stripOpen)); },
+      `Все собеседники: ${count}`);
+    more.setAttribute('aria-expanded', String(stripOpen));
+    more.append(element('span', 'people-more-count', String(count)), element('span', 'people-more-arrow', '⌄'));
+    node.append(more);
+  }
   return node;
 }
+
+// The strip of interlocutors unfolded to every person (the choice lasts while the app is open).
+let stripOpen = false;
 
 // Я, ИИ, Система and their roles — in «Подробности».
 function internalPeople(task, { directory, conversations, views, save }, groups) {
@@ -257,7 +272,7 @@ export function taskDetails(original, ctx) {
   const thread = byTask ? threadWithComments(broadcastGroups(taskThread(views, conversations)).map((item) => ({ ...item,
     label: threadLabel(item.view, nameOf, item.recipients ?? []),
     deliveries: item.deliveries?.map((entry) => ({ ...entry, channel: channelIcon(entry.account) })) })), views) : [];
-  const name = selected ? nameOf(selected) : byTask ? 'По задаче' : 'Комментарии задачи';
+  const name = selected ? nameOf(selected) : byTask ? 'Лента задачи' : 'Комментарии задачи';
   if (!open) {
     box.append(talkPane({ task, party: selected, conversation, taskViews: views, bubble, name, scope: byTask ? 'task' : state.scope === 'task' ? 'chat' : state.scope, thread,
       onScope: ctx.onScope ?? (() => {}), onReply: ctx.onReply ?? (() => {}), onRetry: ctx.onRetry ?? (() => {}),

@@ -94,6 +94,17 @@ export function setupCardTalk({ composer, notify, conversations, taskId, redraw,
       if (state.order.includes(party)) writeOrder(taskId(), frontOrder(state.order, party, true));
       showTalk();
     },
+    // The tiles (owner, 2026-12-01): «Лента» — the task's shared thread with its comments, the input writes a comment;
+    // a person — their whole chat, the input answers them; in the thread a long press adds or takes out a recipient.
+    feed() { if (!state) return; state = { ...state, scope: 'task', chosen: [], party: null }; swipedTo = null; showTalk(); },
+    open(party) {
+      if (!state) return;
+      if (!drawn?.chatOf(party)) { notify('С ним нет чата для ответа — пишите в ленту задачи'); }
+      act({ type: 'swipe', party });
+      state.swiped = false;
+      swipedTo = null;
+      showTalk();
+    },
     // 💬 and the head's «По задаче / Вся переписка с …».
     scope(next) { if (!state) return; act({ type: 'scope', scope: next }); showTalk(); },
     // A swipe: the next interlocutor's whole conversation, the tiles keep their places until the owner types.
