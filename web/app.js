@@ -35,6 +35,7 @@ import { setupMagic } from './magic.js';
 import { topicOf } from './topic.js';
 import { visibleTasks } from './filters.js';
 import { inWork } from './focus.js';
+import { setupBottomNav } from './bottomnav.js';
 
 let details; // right panel «Подробности» (CONCEPT.md §5)
 let doneCards;
@@ -168,6 +169,8 @@ function setupMessageActions(feed, composer, config) {
     onNow: () => goView?.('now'),
     pinned: () => composer.pinned(),
     onFilterChange: updateFilter,
+    // ▯ on a phone opens what fits the section: the task filters in Задачи, the conversations elsewhere.
+    defaultMode: () => (['tasks', 'now'].includes(feed.mode()) ? 'tasks' : 'conversations'),
   });
   // «☑+» under a message (msgtask.js): a task with this message, its interlocutor and their counterparty.
   const quickTask = (view) => {
@@ -274,6 +277,22 @@ async function main() {
     ai: () => ({ questions: feed.questions(), proposals: feed.proposals(), tasksById: new Map(feed.tasks().map((task) => [task.id, task])) }), openTask: async (id) => { if (!feed.task(id)) await feed.render(); details.openTask(id); } });
   doneCards = createDoneCards({ config, queue: composer.queue, notify, onChange: () => { details?.render(); feed.render(); }, close: (task) => quick.done(task), drop: (task) => quick.act(task, { proposed: null }, `Ещё не готово: «${task.title}»`) });
   setupViews(feed);
+  // Беседы · Задачи · План · Контакты at the bottom of a phone (bottomnav.js, review 2026-12-01 step 2).
+  const planner = () => !$('#details').hidden && details?.current()?.kind === 'planner';
+  const nav = setupBottomNav({
+    state: () => ({ mode: feed.mode(), drawerOpen: Boolean(drawer?.isOpen()) && !isWide(), drawerMode: drawer?.mode() ?? null, planner: planner() && !isWide() }), // the panels are set up a moment later
+    waiting: () => feed.waitingCount?.() ?? 0,
+    go: (view) => goView?.(view),
+    openDrawer: (mode) => drawer?.open(mode),
+    closeDrawer: () => drawer?.close(),
+    openPlanner: () => details?.openPlanner(),
+    closePlanner: () => details?.close(),
+  });
+  const navWatch = new MutationObserver(() => nav.update());
+  for (const node of [$('#drawer'), $('#details')]) navWatch.observe(node, { attributes: true, attributeFilter: ['hidden', 'class'] });
+  const titleUpdate = viewSwitch.update;
+  viewSwitch.update = () => { titleUpdate(); nav.update(); };
+  nav.update();
   setupQuestions({ getView: (id) => feed.view(id), getTask: (id) => feed.task(id), queue: composer.queue, notify });
   setupLinkMarks({ getTask: (id) => feed.task(id), queue: composer.queue, notify }); // «↩» under a message (linkmark.js)
   setupMessageActions(feed, composer, config);

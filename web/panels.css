@@ -208,3 +208,30 @@ body.selecting .composer-area > :not(#select-bar):not(#tag-row), body.selecting 
 .attach-menu { flex-wrap: wrap; gap: 8px 0; justify-content: space-evenly; }
 .attach-menu button { width: 66px; font-size: 12.5px; }
 .task-mark { min-width: 32px; min-height: 32px; display: inline-grid; place-items: center; }
+
+/* The sections at the bottom of a phone (bottomnav.js, review 2026-12-01 step 2): Material 3 navigation bar — the
+   active section's icon in a pill, a count on Беседы. Hidden inside a conversation, a task card, a selection and
+   while typing; on a wide screen the columns do this job. Panels opened from it take the whole width. */
+.bottom-nav { display: none; }
+@media (max-width: 1099px) {
+  .bottom-nav { flex: none; display: flex; background: var(--bar); border-top: 1px solid var(--line); padding: 0 4px env(safe-area-inset-bottom); position: relative; z-index: 2; }
+  body:has(.bottom-nav) .composer-area { padding-bottom: 0; }
+  body.in-chat .composer-area, body:has(#task-screen:not([hidden])) .composer-area, body:has(#message:focus) .composer-area { padding-bottom: env(safe-area-inset-bottom); }
+  .nav-item { flex: 1; min-width: 0; min-height: 60px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+    color: var(--muted); font-size: 12px; font-weight: 500; }
+  .nav-icon { position: relative; display: grid; place-items: center; width: 56px; height: 30px; border-radius: 15px; transition: background-color .15s ease-out; }
+  .nav-icon svg { width: 22px; height: 22px; }
+  .nav-item.on { color: var(--bar-text); font-weight: 600; }
+  .nav-item.on .nav-icon { background: var(--chip); color: var(--link); }
+  .nav-item:active .nav-icon { background: var(--press); }
+  .nav-badge { position: absolute; top: -3px; left: 34px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: #e5533d; color: #fff;
+    font-size: 11px; font-weight: 700; line-height: 18px; text-align: center; font-variant-numeric: tabular-nums; }
+  body.in-chat .bottom-nav, body:has(#task-screen:not([hidden])) .bottom-nav, body.selecting .bottom-nav, body:has(#message:focus) .bottom-nav { display: none; }
+  .panel-modes { display: none; }
+  body.panel-screen .drawer, body.panel-screen .details-panel { width: 100%; box-shadow: none; }
+  #planner-button { display: none; }
+}
+@media (max-width: 1099px) {
+  /* The toast clears the navigation bar where it shows. */
+  body:not(.in-chat):not(.selecting):not(:has(#task-screen:not([hidden]))):not(:has(#message:focus)) .toast { bottom: calc(140px + env(safe-area-inset-bottom)); }
+}

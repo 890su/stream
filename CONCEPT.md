@@ -922,6 +922,14 @@ before: four rows over the messages, three under them, a row of icons under ever
   («→ Анна Тестова · TG PL») · ✨ · send or voice. The tile of the interlocutor shows only when there is a choice
   (two chats or more) or the reply is switched off («+» → «Заметка»); the tag row only when it carries chips.
 
+**Sections at the bottom of a phone** (owner, 2026-12-01, review step 2): a navigation bar **Беседы · Задачи · План ·
+Контакты** under the input — any section in one tap. Беседы — the queue (the count of conversations waiting for a
+decision on its icon); Задачи — the list of the chosen view, a tap on it again opens the filters (the left panel holds
+only them now: boxes, projects, saved views, tags); План — the days over the whole width; Контакты — the directory over
+the whole width. The bar hides in a conversation, a task card, a selection and while typing; ▯ in the top row opens
+what fits the section (filters in Задачи, conversations elsewhere); 📅 is gone from the top row on a phone. A wide
+screen keeps its columns.
+
 ## 6. AI
 
 Everything behind one interface `interpret(event, context) → Interpretation`; the provider is a setting.

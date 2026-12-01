@@ -28,7 +28,7 @@ function element(tag, className, text) {
 // `onContact(key)` — open a conversation; `onPerson(id)` — a person's card on the right; `onTasks()` — show the list
 // of the chosen filter; `onNow()` — the dashboard.
 export function setupDrawer({ feed, onContact, onTask = () => {}, onPerson = () => {}, onTasks = () => {}, onNow = () => {},
-  recentTaskLimit, pinned = () => [], onFilterChange, onCreateProject = () => {} }) {
+  recentTaskLimit, pinned = () => [], onFilterChange, onCreateProject = () => {}, defaultMode = () => null }) {
   const drawer = document.querySelector('#drawer');
   const backdrop = document.querySelector('#drawer-backdrop');
   const bodies = Object.fromEntries(MODES.map((name) => [name, document.querySelector(`#panel-${name}`)]));
@@ -226,7 +226,7 @@ export function setupDrawer({ feed, onContact, onTask = () => {}, onPerson = () 
     if (!drawer.hidden && mode === 'tasks' && feed.mode() !== 'feed') render();
     onFilterChange();
   });
-  document.querySelector('#drawer-button').onclick = () => (isOpen() ? close() : open());
+  document.querySelector('#drawer-button').onclick = () => (isOpen() ? close() : open(defaultMode()));
   document.querySelector('#drawer-close').onclick = close;
   backdrop.onclick = close;
   window.addEventListener('popstate', () => { if (isOpen() && !history.state?.drawer) show(false); });
