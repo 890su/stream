@@ -235,3 +235,26 @@ body.selecting .composer-area > :not(#select-bar):not(#tag-row), body.selecting 
   /* The toast clears the navigation bar where it shows. */
   body:not(.in-chat):not(.selecting):not(:has(#task-screen:not([hidden]))):not(:has(#message:focus)) .toast { bottom: calc(140px + env(safe-area-inset-bottom)); }
 }
+
+/* ⋮ — a menu under the button (popmenu.js; review step 4, 2026-12-01). */
+.pop-menu { position: fixed; z-index: 60; display: grid; min-width: 220px; max-width: calc(100vw - 16px); padding: 6px; border-radius: 14px;
+  background: var(--panel); border: 1px solid var(--line); box-shadow: 0 10px 30px rgb(0 0 0 / 35%); }
+.pop-menu button { display: flex; align-items: center; gap: 14px; min-height: 48px; padding: 6px 14px 6px 12px; border: 0; border-radius: 10px;
+  background: transparent; color: var(--text); font: inherit; font-size: var(--fs-md); text-align: left; cursor: pointer; }
+.pop-menu button:hover, .pop-menu button:focus-visible, .pop-menu button:active { background: var(--press); outline: none; }
+.pop-menu-icon { display: inline-flex; width: 22px; height: 22px; color: var(--muted); }
+.pop-menu-icon svg { width: 22px; height: 22px; }
+.pop-menu-text { display: grid; line-height: 1.25; }
+.pop-menu-text small { color: var(--muted); font-size: var(--fs-xs); }
+
+/* «Настройки» — a screen on a phone, a card on a wide one. */
+dialog.screen { width: 100vw; max-width: 100vw; height: 100dvh; max-height: 100dvh; margin: 0; padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom);
+  border: 0; border-radius: 0; display: none; flex-direction: column; }
+dialog.screen[open] { display: flex; }
+dialog.screen .sheet-head { justify-content: flex-start; gap: 6px; padding: 6px 12px 6px 4px; border-bottom: 1px solid var(--line); }
+.settings-body { display: flex; flex-direction: column; gap: 6px; padding: 8px 18px 24px; }
+.settings-section { margin: 18px 0 4px; font-size: var(--fs-xs); font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.settings-body .dialog-actions { justify-content: space-between; align-items: center; }
+@media (min-width: 1100px) {
+  dialog.screen { width: min(560px, 100vw); height: auto; max-height: 86dvh; margin: auto; border-radius: 16px; border: 1px solid var(--line); }
+}

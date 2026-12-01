@@ -47,6 +47,7 @@ let system;
 let chatView; // { open(key), close(), sync() } — one conversation (CONCEPT.md §2.5)
 let viewSwitch; // the view's name in the top bar (viewswitch.js)
 let goView; // switches the view and opens a conversation (setupViews)
+let openFeed = () => {}; // ⋮ → «Лента» (setupViews)
 let convActions; // convquick.js: the queue marks on a conversation (snooze, requeue, archive)
 
 // The views (docs/plans/2026-11-21-workspace-redesign-design.md): the conversation queue is the root (2026-11-22) —
@@ -94,9 +95,8 @@ function setupViews(feed) {
   goView = go;
   viewSwitch = setupViewTitle({ feed });
   update();
-  // ⋮ → «Лента сообщений».
-  $('#feed-button').onclick = async () => {
-    $('#settings').close();
+  // ⋮ → «Лента».
+  openFeed = async () => {
     if (chatView?.key()) chatView.close();
     enter('feed');
     await feed.setMode('feed');
@@ -362,7 +362,7 @@ async function main() {
     onEvent: (event) => feed.receive(event).then(() => composer.refreshTags()).catch((error) => notify(error.message)),
     onConnect: () => feed.refresh(),
   });
-  await setupSettings(config, feed, () => live.reconnect(), { notify, drawer: () => drawer, system: () => system, updateFilter });
+  await setupSettings(config, feed, () => live.reconnect(), { notify, drawer: () => drawer, system: () => system, updateFilter, openFeed: () => openFeed() });
   await registerWorker(feed, composer, notify);
   startSync(config, notify);
   await feed.refresh();

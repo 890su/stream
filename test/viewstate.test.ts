@@ -96,14 +96,14 @@ test('an unconfirmed task shows only under «Неподтверждённые»'
   }
 });
 
-test('eight shortcuts in the panel order; the default is my active tasks', () => {
+test('«Ещё» holds only what the boxes do not give; the default is all my tasks', () => {
   const entries = taskShortcuts(extra, { now, projects: [], people: [] });
   assert.deepEqual(entries.map((item: any) => item.title),
-    ['Текущие', 'Активные', 'На контроле', 'В ожидании', 'Будущие', 'Неподтверждённые', 'Законченные', 'Отменённые']);
-  assert.deepEqual(entries.map((item: any) => item.count), [2, 10, 2, 1, 3, 2, 1, 1]);
+    ['Все мои', 'Поручено мной', 'Законченные', 'Отменённые']);
+  assert.deepEqual(entries.map((item: any) => item.count), [10, 2, 1, 1]);
   assert.deepEqual(DEFAULT_VIEW, { when: 'all', whose: 'mine', where: {}, box: null });
   assert.equal(WHEN.some((item: any) => item.id === 'pulse'), false);
-  assert.equal(viewTitle({ when: 'all', whose: 'mine', where: {} }), 'Активные', 'a list opened from the panel is named as there');
+  assert.equal(viewTitle({ when: 'all', whose: 'mine', where: {} }), 'Все мои', 'a list opened from the panel is named as there');
   assert.equal(viewTitle({ when: 'all', whose: 'mine', where: { project: 'p1' } }, { projects: [{ id: 'p1', title: 'Сеть' }] }), 'Все открытые · Делаю я · ▸ Сеть');
 });
 

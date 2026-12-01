@@ -1,8 +1,9 @@
-// Top-bar status line (network and outbox), the settings dialog (owner token and copying it to another device,
-// quiet days before a read conversation is archived, archive toggle, filter reset,
-// System screen button) and the service worker registration with update handling.
+// Top-bar status line (network and outbox), ⋮ — a menu (Настройки · Система · Лента; review step 4, 2026-12-01),
+// the «Настройки» screen (quiet days before a read conversation is archived; the owner token and copying it to another
+// device), archive toggle, filter reset, and the service worker registration with update handling.
 import { getSetting, setSetting } from './db.js';
 import { synchronize } from './outbox.js';
+import { popMenu } from './popmenu.js';
 
 const $ = (selector) => document.querySelector(selector);
 
@@ -30,7 +31,7 @@ export function setupStatus() {
   return (next) => { queue = next; update(); };
 }
 
-export async function setupSettings(config, feed, onToken, { notify, drawer, system, updateFilter }) {
+export async function setupSettings(config, feed, onToken, { notify, drawer, system, updateFilter, openFeed }) {
   const dialog = $('#settings');
   // "Show archived" in the top bar: archived messages and topics, in the feed and in the drawer. Off by default.
   const archive = $('#archive-toggle');
@@ -44,7 +45,6 @@ export async function setupSettings(config, feed, onToken, { notify, drawer, sys
   archive.onclick = async () => { const on = archive.getAttribute('aria-pressed') !== 'true'; await setSetting('showArchive', on); await showArchive(on); };
   // Tag filter reset, shown while the feed is filtered (drawer.js).
   $('#filter-reset').onclick = async () => { await feed.setSourceFilter(null); await feed.setTagFilter([]); updateFilter(); drawer()?.render(); };
-  $('#system-button').onclick = () => { dialog.close(); system().open(); };
   const input = $('#owner-token');
   input.minLength = config.min_owner_token_length;
   // Moving to another device (a computer): copy this device's token; it is never shown on screen.
@@ -72,7 +72,12 @@ export async function setupSettings(config, feed, onToken, { notify, drawer, sys
       await feed.render();
     } catch (error) { notify(error.message); days.value = String(savedDays()); }
   };
-  $('#menu-button').onclick = () => dialog.showModal();
+  const menuButton = $('#menu-button');
+  menuButton.onclick = () => popMenu(menuButton, [
+    { icon: 'gear', label: 'Настройки', run: () => dialog.showModal() },
+    { icon: 'pulse', label: 'Система', hint: 'каналы, ключи, журнал', run: () => system().open() },
+    { icon: 'list', label: 'Лента', hint: 'все записи подряд', run: () => openFeed() },
+  ]);
   $('#settings-close').onclick = () => dialog.close();
   $('#token-form').onsubmit = async (event) => {
     event.preventDefault();

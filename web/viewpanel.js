@@ -1,11 +1,12 @@
-// Renders task shortcuts and optional filters in the left panel.
-import { PANEL_FILTERS, WHEN, WHOSE, applyView, countsFor, viewTitle, isDefaultView } from './viewstate.js';
+// The left panel of «Задачи» (review step 4, 2026-12-01): ⚡ Сейчас · Собрать · Фокус (the boxes) · Проекты ·
+// Мои виды · Ещё (all mine, delegated, closed, and «Свой фильтр» to make and save a view). One answer to «где задача».
+import { MORE_LISTS, WHEN, WHOSE, applyView, countsFor, viewTitle, isDefaultView } from './viewstate.js';
 import { projectTreeBlock } from './projectpanel.js';
 import { BOXES } from './boxes.js';
 import { icon } from './icons.js';
 
 export function taskShortcuts(tasks, data) {
-  return PANEL_FILTERS.map(({ title, view }) => ({ view, title, count: applyView(tasks, view, data).length }));
+  return MORE_LISTS.map(({ title, icon: iconName, view }) => ({ view, title, icon: iconName, count: applyView(tasks, view, data).length }));
 }
 
 // The GTD boxes of the panel (CONCEPT.md §2.12): «Собрать» and «Фокус», each with its count.
@@ -76,14 +77,15 @@ export function viewPanel(ctx) {
   if (view.box ? located : !simple) box.append(element('div', 'view-scope', viewTitle(view, ctx)));
   const filterRows = shortcuts.map((item) => {
     const on = ctx.inTasks && !ctx.now?.on && simple && item.view.when === view.when && item.view.whose === view.whose;
-    return row(item.title, item.count, on, () => open(item.view));
+    return row(item.title, item.count, on, () => open(item.view), item.icon);
   });
 
   const project = view.where?.project;
   const tree = projectTreeBlock({ projects, tasks, current: project, onCreate: ctx.onCreateProject,
     onOpen: (id) => open({ when: 'all', whose: 'all', where: { project: id } }) });
   box.append(section('projects', 'Проекты', expanded, Boolean(project), tree));
-  box.append(section('lists', 'Фильтры', expanded, simple && ctx.inTasks && !ctx.now?.on, ...filterRows));
+  const saved = savedViews(ctx, view, data, open);
+  if (saved.length) box.append(element('h3', 'drawer-section', 'Мои виды'), ...saved);
 
   const chips = (axis, options) => {
     const counts = countsFor(tasks, view, axis, data);
@@ -97,14 +99,17 @@ export function viewPanel(ctx) {
     }
     return wrap;
   };
-  const options = [
+  const custom = !simple && !project && !view.box;
+  const builder = [
     element('h3', 'drawer-section', 'Срок и состояние'), chips('when', WHEN),
     element('h3', 'drawer-section', 'Роль'), chips('whose', WHOSE),
     directorySearch(ctx, view, data, set),
-    ...savedViews(ctx, view, data, open),
+    saveForm(ctx, view),
   ];
-  if (ctx.showApply) options.push(button('chip on view-apply', 'Показать задачи', done));
-  box.append(section('filters', 'Ещё фильтры', expanded, !simple && !project && !view.box, ...options.filter(Boolean)));
+  if (ctx.showApply) builder.push(button('chip on view-apply', 'Показать задачи', done));
+  const own = section('custom', 'Свой фильтр', expanded, custom, ...builder.filter(Boolean));
+  own.classList.add('view-custom');
+  box.append(section('more', 'Ещё', expanded, (simple || custom) && ctx.inTasks && !ctx.now?.on, ...filterRows, own));
   return box;
 }
 
@@ -137,22 +142,22 @@ function directorySearch(ctx, view, data, set) {
 }
 
 function savedViews(ctx, view, data, open) {
-  const nodes = [];
-  const saved = ctx.store.saved();
-  if (saved.length || !isDefaultView(view)) nodes.push(element('h3', 'drawer-section', 'Мои виды'));
-  for (const item of saved) {
+  return ctx.store.saved().map((item) => {
     const line = element('div', 'view-saved');
-    line.append(row(item.title, applyView(ctx.tasks, item.view, data).length, false, () => open(item.view)),
+    const on = ctx.inTasks && JSON.stringify(item.view) === JSON.stringify(view);
+    line.append(row(item.title, applyView(ctx.tasks, item.view, data).length, on, () => open(item.view)),
       button('icon-button', '×', () => { ctx.store.remove(item.id); ctx.store.set({}); }, `Удалить вид «${item.title}»`));
-    nodes.push(line);
-  }
-  if (!isDefaultView(view)) {
-    const form = element('form', 'view-save');
-    const input = Object.assign(document.createElement('input'), { placeholder: 'Название вида', maxLength: 60, className: 'details-input view-search' });
-    input.setAttribute('aria-label', 'Название вида');
-    form.append(input, button('chip suggest', 'Сохранить', () => form.requestSubmit()));
-    form.onsubmit = (event) => { event.preventDefault(); ctx.store.save(input.value || viewTitle(view, ctx)); ctx.store.set({}); };
-    nodes.push(form);
-  }
-  return nodes;
+    return line;
+  });
+}
+
+// The filter made by hand is kept as «Мои виды» under a name.
+function saveForm(ctx, view) {
+  if (isDefaultView(view) || view.box) return null;
+  const form = element('form', 'view-save');
+  const input = Object.assign(document.createElement('input'), { placeholder: 'Название вида', maxLength: 60, className: 'details-input view-search' });
+  input.setAttribute('aria-label', 'Название вида');
+  form.append(input, button('chip suggest', 'Сохранить в «Мои виды»', () => form.requestSubmit()));
+  form.onsubmit = (event) => { event.preventDefault(); ctx.store.save(input.value || viewTitle(view, ctx)); ctx.store.set({}); };
+  return form;
 }

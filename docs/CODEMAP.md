@@ -104,7 +104,7 @@ the device (`web/projection.js`, `web/taskfold.js`, `web/conversations.js`) — 
 | `layout.js` | the wide-screen breakpoint the panels follow (docked or sliding); none in node tests |
 | `app.js` | entry: wires everything, message action dispatch, view changes (old saved views map to new), the link window's context |
 | `viewswitch.js` | the views of the centre and the system back: the conversation queue is the root (`backTarget` — the view under a conversation, else home; `toHome`); the view title in the top bar (`viewTitle`: the queue — «Ждут решения: N»; `setupViewTitle`). No switch by the input since 2026-11-21 |
-| `settings.js` | status line, settings dialog (token, copying it to another device, quiet days before a read conversation is archived), service worker registration |
+| `settings.js` | status line, ⋮ — a menu (Настройки · Система · Лента), the «Настройки» screen (quiet days before a read conversation is archived; token, copying it to another device), service worker registration |
 | `feed.js` | the centre: home (the conversation queue, queuehome.js; back from a conversation on the same tile), «Сейчас» (the dashboard), one conversation (task plaques + messages in a row), Задачи (task rows by the panel's filter), Лента (bursts, chain lines); the open conversation doubles as the contact filter in Задачи and Лента |
 | `dashboard.js` | the dashboard («▶ Сейчас» in the panel's «Задачи»), top-down like the queue: in work on top («Готово», «Пауза») or «Вернуться к…», paused under it, next in the order of «До конца дня» under them (`dashboardOrder`, `dashboardNodes`) |
 | `feedpage.js` | where the centre's messages come from: media files (object URLs) and journal pages (refresh, older history; `fill` back to `queue.since` at once, `hasOlder`) |
@@ -116,7 +116,7 @@ the device (`web/projection.js`, `web/taskfold.js`, `web/conversations.js`) — 
 | `taskview.js` | the «Задачи» centre by the view: the pulse of its tasks, one project by its sections, or a list by dates / tags / people (`taskViewNodes`) |
 | `viewstate.js` | pure: the view of «Задачи» — a GTD box (`box`, boxes.js) or when (`WHEN`: current, waiting, future, unconfirmed, done, cancelled and older ones) · whose (`WHOSE`, with `control`) · where (project, counterparty, person); the panel's filters `PANEL_FILTERS`; `applyView`, `countsFor`, `viewTitle`, `dueGroups`; an unconfirmed task only under «Неподтверждённые» |
 | `viewstore.js` | device storage of the current view and «Мои виды»; listeners redraw (`viewStore`) |
-| `viewpanel.js` | «▶ Сейчас» (the dashboard) and the panel's eight task filters with counts (`taskShortcuts`), project tree, expandable filters and saved views |
+| `viewpanel.js` | the «Задачи» panel: ⚡ Сейчас, the boxes, project tree, «Мои виды», «Ещё» (`taskShortcuts` — Все мои, Поручено мной, Законченные, Отменённые; «Свой фильтр» with saving a view) |
 | `pulse.js` | pure: the blocks the dashboard draws — in work, paused, today (incl. overdue work), watch with alerts, projects, later; `pulseBlocks`, `importance`, `projectHealth`, `pulseCount` |
 | `focus.js` | pure: one task of mine in work (`inWork`, `isMineToDo`), «▶ В работу» / «Пауза» changes with `resume_note` (`startWork`, `pauseWork`, `resumeNoteOf`), `workedMinutes` from the status history |
 | `contacts.js` | pure: the directory (mirror of `src/contacts/fold.ts`), `markCounterparties` (titles for rows) |
@@ -156,6 +156,7 @@ the device (`web/projection.js`, `web/taskfold.js`, `web/conversations.js`) — 
 | `chathead.js` | pure: the conversation's one-row head on a phone — `headParts` (the line under the name: the task or how long it waits; whether the topic line needs its own row) and `seriesHeads` (the channel line once per series of bubbles, feed.js) |
 | `bottomnav.js` | the bottom navigation on a phone: Беседы · Задачи · План · Контакты (`setupBottomNav`, the queue's count on Беседы, Задачи again — the filters, panels over the whole width); `navActive` is pure — which section is in front |
 | `icons.js` | the app's one set of drawn icons (24-px grid, one stroke): `icon(name)`, `iconMarkup(name)`, `setIcon(node, value)` — a known name draws, anything else is text; boxes, conversation kinds, snooze, action bars, menus, chips use it |
+| `popmenu.js` | a small menu under a button (`popMenu(anchor, items)`: icon, label, quiet hint; 48-px rows; outside tap, Escape and the system back close it) — the top bar's ⋮ |
 | `swipe.js` | a horizontal swipe on a list item (task rows, plaques, conversation rows), only from the middle column: follow, arm, act; not a tap; with a mouse (`peek`) the pointer at an edge shows that side's action and a press runs it (`peekSide`) |
 | `peoplerow.js` | the line of interlocutors over the input of an open conversation: one tile per chat that can be answered (`replyChats`), the chosen one leftmost with 📣 gets the reply (`rowOrder`); `conversationTask`, `chatParties` |
 | `swipezones.js` | screen swipes by columns 25 / 50 / 25: tabs Беседы · Задачи, the left panel before them, the right one after; in the right panel — the card's tabs, close before the first (`zoneOf`, `swipeAction`) |

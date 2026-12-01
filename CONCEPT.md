@@ -598,7 +598,10 @@ project's «Идеи») · Сегодня (`doing`, a start or a due on or befor
 block in the calendar (its day counts as a start). **`deferred` is folded into the start:** «Отложить до…» sets the
 start; an old deferred task reads its `remind_at` day as the start (derived, no events written). **The «Задачи»
 panel:** «▶ Сейчас», then «Собрать» (Входящие) and «Фокус» (Сегодня · Следующие · Завтра · Запланировано ·
-Когда-нибудь · Жду, with counts), «Проекты», «Фильтры» (the earlier eight and «Ещё фильтры», folded). **«Когда?»**
+Когда-нибудь · Жду, with counts), «Проекты», «Мои виды» (saved views, when any) and «Ещё» (folded: Все мои · Поручено
+мной · Законченные · Отменённые and «Свой фильтр» — time and state, role, person or counterparty, «Сохранить в «Мои
+виды»»). The old filters that were the boxes under other names (Текущие = ⚡ Сейчас, Неподтверждённые = Входящие, В
+ожидании = Жду, Будущие = Запланировано) left the panel (review step 4, 2026-12-01); a saved view with them still opens. **«Когда?»**
 (a swipe left on a row, the card's chips) opens one window: the boxes on the left, a calendar and a time on the right,
 the due below.
 
@@ -726,6 +729,12 @@ someone's message selects only that person and quotes the message; the input nam
 «Сообщение для 2: Анна, Борис») or says «Комментарий к задаче». Kept (owner, 2026-11-25): the head toggle «По задаче /
 Вся переписка с …» switches the same mode as 💬, and the long press on «Отправить» lists «Кому отправить» — choosing
 selects only that person with that channel.
+**«Лента» and chats, 2026-12-01** (owner: «нужна общая лента комментариев по задаче и чаты с собеседниками»): the 💬 toggle
+became the first tile, «Лента» — filled while on: the task's thread with its comments, the input writes a comment or, when
+a person is chosen in it (outlined — a recipient, the last writer at opening), to them. A tap on a person's tile opens
+that person's whole chat (the tile filled) and the input answers them; «Лента» goes back. In the thread a long press on
+a tile adds or takes out a recipient (several — one message each, as before). The strip scrolls sideways; with two people
+or more «N ⌄» at its right unfolds the whole list, one person per row with role and channel.
 
 **Quick task under a message 2026-11-30** (owner: «внизу сообщения… иконка добавить задачу с открытием быстрого поля»):
 in the icon row under a message (continue · link) a «☑+» opens a quick sheet over the input — the title (the message's
@@ -834,7 +843,7 @@ root; the paragraphs on «Беседы» states, «Завершённые» and 
   last chip groups the list: «По срокам» (sections, default), «По меткам», «По людям»; the choice is remembered on
   the device.
 - **«Лента»** — all messages in a row like a chat, newest at the bottom; for analysis and history (filters by tags,
-  sources, people, dates; later an AI analyst selection, §9). Opened from ⋮ → «Лента сообщений» (2026-11-19);
+  sources, people, dates; later an AI analyst selection, §9). Opened from ⋮ → «Лента» (2026-11-19);
   back — «Беседы» or «Задачи». The chosen view (Беседы or Задачи) is remembered per device; Лента is not.
 
 **Saved task filters are data**: conditions over task fields and conversation state (field, operator, value;
@@ -868,7 +877,7 @@ title over a message. A swipe left-to-right closes it.
 **Input.** Right of the field — the paper clip (photo, file) and the voice button, which becomes «Отправить» once
 text or a file is there. Tags chosen in the row are saved in the event (`payload.tags`) as a hint for triage. One
 feed for all devices: what is written on the phone appears on the computer at once and back. A new device connects
-with the owner token: on the old one ⋮ → Доступ → «Скопировать токен», on the new one paste and «Сохранить»; the
+with the owner token: on the old one ⋮ → Настройки → Доступ → «Скопировать токен», on the new one paste and «Сохранить токен»; the
 token is never shown on screen.
 
 **Input faster than a messenger:** at most two taps from unlock to recording. A home-screen shortcut opens voice
@@ -929,6 +938,12 @@ only them now: boxes, projects, saved views, tags); План — the days over t
 the whole width. The bar hides in a conversation, a task card, a selection and while typing; ▯ in the top row opens
 what fits the section (filters in Задачи, conversations elsewhere); 📅 is gone from the top row on a phone. A wide
 screen keeps its columns.
+
+**⋮ is a menu** (review step 4, 2026-12-01): Настройки · Система · Лента. «Настройки» is a screen on a phone (a card on a
+wide one): «Беседы» — quiet days before a read conversation is archived; «Доступ» — the outbox state and the owner token.
+**AI triage off by default** (owner, 2026-12-01: «отключить обработку чатов ИИ»): the switch «Разбор задач (ИИ)» on
+«Система» is off until switched on; while off nothing of the AI is shown — no proposals, questions, unconfirmed AI tasks,
+nor «Ждут решения» for the AI; only a day of my task brings a conversation back to the queue.
 
 **Icons, type, contrast** (owner, 2026-12-01, review step 3): one set of drawn icons (`web/icons.js`: 24-px grid, one
 stroke) for everything structural — boxes, kinds of conversations, the archive, snooze, the task's action bar, «Когда?»,

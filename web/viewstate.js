@@ -32,7 +32,17 @@ export const WHOSE = [
 // `box` — a GTD box (boxes.js, CONCEPT.md §2.12): when set, it replaces `when`.
 export const DEFAULT_VIEW = { when: 'all', whose: 'mine', where: {}, box: null };
 
-// The left panel's filters, in order (docs/plans/2026-11-21-workspace-redesign-design.md).
+// The panel's «Ещё» (review step 4, 2026-12-01): only the lists the boxes do not give — all mine, delegated, closed.
+// «Текущие», «В ожидании», «Будущие», «Неподтверждённые» were the boxes under other names (⚡ Сейчас, Жду,
+// Запланировано, Входящие) and left the panel; a saved view with them still opens and is named as before.
+export const MORE_LISTS = [
+  { title: 'Все мои', icon: 'person', view: { when: 'all', whose: 'mine', where: {} } },
+  { title: 'Поручено мной', icon: 'group', view: { when: 'all', whose: 'control', where: {} } },
+  { title: 'Законченные', icon: 'check', view: { when: 'done', whose: 'all', where: {} } },
+  { title: 'Отменённые', icon: 'cross', view: { when: 'cancelled', whose: 'all', where: {} } },
+];
+
+// The left panel's filters before 2026-12-01 — names for old saved views and links.
 export const PANEL_FILTERS = [
   { title: 'Текущие', view: { when: 'current', whose: 'all', where: {} } },
   { title: 'Активные', view: { when: 'all', whose: 'mine', where: {} } },
@@ -125,7 +135,7 @@ export function viewTitle(view, { projects = [], counterparties = [], people = [
   if (view.box) return [boxTitle(view.box), where.project ? `▸ ${projects.find((item) => item.id === where.project)?.title ?? 'проект'}` : '',
     where.counterparty ? `◆ ${counterparties.find((item) => item.id === where.counterparty)?.title ?? 'контрагент'}` : '',
     where.person ? people.find((item) => item.id === where.person)?.name ?? 'человек' : ''].filter(Boolean).join(' · ');
-  const panel = !Object.values(where).some(Boolean) && PANEL_FILTERS.find((item) => item.view.when === view.when && item.view.whose === view.whose);
+  const panel = !Object.values(where).some(Boolean) && [...MORE_LISTS, ...PANEL_FILTERS].find((item) => item.view.when === view.when && item.view.whose === view.whose);
   if (panel) return panel.title;
   return [
     WHEN.find((item) => item.id === view.when)?.title,

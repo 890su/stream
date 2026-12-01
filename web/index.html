@@ -35,7 +35,7 @@
     <button id="archive-toggle" type="button" class="icon-button" aria-pressed="false" aria-label="Показывать архив">
       <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="4.5" rx="1"/><path d="M5 9v9.5a1.5 1.5 0 0 0 1.5 1.5h11a1.5 1.5 0 0 0 1.5-1.5V9M10 13h4"/></svg>
     </button>
-    <button id="menu-button" type="button" class="icon-button" aria-label="Настройки" aria-haspopup="dialog">
+    <button id="menu-button" type="button" class="icon-button" aria-label="Меню" aria-haspopup="menu">
       <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="12" cy="19" r="1.8"/></svg>
     </button>
   </header>
@@ -286,25 +286,30 @@
 
 
 
-  <dialog id="settings" aria-labelledby="settings-title">
-    <form id="token-form" method="dialog">
-      <h2 id="settings-title">Доступ</h2>
-      <label for="owner-token">Токен владельца</label>
-      <input id="owner-token" type="password" autocomplete="off" spellcheck="false">
-      <p class="hint">Токен хранится только в этом браузере. Без сети записи ждут на устройстве и уходят сами.</p>
-      <p class="hint">Другое устройство: здесь «Скопировать токен», там ⋮ → Доступ → вставить → «Сохранить». Исходный токен — <code>STREAM_OWNER_TOKEN</code> в <code>/srv/stream/.env</code> на сервере.</p>
-      <button id="token-copy" type="button" class="link-button" hidden>Скопировать токен для другого устройства</button>
-      <p id="queue-count" class="hint" role="status"></p>
+  <!-- ⋮ → «Настройки» (review step 4, 2026-12-01): a screen on a phone, sections «Беседы» and «Доступ». -->
+  <dialog id="settings" class="screen" aria-labelledby="settings-title">
+    <header class="sheet-head">
+      <button id="settings-close" type="button" class="icon-button" aria-label="Назад">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
+      </button>
+      <h2 id="settings-title">Настройки</h2>
+    </header>
+    <form id="token-form" class="sheet-body settings-body" method="dialog">
+      <h3 class="settings-section">Беседы</h3>
       <p class="days-field">
         <label for="archive-read-days">Прочитанные беседы — в архив через</label>
         <input id="archive-read-days" type="number" min="0" max="30" step="1" inputmode="numeric" value="3">
         <span>дн. (0 — никогда)</span>
       </p>
-      <button id="system-button" type="button" class="link-button">Система: источники и отправки</button>
-      <button id="feed-button" type="button" class="link-button">Лента сообщений: все записи подряд, для анализа</button>
+      <h3 class="settings-section">Доступ</h3>
+      <p id="queue-count" class="hint" role="status"></p>
+      <label for="owner-token">Токен владельца</label>
+      <input id="owner-token" type="password" autocomplete="off" spellcheck="false">
+      <p class="hint">Токен хранится только в этом браузере. Без сети записи ждут на устройстве и уходят сами.</p>
+      <p class="hint">Другое устройство: здесь «Скопировать токен», там ⋮ → Настройки → Доступ → вставить → «Сохранить токен». Исходный токен — <code>STREAM_OWNER_TOKEN</code> в <code>/srv/stream/.env</code> на сервере.</p>
       <div class="dialog-actions">
-        <button id="settings-close" type="button" class="link-button">Закрыть</button>
-        <button type="submit" class="primary">Сохранить</button>
+        <button id="token-copy" type="button" class="link-button" hidden>Скопировать токен</button>
+        <button type="submit" class="primary">Сохранить токен</button>
       </div>
     </form>
   </dialog>
