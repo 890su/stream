@@ -29,6 +29,24 @@ export function rowDate(task, now = new Date()) {
   return { text: `${prefix}${short(day)}${time ? ` ${time}` : ''}`, state: 'later' };
 }
 
+// The date a row shows in `group` (taskview.js keys): nothing when the group's head already says it — «Сегодня» of a
+// box or of the due groups, a day of «Запланировано» (only its time then), «Завтра» by due (owner, 2026-12-01: «плитки
+// задач плохо скомпонованы» — «сегодня» on every row under «Сегодня» was noise).
+export function shownDate(task, group, now = new Date()) {
+  const date = rowDate(task, now);
+  if (!date || !group) return date;
+  const start = startDay(task);
+  const due = task.due ? String(task.due).slice(0, 10) : null;
+  const time = start && task.start?.time ? task.start.time : '';
+  const today = localDay(now);
+  if (start) {
+    if ((group === 'view:box:today' && start === today) || group === `view:box:${start}`) return time ? { text: time, state: date.state } : null;
+    return date;
+  }
+  if ((group === 'view:today' && due === today) || (group === 'view:tomorrow' && due === addDays(today, 1))) return null;
+  return date;
+}
+
 // A group's tasks in the manual order: ordered first by `order`, the rest after them in the order they came.
 export function byOrder(tasks) {
   if (!tasks.some((task) => typeof task.order === 'number')) return tasks;

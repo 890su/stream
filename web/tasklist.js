@@ -6,7 +6,7 @@ import { withWhom } from './conversations.js';
 import { partyName } from './parties.js';
 import { matchesFilter } from './filters.js';
 import { startDay } from './boxes.js';
-import { rowDate } from './taskorder.js';
+import { shownDate } from './taskorder.js';
 
 const day = new Intl.DateTimeFormat('ru', { day: 'numeric', month: 'short' });
 const weekday = new Intl.DateTimeFormat('ru', { weekday: 'short' });
@@ -47,8 +47,10 @@ export function rowParts(task, views, { showAssignee = false, showProject = true
   if (task.proposed === 'done') parts.push('готово?');
   if (task.items?.length) parts.push(`☑ ${itemsProgress(task)}`);
   const who = task.roles?.executors?.[0] ?? task.roles?.responsible;
-  if (showAssignee && who) parts.push(partyName(who, views));
-  const whom = withWhom(views).slice(0, 2).join(', ');
+  // «Я» on my own tasks says nothing (owner, 2026-12-01): only someone else doing it is named.
+  const doer = showAssignee && who && who !== 'me' ? partyName(who, views) : '';
+  if (doer) parts.push(doer);
+  const whom = withWhom(views).filter((name) => name !== doer).slice(0, 2).join(', ');
   if (whom) parts.push(whom);
   if (task.confidence !== undefined && task.confidence < 0.6) parts.push('проверьте');
   return parts;
@@ -71,8 +73,10 @@ export function listCount(tasks, filter, now = new Date()) {
   return sectionsOf(tasks, filter, now).filter((section) => !section.folded).reduce((sum, section) => sum + section.tasks.length, 0);
 }
 
-// One task row, like Doit.im (owner, 2026-11-30): ⠿ handle (when the list can be reordered) · «Готово» mark · the date
-// (the start, else «до» the due; a passed one in colour) and the title · facts under it · ⚡ (taskquick.js).
+// One task row, like Doit.im (owner, 2026-11-30): ⠿ handle (when the list can be reordered) · «Готово» mark · the title
+// on a line of its own (up to two lines) · under it one quiet line — the date (the start, else «до» the due; a passed one
+// in colour; none when the group's head says it), then the facts · ⚡ (taskquick.js). Owner, 2026-12-01: the date
+// beside the title squeezed it into a narrow column.
 // `group` — the list group the row is in (a drag lands in it); `onDrop` — what a drag of this row changes.
 export function taskRow(task, views, { onOpen, showAssignee, showProject = true, quick, onDrop = null, group = null }) {
   const item = element('div', `task-item ${task.status}${task.proposed === 'done' ? ' proposed' : ''}`);
@@ -81,15 +85,17 @@ export function taskRow(task, views, { onOpen, showAssignee, showProject = true,
   const main = element('button', 'task-main');
   main.type = 'button';
   const text = element('span', 'task-text');
-  const line = element('span', 'task-line');
-  const date = rowDate(task);
-  if (date) line.append(element('span', `task-date ${date.state}`, date.text));
-  line.append(element('span', 'task-title', task.title));
-  text.append(line);
+  text.append(element('span', 'task-title', task.title));
+  const date = shownDate(task, group);
   const parts = rowParts(task, views, { showAssignee, showProject });
-  // The start is the date shown; a due as well goes under the title, red once passed.
-  if (startDay(task) && task.due) parts.unshift(`срок ${dueLabel(task)?.text ?? String(task.due).slice(0, 10)}`);
-  if (parts.length) text.append(element('span', 'task-meta', parts.join(' · ')));
+  // The start is the date shown; a due on another day goes after it, red once passed.
+  if (startDay(task) && task.due && String(task.due).slice(0, 10) !== startDay(task)) parts.unshift(`срок ${dueLabel(task)?.text ?? String(task.due).slice(0, 10)}`);
+  if (date || parts.length) {
+    const meta = element('span', 'task-meta');
+    if (date) meta.append(element('span', `task-date ${date.state}`, date.text));
+    if (parts.length) meta.append(document.createTextNode(`${date ? ' · ' : ''}${parts.join(' · ')}`));
+    text.append(meta);
+  }
   main.append(text);
   main.onclick = () => onOpen(task.id);
   item.append(main);

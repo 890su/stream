@@ -96,6 +96,9 @@ test('a task row names its executor, else the responsible, unless the list is «
   assert.ok(rowParts(legacy, [], { showAssignee: true, now }).includes('Марек'));
   assert.ok(!rowParts(legacy, [], { showAssignee: false, now }).includes('Марек'));
   assert.ok(rowParts(theirs, views, { showAssignee: true, now }).includes('Анна Тестова'));
+  // My own task does not say «Я» (owner, 2026-12-01).
+  const [mine] = foldTasks([create({ status: 'todo', roles: { author: 'me', responsible: 'me', executors: ['me'] } })]);
+  assert.ok(!rowParts(mine, [], { showAssignee: true, now }).includes('Я'));
 });
 
 test('the «Задачи» list groups by the most used tag or by the first person; the rest goes last', async () => {

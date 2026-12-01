@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 // @ts-expect-error Browser modules are deliberately buildless JavaScript.
-import { rowDate, byOrder, reorder, groupDrop } from '../web/taskorder.js';
+import { rowDate, shownDate, byOrder, reorder, groupDrop } from '../web/taskorder.js';
 // @ts-expect-error Browser modules are deliberately buildless JavaScript.
 import { taskActivity } from '../web/cardtalk.js';
 // @ts-expect-error Browser modules are deliberately buildless JavaScript.
@@ -23,6 +23,19 @@ test('the date before the title: the start, else «до» the due; a passed one 
   assert.deepEqual(rowDate(t('a', { start: { date: '2026-12-24' }, due: '2026-12-01' }), now), { text: '24.12', state: 'later' });
   assert.equal(rowDate(t('a'), now), null);
   assert.equal(rowDate(t('a', { status: 'done', start: { date: '2026-11-30' } }), now), null);
+});
+
+test('a row shows no date its group already says (owner, 2026-12-01)', () => {
+  const today = t('a', { start: { date: '2026-11-30' } });
+  assert.equal(shownDate(today, 'view:box:today', now), null);
+  assert.deepEqual(shownDate(today, null, now), { text: 'сегодня', state: 'today' }); // «Сейчас», no group
+  assert.deepEqual(shownDate(t('a', { start: { date: '2026-11-30', time: '15:00' } }), 'view:box:today', now), { text: '15:00', state: 'today' });
+  assert.deepEqual(shownDate(t('a', { start: { date: '2026-11-27' } }), 'view:box:late', now), { text: '27.11', state: 'late' });
+  assert.equal(shownDate(t('a', { start: { date: '2026-12-04' } }), 'view:box:2026-12-04', now), null);
+  assert.deepEqual(shownDate(t('a', { start: { date: '2026-12-04', time: '10:00' } }), 'view:box:2026-12-04', now), { text: '10:00', state: 'soon' });
+  assert.equal(shownDate(t('a', { due: '2026-11-30' }), 'view:today', now), null);
+  assert.equal(shownDate(t('a', { due: '2026-12-01' }), 'view:tomorrow', now), null);
+  assert.deepEqual(shownDate(t('a', { due: '2026-12-01' }), 'view:week', now), { text: 'до завтра', state: 'soon' });
 });
 
 test('manual order: ordered first, the rest after them as they came', () => {

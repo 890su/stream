@@ -43,7 +43,7 @@ test('a tile says how many are unread, none when 0; a read tile does not say «�
   const [answered] = run([tg('2', '2026-11-18T09:00:00', 'a'), mine('2', '2026-11-18T09:10:00', 'ok')]);
   const facts = tileFacts(answered, { now });
   assert.deepEqual([answered.queue.section, facts.count], ['read', 0]);
-  assert.ok(!facts.state.includes('ждёт'));
+  assert.equal(facts.state, ''); // no «прочитана …» (owner, 2026-12-01)
   assert.equal(facts.section, 'read');
 });
 

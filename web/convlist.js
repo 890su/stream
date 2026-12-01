@@ -92,8 +92,9 @@ export function tileFacts(conversation, { now = new Date(), hotHours = 2, counte
     open: conversation.queue?.open ?? null,
     ask,
     section: conversation.queue?.section ?? null,
-    // «Прочитанные» wait for nothing: the time like an archive tile, or «из архива» after ↧ (queue.js `requeued`).
-    state: conversation.queue?.section === 'read' ? (conversation.queue.requeued ? 'из архива' : `прочитана ${moment(conversation.queue.moment, now)}`)
+    // «Прочитанные» wait for nothing: no state line (owner, 2026-12-01 — «прочитана …» is not needed), only
+    // «из архива» after ↧ (queue.js `requeued`).
+    state: conversation.queue?.section === 'read' ? (conversation.queue.requeued ? 'из архива' : '')
       : ask ? `${ask} · ${waitedLabel(waitedMs)}` : conversation.queue?.open ? `${conversation.queue.open} · ${waitedLabel(waitedMs)}` : `ждёт ${waitedLabel(waitedMs)}`,
     hot: waitedMs >= hotHours * 3_600_000,
     count: conversation.queue?.unread ?? 0,
@@ -131,7 +132,8 @@ export function convRow(conversation, { now = new Date(), hotHours, counterparti
   // opens the conversation card; the task opens from its head or by a swipe.
   const taskLine = facts.task ? element('div', `conv-task${facts.task.guessed ? ' guessed' : ''}`, `▸ ${facts.task.title}${facts.task.guessed ? ' ?' : ''}`) : null;
   const text = element('div', 'conv-snippet', `${facts.mine ? 'Вы: ' : ''}${facts.snippet}`);
-  const meta = element('div', `conv-meta${facts.ask && !archived ? ' asks' : ''}`, [state, !archived && facts.count > 0 ? `${facts.count} новых` : '', facts.counterparty ?? '', ...facts.tags].filter(Boolean).join(' · '));
+  const metaText = [state, !archived && facts.count > 0 ? `${facts.count} новых` : '', facts.counterparty ?? '', ...facts.tags].filter(Boolean).join(' · ');
+  const meta = metaText ? element('div', `conv-meta${facts.ask && !archived ? ' asks' : ''}`, metaText) : null;
   body.append(...[head, taskLine, text, meta].filter(Boolean));
   body.onclick = () => on.open(conversation.key);
   body.onkeydown = (event) => { if (event.key === 'Enter' && event.target === body) on.open(conversation.key); };

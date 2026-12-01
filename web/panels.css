@@ -266,7 +266,7 @@ dialog.screen .sheet-head { justify-content: flex-start; gap: 6px; padding: 6px 
 .task-add-plus { font-size: 26px; line-height: 1; font-weight: 400; }
 .task-add-fab:active { transform: scale(.97); }
 body.tasks-view:not(.in-chat):not(.selecting):not(:has(#task-screen:not([hidden]))) .task-add-fab { display: inline-flex; }
-body.tasks-view #feed-list { padding-bottom: 68px; }
+body.tasks-view #feed-list { flex: 1 0 auto; padding-bottom: 68px; } /* a short list too: the button stays at the bottom */
 .task-add-form { display: flex; flex-direction: column; gap: 10px; padding: 14px 16px 12px; }
 .task-add-heading { margin: 0; font-size: var(--fs-lg); }
 .task-add-title { font-size: var(--fs-md); min-height: 48px; }
