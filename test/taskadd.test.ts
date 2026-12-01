@@ -1,0 +1,33 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+// @ts-expect-error — a browser module without types
+import { addFields, defaultBox, ADD_BOXES } from '../web/taskadd.js';
+// @ts-expect-error — a browser module without types
+import { emptyText } from '../web/taskview.js';
+
+// «+ Задача» on the task lists (review step 5, 2026-12-01). Fictional titles only.
+const now = new Date(2026, 11, 1, 10, 0);
+
+test('a new task goes to the open box; a project list gives «Следующие», anything else «Входящие»', () => {
+  assert.deepEqual(ADD_BOXES.map((box: any) => box.id), ['inbox', 'today', 'tomorrow', 'next', 'someday']);
+  assert.equal(defaultBox({ box: 'today' }), 'today');
+  assert.equal(defaultBox({ box: 'scheduled' }), 'tomorrow');
+  assert.equal(defaultBox({ box: 'waiting' }), 'inbox');
+  assert.equal(defaultBox({ when: 'all', whose: 'all', where: { project: 'p1' } }), 'next');
+  assert.equal(defaultBox({ when: 'done', whose: 'all', where: {} }), 'inbox');
+});
+
+test('the fields of a new task of mine in each box', () => {
+  const roles = { author: 'me', responsible: 'me', executors: ['me'] };
+  assert.deepEqual(addFields('Купить кабель', 'inbox', { now }), { op: 'create', title: 'Купить кабель', status: 'inbox', roles });
+  assert.deepEqual(addFields('Купить кабель', 'today', { now }), { op: 'create', title: 'Купить кабель', status: 'todo', roles, start: { date: '2026-12-01', time: null } });
+  assert.deepEqual(addFields('Купить кабель', 'tomorrow', { now }).start, { date: '2026-12-02', time: null });
+  assert.deepEqual(addFields('Купить кабель', 'next', { now, project: 'p1' }), { op: 'create', title: 'Купить кабель', status: 'todo', roles, project: 'p1' });
+  assert.equal(addFields('Купить кабель', 'someday', { now }).someday, true);
+});
+
+test('an empty list says what to do next', () => {
+  assert.match(emptyText({ box: 'inbox' }), /«\+ Задача»/);
+  assert.match(emptyText({ box: 'scheduled' }), /«Когда\?»/);
+  assert.match(emptyText({ when: 'all', whose: 'mine', where: {} }), /«Свой фильтр»/);
+});

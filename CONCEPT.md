@@ -939,6 +939,12 @@ the whole width. The bar hides in a conversation, a task card, a selection and w
 what fits the section (filters in Задачи, conversations elsewhere); 📅 is gone from the top row on a phone. A wide
 screen keeps its columns.
 
+**Touch, «+ Задача», empty lists** (review step 5, 2026-12-01): on a phone every control takes a finger — rows at least
+48 px, small icons keep their look with an invisible zone around them. On «Задачи» an extended button «+ Задача» at the
+bottom right opens a sheet: the title and a box (Входящие · Сегодня · Завтра · Следующие · Когда-нибудь), the open
+list's box chosen; in a project's list the task goes into the project. An empty list says the next step («+ Задача»,
+«Когда?», «Свой фильтр»); a reply not sent is red with a mark and «Повторить».
+
 **⋮ is a menu** (review step 4, 2026-12-01): Настройки · Система · Лента. «Настройки» is a screen on a phone (a card on a
 wide one): «Беседы» — quiet days before a read conversation is archived; «Доступ» — the outbox state and the owner token.
 **AI triage off by default** (owner, 2026-12-01: «отключить обработку чатов ИИ»): the switch «Разбор задач (ИИ)» on

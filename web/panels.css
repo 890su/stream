@@ -258,3 +258,47 @@ dialog.screen .sheet-head { justify-content: flex-start; gap: 6px; padding: 6px 
 @media (min-width: 1100px) {
   dialog.screen { width: min(560px, 100vw); height: auto; max-height: 86dvh; margin: auto; border-radius: 16px; border: 1px solid var(--line); }
 }
+
+/* «+ Задача» on the task lists (taskadd.js; review step 5, A-6): an extended FAB at the bottom right of the list. */
+.task-add-fab { display: none; position: sticky; bottom: 12px; z-index: 3; align-self: flex-end; flex: none; align-items: center; gap: 6px;
+  min-height: 52px; margin: -52px 8px 0 0; padding: 0 20px 0 16px; border: 0; border-radius: 16px; background: var(--accent-strong); color: #fff;
+  font: inherit; font-size: var(--fs-md); font-weight: 600; box-shadow: 0 6px 18px rgb(0 0 0 / 35%); cursor: pointer; }
+.task-add-plus { font-size: 26px; line-height: 1; font-weight: 400; }
+.task-add-fab:active { transform: scale(.97); }
+body.tasks-view:not(.in-chat):not(.selecting):not(:has(#task-screen:not([hidden]))) .task-add-fab { display: inline-flex; }
+body.tasks-view #feed-list { padding-bottom: 68px; }
+.task-add-form { display: flex; flex-direction: column; gap: 10px; padding: 14px 16px 12px; }
+.task-add-heading { margin: 0; font-size: var(--fs-lg); }
+.task-add-title { font-size: var(--fs-md); min-height: 48px; }
+.task-add-boxes { display: flex; flex-wrap: wrap; gap: 6px; }
+.task-add-boxes .chip { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; }
+.task-add-boxes .chip-icon { width: 18px; height: 18px; }
+.task-add-where { margin: 0; }
+
+/* Touch targets (review step 5, A-5): at least 48 px on a phone. Rows grow; small icons keep their look and get an
+   invisible zone around them (::before), so a finger that lands a little off still hits. */
+@media (max-width: 1099px) {
+  body .archive-divider, body .drawer-contact, body .drawer-summary, body button.task-section, body .card-page { min-height: 48px; }
+  body .when-box { min-height: 44px; }
+  body .task-drag { width: 30px; }
+  body .when-timed { width: 22px; height: 22px; }
+  .task-mark, .person-tile-icon, .person-tile-remove, .people-add, .people-more, .when-close, .checklist-out, .task-now, .when-icon { position: relative; }
+  .task-mark::before, .details-unlink::before, .people-add::before, .people-more::before, .when-close::before, .checklist-out::before, .when-icon::before {
+    content: ''; position: absolute; inset: -8px; }
+  .task-now::before { content: ''; position: absolute; inset: -2px -4px; }
+  body .task-drag { position: relative; }
+  .task-drag::before { content: ''; position: absolute; inset: 0 0 0 -16px; }
+  body .task-people-bottom .feed-tile, body .card-meta, body .card-estimate, body .task-add-boxes .chip { min-height: 44px; }
+  body .when-day, body .when-time { min-height: 40px; }
+  body .person-tile-body, body .tg-head { position: relative; }
+  .person-tile-body::before { content: ''; position: absolute; inset: -6px 0; }
+  .tg-head::before { content: ''; position: absolute; inset: -12px 0; }
+  .person-tile-icon::before, .person-tile-remove::before { content: ''; position: absolute; inset: -7px 0; }
+}
+.tg-delivery.failed { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.delivery-alert { width: 16px; height: 16px; flex: none; }
+@media (max-width: 1099px) { .tg-delivery .link-button { min-height: 44px; } }
+@media (max-width: 1099px) {
+  /* On the task lists the toast clears «+ Задача» too. */
+  body.tasks-view:not(.in-chat):not(.selecting):not(:has(#task-screen:not([hidden]))):not(:has(#message:focus)) .toast { bottom: calc(204px + env(safe-area-inset-bottom)); }
+}

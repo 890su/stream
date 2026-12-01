@@ -83,7 +83,7 @@ export function contactsNodes({ people, conversations, state, onOpen, pinned = [
       return row;
     });
     const found = chats.length ? [element('h3', 'drawer-section', 'Беседы'), ...chats.map((item) => conversationRow(item, () => onConversation(item.key)))] : [];
-    const empty = list.length || chats.length ? [] : [element('p', 'drawer-empty', query ? 'Ничего не найдено' : 'В справочнике пока нет контактов')];
+    const empty = list.length || chats.length ? [] : [element('p', 'drawer-empty', query ? 'Никого не нашлось по имени или номеру' : 'Контактов нет — они появятся из бесед или из Google Контактов: ⋮ → Система')];
     rows.replaceChildren(...(chats.length && list.length ? [element('h3', 'drawer-section', 'Контакты')] : []), ...contacts, ...found, ...empty);
     favourites.hidden = !pinned.length || Boolean(query);
   };

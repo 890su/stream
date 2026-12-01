@@ -88,6 +88,25 @@ export function taskViewNodes(ctx) {
       nodes.push(...rows);
     }
   }
-  if (!shown.length) nodes.push(element('div', 'empty', view.when === 'done' ? 'Готовых задач здесь нет.' : 'Здесь пусто — всё сделано или ничего не подходит.'));
+  if (!shown.length) nodes.push(element('div', 'empty', emptyText(view)));
   return nodes;
+}
+
+// An empty list says what to do next (review step 5, U-6): per box, else per filter.
+export const EMPTY_BOX = {
+  inbox: 'Входящие пусты. Новая задача — кнопкой «+ Задача» внизу.',
+  today: 'На сегодня всё. Добавьте «+ Задача» или перенесите сюда из «Следующих»: смахните строку влево → «Когда?».',
+  next: 'Следующих шагов нет. «+ Задача» — записать, что делать дальше.',
+  tomorrow: 'На завтра ничего нет. Задачу переносит сюда «Когда?» — смахните строку влево.',
+  scheduled: 'Запланированного нет. День задаче ставит «Когда?» — смахните строку влево.',
+  someday: 'Отложенного «на когда-нибудь» нет.',
+  waiting: 'Ни от кого ничего не ждёте.',
+};
+
+export function emptyText(view) {
+  if (view.box) return EMPTY_BOX[view.box] ?? 'Здесь пусто.';
+  if (view.when === 'done') return 'Готовых задач здесь нет.';
+  if (view.when === 'cancelled') return 'Отменённых задач нет.';
+  if (view.where?.project) return 'В проекте нет задач. «+ Задача» — первый шаг.';
+  return 'Под этот фильтр задач нет — условия меняются в панели слева: «Ещё» → «Свой фильтр».';
 }

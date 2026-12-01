@@ -70,6 +70,6 @@ export function dashboardNodes(ctx) {
     if (kind !== label) { nodes.push(element('div', 'dash-label', kind === 'next' ? 'Следующие' : 'На паузе')); label = kind; }
     nodes.push(row(task));
   }
-  if (!nodes.length) nodes.push(element('div', 'empty', 'Всё спокойно.'));
+  if (!nodes.length) nodes.push(element('div', 'empty', 'Сейчас ничего не в работе. ⚡ на строке задачи ставит её сюда.'));
   return nodes;
 }

@@ -57,7 +57,8 @@ export function setupBottomNav(deps) {
   }
 
   function update() {
-    const active = navActive(deps.state());
+    const state = deps.state();
+    const active = navActive(state);
     for (const [id, button] of buttons) {
       const on = id === active;
       button.classList.toggle('on', on);
@@ -68,6 +69,7 @@ export function setupBottomNav(deps) {
     badge.hidden = !waiting;
     badge.textContent = waiting > 99 ? '99+' : String(waiting || '');
     document.body.classList.toggle('panel-screen', active === 'contacts' || active === 'plan');
+    document.body.classList.toggle('tasks-view', state.mode === 'tasks'); // «+ Задача» shows there (taskadd.js)
   }
 
   return { update };

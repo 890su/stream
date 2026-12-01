@@ -2,6 +2,8 @@
 // not downloaded, and the delivery state of a reply sent from the feed. Labels are pure (tested in node);
 // the blocks build DOM. User content goes in through textContent only.
 
+import { icon } from './icons.js';
+
 let accounts = {}; // account -> { title }, from /capture-config.json
 
 export function setAccounts(map) { accounts = map ?? {}; }
@@ -82,6 +84,7 @@ export function messengerBlock(view) {
 export function deliveryLine(view) {
   const line = element('div', `tg-delivery ${view.delivery.status}`, deliveryText(view.delivery));
   if (view.delivery.status === 'failed') {
+    line.prepend(icon('alert', 'delivery-alert')); // not sent — red with a mark, not one more grey line (review step 5, U-5)
     if (view.delivery.error) line.title = view.delivery.error;
     if (view.delivery.action) {
       const retry = element('button', 'link-button', 'Повторить');
