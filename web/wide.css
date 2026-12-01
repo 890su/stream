@@ -23,5 +23,5 @@
   /* The centre column reads like a chat: content no wider than ~760 px, centred in the column. */
   #messages, .composer-area > * { padding-left: max(16px, calc(50% - 380px)); padding-right: max(16px, calc(50% - 380px)); }
   .toast { left: calc(50% + (min(300px, 22vw) - 440px) / 2); } /* centred under the centre column */
-  .details-empty { margin: 24px 12px; color: var(--muted); font-size: 14.5px; line-height: 1.45; }
+  .details-empty { margin: 24px 12px; color: var(--muted); font-size: var(--fs-md); line-height: 1.45; }
 }

@@ -8,10 +8,11 @@
 import { snippet } from './projection.js';
 import { isOpen, dueState } from './taskfold.js';
 import { conversationQuestions, shortAsk } from './askline.js';
+import { setIcon } from './icons.js';
 
 const time = new Intl.DateTimeFormat('ru', { hour: '2-digit', minute: '2-digit' });
 const date = new Intl.DateTimeFormat('ru', { day: 'numeric', month: 'short' });
-const KIND_ICONS = { chat: '💬', group: '👥', phone: '📞', me: '📝' };
+const KIND_ICONS = { chat: 'chat', group: 'group', phone: 'phone', me: 'note' };
 
 const plural = (n, one, few, many) => (n % 10 === 1 && n % 100 !== 11 ? one : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? few : many);
 export const tasksLabel = (n) => `${n} ${plural(n, 'задача', 'задачи', 'задач')}`;
@@ -120,11 +121,11 @@ export function convRow(conversation, { now = new Date(), hotHours, counterparti
   const body = element('div', 'conv-body');
   body.setAttribute('role', 'button');
   body.tabIndex = 0;
-  const state = archived ? (facts.snoozedUntil ? `⏱ отложена до ${facts.snoozedUntil}` : facts.handled ? `разобрана ${facts.handled}` : '') : facts.state;
+  const state = archived ? (facts.snoozedUntil ? `отложена до ${facts.snoozedUntil}` : facts.handled ? `разобрана ${facts.handled}` : '') : facts.state;
   body.setAttribute('aria-label', [facts.title, facts.channel, facts.task?.title, facts.snippet, state].filter(Boolean).join(', '));
   const head = element('div', 'conv-head');
   // The time at the end of the title line (owner, 2026-11-22): the lines under it run from edge to edge.
-  head.append(element('span', 'conv-kind', KIND_ICONS[facts.kind]), element('span', 'conv-channel', facts.channel), element('span', 'conv-title', facts.title),
+  head.append(setIcon(element('span', 'conv-kind'), KIND_ICONS[facts.kind]), element('span', 'conv-channel', facts.channel), element('span', 'conv-title', facts.title),
     element('span', 'conv-time', facts.when));
   // Line 2: the conversation's task, only when it has one (owner, 2026-11-24) — text, not a button: the whole tile
   // opens the conversation card; the task opens from its head or by a swipe.

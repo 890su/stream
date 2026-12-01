@@ -89,7 +89,7 @@ export function createTaskQuick({ queue, notify, config, onHold = null, current 
     if (isOpen && item.classList.contains('task-item')) {
       item.append(boltButton(task, () => (task.status === 'doing' ? pause(task) : start(task, current()))));
     }
-    if (isOpen) swipe(item, { right: 'done', left: 'when', labels: { right: { icon: '✓', text: 'Готово' }, left: { icon: '🕒', text: 'Когда?' } }, skip: (event) => Boolean(event.target.closest('.task-when, .task-drag, .task-now')), onRight: () => { item.classList.add('closing'); done(task); }, onLeft: () => whenRow(item, task) });
+    if (isOpen) swipe(item, { right: 'done', left: 'when', labels: { right: { icon: 'check', text: 'Готово' }, left: { icon: 'clock', text: 'Когда?' } }, skip: (event) => Boolean(event.target.closest('.task-when, .task-drag, .task-now')), onRight: () => { item.classList.add('closing'); done(task); }, onLeft: () => whenRow(item, task) });
     if (isOpen && whenFor === task.id) whenRow(item, task, false);
     if (onHold) holdOn(item, task);
   }

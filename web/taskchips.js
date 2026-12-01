@@ -4,6 +4,7 @@
 // pure (tested in node); taskChips builds the row and its editors.
 import { BOXES, boxOf, startDay } from './boxes.js';
 import { rowDate } from './taskorder.js';
+import { icon as drawIcon } from './icons.js';
 
 const pad = (n) => String(n).padStart(2, '0');
 const dayKey = (date) => `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
@@ -53,14 +54,14 @@ export function filledFacts(task, { now = new Date(), repeats = [], projectTitle
   if (box) {
     const date = startDay(task) ? rowDate({ ...task, due: null }, now) : null;
     const meta = BOXES.find((item) => item.id === box);
-    items.push({ key: 'box', text: `${meta.icon} ${meta.title}${date ? ` · ${date.text}` : ''}`, late: date?.state === 'late' });
+    items.push({ key: 'box', text: `${meta.title}${date ? ` · ${date.text}` : ''}`, late: date?.state === 'late' });
   }
-  if (task.plan?.start && !task.start) items.push({ key: 'when', text: `📅 ${facts.when}`, late: false });
-  if (task.due) items.push({ key: 'due', text: `⏰ ${facts.due}`, late: facts.late });
+  if (task.plan?.start && !task.start) items.push({ key: 'when', text: facts.when, late: false });
+  if (task.due) items.push({ key: 'due', text: facts.due, late: facts.late });
   if (projectTitle) items.push({ key: 'project', text: `▸ ${projectTitle}`, late: false });
   else if (!task.project && task.project_options?.length) items.push({ key: 'project', text: '▸ В какой проект?', late: false });
   if (counterpartyTitle) items.push({ key: 'counterparty', text: `◆ ${counterpartyTitle}`, late: false });
-  if (task.repeat) items.push({ key: 'repeat', text: `🔁 ${facts.repeat}`, late: false });
+  if (task.repeat) items.push({ key: 'repeat', text: facts.repeat, late: false });
   return items;
 }
 
@@ -139,15 +140,16 @@ export function taskChips(task, { save, project = null, counterparty = null, now
     ...repeats.map((item) => button(`chip ${(task.repeat?.every ?? null) === item.every ? 'on' : 'suggest'}`, item.label, () => done({ repeat: item.every ? { every: item.every, n: 1 } : null }))), close];
   const editors = { when: whenEditor, due: dueEditor, repeat: repeatEditor };
   const chip = (key, icon, text, extra = '') => {
-    const trigger = button(`chip ${extra || 'suggest'} task-chip`, `${icon} ${text}`, () => (openEditor === key ? show(null) : show(key, editors[key]())));
+    const trigger = button(`chip ${extra || 'suggest'} task-chip`, '', () => (openEditor === key ? show(null) : show(key, editors[key]())));
+    trigger.append(drawIcon(icon, 'chip-icon'), text);
     trigger.setAttribute('aria-expanded', 'false');
     triggers.set(key, trigger);
     return trigger;
   };
-  row.append(chip('when', '📅', facts.when, task.plan ? 'on' : ''), chip('due', '⏰', facts.due, facts.late ? 'late' : task.due ? 'on' : ''));
+  row.append(chip('when', 'calendar', facts.when, task.plan ? 'on' : ''), chip('due', 'flag', facts.due, facts.late ? 'late' : task.due ? 'on' : ''));
   if (project) row.append(project.trigger);
   if (counterparty) row.append(counterparty);
-  if (repeats.length) row.append(chip('repeat', '🔁', facts.repeat, task.repeat ? 'on' : ''));
+  if (repeats.length) row.append(chip('repeat', 'repeat', facts.repeat, task.repeat ? 'on' : ''));
   box.append(row, editor);
   if (project) box.append(project.editor);
   return box;

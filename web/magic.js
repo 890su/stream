@@ -3,6 +3,7 @@
 // «Разобрать заново» triages the open conversation again (2026-11-23); «Подсказать ответ» and «Перевести» (2026-11-30,
 // src/tasks/draft.ts) send the conversation and what is typed, the text that comes back replaces the input — in an
 // open conversation or a task card. magicItems is pure; setupMagic draws the menu.
+import { setIcon } from './icons.js';
 
 // `topic` — topicOf(conversation) (topic.js), or { state: 'task', tasks: [task] } for an open task; null — nothing open.
 // `conversation` — an open conversation (not a task card): «Разобрать заново» sends its last session to the AI again.
@@ -10,11 +11,11 @@
 export function magicItems({ topic, conversation = false, talk = false }) {
   const real = topic?.tasks?.find((task) => !task.unconfirmed) ?? null;
   return [
-    { id: 'create', title: 'Создать задачу', icon: '☑', enabled: Boolean(topic) && topic.state !== 'task' },
+    { id: 'create', title: 'Создать задачу', icon: 'task', enabled: Boolean(topic) && topic.state !== 'task' },
     { id: 'finish', title: 'Завершить задачу', icon: '✓', enabled: Boolean(real), task: real },
-    { id: 'again', title: 'Разобрать заново', icon: '✨', enabled: Boolean(conversation) },
-    { id: 'suggest', title: 'Подсказать ответ', icon: '💬', enabled: Boolean(talk) },
-    { id: 'translate', title: 'Перевести', icon: '🌐', enabled: Boolean(talk) },
+    { id: 'again', title: 'Разобрать заново', icon: 'sparkle', enabled: Boolean(conversation) },
+    { id: 'suggest', title: 'Подсказать ответ', icon: 'chat', enabled: Boolean(talk) },
+    { id: 'translate', title: 'Перевести', icon: 'globe', enabled: Boolean(talk) },
   ];
 }
 
@@ -37,7 +38,7 @@ export function setupMagic({ button, topic, conversation = () => false, talk = (
       entry.disabled = !item.enabled;
       const mark = document.createElement('span');
       mark.className = 'snooze-icon';
-      mark.textContent = item.icon;
+      setIcon(mark, item.icon);
       entry.append(mark, item.title);
       entry.onclick = (event) => { event.stopPropagation(); close(); if (item.id === 'create') on.create(); if (item.id === 'finish') on.finish(item.task); if (item.id === 'again') on.again?.(); if (item.id === 'suggest') on.draft?.('reply'); if (item.id === 'translate') on.draft?.('translate'); };
       menu.append(entry);

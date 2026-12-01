@@ -18,6 +18,7 @@ import { recheckList } from './recheck.js';
 import { draftCard } from './taskdraft.js';
 import { taskThread, recipientHint, talkResolve, cardChat, channelIcon, threadLabel, broadcastGroups, openingParties, threadWithComments } from './tasktalk.js';
 import { partyConversation, cardOrder, pagerOrder, readOrder, talkPane, lastSpeaker, taskActivity, frontOrder, messageParties } from './cardtalk.js';
+import { setIcon, icon as drawIcon } from './icons.js';
 
 const clock = new Intl.DateTimeFormat('ru', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 
@@ -99,7 +100,7 @@ const namer = (directory, conversations, views) => (party) => directory?.people.
 function peopleStrip(task, { directory, conversations, views, save, onTalk, onAdd, onScope = () => {}, onChannel = () => false, talk }, order, state, chatFor) {
   const node = element('div', 'task-people task-people-bottom');
   const byTask = state.scope === 'task';
-  const toggle = button('icon-button card-talk-toggle', '💬', () => onScope(byTask ? 'chat' : 'task'), 'Переписка по задаче');
+  const toggle = setIcon(button('icon-button card-talk-toggle', '', () => onScope(byTask ? 'chat' : 'task'), 'Переписка по задаче'), 'chat');
   toggle.setAttribute('aria-pressed', String(byTask));
   toggle.title = byTask ? 'По задаче: выберите, кому писать' : 'Вся переписка с одним человеком';
   const chosen = byTask ? state.chosen : [state.party].filter(Boolean);
@@ -182,7 +183,8 @@ export function taskDetails(original, ctx) {
   const recheckBlock = () => {
     if (!ctx.recheck || !task.messages?.length) return null;
     const recheck = element('div', 'card-recheck');
-    const run = button('link-button card-recheck-run', ctx.recheck.busy ? '✨ Сверяю…' : '✨ Сверить с перепиской', ctx.recheck.run);
+    const run = button('link-button card-recheck-run', '', ctx.recheck.run);
+    run.append(drawIcon('sparkle', 'row-icon'), ctx.recheck.busy ? 'Сверяю…' : 'Сверить с перепиской');
     run.disabled = Boolean(ctx.recheck.busy);
     recheck.append(run);
     const list = recheckList(ctx.recheck);
@@ -201,7 +203,8 @@ export function taskDetails(original, ctx) {
     if (links.length) {
       const contacts = element('div', 'card-contacts');
       for (const link of links) {
-        const node = Object.assign(document.createElement('a'), { className: `chip suggest card-contact ${link.kind}`, href: link.href, textContent: `${link.kind === 'tel' ? '📞' : '📍'} ${link.text}` });
+        const node = Object.assign(document.createElement('a'), { className: `chip suggest card-contact ${link.kind}`, href: link.href });
+        node.append(drawIcon(link.kind === 'tel' ? 'phone' : 'pin', 'chip-icon'), link.text);
         if (link.kind === 'map') { node.target = '_blank'; node.rel = 'noopener'; }
         contacts.append(node);
       }
@@ -234,7 +237,7 @@ export function taskDetails(original, ctx) {
     { key: null, title: 'Переписка', count: task.messages?.length ? String(task.messages.length) : '' },
     { key: 'checklist', title: 'Подзадачи', count: task.items?.length ? `${done}/${task.items.length}` : '', nodes: subtasks },
     { key: 'description', title: 'Описание', count: task.note ? '•' : '', nodes: description },
-    { key: 'more', title: 'Поля', count: waitingProposals ? `✨${waitingProposals}` : '', nodes: fieldsTab },
+    { key: 'more', title: 'Поля', count: waitingProposals ? `ИИ ${waitingProposals}` : '', nodes: fieldsTab },
   ];
   const open = tabs.find((tab) => tab.key === fold && tab.key !== null) ?? null;
   head.append(cardTabs(tabs, open?.key ?? null, (key) => (key === null ? onShowTalk() : key !== fold ? onFold(key) : null)));

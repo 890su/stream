@@ -88,7 +88,7 @@ export function taskRow(task, views, { onOpen, showAssignee, showProject = true,
   text.append(line);
   const parts = rowParts(task, views, { showAssignee, showProject });
   // The start is the date shown; a due as well goes under the title, red once passed.
-  if (startDay(task) && task.due) parts.unshift(`⏰ ${dueLabel(task)?.text ?? String(task.due).slice(0, 10)}`);
+  if (startDay(task) && task.due) parts.unshift(`срок ${dueLabel(task)?.text ?? String(task.due).slice(0, 10)}`);
   if (parts.length) text.append(element('span', 'task-meta', parts.join(' · ')));
   main.append(text);
   main.onclick = () => onOpen(task.id);

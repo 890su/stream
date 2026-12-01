@@ -3,6 +3,7 @@
 // swipe left on a task row or plaque (taskquick.js) and by «🕒 Когда» of the action bar (taskbar.js).
 import { BOXES, boxOf, boxChange, localDay, addDays } from './boxes.js';
 import { whenRowIcons } from './taskbar.js';
+import { icon } from './icons.js';
 
 const ORDER = ['inbox', 'today', 'tomorrow', 'next', 'scheduled', 'someday', 'waiting'];
 
@@ -65,11 +66,12 @@ export function whenWindow(task, { now = new Date(), onBox, onDue, onClose }) {
   for (const id of ORDER) {
     const item = BOXES.find((entry) => entry.id === id);
     const on = current === id;
-    const node = button(`when-box${on ? ' on' : ''}`, `${item.icon} ${item.title}`, () => {
+    const node = button(`when-box${on ? ' on' : ''}`, '', () => {
       if (id === 'scheduled') { try { day.showPicker(); } catch { day.focus(); } return; } // a day first, then OK
       pick(id);
     }, item.title);
     node.setAttribute('aria-pressed', String(on));
+    node.append(icon(item.icon, 'row-icon'), item.title);
     boxes.append(node);
   }
 

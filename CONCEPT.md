@@ -930,6 +930,12 @@ the whole width. The bar hides in a conversation, a task card, a selection and w
 what fits the section (filters in Задачи, conversations elsewhere); 📅 is gone from the top row on a phone. A wide
 screen keeps its columns.
 
+**Icons, type, contrast** (owner, 2026-12-01, review step 3): one set of drawn icons (`web/icons.js`: 24-px grid, one
+stroke) for everything structural — boxes, kinds of conversations, the archive, snooze, the task's action bar, «Когда?»,
+the ✨ menu, the card's contacts and chips; emoji stay for what people write. Five type sizes as tokens: 12 caption · 13
+secondary · 15 body · 17 heading · 20 screen title (`--fs-xs … --fs-xl`). Blue text uses `--link` (≥ 7 : 1 on the dark
+panel); `--accent-strong` is for fills and underlines only.
+
 ## 6. AI
 
 Everything behind one interface `interpret(event, context) → Interpretation`; the provider is a setting.

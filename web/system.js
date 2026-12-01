@@ -195,7 +195,7 @@ export function setupSystem({ notify, onTrack }) {
       // What needs attention: a short list on top; a tap opens that card in its group.
       if (groups.attention.length) {
         const banner = element('div', 'system-attention');
-        banner.append(element('p', 'system-attention-title', `⚠ Требуют внимания: ${groups.attention.length}`),
+        banner.append(element('p', 'system-attention-title', `Требуют внимания: ${groups.attention.length}`),
           ...groups.attention.map((item) => button('system-attention-item', `${item.title} — ${item.detail ?? (item.failed_24h ? `не отправлено: ${item.failed_24h}` : '')}`.replace(/ — $/, ''), async () => {
             opened.add(item.source);
             await render();

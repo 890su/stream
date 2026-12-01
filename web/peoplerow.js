@@ -7,6 +7,7 @@
 import { callChatOf, chatOf } from './projection.js';
 import { partyOfEvent } from './parties.js';
 import { accountTitle } from './tgbubble.js';
+import { setIcon } from './icons.js';
 
 // The task of a conversation: the one it is named after (`task:<id>`), else its latest changed open task.
 export function conversationTask(conversation) {
@@ -87,7 +88,7 @@ export function setupPeopleRow({ chosen, onPick }) {
       body.append(icon, element('span', 'person-tile-caption', chat.title), element('small', 'person-tile-channel', channel(chat.account)));
       body.onclick = () => onPick(on ? null : chat);
       tile.append(body);
-      if (on) tile.append(element('span', 'person-tile-speaker', '📣'));
+      if (on) tile.append(setIcon(element('span', 'person-tile-speaker'), 'speaker'));
       inner.append(tile);
     }
     cloud.append(inner);

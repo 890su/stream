@@ -59,6 +59,6 @@ test('an answer from the task skips the personal chat of a switched-off particip
 test('«Когда?» as icons: today, tomorrow, this week, each with its words for the screen reader', () => {
   const choices = whenChoices(new Date('2026-11-19T12:00:00'));
   assert.deepEqual(choices.map((item: any) => [item.icon, item.label, item.due]), [
-    ['☀', 'сегодня', '2026-11-19'], ['🌙', 'завтра', '2026-11-20'], ['🗓', 'на неделе', '2026-11-20'],
+    ['sun', 'сегодня', '2026-11-19'], ['sunrise', 'завтра', '2026-11-20'], ['week', 'на неделе', '2026-11-20'], // drawn icons (icons.js)
   ]);
 });

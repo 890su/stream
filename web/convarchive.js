@@ -5,6 +5,7 @@
 // (scrollpin.js); opened, the rows slide into view while the divider stays on screen.
 import { rowOnScreen } from './scrollpin.js';
 import { reduced } from './motion.js';
+import { icon } from './icons.js';
 
 const PAGE = 5;
 const NEAR_END = 160;
@@ -33,7 +34,9 @@ export function createArchive({ scroller, list, render, active, hasOlder, loadOl
     total = archived.length;
     const divider = element('button', `archive-divider${open ? ' open' : ''}`, undefined, 'archive');
     divider.setAttribute('aria-expanded', String(open));
-    divider.append(element('span', 'archive-label', `🗄 Архив${open ? '' : ' — разобранные беседы'}`), element('span', 'archive-arrow', open ? '▴' : '▾'));
+    const label = element('span', 'archive-label');
+    label.append(icon('archive', 'row-icon'), `Архив${open ? '' : ' — разобранные беседы'}`);
+    divider.append(label, element('span', 'archive-arrow', open ? '▴' : '▾'));
     divider.onclick = () => { open = !open; shown = PAGE; void render({ quiet: true, pin: rowOnScreen(scroller, list, divider), reveal: open }); };
     const children = [divider];
     if (open) {

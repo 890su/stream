@@ -62,8 +62,8 @@ test('⚡ in the log: «в работе», and leaving it says for how long; a d
 
 test('the card head line starts with the box and the date', () => {
   const facts = filledFacts(t('a', { start: { date: '2026-12-01', time: '09:00' } }), { now });
-  assert.equal(facts[0].text, '1️⃣ Завтра · завтра 09:00');
-  assert.equal(filledFacts(t('a', { someday: true }), { now })[0].text, '💭 Когда-нибудь');
+  assert.equal(facts[0].text, 'Завтра · завтра 09:00');
+  assert.equal(filledFacts(t('a', { someday: true }), { now })[0].text, 'Когда-нибудь');
 });
 
 test('the card header line: when, the due, the project; a box when there is no day; closed — when', async () => {

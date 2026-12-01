@@ -95,7 +95,7 @@ export function createConvQuick({ queue, notify, openTask, config = () => ({ que
 
   // Adds both swipes to a tile; the tiles that replace it do not swipe.
   const decorate = (row, conversation) => swipe(row, { right: 'task', left: 'later', peek: true, skip: (event) => Boolean(event.target.closest?.('.conv-choices') || row.classList.contains('choosing')),
-    labels: { right: { icon: '☑', text: 'Задача' }, left: { icon: '⏱', text: 'Отложить' } }, onRight: () => task(conversation), onLeft: () => choose(row, conversation) });
+    labels: { right: { icon: 'task', text: 'Задача' }, left: { icon: 'clock', text: 'Отложить' } }, onRight: () => task(conversation), onLeft: () => choose(row, conversation) });
 
   // An archive tile: either swipe brings it back to the queue.
   const back = { icon: '↩', text: 'В очередь' };

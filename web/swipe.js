@@ -7,6 +7,7 @@
 // left-swipe action, near the left edge the right-swipe one; a click on the shown action slides the item fully and
 // runs it.
 import { zoneOf } from './swipezones.js';
+import { setIcon } from './icons.js';
 
 export const SWIPE_PX = 80;
 const MAX_PX = 140;
@@ -49,7 +50,7 @@ export function swipe(item, { onRight, onLeft, right = 'right', left = 'left', s
       item.append(under);
     }
     under.className = `swipe-under ${reveal.side}${reveal.armed ? ' armed' : ''}`;
-    under.firstChild.textContent = reveal.icon;
+    setIcon(under.firstChild, reveal.icon);
     under.lastChild.textContent = reveal.text;
     // The strip covers exactly the place the item left: to its left when it moves right, and back.
     const width = Math.abs(dx);

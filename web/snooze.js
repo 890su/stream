@@ -2,8 +2,9 @@
 // leaves the queue. The choices depend on the time of day (presets — registry/conversations.json `queue.snooze`):
 // minutes always, noon only in the morning, the evening until late afternoon, then «завтра днём», and the next
 // morning. snoozeOptions is pure (tested in node); snoozeMenu is the small popover with the icons and «📅».
+import { setIcon } from './icons.js';
 
-const MINUTES = { 15: ['15m', '☕', '15 мин'], 60: ['1h', '🕐', '1 ч'], 180: ['3h', '🕒', '3 ч'] };
+const MINUTES = { 15: ['15m', 'coffee', '15 мин'], 60: ['1h', 'clock', '1 ч'], 180: ['3h', 'clock', '3 ч'] };
 const at = (base, days, hour) => new Date(base.getFullYear(), base.getMonth(), base.getDate() + days, hour, 0, 0, 0);
 
 // [{ key, icon, label, until (ISO) }] in the order they are shown.
@@ -11,23 +12,23 @@ export function snoozeOptions(now, config) {
   const preset = config.queue.snooze;
   const hour = now.getHours() + now.getMinutes() / 60;
   const options = preset.minutes.map((minutes) => {
-    const [key, icon, label] = MINUTES[minutes] ?? [`${minutes}m`, '⏱', `${minutes} мин`];
+    const [key, icon, label] = MINUTES[minutes] ?? [`${minutes}m`, 'clock', `${minutes} мин`];
     return { key, icon, label, until: new Date(now.getTime() + minutes * 60_000).toISOString() };
   });
-  if (hour < preset.noon.until_hour) options.push({ key: 'noon', icon: '🌞', label: 'в полдень', until: at(now, 0, preset.noon.hour).toISOString() });
-  if (hour < preset.evening.until_hour) options.push({ key: 'evening', icon: '🌆', label: 'вечером', until: at(now, 0, preset.evening.hour).toISOString() });
-  if (hour >= preset.tomorrow_day.from_hour) options.push({ key: 'tomorrow_day', icon: '🌤', label: 'завтра днём', until: at(now, 1, preset.tomorrow_day.hour).toISOString() });
+  if (hour < preset.noon.until_hour) options.push({ key: 'noon', icon: 'sun', label: 'в полдень', until: at(now, 0, preset.noon.hour).toISOString() });
+  if (hour < preset.evening.until_hour) options.push({ key: 'evening', icon: 'sunset', label: 'вечером', until: at(now, 0, preset.evening.hour).toISOString() });
+  if (hour >= preset.tomorrow_day.from_hour) options.push({ key: 'tomorrow_day', icon: 'sun', label: 'завтра днём', until: at(now, 1, preset.tomorrow_day.hour).toISOString() });
   // The next morning ahead: after midnight it is this morning.
   const morning = hour < preset.morning.hour ? at(now, 0, preset.morning.hour) : at(now, 1, preset.morning.hour);
-  options.push({ key: 'morning', icon: '🌅', label: 'утром', until: morning.toISOString() });
+  options.push({ key: 'morning', icon: 'sunrise', label: 'утром', until: morning.toISOString() });
   return options;
 }
 
 // The dials a left swipe on a queue tile shows in its place (owner, 2026-11-22; registry/conversations.json
 // `queue.swipe`): minutes, the parts of the day, a date — today and the next days. → { minutes: [n],
 // parts: [{ key, label, icon, hour }], days: [{ offset, label }], day_hour }.
-const SWIPE_DEFAULTS = { minutes: [5, 15, 25, 55], parts: [{ key: 'morning', label: 'утро', icon: '🌅', hour: 9 }, { key: 'day', label: 'день', icon: '🌞', hour: 13 },
-  { key: 'evening', label: 'вечер', icon: '🌆', hour: 18 }, { key: 'night', label: 'ночь', icon: '🌙', hour: 22 }], days: 10, day_hour: 9 };
+const SWIPE_DEFAULTS = { minutes: [5, 15, 25, 55], parts: [{ key: 'morning', label: 'утро', icon: 'sunrise', hour: 9 }, { key: 'day', label: 'день', icon: 'sun', hour: 13 },
+  { key: 'evening', label: 'вечер', icon: 'sunset', hour: 18 }, { key: 'night', label: 'ночь', icon: 'moon', hour: 22 }], days: 10, day_hour: 9 };
 const weekdayDay = new Intl.DateTimeFormat('ru', { weekday: 'short', day: 'numeric' });
 
 // A day `offset` days from today, in words: «сегодня», «завтра», «пн, 24».
@@ -110,13 +111,13 @@ export function snoozeMenu(anchor, { now = new Date(), config, onPick }) {
     button.setAttribute('role', 'menuitem');
     const mark = document.createElement('span');
     mark.className = 'snooze-icon';
-    mark.textContent = icon;
+    setIcon(mark, icon);
     button.append(mark, label);
     button.onclick = (event) => { event.stopPropagation(); close(); run(); };
     return button;
   };
   for (const option of snoozeOptions(now, config)) menu.append(item(option.icon, option.label, () => onPick(option.until)));
-  menu.append(item('📅', 'дата', async () => { const until = await pickDateTime(now); if (until) onPick(until); }));
+  menu.append(item('calendar', 'дата', async () => { const until = await pickDateTime(now); if (until) onPick(until); }));
   document.body.append(menu);
   const box = anchor.getBoundingClientRect();
   const width = menu.offsetWidth;

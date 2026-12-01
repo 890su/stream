@@ -5,28 +5,10 @@
 import { boxOf, boxTitle, startDay, localDay, addDays } from './boxes.js';
 import { isOpen } from './taskfold.js';
 import { workedMinutes } from './focus.js';
+import { icon } from './icons.js';
 
-const SVG = 'http://www.w3.org/2000/svg';
-const ICONS = {
-  // One stroke family (1.75, round caps) like the app's other drawn icons.
-  start: '<circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/>',
-  due: '<path d="M6 21V4"/><path d="M6 4h11l-2 4 2 4H6"/>',
-  project: '<path d="M4 7a2 2 0 0 1 2-2h4l2 2h6a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2Z"/>',
-  repeat: '<path d="M17 3l3 3-3 3"/><path d="M4 11V9a3 3 0 0 1 3-3h13"/><path d="M7 21l-3-3 3-3"/><path d="M20 13v2a3 3 0 0 1-3 3H4"/>',
-  someday: '<path d="M7 18a5 5 0 1 1 .9-9.9A6 6 0 0 1 19 10a4 4 0 0 1-1 8Z"/>',
-  waiting: '<path d="M7 3h10M7 21h10"/><path d="M8 3c0 5 8 5 8 9s-8 4-8 9"/>',
-  inbox: '<path d="M4 13l3-8h10l3 8v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1Z"/><path d="M4 13h5l1 2h4l1-2h5"/>',
-  bolt: '<path d="M13 2 4 14h7l-1 8 9-12h-7Z"/>',
-};
-
-export function icon(name, className = 'ui-icon') {
-  const node = document.createElementNS(SVG, 'svg');
-  node.setAttribute('viewBox', '0 0 24 24');
-  node.setAttribute('aria-hidden', 'true');
-  node.setAttribute('class', className);
-  node.innerHTML = ICONS[name] ?? '';
-  return node;
-}
+// The drawn icons are the app's one set (icons.js).
+export { icon };
 
 const pad = (value) => String(value).padStart(2, '0');
 const short = (day) => { const [, month, date] = day.split('-'); return `${Number(date)}.${month}`; };
@@ -46,23 +28,23 @@ function dayWord(day, now) {
 export function metaParts(task, { now = new Date(), projectTitle = null } = {}) {
   if (!isOpen(task)) {
     const at = task.doneAt ? new Date(task.doneAt) : null;
-    return [{ key: 'start', icon: 'start', text: `${task.status === 'done' ? 'Готово' : 'Отменено'}${at ? ` ${dayWord(localDay(at), now)} ${pad(at.getHours())}:${pad(at.getMinutes())}` : ''}`, late: false }];
+    return [{ key: 'start', icon: 'clock', text: `${task.status === 'done' ? 'Готово' : 'Отменено'}${at ? ` ${dayWord(localDay(at), now)} ${pad(at.getHours())}:${pad(at.getMinutes())}` : ''}`, late: false }];
   }
   const parts = [];
   const day = startDay(task);
   const box = boxOf(task, now);
   if (day) {
     const time = task.start?.time ?? (task.plan?.start && !task.start ? `${pad(new Date(task.plan.start).getHours())}:${pad(new Date(task.plan.start).getMinutes())}` : null);
-    parts.push({ key: 'start', icon: 'start', text: `${dayWord(day, now)}${time ? ` ${time}` : ''}`, late: day < localDay(now) });
+    parts.push({ key: 'start', icon: 'clock', text: `${dayWord(day, now)}${time ? ` ${time}` : ''}`, late: day < localDay(now) });
   } else if (box) {
-    parts.push({ key: 'start', icon: { someday: 'someday', waiting: 'waiting', inbox: 'inbox' }[box] ?? 'start', text: boxTitle(box), late: false });
+    parts.push({ key: 'start', icon: { someday: 'cloud', waiting: 'hourglass', inbox: 'inbox' }[box] ?? 'clock', text: boxTitle(box), late: false });
   }
   if (task.due) {
     const due = String(task.due).slice(0, 10);
-    parts.push({ key: 'due', icon: 'due', text: `до ${dayWord(due, now)}`, late: due < localDay(now) });
+    parts.push({ key: 'due', icon: 'flag', text: `до ${dayWord(due, now)}`, late: due < localDay(now) });
   }
-  if (projectTitle) parts.push({ key: 'project', icon: 'project', text: projectTitle, late: false });
-  else if (!task.project && task.project_options?.length) parts.push({ key: 'project', icon: 'project', text: 'Проект?', late: false });
+  if (projectTitle) parts.push({ key: 'project', icon: 'folder', text: projectTitle, late: false });
+  else if (!task.project && task.project_options?.length) parts.push({ key: 'project', icon: 'folder', text: 'Проект?', late: false });
   if (task.repeat) parts.push({ key: 'repeat', icon: 'repeat', text: '', late: false });
   return parts;
 }
@@ -87,7 +69,7 @@ export function metaLine(parts, onOpen) {
   const line = button('card-meta', '', onOpen, `${parts.map((part) => part.text || 'повтор').join(', ')} — изменить`);
   for (const part of parts) {
     const item = element('span', `card-meta-part${part.late ? ' late' : ''}`);
-    item.append(icon(part.icon), ...(part.text ? [element('span', 'card-meta-text', part.text)] : []));
+    item.append(icon(part.icon, 'ui-icon'), ...(part.text ? [element('span', 'card-meta-text', part.text)] : []));
     line.append(item);
   }
   if (!parts.length) line.append(element('span', 'card-meta-part empty', 'Когда?'));
@@ -100,7 +82,7 @@ export function boltButton(task, onToggle, className = 'task-now') {
   const node = button(`${className}${doing ? ' on' : ''}`, '', onToggle, doing ? `Пауза: ${task.title}` : `В работу сейчас: ${task.title}`);
   node.title = doing ? 'В работе — пауза' : 'В работу сейчас (Doit Now)';
   node.setAttribute('aria-pressed', String(doing));
-  node.append(icon('bolt', 'ui-icon bolt'));
+  node.append(icon('bolt', 'bolt'));
   return node;
 }
 
@@ -144,7 +126,7 @@ export function cardFoot(task, { save, quick, now = new Date() }) {
   const worked = workedMinutes(task, now);
   if (worked) {
     const spent = element('span', 'card-worked');
-    spent.append(icon('bolt', 'ui-icon bolt'), document.createTextNode(worked >= 60 ? `${Math.floor(worked / 60)} ч ${worked % 60} мин` : `${worked} мин`));
+    spent.append(icon('bolt', 'bolt'), document.createTextNode(worked >= 60 ? `${Math.floor(worked / 60)} ч ${worked % 60} мин` : `${worked} мин`));
     spent.title = 'В работе';
     foot.append(spent);
   }

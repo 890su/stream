@@ -49,10 +49,10 @@ export function dashboardNodes(ctx) {
   };
   if (blocks.work) {
     const card = element('section', 'pulse-work');
-    card.append(element('span', 'pulse-work-label', '⏵ В работе'));
+    card.append(element('span', 'pulse-work-label', 'В работе'));
     const facts = [minutes(workedMinutes(blocks.work, now)), nextOf(blocks.work) && `дальше: ${nextOf(blocks.work)}`].filter(Boolean).join(' · ');
     const actions = element('div', 'pulse-work-actions');
-    actions.append(button('chip', 'Готово', () => quick?.done(blocks.work)), button('chip', '⏸ Пауза', () => quick?.pause(blocks.work)));
+    actions.append(button('chip', 'Готово', () => quick?.done(blocks.work)), button('chip', 'Пауза', () => quick?.pause(blocks.work)));
     card.append(button('pulse-work-title', blocks.work.title, () => ctx.onOpen(blocks.work.id)), element('span', 'pulse-work-facts', facts), actions);
     nodes.push(card);
   } else if (back) {
@@ -67,7 +67,7 @@ export function dashboardNodes(ctx) {
   let label = null;
   for (const { kind, task } of rows) {
     if (kind === 'work') continue;
-    if (kind !== label) { nodes.push(element('div', 'dash-label', kind === 'next' ? 'Следующие' : '⏸ На паузе')); label = kind; }
+    if (kind !== label) { nodes.push(element('div', 'dash-label', kind === 'next' ? 'Следующие' : 'На паузе')); label = kind; }
     nodes.push(row(task));
   }
   if (!nodes.length) nodes.push(element('div', 'empty', 'Всё спокойно.'));

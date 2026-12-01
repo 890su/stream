@@ -36,7 +36,7 @@ test('the card head shows only what is set: nothing at all for a bare task (owne
   assert.deepEqual(filledFacts({}, { now }), []);
   const set = filledFacts({ plan: { start: new Date(2026, 10, 25, 9, 0).toISOString() }, due: '2026-11-23', repeat: { every: 'week', n: 2 } },
     { now, projectTitle: 'naserwis.pl', counterpartyTitle: 'Анна Пример' });
-  assert.deepEqual(set.map((item: { text: string }) => item.text), ['📅 завтра 09:00', '⏰ срок вчера', '▸ naserwis.pl', '◆ Анна Пример', '🔁 каждые 2 нед.']);
+  assert.deepEqual(set.map((item: { text: string }) => item.text), ['завтра 09:00', 'срок вчера', '▸ naserwis.pl', '◆ Анна Пример', 'каждые 2 нед.']);
   assert.equal(set[1].late, true);
   assert.deepEqual(filledFacts({ project_options: ['p1'] }, { now }).map((item: { text: string }) => item.text), ['▸ В какой проект?']);
 });

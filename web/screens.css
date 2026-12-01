@@ -6,15 +6,15 @@
 .system-dot.silent { background: #d08b00; }
 .system-dot.login_required, .system-dot.error { background: var(--danger); }
 .system-name { font-weight: 600; }
-.system-detail { font-size: 13.5px; color: var(--muted); line-height: 1.4; }
+.system-detail { font-size: var(--fs-sm); color: var(--muted); line-height: 1.4; }
 /* WhatsApp linking QR: black on white whatever the theme, so the phone camera reads it. */
 .system-qr { grid-column: 2; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; margin-top: 6px; }
 .system-qr img { width: 240px; max-width: 100%; height: auto; aspect-ratio: 1; background: #fff; border-radius: 8px; image-rendering: pixelated; }
-.system-row { display: flex; align-items: center; gap: 8px; padding: 8px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
+.system-row { display: flex; align-items: center; gap: 8px; padding: 8px 0; border-bottom: 1px solid var(--line); font-size: var(--fs-md); }
 .system-row > span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.system-row .state { flex: none; font-size: 13px; color: var(--muted); }
+.system-row .state { flex: none; font-size: var(--fs-sm); color: var(--muted); }
 .system-row .state.failed { color: var(--danger); }
-.system-empty { color: var(--muted); font-size: 14px; padding: 6px 0; }
+.system-empty { color: var(--muted); font-size: var(--fs-md); padding: 6px 0; }
 .system-row.connection { flex-wrap: wrap; row-gap: 0; }
 .system-row.connection > span:first-child { flex-basis: 100%; font-weight: 600; white-space: normal; }
 .system-row.connection .state { flex: 1; }
@@ -30,34 +30,34 @@
 }
 .details-panel.open { transform: none; }
 .details-panel[hidden] { display: none; }
-.details-title { display: block; width: 100%; text-align: left; margin: 4px 0 2px; padding: 4px; font-size: 18px; font-weight: 600; line-height: 1.3; border-radius: 8px; color: var(--bar-text); }
+.details-title { display: block; width: 100%; text-align: left; margin: 4px 0 2px; padding: 4px; font-size: var(--fs-lg); font-weight: 600; line-height: 1.3; border-radius: 8px; color: var(--bar-text); }
 .details-title:active, .details-title:hover { background: var(--press); }
 .details-rename { display: flex; gap: 6px; align-items: center; margin: 4px 0; }
 .details-rename input, .details-due { flex: 1; min-height: 42px; padding: 0 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--field); color: var(--bar-text); font: inherit; }
 .details-due { margin: 0 4px; }
-.details-meta { margin: 0 4px 6px; font-size: 13px; color: var(--muted); }
-.details-fact { font-size: 14px; padding: 3px 4px; }
+.details-meta { margin: 0 4px 6px; font-size: var(--fs-sm); color: var(--muted); }
+.details-fact { font-size: var(--fs-md); padding: 3px 4px; }
 .details-fact.muted { color: var(--muted); }
 .details-talk { display: flex; flex-direction: column; gap: 6px; padding: 6px 0; background: var(--chat); border-radius: 12px; }
 .details-message { position: relative; display: flex; flex-direction: column; padding: 0 6px; }
 .details-message > .bubble { max-width: 88%; }
-.details-unlink { position: absolute; top: -4px; right: 0; width: 32px; height: 32px; font-size: 18px; background: var(--panel); box-shadow: var(--shadow); }
+.details-unlink { position: absolute; top: -4px; right: 0; width: 32px; height: 32px; font-size: var(--fs-lg); background: var(--panel); box-shadow: var(--shadow); }
 .details-history { padding-bottom: 8px; }
 .details-messagecard .thread-card { margin: 4px 0 8px; }
 .details-panel .done-card { margin: 8px 0; }
 .task-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin: 10px 4px 0; }
 .task-actions .primary { min-height: 40px; padding: 0 18px; border-radius: 20px; background: var(--accent-strong); color: #fff; font-weight: 600; }
 .task-assignees { padding: 0 4px; }
-.task-title { font-size: 15.5px; line-height: 1.3; overflow-wrap: anywhere; }
-.task-meta { font-size: 13px; color: var(--muted); }
+.task-title { font-size: var(--fs-md); line-height: 1.3; overflow-wrap: anywhere; }
+.task-meta { font-size: var(--fs-sm); color: var(--muted); }
 /* The «Задачи» view in the centre (tasklist.js): list chips, sections, rows with a «Готово» mark and a due date */
 .task-list-head { position: sticky; top: -8px; z-index: 3; align-self: stretch; display: flex; align-items: center; gap: 8px; margin: -8px -8px 2px; padding: 8px 8px 6px; background: var(--chat); }
-.task-list-head .link-button { min-height: 44px; padding: 0 10px; font-size: 14.5px; }
-.task-list-title { flex: 1; display: inline-flex; align-items: center; gap: 6px; font-size: 16px; font-weight: 600; }
-.task-list-count { min-width: 20px; padding: 0 6px; border-radius: 10px; background: color-mix(in srgb, currentColor 16%, transparent); font-size: 13px; line-height: 20px; text-align: center; }
-.task-section { align-self: stretch; display: flex; align-items: baseline; gap: 8px; margin: 12px 14px 4px; color: var(--muted); font-size: 13px; font-weight: 600; letter-spacing: .02em; text-transform: uppercase; text-align: left; }
+.task-list-head .link-button { min-height: 44px; padding: 0 10px; font-size: var(--fs-md); }
+.task-list-title { flex: 1; display: inline-flex; align-items: center; gap: 6px; font-size: var(--fs-md); font-weight: 600; }
+.task-list-count { min-width: 20px; padding: 0 6px; border-radius: 10px; background: color-mix(in srgb, currentColor 16%, transparent); font-size: var(--fs-sm); line-height: 20px; text-align: center; }
+.task-section { align-self: stretch; display: flex; align-items: baseline; gap: 8px; margin: 12px 14px 4px; color: var(--muted); font-size: var(--fs-sm); font-weight: 600; letter-spacing: .02em; text-transform: uppercase; text-align: left; }
 button.task-section { min-height: 40px; margin: 6px 6px 0; padding: 0 8px; border-radius: 10px; align-items: center; }
-button.task-section::after { content: '\203A'; margin-left: auto; font-size: 18px; transition: transform .18s ease-out; }
+button.task-section::after { content: '\203A'; margin-left: auto; font-size: var(--fs-lg); transition: transform .18s ease-out; }
 button.task-section[aria-expanded="true"]::after { transform: rotate(90deg); }
 .task-item { align-self: stretch; position: relative; display: flex; flex-wrap: wrap; align-items: center; margin: 3px 6px; border-radius: 12px; background: var(--panel); box-shadow: var(--shadow); touch-action: pan-y; transition: transform .18s ease-out, opacity .18s ease-out, background-color .12s ease-out; }
 .task-item.swiping { transition: none; }
@@ -67,8 +67,8 @@ button.task-section[aria-expanded="true"]::after { transform: rotate(90deg); }
 .task-line { display: flex; align-items: baseline; gap: 6px; min-width: 0; }
 .task-line .task-title { min-width: 0; }
 /* The row like Doit.im (2026-11-30): ⠿ handle · ○ · the date before the title · ⚡ at the end. */
-.task-date { flex: none; font-size: 13px; font-weight: 600; color: var(--muted); font-variant-numeric: tabular-nums; }
-.task-date.today { color: var(--accent-strong); }
+.task-date { flex: none; font-size: var(--fs-sm); font-weight: 600; color: var(--muted); font-variant-numeric: tabular-nums; }
+.task-date.today { color: var(--link); }
 .task-date.late { color: #e8913a; }
 .task-drag { flex: none; align-self: stretch; width: 20px; margin-right: -8px; padding: 0; border-radius: 12px 0 0 12px; touch-action: none; cursor: grab; color: var(--muted); opacity: .45; font-size: 15px; line-height: 1; }
 .task-drag:hover, .task-drag:focus-visible { opacity: .9; }
@@ -83,10 +83,10 @@ button.task-section[aria-expanded="true"]::after { transform: rotate(90deg); }
 .task-main { flex: 1 1 0; min-width: 0; display: flex; align-items: flex-start; gap: 8px; padding: 10px 12px 10px 0; text-align: left; min-height: 52px; color: inherit; }
 .task-text { flex: 1 1 0; min-width: 0; display: grid; gap: 2px; }
 .task-main:active { opacity: .7; }
-.task-due-label { flex: none; margin-top: 2px; font-size: 13px; font-weight: 600; color: var(--muted); }
-.task-due-label.today { color: var(--accent-strong); }
+.task-due-label { flex: none; margin-top: 2px; font-size: var(--fs-sm); font-weight: 600; color: var(--muted); }
+.task-due-label.today { color: var(--link); }
 .task-due-label.overdue { color: var(--danger); }
-.task-item.proposed .task-title { color: var(--accent-strong); }
+.task-item.proposed .task-title { color: var(--link); }
 .task-item.done .task-title, .task-item.cancelled .task-title { opacity: .55; text-decoration: line-through; }
 .task-item.inbox .task-check-ring { border-style: dashed; }
 /* The round «Готово» mark (taskquick.js), 44px to touch */
@@ -97,22 +97,22 @@ button.task-section[aria-expanded="true"]::after { transform: rotate(90deg); }
 .task-when { flex-basis: 100%; gap: 6px; align-items: center; padding: 0 10px 10px 46px; }
 .task-when .chip { min-height: 40px; }
 .task-when .details-due { min-height: 40px; }
-.task-when-close { width: 40px; height: 40px; font-size: 20px; }
-.task-mark { font-size: 13px; padding: 0 4px; color: inherit; opacity: .8; }
+.task-when-close { width: 40px; height: 40px; font-size: var(--fs-xl); }
+.task-mark { font-size: var(--fs-sm); padding: 0 4px; color: inherit; opacity: .8; }
 /* «Задача выполнена?» after a conversation's messages and in task details */
 .done-card { align-self: stretch; margin: 8px 6px 4px; padding: 12px 14px; border-radius: 14px; background: var(--panel); box-shadow: inset 0 0 0 1.5px var(--accent-strong), var(--shadow); }
-.done-card-title { margin: 0 0 4px; font-weight: 600; font-size: 15.5px; }
-.done-card-text { margin: 0 0 8px; color: var(--muted); font-size: 14px; }
+.done-card-title { margin: 0 0 4px; font-weight: 600; font-size: var(--fs-md); }
+.done-card-text { margin: 0 0 8px; color: var(--muted); font-size: var(--fs-md); }
 .done-card-actions { display: flex; align-items: center; gap: 8px; margin-top: 6px; }
 .done-card-actions .primary { min-height: 40px; padding: 0 18px; border-radius: 20px; background: var(--accent-strong); color: #fff; font-weight: 600; }
 .done-card-form { display: grid; gap: 8px; margin-bottom: 6px; }
-.done-card-field { display: grid; gap: 3px; font-size: 13px; color: var(--muted); }
-.done-card-field input, .done-card-field select { min-height: 42px; padding: 0 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--field); color: var(--bar-text); font: inherit; font-size: 15px; }
+.done-card-field { display: grid; gap: 3px; font-size: var(--fs-sm); color: var(--muted); }
+.done-card-field input, .done-card-field select { min-height: 42px; padding: 0 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--field); color: var(--bar-text); font: inherit; font-size: var(--fs-md); }
 /* «О каком деле?» under a message (question.js) */
 .case-question { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 6px 0 2px; padding-top: 6px; border-top: 1px solid color-mix(in srgb, var(--bubble-meta) 25%, transparent); }
-.case-question-label { flex-basis: 100%; font-size: 13px; color: var(--bubble-meta); }
-.case-question .chip { min-height: 34px; font-size: 14px; padding: 0 12px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.view-title { margin: 0 0 0 2px; font-size: 19px; font-weight: 600; line-height: 1.2; color: var(--bar-text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.case-question-label { flex-basis: 100%; font-size: var(--fs-sm); color: var(--bubble-meta); }
+.case-question .chip { min-height: 34px; font-size: var(--fs-md); padding: 0 12px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.view-title { margin: 0 0 0 2px; font-size: var(--fs-xl); font-weight: 600; line-height: 1.2; color: var(--bar-text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 /* Task details (taskdetails.js): «Отменить» quieter; roles and history folded */
 .task-actions .link-button.muted { color: var(--muted); }
 .chips.task-due { align-items: center; }
@@ -130,10 +130,10 @@ button.task-section[aria-expanded="true"]::after { transform: rotate(90deg); }
 /* The checklist of a task (checklist.js) */
 .checklist { display: grid; gap: 2px; }
 .checklist-item { display: flex; align-items: center; gap: 4px; min-height: 44px; border-radius: 10px; }
-.checklist-tick { flex: none; width: 44px; height: 44px; font-size: 20px; color: var(--accent-strong); }
+.checklist-tick { flex: none; width: 44px; height: 44px; font-size: var(--fs-xl); color: var(--link); }
 .checklist-text { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .checklist-item.done .checklist-text { color: var(--muted); text-decoration: line-through; }
-.checklist-out { width: 40px; height: 40px; font-size: 18px; }
+.checklist-out { width: 40px; height: 40px; font-size: var(--fs-lg); }
 .checklist-add { display: flex; align-items: center; gap: 8px; padding-left: 12px; }
 .checklist-add input { flex: 1; min-width: 0; border: 0; border-bottom: 1.5px solid var(--line); background: transparent; color: var(--bar-text); padding: 8px 2px; outline: none; font: inherit; }
 .checklist-add input:focus { border-bottom-color: var(--accent); }
@@ -143,16 +143,16 @@ button.task-section[aria-expanded="true"]::after { transform: rotate(90deg); }
 /* Projects (projectview.js, projectpanel.js) */
 .project-head { align-self: stretch; display: grid; gap: 4px; margin: 4px 6px 6px; padding: 10px 12px; border-radius: 12px; background: var(--panel); box-shadow: var(--shadow); }
 .project-top { display: flex; align-items: center; gap: 6px; }
-.project-title { flex: 1; min-width: 0; margin: 0; font-size: 18px; font-weight: 600; overflow-wrap: anywhere; }
-.project-meta { margin: 0; color: var(--muted); font-size: 13px; }
-.project-warn { display: grid; gap: 4px; padding: 8px 10px; border-radius: 10px; background: color-mix(in srgb, var(--accent) 16%, var(--panel)); font-size: 14px; }
+.project-title { flex: 1; min-width: 0; margin: 0; font-size: var(--fs-lg); font-weight: 600; overflow-wrap: anywhere; }
+.project-meta { margin: 0; color: var(--muted); font-size: var(--fs-sm); }
+.project-warn { display: grid; gap: 4px; padding: 8px 10px; border-radius: 10px; background: color-mix(in srgb, var(--accent) 16%, var(--panel)); font-size: var(--fs-md); }
 .project-warn .link-button, .project-head > .link-button, .project-edit > .link-button { justify-self: start; }
 .project-edit { display: grid; gap: 8px; }
 .project-edit[hidden] { display: none; }
 .project-section { display: flex; align-items: center; }
-.project-section.next .task-section-title { color: var(--accent-strong); }
+.project-section.next .task-section-title { color: var(--link); }
 .project-section-tools { margin-left: auto; display: inline-flex; }
-.project-section-tools .icon-button { width: 36px; height: 36px; font-size: 18px; text-transform: none; }
+.project-section-tools .icon-button { width: 36px; height: 36px; font-size: var(--fs-lg); text-transform: none; }
 .project-form { align-self: stretch; display: flex; align-items: center; gap: 8px; margin: 2px 6px 6px; padding: 4px 8px 4px 12px; border-radius: 10px; background: var(--panel); }
 .project-form input { flex: 1; min-width: 0; border: 0; border-bottom: 1.5px solid var(--line); background: transparent; color: var(--bar-text); padding: 8px 2px; outline: none; font: inherit; }
 .project-form input:focus { border-bottom-color: var(--accent); }
@@ -170,15 +170,15 @@ button.task-section[aria-expanded="true"]::after { transform: rotate(90deg); }
 /* The work card of the dashboard (dashboard.js; was the pulse of «Задачи»). */
 .pulse-work { align-self: stretch; display: grid; gap: 4px; margin: 8px 6px 4px; padding: 12px 14px; border-radius: 14px; background: color-mix(in srgb, var(--accent) 14%, var(--panel)); box-shadow: var(--shadow); }
 .pulse-work.paused { background: var(--panel); }
-.pulse-work-label { color: var(--muted); font-size: 13px; font-weight: 600; }
-.pulse-work-title { justify-self: start; min-height: 44px; font-size: 18px; font-weight: 600; text-align: left; }
-.pulse-work-facts { color: var(--muted); font-size: 14px; }
+.pulse-work-label { color: var(--muted); font-size: var(--fs-sm); font-weight: 600; }
+.pulse-work-title { justify-self: start; min-height: 44px; font-size: var(--fs-lg); font-weight: 600; text-align: left; }
+.pulse-work-facts { color: var(--muted); font-size: var(--fs-md); }
 .pulse-work-actions { display: flex; gap: 8px; margin-top: 4px; }
 .pulse-work-actions .chip { min-height: 44px; padding: 0 16px; }
 .pulse-head { margin-top: 14px; }
-.pulse-quiet { align-self: stretch; margin: 10px 18px 2px; color: var(--muted); font-size: 14px; }
-.pulse-more { align-self: stretch; min-height: 44px; margin: 0 6px; color: var(--accent-strong); font-size: 14px; text-align: left; padding-left: 16px; }
-.pulse-start { flex: none; width: 44px; height: 44px; margin-right: 4px; border-radius: 50%; color: var(--accent-strong); font-size: 16px; }
+.pulse-quiet { align-self: stretch; margin: 10px 18px 2px; color: var(--muted); font-size: var(--fs-md); }
+.pulse-more { align-self: stretch; min-height: 44px; margin: 0 6px; color: var(--link); font-size: var(--fs-md); text-align: left; padding-left: 16px; }
+.pulse-start { flex: none; width: 44px; height: 44px; margin-right: 4px; border-radius: 50%; color: var(--link); font-size: var(--fs-md); }
 .pulse-project { min-height: 52px; padding: 6px 14px; gap: 10px; justify-content: flex-start; text-align: left; }
 .pulse-dot { flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--ok); }
 .pulse-dot.yellow { background: var(--warn, #d9a400); }
@@ -194,7 +194,7 @@ button.task-section[aria-expanded="true"]::after { transform: rotate(90deg); }
 /* What a swipe reveals (swipe.js, task card design §2): the action's icon and label on the place the item left;
    pale before the threshold, bright and a little larger after it. */
 .swipe-under { position: absolute; top: 0; bottom: 0; display: flex; align-items: center; justify-content: center; gap: 6px; overflow: hidden;
-  border-radius: 12px; color: #fff; font-size: 14px; font-weight: 600; white-space: nowrap; opacity: .55; transition: opacity .12s ease-out; }
+  border-radius: 12px; color: #fff; font-size: var(--fs-md); font-weight: 600; white-space: nowrap; opacity: .55; transition: opacity .12s ease-out; }
 .swipe-under.right { background: var(--ok); }
 .swipe-under.left { background: var(--accent-strong); }
 .swipe-under.armed { opacity: 1; }
@@ -202,7 +202,7 @@ button.task-section[aria-expanded="true"]::after { transform: rotate(90deg); }
 .swipe-under.peek { cursor: pointer; }
 .swipe-under.peek .swipe-text { display: none; }
 .swipe-under.peek:hover { opacity: 1; }
-.swipe-under .swipe-icon { font-size: 18px; transition: transform .12s ease-out; }
+.swipe-under .swipe-icon { font-size: var(--fs-lg); transition: transform .12s ease-out; }
 .swipe-under.armed .swipe-icon { transform: scale(1.25); }
 @media (prefers-reduced-motion: reduce) { .swipe-under, .swipe-under .swipe-icon { transition: none; } }
 
@@ -211,30 +211,30 @@ button.task-section[aria-expanded="true"]::after { transform: rotate(90deg); }
 .task-bar-level:empty { display: none; }
 .task-bar-level { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .task-bar-icons { display: flex; justify-content: space-between; gap: 2px; }
-.task-bar-button { flex: 1 1 0; display: grid; justify-items: center; gap: 2px; min-width: 0; min-height: 52px; padding: 4px 0; border-radius: 12px; color: var(--accent-strong); }
+.task-bar-button { flex: 1 1 0; display: grid; justify-items: center; gap: 2px; min-width: 0; min-height: 52px; padding: 4px 0; border-radius: 12px; color: var(--link); }
 .task-bar-button:active { background: var(--press); }
 .task-bar-button.act-done, .task-bar-button.act-verify { color: var(--ok); }
-.task-bar-icon { font-size: 20px; line-height: 24px; }
-.task-bar-label { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; color: var(--muted); }
+.task-bar-icon { font-size: var(--fs-xl); line-height: 24px; }
+.task-bar-label { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--fs-xs); color: var(--muted); }
 .task-sheet-backdrop { position: fixed; inset: 0; z-index: 40; background: rgba(0, 0, 0, .35); }
 .task-sheet { position: fixed; left: 0; right: 0; bottom: 0; z-index: 41; display: grid; gap: 8px; padding: 12px 12px calc(12px + env(safe-area-inset-bottom)); border-radius: 18px 18px 0 0; background: var(--panel); box-shadow: 0 -4px 18px rgba(0, 0, 0, .25); }
-.task-sheet-title { margin: 0 6px; font-weight: 600; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.task-sheet-title { margin: 0 6px; font-weight: 600; font-size: var(--fs-md); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* The task card (taskdetails.js, task card design §4): the top, contacts, folding sections, the bar at the bottom. */
-.card-headline { margin: 2px 0 0; color: var(--muted); font-size: 14px; }
-.card-next { margin: 2px 0 0; font-size: 14.5px; color: var(--accent-strong); }
+.card-headline { margin: 2px 0 0; color: var(--muted); font-size: var(--fs-md); }
+.card-next { margin: 2px 0 0; font-size: var(--fs-md); color: var(--link); }
 .card-contacts { display: flex; flex-wrap: wrap; gap: 6px; }
 .card-contact { text-decoration: none; min-height: 40px; display: inline-flex; align-items: center; }
 .card-section > summary { cursor: pointer; min-height: 40px; display: flex; align-items: center; list-style: none; }
 .card-section > summary::-webkit-details-marker { display: none; }
-.card-section > summary::after { content: '\203A'; margin-left: auto; font-size: 18px; transition: transform .18s ease-out; }
+.card-section > summary::after { content: '\203A'; margin-left: auto; font-size: var(--fs-lg); transition: transform .18s ease-out; }
 .card-section[open] > summary::after { transform: rotate(90deg); }
 .card-bar { position: sticky; bottom: 0; z-index: 2; margin: 6px 0 0; padding: 6px 0; background: var(--panel); border-top: 1px solid var(--line); }
 
 /* «Когда?» as one compact row of icons (taskbar.js whenRowIcons): swipe left on a row and the bar's «Когда». */
 .when-icons { display: flex; align-items: center; gap: 4px; }
 .when-icon { width: 44px; height: 40px; display: grid; place-items: center; border-radius: 10px; background: var(--chip); font-size: 19px; }
-.when-icon.muted { background: none; color: var(--muted); font-size: 16px; }
+.when-icon.muted { background: none; color: var(--muted); font-size: var(--fs-md); }
 /* The «Когда?» window (whenpicker.js, CONCEPT.md §2.12): boxes left, a day and a time right, the due below. */
 .when-window { display: flex; flex-direction: column; gap: 8px; width: 100%; max-width: 460px; padding: 8px; border-radius: 12px; background: var(--surface, var(--bg)); box-shadow: 0 2px 10px rgb(0 0 0 / 14%); }
 .when-head { display: flex; align-items: center; justify-content: space-between; }
@@ -256,10 +256,10 @@ button.task-section[aria-expanded="true"]::after { transform: rotate(90deg); }
 .when-date { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
 /* Tabs of the card (taskcard.js cardTabs): Переписка · Участники · Подробности · Лог; a dot where the triage asks. */
 .card-tabs { display: flex; gap: 2px; margin: 8px 0 6px; border-bottom: 1px solid var(--line); }
-.card-tab { position: relative; flex: 1 1 auto; min-width: 0; min-height: 40px; padding: 0 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; color: var(--muted); border-bottom: 2px solid transparent; margin-bottom: -1px; }
-.card-tab.on { color: var(--accent-strong); font-weight: 600; border-bottom-color: var(--accent-strong); }
+.card-tab { position: relative; flex: 1 1 auto; min-width: 0; min-height: 40px; padding: 0 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--fs-md); color: var(--muted); border-bottom: 2px solid transparent; margin-bottom: -1px; }
+.card-tab.on { color: var(--link); font-weight: 600; border-bottom-color: var(--accent-strong); }
 .card-tab-badge { margin-left: 2px; color: var(--danger); }
-.card-tab-count { margin-left: 3px; font-size: 11.5px; font-weight: 400; opacity: .75; }
+.card-tab-count { margin-left: 3px; font-size: var(--fs-xs); font-weight: 400; opacity: .75; }
 .card-tab-panel { display: grid; gap: 6px; min-height: 80px; }
 /* «Участники» (participants.js): tiles 👤 · role · | · name · × in a cloud of up to four rows, «+» on the right. */
 .card-people { display: grid; gap: 8px; }
@@ -268,14 +268,14 @@ button.task-section[aria-expanded="true"]::after { transform: rotate(90deg); }
 .people-cloud::-webkit-scrollbar { display: none; }
 .people-cloud.wide { -webkit-mask-image: linear-gradient(to right, #000 88%, transparent); mask-image: linear-gradient(to right, #000 88%, transparent); }
 .people-cloud-inner { display: flex; flex-wrap: wrap; gap: 6px; }
-.person-tile { display: inline-flex; align-items: center; max-width: 100%; min-height: 36px; border-radius: 18px; background: var(--chip); color: var(--chip-text); font-size: 14.5px; }
-.person-tile-icon { flex: none; width: 34px; height: 36px; display: grid; place-items: center; border-radius: 18px 0 0 18px; color: inherit; font-size: 16px; }
+.person-tile { display: inline-flex; align-items: center; max-width: 100%; min-height: 36px; border-radius: 18px; background: var(--chip); color: var(--chip-text); font-size: var(--fs-md); }
+.person-tile-icon { flex: none; width: 34px; height: 36px; display: grid; place-items: center; border-radius: 18px 0 0 18px; color: inherit; font-size: var(--fs-md); }
 .person-tile-icon svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
-.person-tile-role { flex: none; font-size: 12.5px; font-weight: 600; color: var(--accent-strong); max-width: 11em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.person-tile-role { flex: none; font-size: var(--fs-sm); font-weight: 600; color: var(--link); max-width: 11em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .person-tile-divider { flex: none; width: 1px; height: 18px; margin: 0 6px; background: currentColor; opacity: .35; }
 .person-tile-name { min-width: 0; min-height: 36px; padding: 0 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--bar-text); }
 .person-tile:not(.with-role) .person-tile-name { padding-left: 0; }
-.person-tile-remove { flex: none; width: 32px; height: 36px; border-radius: 0 18px 18px 0; color: var(--muted); font-size: 18px; }
+.person-tile-remove { flex: none; width: 32px; height: 36px; border-radius: 0 18px 18px 0; color: var(--muted); font-size: var(--fs-lg); }
 .person-tile.off { background: none; box-shadow: inset 0 0 0 1px var(--line); }
 .person-tile.off .person-tile-name { color: var(--muted); text-decoration: line-through; }
 .person-tile.off .person-tile-role { color: var(--muted); }
@@ -286,11 +286,11 @@ button.task-section[aria-expanded="true"]::after { transform: rotate(90deg); }
 .view-panel { margin: 10px 6px 0; }
 .view-row { display: flex; align-items: center; justify-content: space-between; min-width: 0; min-height: 44px; padding: 7px 12px; gap: 8px; border-bottom: 0; }
 .view-row.on .drawer-title { color: var(--link); font-weight: 600; }
-.view-scope { padding: 6px 12px; color: var(--muted); font-size: 14px; overflow-wrap: anywhere; }
+.view-scope { padding: 6px 12px; color: var(--muted); font-size: var(--fs-md); overflow-wrap: anywhere; }
 .drawer-disclosure { border-top: 1px solid var(--line); }
 .view-panel .drawer-disclosure:first-of-type { margin-top: 10px; }
 #drawer-favourites, #drawer-tag-section { margin-inline: 6px; }
-.drawer-summary { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 6px 12px; font-size: 15.5px; text-align: start; cursor: pointer; list-style: none; border-radius: 10px; }
+.drawer-summary { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 6px 12px; font-size: var(--fs-md); text-align: start; cursor: pointer; list-style: none; border-radius: 10px; }
 .drawer-summary::-webkit-details-marker { display: none; }
 .drawer-summary::before { content: ''; flex: none; width: 6px; height: 6px; border-right: 1.5px solid var(--muted); border-bottom: 1.5px solid var(--muted); transform: rotate(-45deg); }
 .drawer-disclosure[open] > .drawer-summary::before { transform: rotate(45deg); }
@@ -314,9 +314,9 @@ button.task-section[aria-expanded="true"]::after { transform: rotate(90deg); }
   background: var(--panel); color: var(--bar-text); }
 .task-screen[hidden] { display: none; }
 .task-screen-head { flex: none; display: flex; align-items: center; gap: 4px; padding: 2px 8px 2px 4px; border-bottom: 1px solid var(--line); }
-.task-screen-head h2 { margin: 0; font-size: 15px; font-weight: 600; color: var(--muted); }
+.task-screen-head h2 { margin: 0; font-size: var(--fs-md); font-weight: 600; color: var(--muted); }
 .task-screen-body { flex: 1; min-height: 0; overflow-y: auto; padding: 4px 12px 16px; }
-.card-description { display: block; width: 100%; margin: 0 0 4px; padding: 4px; border: 0; border-radius: 8px; background: none; color: var(--bar-text); font: inherit; font-size: 14.5px; line-height: 1.4; text-align: left; white-space: pre-wrap; }
+.card-description { display: block; width: 100%; margin: 0 0 4px; padding: 4px; border: 0; border-radius: 8px; background: none; color: var(--bar-text); font: inherit; font-size: var(--fs-md); line-height: 1.4; text-align: left; white-space: pre-wrap; }
 .card-description.empty { color: var(--muted); }
 .card-description:active, .card-description:hover { background: var(--press); }
 .card-description-form textarea { flex: 1; min-height: 72px; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--field); color: var(--bar-text); font: inherit; resize: vertical; }
@@ -338,19 +338,19 @@ button.task-section[aria-expanded="true"]::after { transform: rotate(90deg); }
 .card-cuts { display: flex; align-items: center; gap: 4px; margin-top: 4px; }
 /* «✨ Сверить с перепиской» (recheck.js): the button and the AI's proposals with ✓ ✕ */
 .card-recheck { margin-top: 4px; }
-.card-recheck-run { font-size: 14px; }
+.card-recheck-run { font-size: var(--fs-md); }
 /* #поручить: the draft to the executor in the card, with «Скопировать» (taskdraft.js draftCard) */
 .card-draft { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 2px 8px; margin-top: 4px; padding: 4px 4px 4px 10px; border: 1px dashed var(--accent); border-radius: 10px; }
-.card-draft-label { grid-column: 1 / -1; font-size: 12.5px; color: var(--muted); }
-.card-draft-text { margin: 0; min-width: 0; font-size: 14px; white-space: pre-wrap; overflow-wrap: anywhere; }
-.card-draft-copy { font-size: 13.5px; }
+.card-draft-label { grid-column: 1 / -1; font-size: var(--fs-sm); color: var(--muted); }
+.card-draft-text { margin: 0; min-width: 0; font-size: var(--fs-md); white-space: pre-wrap; overflow-wrap: anywhere; }
+.card-draft-copy { font-size: var(--fs-sm); }
 .recheck-list { display: grid; gap: 6px; margin: 4px 0 2px; padding: 6px 0 0 8px; border-left: 2px solid var(--accent); }
-.recheck-head { margin: 0; font-size: 13px; color: var(--muted); }
+.recheck-head { margin: 0; font-size: var(--fs-sm); color: var(--muted); }
 .recheck-row { display: flex; align-items: flex-start; gap: 6px; }
 .recheck-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; overflow-wrap: anywhere; }
-.recheck-row .chip { min-height: 34px; min-width: 40px; padding: 0 10px; font-size: 14px; }
+.recheck-row .chip { min-height: 34px; min-width: 40px; padding: 0 10px; font-size: var(--fs-md); }
 .card-cut { flex: 1 1 0; min-width: 0; min-height: 36px; padding: 4px 6px; border: 0; border-radius: 10px; background: none; color: var(--muted);
-  font: inherit; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; box-shadow: inset 0 -1px 0 var(--line); }
+  font: inherit; font-size: var(--fs-sm); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; box-shadow: inset 0 -1px 0 var(--line); }
 .card-cut:hover, .card-cut:active { background: var(--press); }
 .card-cut.open { color: var(--bar-text); background: var(--chip); box-shadow: inset 0 -2px 0 var(--accent-strong); }
 .card-cut-body { max-height: 45vh; overflow-y: auto; padding: 6px 2px 2px; }
@@ -360,10 +360,10 @@ button.task-section[aria-expanded="true"]::after { transform: rotate(90deg); }
 .card-expand { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .card-expand::after { content: '⌄'; flex: none; color: var(--muted); }
 .person-tile.selected { background: color-mix(in srgb, var(--accent) 22%, var(--chip)); box-shadow: inset 0 0 0 1.5px var(--accent-strong); }
-.person-tile-speaker { padding: 0 6px 0 2px; font-size: 14px; }
+.person-tile-speaker { padding: 0 6px 0 2px; font-size: var(--fs-md); }
 .card-talk { margin: 4px 0 0; }
 .card-talk-head { display: flex; align-items: baseline; justify-content: flex-end; gap: 8px; padding: 2px; }
-.card-talk-title { flex: 1; min-width: 0; font-size: 13.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.card-talk-title { flex: 1; min-width: 0; font-size: var(--fs-sm); color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .details-message.task-linked > .bubble { box-shadow: 0 0 0 1.5px var(--accent), var(--shadow); }
 /* While a task card is open its own participants line is shown; the open conversation's one under it is not. */
 body:has(#task-screen:not([hidden])) #people-row { display: none; }
@@ -371,19 +371,19 @@ body:has(#task-screen:not([hidden])) #people-row { display: none; }
 /* The day plan in the right panel (dayplan.js): a day, 4 or 7 days of my tasks. */
 .day-plan-range { margin: 4px 0 8px; }
 .day-plan-day { display: flex; align-items: baseline; gap: 8px; margin: 12px 4px 4px; padding-bottom: 3px; border-bottom: 1px solid var(--line); }
-.day-plan-label { flex: 1; font-weight: 600; font-size: 14.5px; }
-.day-plan-count { color: var(--muted); font-size: 12.5px; }
+.day-plan-label { flex: 1; font-weight: 600; font-size: var(--fs-md); }
+.day-plan-count { color: var(--muted); font-size: var(--fs-sm); }
 .day-plan-day.late .day-plan-label { color: var(--danger); }
 .day-plan-row { display: grid; grid-template-columns: 48px minmax(0, 1fr); column-gap: 8px; width: 100%; text-align: left; }
 .day-plan-row .task-title { grid-column: 2; }
 .day-plan-row .task-meta { grid-column: 2; }
 .day-plan-row .task-meta:empty { display: none; }
-.day-plan-time { grid-row: 1 / 3; color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; padding-top: 1px; }
+.day-plan-time { grid-row: 1 / 3; color: var(--muted); font-size: var(--fs-sm); font-variant-numeric: tabular-nums; padding-top: 1px; }
 .day-plan-note { margin-top: 16px; }
 
 /* The card after the task managers' review (2026-11-20): ○ and the title, the chips, the open checklist, «💬». */
 .task-screen-head h2 { flex: 1; }
-.task-screen-more { font-size: 20px; }
+.task-screen-more { font-size: var(--fs-xl); }
 .card-title-row { display: flex; align-items: flex-start; gap: 4px; }
 .card-title-row .details-title { flex: 1; min-width: 0; min-height: 44px; margin: 0; overflow-wrap: anywhere; }
 .card-title-row .card-done { flex: none; margin: 0; }
@@ -399,7 +399,7 @@ body:has(#task-screen:not([hidden])) #people-row { display: none; }
 .card-talk-open { flex: none; width: 36px; height: 40px; color: var(--muted); }
 .card-talk-open svg { width: 20px; height: 20px; }
 .card-talk-open[aria-expanded="true"] { color: var(--link); background: var(--chip); }
-.talk-log { align-self: center; max-width: 90%; padding: 1px 8px; color: var(--muted); font-size: 12px; text-align: center; }
+.talk-log { align-self: center; max-width: 90%; padding: 1px 8px; color: var(--muted); font-size: var(--fs-xs); text-align: center; }
 
 /* Google on the System screen (googlebox.js): a switch per calendar. */
 .system-calendar { cursor: pointer; }
@@ -426,9 +426,9 @@ body:has(#task-screen:not([hidden])) #people-row { display: none; }
   padding: 10px 2px; border: 0; background: none; color: var(--bar-text); font: inherit; text-align: left; cursor: pointer; }
 .system-card-open .system-dot { grid-area: dot; margin-top: 6px; }
 .system-card-open .system-name { grid-area: name; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.system-card-state { grid-area: state; font-size: 13px; color: var(--muted); }
+.system-card-state { grid-area: state; font-size: var(--fs-sm); color: var(--muted); }
 .system-card.attention .system-card-state { color: var(--danger); }
-.system-card-when { grid-area: when; font-size: 12.5px; color: var(--muted); }
+.system-card-when { grid-area: when; font-size: var(--fs-sm); color: var(--muted); }
 .system-card-body { padding: 0 2px 12px 20px; }
 .system-dot.off { background: var(--line); }
 .system-switch { position: relative; flex: none; width: 46px; height: 28px; cursor: pointer; }
@@ -442,17 +442,17 @@ body:has(#task-screen:not([hidden])) #people-row { display: none; }
 .system-guide { display: inline-block; margin-top: 8px; }
 .system-card-body .system-qr { grid-column: auto; }
 .system-dot.unset { background: transparent; box-shadow: inset 0 0 0 1.5px var(--muted); }
-.system-attention-item { display: block; width: 100%; padding: 6px 4px; border: 0; border-top: 1px solid var(--line); background: none; color: var(--bar-text); font: inherit; font-size: 14px; text-align: left; cursor: pointer; }
+.system-attention-item { display: block; width: 100%; padding: 6px 4px; border: 0; border-top: 1px solid var(--line); background: none; color: var(--bar-text); font: inherit; font-size: var(--fs-md); text-align: left; cursor: pointer; }
 /* The dashboard's group labels (dashboard.js): small, above the paused and the next tasks. */
-.dash-label { margin: 10px 12px 2px; font-size: 12px; color: var(--muted); }
+.dash-label { margin: 10px 12px 2px; font-size: var(--fs-xs); color: var(--muted); }
 /* «≡» in the head of a task's conversation (cardtalk.js): unfolds every cut. */
 
 /* The task card «По задаче» (2026-11-24): the scope switch, the folded context of a message, «Ответить» under someone's. */
-.card-talk-scope { flex: none; margin-left: auto; font-size: 13px; }
-.talk-context { align-self: center; padding: 2px 10px; border: 0; background: none; color: var(--muted); font: inherit; font-size: 12px; }
-.talk-context.open { color: var(--accent-strong); }
+.card-talk-scope { flex: none; margin-left: auto; font-size: var(--fs-sm); }
+.talk-context { align-self: center; padding: 2px 10px; border: 0; background: none; color: var(--muted); font: inherit; font-size: var(--fs-xs); }
+.talk-context.open { color: var(--link); }
 .talk-context-message { opacity: .72; }
-.talk-reply { align-self: flex-start; padding: 0 6px; font-size: 12.5px; }
+.talk-reply { align-self: flex-start; padding: 0 6px; font-size: var(--fs-sm); }
 
 /* 💬 left of the card's tiles (2026-11-25): on — «по задаче», several chosen; off — one person's whole chat. Each tile
    shows its channel; the chosen look marks the selection. «кто → кому · канал» over a message; a broadcast — one bubble
@@ -462,25 +462,25 @@ body:has(#task-screen:not([hidden])) #people-row { display: none; }
 .card-talk-toggle { flex: none; width: 40px; height: 40px; border-radius: 20px; font-size: 18px; opacity: .55; filter: grayscale(1); }
 .card-talk-toggle[aria-pressed="true"] { opacity: 1; filter: none; background: var(--chip); box-shadow: inset 0 0 0 1.5px var(--accent-strong); }
 .task-people .person-tile-channel { margin: 0 8px 0 0; }
-.task-people .person-tile.selected .person-tile-channel { color: var(--accent-strong); }
-.talk-label { align-self: flex-end; padding: 0 4px 2px; font-size: 12px; color: var(--muted); }
+.task-people .person-tile.selected .person-tile-channel { color: var(--link); }
+.talk-label { align-self: flex-end; padding: 0 4px 2px; font-size: var(--fs-xs); color: var(--muted); }
 .details-message:has(> .bubble.incoming) > .talk-label { align-self: flex-start; }
 .broadcast-entry > .bubble .tg-delivery { display: none; }
-.talk-broadcast { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 2px 10px; padding: 2px 4px 4px; font-size: 12.5px; line-height: 1.35; color: var(--muted); }
-.talk-tick.done { color: var(--accent-strong); }
+.talk-broadcast { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 2px 10px; padding: 2px 4px 4px; font-size: var(--fs-sm); line-height: 1.35; color: var(--muted); }
+.talk-tick.done { color: var(--link); }
 .talk-tick.failed, .talk-tick.rejected { color: var(--danger); font-weight: 600; }
-.talk-tick .link-button { font-size: 12.5px; min-height: 28px; color: inherit; text-decoration: underline; }
+.talk-tick .link-button { font-size: var(--fs-sm); min-height: 28px; color: inherit; text-decoration: underline; }
 
 /* The long-press list of recipients on «Отправить». */
 .recipient-sheet-layer { position: fixed; inset: 0; z-index: 60; display: flex; align-items: flex-end; justify-content: center; background: rgb(0 0 0 / .35); }
 .recipient-sheet { width: min(420px, 100%); max-height: 60vh; overflow: auto; margin-bottom: 64px; padding: 8px; border-radius: 14px 14px 10px 10px; background: var(--panel); box-shadow: var(--shadow); }
-.recipient-sheet-title { margin: 4px 8px 8px; color: var(--muted); font-size: 13px; }
+.recipient-sheet-title { margin: 4px 8px 8px; color: var(--muted); font-size: var(--fs-sm); }
 .recipient-sheet-row { display: block; width: 100%; padding: 12px; border: 0; border-radius: 10px; background: none; color: inherit; font: inherit; text-align: left; }
 .recipient-sheet-row:hover, .recipient-sheet-row:focus-visible { background: var(--chip); }
 .archive-sheet { margin-bottom: 0; padding-bottom: 12px; }
 .archive-sheet-item { display: grid; gap: 4px; padding: 8px; border-bottom: 1px solid var(--line, rgb(128 128 128 / .2)); }
-.archive-sheet-kind { color: var(--muted); font-size: 12px; }
-.archive-sheet-title { font-size: 14px; }
+.archive-sheet-kind { color: var(--muted); font-size: var(--fs-xs); }
+.archive-sheet-title { font-size: var(--fs-md); }
 .archive-sheet-buttons, .archive-sheet-footer { display: flex; flex-wrap: wrap; gap: 6px; padding-top: 4px; }
 .archive-sheet-footer { justify-content: flex-end; padding: 8px 8px 0; }
 /* The quick task under a message (msgtask.js): a title and the participant tiles of the task card. */
@@ -490,7 +490,7 @@ body:has(#task-screen:not([hidden])) #people-row { display: none; }
 
 /* The card head's one line of what is set (2026-11-24): quiet, one row, scrolls sideways; the editors are in «Подробности». */
 .task-facts { flex-wrap: nowrap; gap: 6px; margin: 2px 0 4px; overflow-x: auto; scrollbar-width: none; }
-.task-facts .task-chip { flex: none; padding: 2px 9px; font-size: 13px; white-space: nowrap; }
+.task-facts .task-chip { flex: none; padding: 2px 9px; font-size: var(--fs-sm); white-space: nowrap; }
 .ai-waiting-item { display: grid; gap: 4px; padding: 8px; border-bottom: 1px solid var(--line, rgb(128 128 128 / .2)); }
 .ai-waiting-reason { opacity: .7; font-size: .9em; }
 .ai-waiting-open { justify-self: start; }
@@ -500,7 +500,7 @@ body:has(#task-screen:not([hidden])) #people-row { display: none; }
 .ui-icon, .card-meta .ui-icon, .card-worked .ui-icon { width: 15px; height: 15px; flex: none; stroke-width: 1.9; }
 .task-screen-head h2 { min-width: 0; overflow: hidden; }
 .card-meta { display: flex; align-items: center; gap: 12px; max-width: 100%; min-height: 40px; padding: 0 6px; border-radius: 8px; color: var(--muted);
-  font-size: 13.5px; font-weight: 500; white-space: nowrap; overflow: hidden; text-align: left; }
+  font-size: var(--fs-sm); font-weight: 500; white-space: nowrap; overflow: hidden; text-align: left; }
 .card-meta:hover, .card-meta:active { background: var(--press); }
 .card-meta-part { flex: none; display: inline-flex; align-items: center; gap: 4px; color: var(--bar-text); }
 .card-meta-part:last-child { flex: 0 1 auto; min-width: 0; }
@@ -510,8 +510,8 @@ body:has(#task-screen:not([hidden])) #people-row { display: none; }
 .card-meta-part.empty { color: var(--link); }
 .task-chat-head { padding: 4px 0 0; border-bottom: 0; }
 .card-title-row { align-items: center; gap: 2px; }
-.card-title-row .details-title { font-size: 17px; line-height: 1.3; min-height: 40px; padding: 4px 6px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-.card-headline { margin: 0 0 2px 48px; font-size: 13px; }
+.card-title-row .details-title { font-size: var(--fs-lg); line-height: 1.3; min-height: 40px; padding: 4px 6px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.card-headline { margin: 0 0 2px 48px; font-size: var(--fs-sm); }
 .task-now { color: var(--muted); }
 .task-now .bolt { width: 19px; height: 19px; stroke-width: 1.7; transition: fill .15s ease-out, color .15s ease-out; }
 .task-now:hover, .task-now:focus-visible { color: var(--bar-text); }
@@ -520,16 +520,16 @@ body:has(#task-screen:not([hidden])) #people-row { display: none; }
 .card-now { flex: none; width: 44px; height: 44px; display: grid; place-items: center; border-radius: 22px; }
 .card-pages { display: flex; justify-content: space-between; gap: 2px; margin: 2px -12px 0; padding: 0 8px; border-bottom: 1px solid var(--line); overflow-x: auto; scrollbar-width: none; }
 .card-page { flex: 1 0 auto; display: flex; align-items: baseline; justify-content: center; gap: 4px; min-height: 42px; padding: 0 6px;
-  color: var(--muted); font-size: 13.5px; font-weight: 500; box-shadow: inset 0 -2px 0 transparent; align-items: center; transition: color .15s ease-out, box-shadow .15s ease-out; }
+  color: var(--muted); font-size: var(--fs-sm); font-weight: 500; box-shadow: inset 0 -2px 0 transparent; align-items: center; transition: color .15s ease-out, box-shadow .15s ease-out; }
 .card-page:hover { color: var(--bar-text); }
 .card-page.on { color: var(--bar-text); font-weight: 600; box-shadow: inset 0 -2px 0 var(--accent-strong); }
 .card-page-title { white-space: nowrap; }
-.card-page-count { flex: none; font-size: 12px; font-weight: 500; color: var(--muted); font-variant-numeric: tabular-nums; }
+.card-page-count { flex: none; font-size: var(--fs-xs); font-weight: 500; color: var(--muted); font-variant-numeric: tabular-nums; }
 .card-tab-body { flex: 1; padding: 12px 0 16px; display: flex; flex-direction: column; gap: 16px; }
 .card-tab-body .checklist { gap: 0; }
 .card-tab-body .checklist-item { min-height: 44px; }
 .card-empty { margin: 8px 0; color: var(--muted); }
-.card-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; color: var(--muted); font-size: 14px; }
+.card-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; color: var(--muted); font-size: var(--fs-md); }
 .card-estimate-label { display: flex; align-items: center; gap: 6px; }
 .card-foot-title { color: var(--bar-text); }
 .card-estimate { width: 3.4em; min-height: 36px; padding: 2px 6px; text-align: right; font-variant-numeric: tabular-nums; }
@@ -538,3 +538,20 @@ body:has(#task-screen:not([hidden])) #people-row { display: none; }
 .card-trash { margin-left: auto; color: var(--danger); }
 .task-item .task-now:not(.on) { opacity: .55; }
 .task-item .task-now:not(.on):hover { opacity: 1; }
+/* The one icon set (icons.js, review 2026-12-01 step 3): sizes by place, the colour of the text around. */
+.view-row .row-icon, .when-box .row-icon { width: 20px; height: 20px; flex: none; color: var(--muted); }
+.view-row { display: flex; align-items: center; gap: 10px; }
+.view-row .drawer-title { flex: 1; min-width: 0; }
+.view-row.on .row-icon { color: var(--link); }
+.when-box { display: flex; align-items: center; gap: 8px; }
+.archive-label { display: inline-flex; align-items: center; gap: 6px; }
+.archive-label .row-icon, .card-recheck-run .row-icon { width: 16px; height: 16px; }
+.card-recheck-run { display: inline-flex; align-items: center; gap: 6px; }
+.chip .chip-icon, .card-contact .chip-icon { width: 16px; height: 16px; margin-right: 4px; vertical-align: -3px; }
+.conv-kind .ui-icon { width: 16px; height: 16px; vertical-align: -3px; color: var(--muted); }
+.snooze-icon .ui-icon, .magic-menu .snooze-icon .ui-icon { width: 18px; height: 18px; vertical-align: -4px; }
+.task-bar-icon .ui-icon, .swipe-icon .ui-icon { width: 22px; height: 22px; }
+.when-icon .ui-icon, .dial-main .ui-icon, .choice-icon .ui-icon { width: 20px; height: 20px; }
+.person-tile-speaker .ui-icon { width: 14px; height: 14px; }
+.card-talk-toggle .ui-icon { width: 20px; height: 20px; }
+.card-talk-toggle { filter: none; }

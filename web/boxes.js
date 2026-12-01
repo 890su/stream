@@ -4,13 +4,13 @@
 import { isOpen } from './taskfold.js';
 
 export const BOXES = [
-  { id: 'inbox', title: 'Входящие', icon: '📥', group: 'collect' },
-  { id: 'today', title: 'Сегодня', icon: '⭐', group: 'focus' },
-  { id: 'next', title: 'Следующие', icon: '⏭', group: 'focus' },
-  { id: 'tomorrow', title: 'Завтра', icon: '1️⃣', group: 'focus' },
-  { id: 'scheduled', title: 'Запланировано', icon: '🗓', group: 'focus' },
-  { id: 'someday', title: 'Когда-нибудь', icon: '💭', group: 'focus' },
-  { id: 'waiting', title: 'Жду', icon: '⏳', group: 'focus' },
+  { id: 'inbox', title: 'Входящие', icon: 'inbox', group: 'collect' },
+  { id: 'today', title: 'Сегодня', icon: 'star', group: 'focus' },
+  { id: 'next', title: 'Следующие', icon: 'next', group: 'focus' },
+  { id: 'tomorrow', title: 'Завтра', icon: 'sunrise', group: 'focus' },
+  { id: 'scheduled', title: 'Запланировано', icon: 'calendar', group: 'focus' },
+  { id: 'someday', title: 'Когда-нибудь', icon: 'cloud', group: 'focus' },
+  { id: 'waiting', title: 'Жду', icon: 'hourglass', group: 'focus' },
 ];
 export const boxTitle = (id) => BOXES.find((box) => box.id === id)?.title ?? '';
 

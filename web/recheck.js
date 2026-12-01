@@ -69,7 +69,7 @@ function element(tag, className, text) {
 export function recheckList(ctx) {
   if (!ctx.proposals?.length) return null;
   const box = element('div', 'recheck-list');
-  box.append(element('p', 'recheck-head', `✨ ИИ предлагает по переписке: ${ctx.proposals.length}`));
+  box.append(element('p', 'recheck-head', `ИИ предлагает по переписке: ${ctx.proposals.length}`));
   for (const item of ctx.proposals) {
     const row = element('div', 'recheck-row');
     const text = element('div', 'recheck-text');

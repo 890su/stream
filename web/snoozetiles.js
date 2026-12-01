@@ -11,6 +11,7 @@
 // outside or Escape too). Live redraws of the centre wait while it is open (holdrender.js).
 import { swipeChoices, timeSlots, turnIndex, turnDay } from './snooze.js';
 import { holding } from './holdrender.js';
+import { setIcon } from './icons.js';
 
 const STEP_PX = 22; // a finger moved this far turns the dial one step
 const clock = new Intl.DateTimeFormat('ru', { hour: '2-digit', minute: '2-digit' });
@@ -45,7 +46,7 @@ function pickDay(now) {
   });
 }
 
-const ICONS = { minutes: '⏱', part: '🌗', day: '📅' };
+const ICONS = { minutes: 'clock', part: 'halfday', day: 'calendar' };
 
 // A dial: ︿, its value (or icon), ﹀. `wheel` — 'minutes' | 'part' | 'day'.
 function dialNode(wheel) {
@@ -57,7 +58,7 @@ function dialNode(wheel) {
   const arrow = (up) => { const node = element('span', 'dial-arrow'); node.dataset.step = up ? '1' : '-1'; node.innerHTML = CHEVRON(up); return node; };
   // The value: its main line and, when dialled, a small second line «до пн 09:00» — kept elements, changed in place.
   const value = element('span', 'dial-value');
-  value.append(element('span', 'dial-main', ICONS[wheel]), element('span', 'dial-note'));
+  value.append(setIcon(element('span', 'dial-main'), ICONS[wheel]), element('span', 'dial-note'));
   box.append(arrow(true), value, arrow(false));
   return box;
 }
@@ -128,14 +129,14 @@ export function snoozeTiles(row, { now = new Date(), config, on }) {
       node.hidden = Boolean(shown) && !on;
       const main = node.querySelector('.dial-main');
       const note = node.querySelector('.dial-note');
-      if (main.textContent !== text) main.textContent = text;
+      if (main.dataset.shown !== text) { setIcon(main, text); main.dataset.shown = text; }
       note.textContent = on ? `до ${when}` : '';
       node.setAttribute('aria-valuetext', on ? `${text}, до ${when}` : 'не выбрано');
     }
     // «🗄» stays «архив» (owner, 2026-11-22); until when it puts the conversation off is on the dial.
     archiveButton.setAttribute('aria-label', time ? `В архив до ${when}` : 'В архив');
   }
-  archiveButton.append(element('span', 'choice-icon', '🗄'), element('span', 'choice-hint', 'архив'));
+  archiveButton.append(setIcon(element('span', 'choice-icon'), 'archive'), element('span', 'choice-hint', 'архив'));
   endButton.append(element('span', 'choice-icon', '↧'), element('span', 'choice-hint', 'в конец'));
   endButton.setAttribute('aria-label', 'В конец очереди');
   closeButton.append(element('span', 'choice-icon', '✕'));

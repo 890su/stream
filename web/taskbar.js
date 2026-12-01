@@ -6,6 +6,7 @@ import { changeFor, dueChips, delegateOptions } from './taskactions.js';
 import { holding } from './holdrender.js';
 import { personParty } from './parties.js';
 import { whenWindow } from './whenpicker.js';
+import { setIcon } from './icons.js';
 
 function element(tag, className, text) {
   const node = document.createElement(tag);
@@ -25,11 +26,11 @@ const CLOSED = new Set(['done', 'cancelled']);
 
 // The bar's icons for a task: `mine` — I do it (▶ / ⏸), `hasChat` — it has a conversation to answer in.
 export function barActions(task, { mine = false, hasChat = false } = {}) {
-  const reply = hasChat ? [{ id: 'reply', icon: '💬', label: 'Ответить' }] : [];
+  const reply = hasChat ? [{ id: 'reply', icon: 'chat', label: 'Ответить' }] : [];
   if (CLOSED.has(task.status)) return [{ id: 'reopen', icon: '↺', label: 'Вернуть' }, ...reply];
   const finish = task.status === 'review' && task.roles?.controller === 'me' ? { id: 'verify', icon: '✓', label: 'Проверил' } : { id: 'done', icon: '✓', label: 'Готово' };
-  const work = !mine ? [] : task.status === 'doing' ? [{ id: 'pause', icon: '⏸', label: 'Пауза' }] : [{ id: 'start', icon: '▶', label: 'В работу' }];
-  return [finish, ...work, { id: 'when', icon: '🕒', label: 'Когда' }, { id: 'delegate', icon: '👤', label: 'Поручить' }, ...reply, { id: 'more', icon: '⋯', label: 'Ещё' }];
+  const work = !mine ? [] : task.status === 'doing' ? [{ id: 'pause', icon: 'pause', label: 'Пауза' }] : [{ id: 'start', icon: 'bolt', label: 'В работу' }];
+  return [finish, ...work, { id: 'when', icon: 'clock', label: 'Когда' }, { id: 'delegate', icon: 'person', label: 'Поручить' }, ...reply, { id: 'more', icon: 'more', label: 'Ещё' }];
 }
 
 // «Ещё»: what is used less often.
@@ -40,7 +41,7 @@ export function moreActions(task) {
 const morning = (day) => new Date(`${day}T09:00:00`).toISOString();
 
 // «Когда?» as icons (the words go to the screen reader and the hint): today, tomorrow, this week.
-const WHEN_ICONS = ['☀', '🌙', '🗓'];
+const WHEN_ICONS = ['sun', 'sunrise', 'week'];
 export function whenChoices(now = new Date()) {
   return dueChips(now).map((chip, index) => ({ ...chip, icon: WHEN_ICONS[index] }));
 }
@@ -49,7 +50,7 @@ export function whenChoices(now = new Date()) {
 export function whenRowIcons(onPick, { onClose = null } = {}) {
   const row = element('div', 'when-icons');
   for (const choice of whenChoices()) {
-    const node = button('when-icon', choice.icon, () => onPick(choice.due, choice.label), choice.label);
+    const node = setIcon(button('when-icon', '', () => onPick(choice.due, choice.label), choice.label), choice.icon);
     node.title = choice.label;
     row.append(node);
   }
@@ -57,7 +58,7 @@ export function whenRowIcons(onPick, { onClose = null } = {}) {
   const input = Object.assign(document.createElement('input'), { type: 'date', className: 'when-date' });
   input.setAttribute('aria-label', 'Выбрать дату');
   input.onchange = () => input.value && onPick(input.value, input.value.split('-').reverse().join('.'));
-  const calendar = button('when-icon', '📅', () => { try { input.showPicker(); } catch { input.focus(); input.click(); } }, 'Выбрать дату');
+  const calendar = setIcon(button('when-icon', '', () => { try { input.showPicker(); } catch { input.focus(); input.click(); } }, 'Выбрать дату'), 'date');
   calendar.title = 'дата';
   row.append(calendar, input);
   if (onClose) row.append(button('when-icon muted', '✕', onClose, 'Закрыть'));
@@ -123,7 +124,7 @@ export function actionBar(task, ctx) {
   };
   for (const action of barActions(task, ctx)) {
     const node = button(`task-bar-button act-${action.id}`, '', handlers[action.id], action.label);
-    node.append(element('span', 'task-bar-icon', action.icon), element('span', 'task-bar-label', action.label));
+    node.append(setIcon(element('span', 'task-bar-icon'), action.icon), element('span', 'task-bar-label', action.label));
     icons.append(node);
   }
   return bar;

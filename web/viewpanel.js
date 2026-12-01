@@ -2,6 +2,7 @@
 import { PANEL_FILTERS, WHEN, WHOSE, applyView, countsFor, viewTitle, isDefaultView } from './viewstate.js';
 import { projectTreeBlock } from './projectpanel.js';
 import { BOXES } from './boxes.js';
+import { icon } from './icons.js';
 
 export function taskShortcuts(tasks, data) {
   return PANEL_FILTERS.map(({ title, view }) => ({ view, title, count: applyView(tasks, view, data).length }));
@@ -30,9 +31,10 @@ function button(className, text, onClick, label) {
   return node;
 }
 
-function row(title, count, on, onClick) {
+function row(title, count, on, onClick, iconName = null) {
   const node = button(`drawer-contact view-row${on ? ' on' : ''}`, '', onClick);
   node.setAttribute('aria-pressed', String(on));
+  if (iconName) node.append(icon(iconName, 'row-icon'));
   node.append(element('span', 'drawer-title', title));
   if (count) node.append(element('span', 'drawer-count', String(count)));
   return node;
@@ -57,14 +59,14 @@ export function viewPanel(ctx) {
   const set = (change) => store.set(change);
 
   // «Сейчас» — the dashboard (in work, paused, next; dashboard.js), since the queue took the main screen (2026-11-22).
-  if (ctx.now) box.append(row('▶ Сейчас', ctx.now.count, ctx.now.on, ctx.now.open));
+  if (ctx.now) box.append(row('Сейчас', ctx.now.count, ctx.now.on, ctx.now.open, 'bolt'));
   const located = Object.values(view.where ?? {}).some(Boolean);
   // The boxes: «Собрать» (Входящие), «Фокус» (the rest); a box with a person or a project narrowed shows in words.
   for (const item of boxShortcuts(tasks, data)) {
     if (item.id === 'today') box.append(element('h3', 'drawer-section', 'Фокус'));
     if (item.id === 'inbox') box.append(element('h3', 'drawer-section', 'Собрать'));
     const on = ctx.inTasks && !ctx.now?.on && !located && view.box === item.id;
-    const node = row(`${item.icon} ${item.title}`, item.count, on, () => open(item.view));
+    const node = row(item.title, item.count, on, () => open(item.view), item.icon);
     node.classList.add('box-row', `box-${item.id}`);
     node.dataset.dropBox = item.id; // a task row dragged here goes into the box (taskdrag.js)
     box.append(node);
