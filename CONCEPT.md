@@ -246,7 +246,8 @@ request and the job given to a partner).
   that can be answered (a person in Telegram BY or PL, Viber, WhatsApp; a group), no roles, no «Я», no «Система».
   As in the task card, the chosen one stands leftmost with 📣 and gets the reply; by default — the chat of the latest
   incoming message. A tap on another chooses it; a tap on the chosen one switches it off, and the next message stays
-  in the conversation as a note. Roles are edited in the task card. The row under it: «связь», the tags, the switch —
+  in the conversation as a note. The line shows a lone chat too (owner, 2026-12-01: the tile is the way to switch the
+  reply off — hidden, a number conversation could not stop replying by SMS). Roles are edited in the task card. The row under it: «связь», the tags, the switch —
   the recipient chip shows there only when «связь» chose someone other than the line.
 
 **Message links** (2026-11-14) — hints for triage, from reliable to guessed:
@@ -1061,6 +1062,10 @@ needed; notification reading goes there later (§8).
   SIM the last SMS of that number came through (else the phone's default SMS SIM) and reports «отправлено» or the
   error; the bubble shows it as for other channels. A send the phone took and did not confirm within 10 minutes
   fails «Телефон не подтвердил отправку — проверьте в SMS»: an SMS is not sent twice.
+- **A minute to take it back** (owner, 2026-12-01): an SMS reply waits `sms_delay_s` (60 s, `registry/capture.json`)
+  before the phone may take it; under the bubble «SMS уйдёт через 45 с · Отменить». «Отменить» makes the action
+  `rejected` («отменено», the bubble pale — the journal keeps the text) and puts the text back into an empty input.
+  Once the phone took it, it cannot be cancelled. Telegram, Viber and WhatsApp go at once.
 - The sent SMS also appears in the phone's SMS store; the companion skips it there (the same number and text it
   sent itself), so the conversation does not show it twice.
 - **Staying awake.** The companion keeps a foreground service with a quiet notification «Stream · на связи»: it

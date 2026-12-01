@@ -97,5 +97,13 @@ export async function system(request: IncomingMessage, response: ServerResponse,
     json(response, 200, action);
     return;
   }
+  // «Отменить» under a reply that waits (an SMS in its minute): by the reply's event id, the client knows no action id.
+  const cancel = /^actions\/event\/([0-9a-f-]{36})\/cancel$/.exec(path);
+  if (cancel && request.method === 'POST') {
+    const action = store.actions.cancelOf(cancel[1]!);
+    actionChanged(store, live, action);
+    json(response, 200, action);
+    return;
+  }
   throw new HttpError(404, 'Маршрут не найден');
 }

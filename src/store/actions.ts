@@ -49,9 +49,12 @@ export class ActionStore {
     return rows.map((row) => this.get(row.id)!);
   }
 
-  // The next approved action becomes running.
-  take(connector: string): Action | undefined {
-    const row = this.#db.prepare("SELECT id FROM actions WHERE connector = ? AND status = 'approved' ORDER BY created_at LIMIT 1").get(connector) as { id: string } | undefined;
+  // The next approved action becomes running. `createdBefore` — only one that has waited since then (an SMS waits a
+  // minute so that «Отменить» can still stop it).
+  take(connector: string, createdBefore?: string): Action | undefined {
+    const row = (createdBefore
+      ? this.#db.prepare("SELECT id FROM actions WHERE connector = ? AND status = 'approved' AND created_at <= ? ORDER BY created_at LIMIT 1").get(connector, createdBefore)
+      : this.#db.prepare("SELECT id FROM actions WHERE connector = ? AND status = 'approved' ORDER BY created_at LIMIT 1").get(connector)) as { id: string } | undefined;
     if (!row) return undefined;
     this.#db.prepare("UPDATE actions SET status = 'running', updated_at = ? WHERE id = ?").run(new Date().toISOString(), row.id);
     return this.get(row.id);
@@ -70,6 +73,17 @@ export class ActionStore {
     const now = new Date().toISOString();
     this.#db.prepare('UPDATE actions SET status = ?, external_id = ?, error = ?, updated_at = ? WHERE id = ?').run(status, externalId, error, now, id);
     return { action: this.get(id)!, changed: true };
+  }
+
+  // «Отменить» under a reply that has not gone yet: only while nobody has taken it (an SMS in its minute).
+  cancelOf(eventId: string): Action {
+    const row = this.#db.prepare('SELECT id FROM actions WHERE source_event = ?').get(eventId) as { id: string } | undefined;
+    if (!row) throw new HttpError(404, 'Отправка не найдена');
+    const action = this.get(row.id)!;
+    if (action.status === 'rejected') return action;
+    if (action.status !== 'approved') throw new HttpError(409, action.status === 'done' ? 'Уже отправлено' : 'Уже отправляется — отменить нельзя');
+    this.#db.prepare("UPDATE actions SET status = 'rejected', error = 'Отменено', updated_at = ? WHERE id = ?").run(new Date().toISOString(), row.id);
+    return this.get(row.id)!;
   }
 
   retry(id: string): Action {

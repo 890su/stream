@@ -95,9 +95,9 @@ export function setupPeopleRow({ chosen, onPick }) {
     line.append(cloud);
     box.append(line);
     row.replaceChildren(box);
-    // One chat, and the reply goes to it: the input's hint («→ Анна · TG PL») says it, the row would only repeat it
-    // (review 2026-12-01). It shows when there is a choice or the reply is switched off («+» → «Заметка»).
-    row.hidden = chats.length === 1 && current?.key === chats[0].key;
+    // Always shown, one chat too: a tap on the tile is how the reply is switched off (owner, 2026-12-01 — the review
+    // had hidden a lone chosen tile, and a number conversation had no way to stop replying by SMS).
+    row.hidden = false;
   }
   return { render };
 }

@@ -5,8 +5,12 @@
 import { icon } from './icons.js';
 
 let accounts = {}; // account -> { title }, from /capture-config.json
+let smsDelay = 60; // s an SMS reply waits before the phone takes it (registry/capture.json `sms_delay_s`)
+let cancelSend = null; // «Отменить» under a waiting SMS (app.js)
 
 export function setAccounts(map) { accounts = map ?? {}; }
+export function setSmsDelay(seconds) { if (Number.isFinite(seconds) && seconds >= 0) smsDelay = seconds; }
+export function onCancelSend(fn) { cancelSend = fn; }
 // A WhatsApp account is named by its connector, `whatsapp_<account>` → «WhatsApp PL».
 export const accountTitle = (account) => account === 'viber' ? 'Viber' : account === 'sms' ? 'SMS'
   : String(account).startsWith('whatsapp_') ? `WhatsApp ${String(account).slice(9).toUpperCase()}`
@@ -80,8 +84,36 @@ export function messengerBlock(view) {
   return box;
 }
 
+// Seconds an SMS reply still waits before the phone may take it (0 — the phone may take it now, or it is not one).
+export function smsWaitLeft(view, now = Date.now()) {
+  if (view?.delivery?.connector !== 'sms' || view.delivery.status !== 'approved') return 0;
+  const left = Math.ceil((Date.parse(view.event.ts) + smsDelay * 1000 - now) / 1000);
+  return Number.isFinite(left) ? Math.max(0, Math.min(smsDelay, left)) : 0;
+}
+
+// «SMS через 45 с · Отменить», counting down by itself; at 0 it says the delivery state again.
+function smsCountdown(view) {
+  const line = element('div', 'tg-delivery approved sms-wait');
+  const label = element('span', 'sms-wait-text');
+  const cancel = element('button', 'link-button', 'Отменить');
+  cancel.type = 'button';
+  cancel.onclick = (event) => { event.stopPropagation(); cancel.disabled = true; cancelSend?.(view); };
+  line.append(label, ' · ', cancel);
+  const tick = () => {
+    if (line.isConnected) line.dataset.shown = '1';
+    else if (line.dataset.shown) { clearInterval(timer); return; } // the bubble was drawn again: that one counts now
+    const left = smsWaitLeft(view);
+    if (!left) { clearInterval(timer); line.className = 'tg-delivery approved'; line.replaceChildren(deliveryText(view.delivery)); return; }
+    label.textContent = `SMS уйдёт через ${left} с`;
+  };
+  const timer = setInterval(tick, 1000);
+  tick();
+  return line;
+}
+
 // Under a reply sent to Telegram: its delivery, with «Повторить» when it failed.
 export function deliveryLine(view) {
+  if (smsWaitLeft(view)) return smsCountdown(view);
   const line = element('div', `tg-delivery ${view.delivery.status}`, deliveryText(view.delivery));
   if (view.delivery.status === 'failed') {
     line.prepend(icon('alert', 'delivery-alert')); // not sent — red with a mark, not one more grey line (review step 5, U-5)

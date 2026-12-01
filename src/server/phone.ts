@@ -14,7 +14,8 @@ import { SMS_CONNECTOR } from '../contracts/phone.ts';
 // reinstall of the companion never writes the same call twice; PhoneIds.kt derives them the same way.
 // SMS out (2026-11-25): replies to the `sms` connector wait here; the companion holds GET actions/next (up to
 // WAIT_MAX_S, its pulse), sends the SMS and reports POST actions/<id>. A send it took and never confirmed fails after
-// STALE_MS — an SMS is not sent twice.
+// STALE_MS — an SMS is not sent twice. A reply waits `sms_delay_s` (registry/capture.json) before the phone may take
+// it: until then «Отменить» under it stops it (POST /api/actions/event/<id>/cancel, system.ts).
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const CALL_DIRECTIONS = ['in', 'out', 'missed', 'rejected', 'unknown'];
@@ -108,7 +109,7 @@ async function nextAction(request: IncomingMessage, response: ServerResponse, st
   const deadline = Date.now() + wait * 1000;
   for (;;) {
     if (gone || response.destroyed) return;
-    const action = store.actions.take(SMS_CONNECTOR);
+    const action = store.actions.take(SMS_CONNECTOR, new Date(Date.now() - captureConfig.sms_delay_s * 1000).toISOString());
     if (action) {
       actionChanged(store, live, action);
       json(response, 200, { id: action.id, number: action.params.chat_id, text: action.params.text });

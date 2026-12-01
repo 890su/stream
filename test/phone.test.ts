@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import { randomUUID } from 'node:crypto';
 import { fixture, token, readUntil } from './helpers.ts';
 import { phoneEventId } from '../src/server/phone.ts';
+import { captureConfig } from '../src/config.ts';
 
 const started = '2026-11-17T09:00:00.000Z';
 const callBody = { direction: 'in', number: '+48500000001', name: 'Клиент А', started_at: started, duration_s: 75 };
@@ -92,6 +93,9 @@ test('an SMS is written once with its text', async () => {
 const post = (f: Awaited<ReturnType<typeof fixture>>, event: unknown) =>
   f.request('/api/events', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(event) });
 
+// The tests below are about the hand-over, not the minute before it (that one has a test of its own).
+captureConfig.sms_delay_s = 0;
+
 test('a reply by SMS waits for the phone: it takes it, sends it and reports; never to a name', async () => {
   const f = await fixture();
   try {
@@ -148,4 +152,31 @@ test('a send the phone took long ago and never confirmed fails, and is not hande
     assert.equal(f.store.actions.get(id)?.status, 'failed');
     assert.equal((await f.phoneRequest('/api/phone/actions/next?wait=0')).status, 204);
   } finally { await f.stop(); }
+});
+
+test('an SMS waits its minute before the phone may take it; «Отменить» stops it then, not after', async () => {
+  const f = await fixture();
+  const delay = captureConfig.sms_delay_s;
+  captureConfig.sms_delay_s = 1;
+  try {
+    const sms = (text: string) => ({ id: randomUUID(), schema_version: 1, source: 'app', author: 'me', ts: '2026-12-01T09:00:00.000Z', kind: 'text',
+      payload: { text, data: { outbound: { connector: 'sms', chat_id: '+48500000005' } } } });
+    const cancel = (id: string) => f.request(`/api/actions/event/${id}/cancel`, { method: 'POST' });
+    const first = sms('Буду через час');
+    await post(f, first);
+    assert.equal((await f.phoneRequest('/api/phone/actions/next?wait=0')).status, 204, 'not before its minute');
+    const cancelled = await cancel(first.id);
+    assert.equal(cancelled.status, 200);
+    assert.equal((await cancelled.json() as { status: string }).status, 'rejected');
+    assert.equal((await cancel(first.id)).status, 200, 'cancelling twice is no error');
+
+    const second = sms('Буду через два часа');
+    await post(f, second);
+    await new Promise((resolve) => setTimeout(resolve, 1100));
+    const next = await f.phoneRequest('/api/phone/actions/next?wait=0');
+    assert.equal(next.status, 200, 'the cancelled one never comes; this one does after its wait');
+    assert.equal((await next.json() as { text: string }).text, 'Буду через два часа');
+    assert.equal((await cancel(second.id)).status, 409, 'the phone took it: too late');
+    assert.equal((await cancel(randomUUID())).status, 404);
+  } finally { captureConfig.sms_delay_s = delay; await f.stop(); }
 });

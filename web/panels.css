@@ -302,3 +302,7 @@ body.tasks-view #feed-list { flex: 1 0 auto; padding-bottom: 68px; } /* a short 
   /* On the task lists the toast clears «+ Задача» too. */
   body.tasks-view:not(.in-chat):not(.selecting):not(:has(#task-screen:not([hidden]))):not(:has(#message:focus)) .toast { bottom: calc(204px + env(safe-area-inset-bottom)); }
 }
+/* An SMS in its minute before the phone takes it: the countdown and «Отменить» (tgbubble.js, owner 2026-12-01). */
+.tg-delivery.sms-wait { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; font-weight: 600; }
+.sms-wait-text { font-variant-numeric: tabular-nums; }
+.bubble:has(> .tg-delivery.rejected) { opacity: 0.6; } /* a cancelled reply stays in the conversation, pale */

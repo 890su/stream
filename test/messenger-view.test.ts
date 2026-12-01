@@ -3,7 +3,7 @@ import { test } from 'node:test';
 // @ts-expect-error Browser modules are deliberately buildless JavaScript.
 import { project, sourceKey, chatOf } from '../web/projection.js';
 // @ts-expect-error Browser modules are deliberately buildless JavaScript.
-import { messengerLabel, setAccounts, deliveryText } from '../web/tgbubble.js';
+import { messengerLabel, setAccounts, deliveryText, smsWaitLeft, setSmsDelay } from '../web/tgbubble.js';
 
 // Telegram messages in the feed (CONCEPT.md §8.2). Names are made up.
 const telegram = (overrides: Record<string, unknown> = {}, author = 'contact:tg:by:7') => ({
@@ -51,4 +51,15 @@ test('labels: account, chat, group author, forward, file not downloaded', () => 
   assert.equal(group.skipped, 'Видео 90.0 МБ — слишком большой');
   assert.equal(messengerLabel(telegram({}, 'me'))!.incoming, false);
   assert.equal(messengerLabel(reply('r'))!.head, '→ Telegram BY · Клиент А');
+});
+
+test('an SMS reply counts down its minute before the phone may take it; others and a taken one do not', () => {
+  setSmsDelay(60);
+  const at = Date.parse('2026-12-01T09:00:00.000Z');
+  const sms = (status: string, connector = 'sms') => ({ event: { ts: '2026-12-01T09:00:00.000Z' }, delivery: { status, connector } });
+  assert.equal(smsWaitLeft(sms('approved'), at + 15_000), 45);
+  assert.equal(smsWaitLeft(sms('approved'), at + 61_000), 0, 'its minute is over — the phone may take it');
+  assert.equal(smsWaitLeft(sms('running'), at + 5_000), 0, 'the phone took it');
+  assert.equal(smsWaitLeft(sms('approved', 'telegram_pl'), at + 5_000), 0, 'Telegram goes at once');
+  assert.equal(smsWaitLeft(sms('approved'), at - 600_000), 60, 'a clock behind never shows more than the minute');
 });

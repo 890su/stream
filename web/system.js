@@ -95,6 +95,12 @@ export function setupSystem({ notify, onTrack }) {
     catch (error) { notify(error.message); }
   }
 
+  // «Отменить» under an SMS in its minute: the server stops it unless the phone took it; the text returns to the input.
+  async function cancelSend(view, refill) {
+    try { await call(`/api/actions/event/${view.id}/cancel`, { method: 'POST' }); refill?.(view.text ?? ''); notify(refill ? 'SMS отменено — текст в поле ввода' : 'SMS отменено'); }
+    catch (error) { notify(error.message); }
+  }
+
   function actionRow(action) {
     const row = element('div', 'system-row');
     row.append(element('span', '', `${action.params?.text ?? action.operation}`));
@@ -217,5 +223,5 @@ export function setupSystem({ notify, onTrack }) {
   document.querySelector('#system-close').onclick = () => dialog.close();
   dialog.addEventListener('close', stopQr);
   document.querySelector('#system-refresh').onclick = render;
-  return { open: () => { dialog.showModal(); render(); }, retry: retryAction };
+  return { open: () => { dialog.showModal(); render(); }, retry: retryAction, cancelSend };
 }

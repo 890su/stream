@@ -17,7 +17,7 @@ import { setupBulk } from './bulk.js';
 import { setupStatus, setupSettings, registerWorker } from './settings.js';
 import { setupDrawer } from './drawer.js';
 import { setupSystem } from './system.js';
-import { setAccounts } from './tgbubble.js';
+import { setAccounts, setSmsDelay, onCancelSend } from './tgbubble.js';
 import { setupChatView } from './chatview.js';
 import { setupDetails } from './details.js';
 import { conversationOf } from './conversations.js';
@@ -160,6 +160,7 @@ function setupMessageActions(feed, composer, config) {
   details = setupDetails({ feed, composer, notify, doneCards, config, quick: taskQuick, onRender: () => viewSwitch?.update(), openConversation: (key) => goView?.('conversations', key),
     retry: (id) => system?.retry(id) }); // «Повторить» for one recipient of a broadcast in the card
   system = setupSystem({ notify, onTrack: (messageId) => composer.queue(makeCorrection(messageId, 'track')).catch((error) => notify(error.message)) });
+  onCancelSend((view) => system.cancelSend(view, (text) => composer.prefill(text))); // an SMS in its minute (tgbubble.js)
   drawer = setupDrawer({
     feed,
     onCreateProject: (project) => composer.queue(makeProjectChange(crypto.randomUUID(), { op: 'create', status: 'active', ...project })).catch((error) => notify(error.message)),
@@ -243,6 +244,7 @@ async function main() {
   if (!response.ok) throw new Error('Не удалось загрузить настройки приложения. Повторите запуск');
   const config = await response.json();
   setAccounts(config.telegram?.accounts);
+  setSmsDelay(config.sms_delay_s);
   const onQueue = setupStatus();
   let quick = null; // task actions where a task is seen (taskquick.js), once the composer's queue exists
   const quickRef = { decorate: (item, task, options) => quick?.decorate(item, task, options), done: (task) => quick?.done(task), act: (...args) => quick?.act(...args), reset: () => quick?.reset(),
