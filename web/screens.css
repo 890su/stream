@@ -585,3 +585,12 @@ body:has(#task-screen:not([hidden])) #people-row { display: none; }
 .task-people-bottom.open .person-tile-role { max-width: none; }
 .task-people-bottom.open .people-row { flex-wrap: wrap; }
 .task-people-bottom.open .people-cloud { flex: 1 1 100%; }
+
+/* The on-screen keyboard overlays the page (app.js) and only the body is padded for it: layers fixed to the bottom
+   stand above it too (owner, 2026-12-01: the keyboard covered «Новая задача из сообщения»). */
+.recipient-sheet-layer { padding-bottom: env(keyboard-inset-height, 0px); box-sizing: border-box; }
+.recipient-sheet { max-height: min(60vh, calc(100dvh - env(keyboard-inset-height, 0px) - 16px)); }
+.quick-task { max-height: min(75vh, calc(100dvh - env(keyboard-inset-height, 0px) - 16px)); }
+.task-sheet { bottom: env(keyboard-inset-height, 0px); max-height: calc(100dvh - env(keyboard-inset-height, 0px)); overflow-y: auto; }
+dialog.sheet { margin-bottom: env(keyboard-inset-height, 0px); max-height: min(82dvh, calc(100dvh - env(keyboard-inset-height, 0px) - 8px)); }
+dialog.screen { padding-bottom: max(env(safe-area-inset-bottom), env(keyboard-inset-height, 0px)); }
