@@ -35,6 +35,7 @@ export function taskViewNodes(ctx) {
     if (!quick?.many) return;
     if (drop.box) { quick.act(task, boxChange(task, drop.box, { now }), `${boxTitle(drop.box)}: «${task.title}»`); return; }
     if (drop.project) { quick.act(task, { project: drop.project, section: null }, `В проект: «${task.title}»`); return; }
+    if (drop.goal) { quick.act(task, { goal: drop.goal }, `В цель: «${task.title}»`); return; }
     const other = drop.group !== key;
     // Into another group: a day of «Запланировано» (the start), «Сегодня», a section of the project; elsewhere only
     // the order inside a group changes.

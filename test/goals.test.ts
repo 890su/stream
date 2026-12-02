@@ -81,3 +81,16 @@ test('the store takes goal_change, the goal fields of a project and a task, and 
     assert.throws(() => add(event({ kind: 'project_change', payload: { ref: { type: 'project', id: P2 }, data: { project: { op: 'create', title: 'Плохой', goal: 'not-a-uuid' } } } })), /400/);
   } finally { storage.cleanup(); }
 });
+
+test('a list groups by goal: the task\'s own goal or its project\'s, tasks without one last', async () => {
+  // @ts-expect-error Browser modules are deliberately buildless JavaScript.
+  const { groupsOf, GROUPINGS } = await import('../web/tasklist.js');
+  const goals = foldGoals([{ id: 'e1', kind: 'goal_change', ts: '2026-12-02T08:00:00.000Z', payload: { ref: { type: 'goal', id: G1 }, data: { goal: { op: 'create', title: 'Запустить сайт', status: 'active' } } } },
+    { id: 'e2', kind: 'goal_change', ts: '2026-12-02T08:01:00.000Z', payload: { ref: { type: 'goal', id: G2 }, data: { goal: { op: 'create', title: 'Порядок в офисе', status: 'active' } } } }]);
+  const projects = [{ id: P1, title: 'Дизайн', goal: G1, status: 'active' }];
+  const tasks = [{ id: 'a', title: 'A', project: P1 }, { id: 'b', title: 'B', goal: G2 }, { id: 'c', title: 'C' }, { id: 'd', title: 'D', goal: G1 }];
+  markGoals(tasks, goals, projects);
+  assert.equal(GROUPINGS.goal, 'По цели');
+  const groups = groupsOf(tasks, 'goal', () => []).map((group: any) => [group.title, group.tasks.map((item: any) => item.id)]);
+  assert.deepEqual(groups, [['◎ Запустить сайт', ['a', 'd']], ['◎ Порядок в офисе', ['b']], ['Без цели', ['c']]]);
+});

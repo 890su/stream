@@ -668,13 +668,13 @@ or «когда-нибудь» is **inactive** (muted in the tree, «неакт�
 active by itself on the day of the start; paused, done and archived keep their own statuses. **«Переместить»** is one sheet
 for one task or many: the boxes on top, a switch Проект | Контекст | Цель under them, «Не задан», the choices and
 «+ Новый …» (a project, context or goal made on the spot); one «Вернуть» undoes the whole move. It opens from the list's
-«···» → «Изменить» (the **edit mode**: a round mark on every row, a bar at the bottom — ⚡ В работу and «Сделать
-проектом» for exactly one task, «Переместить» and «Готово» for any number) and from the task's «Ещё» level («Переместить…»,
+«···» → «Изменить» (the **edit mode**: a round mark on every row, a bar at the bottom — ⚡ В работу for exactly one task, «Переместить», «Сделать проектом» and «Готово» for any number) and from the task's «Ещё» level («Переместить…»,
 «Сделать проектом», «Выбрать несколько»). **«Сделать проектом»**: the task's title, description (as «Что сюда
 относится»), start, due, goal and context go to a new project of the kind «с результатом» (inside the task's project, if it
 has one); the checklist items become its tasks (the first in «Следующее», the rest in «Позже», a done item stays done);
 the task is cancelled with «Стала проектом «…»». Ids come from the task's id, so a second tap writes the same events,
-not a second project.
+not a second project. Several picked tasks each become their own project. A task can also be dragged by its ⠿ onto a goal of the
+panel (sets its `goal`), and a list can be grouped «По цели» (the task's own goal or its project's).
 
 **Ready for sync, not syncing yet:** later any project, goal, context or own filter may be mirrored both ways to
 another service (a CRM, a personal task manager, a Google Sheet) through a connector (§2.3, rule 6). So all four get

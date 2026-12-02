@@ -1,5 +1,5 @@
 // Dragging a task row by its handle (owner, 2026-11-30, like Doit.im): anywhere in its list, into another day of
-// «Запланировано», onto a box or a project in the left panel. The handle takes the pointer at once (no long press:
+// «Запланировано», onto a box, a project or a goal in the left panel. The handle takes the pointer at once (no long press:
 // it has `touch-action: none`), a ghost follows it, a line shows where it lands; near the list's edges the list
 // scrolls. ↑ / ↓ on the focused handle move the row by one. What a drop changes is the caller's (`onDrop`).
 
@@ -26,10 +26,12 @@ function targetAt(x, y, item) {
   if (box) return { node: box, mark: 'drop-into', box: box.dataset.dropBox };
   const project = under?.closest('[data-drop-project]');
   if (project) return { node: project, mark: 'drop-into', project: project.dataset.dropProject };
+  const goal = under?.closest('[data-drop-goal]');
+  if (goal) return { node: goal, mark: 'drop-into', goal: goal.dataset.dropGoal };
   return null;
 }
 
-// The handle of one row. `onDrop({ target, place, group } | { box } | { project })`.
+// The handle of one row. `onDrop({ target, place, group } | { box } | { project } | { goal })`.
 export function dragHandle(item, task, onDrop) {
   const handle = document.createElement('button');
   handle.type = 'button';
@@ -51,6 +53,7 @@ export function dragHandle(item, task, onDrop) {
     if (found.target) onDrop({ target: found.target, place: found.mark === 'drop-before' ? 'before' : 'after', group: found.group });
     else if (found.box) onDrop({ box: found.box });
     else if (found.project) onDrop({ project: found.project });
+    else if (found.goal) onDrop({ goal: found.goal });
   };
 
   // Near the top or bottom edge of the list, it scrolls while the pointer stays there.

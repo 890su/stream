@@ -24,12 +24,20 @@ export function setupTaskMoves({ feed, quick, queue, notify, config, host }) {
   const move = (tasks) => openMoveSheet(tasks.filter((task) => !['done', 'cancelled'].includes(task.status)), {
     projects: feed.projects(), contexts: feed.contexts(), goals: feed.goals(), now: new Date(), create,
     apply: (parts, byId, message) => quick.many(parts, byId, message) });
-  const project = async (task) => {
+  // One task or several: each becomes its own project (ids come from the task, so a repeat writes the same events).
+  const project = async (picked) => {
+    const tasks = (Array.isArray(picked) ? picked : [picked]).filter(Boolean);
+    const made = [];
     try {
-      const plan = await makeProject(task, queue);
-      if (!plan) { notify('Эта задача уже закрыта'); return; }
-      notify(`Стала проектом: «${task.title}»${plan.items.length ? ` · задач: ${plan.items.length}` : ''}`, { label: 'Открыть', run: () => feed.setProject(plan.projectId) });
-    } catch (error) { notify(error.message); }
+      for (const task of tasks) {
+        const plan = await makeProject(task, queue);
+        if (plan) made.push({ task, plan });
+      }
+    } catch (error) { notify(error.message); return; }
+    if (!made.length) { notify(tasks.length > 1 ? 'Эти задачи уже закрыты' : 'Эта задача уже закрыта'); return; }
+    const open = { label: 'Открыть', run: () => feed.setProject(made[0].plan.projectId) };
+    if (made.length === 1) notify(`Стала проектом: «${made[0].task.title}»${made[0].plan.items.length ? ` · задач: ${made[0].plan.items.length}` : ''}`, open);
+    else notify(`Стали проектами: ${made.length}${made.length < tasks.length ? ` из ${tasks.length}` : ''} · задач в них: ${made.reduce((sum, item) => sum + item.plan.items.length, 0)}`, open);
   };
   const done = (tasks) => {
     const open = tasks.filter((task) => !['done', 'cancelled'].includes(task.status));

@@ -1,13 +1,13 @@
 // The edit mode of a task list (Doit.im's «Изменить»; CONCEPT.md §2.12, stage 3): a round mark on every row, a tap picks
 // or drops it, and a bar at the bottom works on the picked ones — ⚡ В работу (one) · Переместить · Сделать проектом
-// (one) · Готово. «Готово» of the bar's × leaves the mode. Rows are redrawn by live updates; the picks survive them
+// (each picked task becomes its own project) · Готово. «Готово» of the bar's × leaves the mode. Rows are redrawn by live updates; the picks survive them
 // (`paint` runs after every redraw of the list). The actions come in through `actions`; this file draws the bar and
 // holds the picks. `barState` is pure (tested in node).
 import { backStack } from './backclose.js';
 
 // What the bar offers for `count` picked tasks: which buttons work and the label of the count.
 export function barState(count) {
-  return { label: count ? `Выбрано: ${count}` : 'Выберите задачи', work: count === 1, move: count > 0, project: count === 1, done: count > 0 };
+  return { label: count ? `Выбрано: ${count}` : 'Выберите задачи', work: count === 1, move: count > 0, project: count > 0, done: count > 0 };
 }
 
 function element(tag, className, text) {
@@ -17,7 +17,7 @@ function element(tag, className, text) {
   return node;
 }
 
-// deps: { host (the list's scroll container), taskOf(id) → the task | undefined, actions: { work(task), move(tasks), project(task), done(tasks) },
+// deps: { host (the list's scroll container), taskOf(id) → the task | undefined, actions: { work(task), move(tasks), project(tasks), done(tasks) },
 //   notify(text) }
 export function setupTaskEdit({ host, taskOf, actions, notify = () => {} }) {
   const ids = new Set();
@@ -72,7 +72,7 @@ export function setupTaskEdit({ host, taskOf, actions, notify = () => {} }) {
     row.append(
       act('work', '⚡ В работу', 'Одну задачу — в работу', () => { const [task] = picked(); if (task) after(() => actions.work(task)); }),
       act('move', 'Переместить', 'Ящик, проект, контекст или цель', () => { const tasks = picked(); if (tasks.length) after(() => actions.move(tasks)); }),
-      act('project', 'Сделать проектом', 'Одну задачу — в проект с пунктами чеклиста', () => { const [task] = picked(); if (task) after(() => actions.project(task)); }),
+      act('project', 'Сделать проектом', 'Каждая задача — свой проект, пункты чеклиста — задачи проекта', () => { const tasks = picked(); if (tasks.length) after(() => actions.project(tasks)); }),
       act('done', '✓ Готово', 'Закрыть выбранные', () => { const tasks = picked(); if (tasks.length) after(() => actions.done(tasks)); }));
     bar.append(head, row);
     document.body.append(bar);

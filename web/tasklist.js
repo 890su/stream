@@ -131,7 +131,7 @@ export function sectionHeader(section, { open, onToggle }) {
 // Grouping of the «Задачи» list (CONCEPT.md §5; owner 2026-12-02 after Doit.im: Priority · Context · Project · Time):
 // by due sections (the list's own: a box groups by when to take it on), by time of day, priority, context, project,
 // tags, people, or not at all.
-export const GROUPINGS = { due: 'По срокам', time: 'По времени дня', priority: 'По приоритету', context: 'По контексту', project: 'По проекту', tags: 'По меткам', people: 'По людям', none: 'Без групп' };
+export const GROUPINGS = { due: 'По срокам', time: 'По времени дня', priority: 'По приоритету', context: 'По контексту', project: 'По проекту', goal: 'По цели', tags: 'По меткам', people: 'По людям', none: 'Без групп' };
 
 const PRIORITY_TITLES = ['Без приоритета', 'Низкий приоритет', 'Средний приоритет', 'Высокий приоритет'];
 
@@ -160,6 +160,7 @@ export function groupsOf(tasks, by, viewsOf) {
     let key;
     if (by === 'context') key = task.contextTitle ?? '';
     else if (by === 'project') key = task.projectTitle ?? '';
+    else if (by === 'goal') key = task.goalTitle ?? '';
     else if (by === 'tags') {
       const own = task.tags ?? [];
       if (own.length) key = `&${own[0]}`;
@@ -172,11 +173,11 @@ export function groupsOf(tasks, by, viewsOf) {
     if (!groups.has(key)) groups.set(key, []);
     groups.get(key).push(task);
   }
-  const rest = { tags: 'Без метки', context: 'Без контекста', project: 'Без проекта' }[by] ?? 'Мои заметки';
+  const rest = { tags: 'Без метки', context: 'Без контекста', project: 'Без проекта', goal: 'Без цели' }[by] ?? 'Мои заметки';
   const bySize = by === 'tags' || by === 'people';
   return [...groups.entries()]
     .sort(([a, x], [b, y]) => Number(!a) - Number(!b) || (bySize ? y.length - x.length : 0) || a.localeCompare(b, 'ru'))
-    .map(([key, list]) => ({ id: `${by}:${key}`, title: key ? (by === 'context' ? `@${key}` : by === 'project' ? `#${key}` : key) : rest, tasks: list, folded: false }));
+    .map(([key, list]) => ({ id: `${by}:${key}`, title: key ? (by === 'context' ? `@${key}` : by === 'project' ? `#${key}` : by === 'goal' ? `◎ ${key}` : key) : rest, tasks: list, folded: false }));
 }
 
 // The head of a list opened from the left panel: the list's name and count, and «···» — the list menu (listmenu.js:

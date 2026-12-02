@@ -69,10 +69,10 @@ test('«Сделать проектом»: the title, the description, the dates
   assert.equal(projectPlan(task('t4', { project: 'p-net' })).project.parent, 'p-net', 'a task of a project becomes a project inside it');
 });
 
-test('the edit bar: ⚡ and «Сделать проектом» need exactly one task, the rest at least one', () => {
+test('the edit bar: ⚡ needs exactly one task, the rest at least one', () => {
   assert.deepEqual(barState(0), { label: 'Выберите задачи', work: false, move: false, project: false, done: false });
   assert.deepEqual(barState(1), { label: 'Выбрано: 1', work: true, move: true, project: true, done: true });
-  assert.deepEqual(barState(3), { label: 'Выбрано: 3', work: false, move: true, project: false, done: true });
+  assert.deepEqual(barState(3), { label: 'Выбрано: 3', work: false, move: true, project: true, done: true });
 });
 
 test('the «Ещё» level offers the moves only where the app set them and never for a closed task', () => {
