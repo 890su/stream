@@ -144,7 +144,7 @@ export function createConvQuick({ queue, notify, openTask, config = () => ({ que
 
   // Adds both swipes and the long press to a tile; the tiles that replace it do neither.
   const decorate = (row, conversation) => {
-    const choosing = (event) => Boolean(event.target.closest?.('.conv-choices, .conv-newtask, .conv-link') || row.classList.contains('choosing'));
+    const choosing = (event) => Boolean(event.target.closest?.('.conv-choices, .conv-newtask, .conv-link, .conv-remind') || row.classList.contains('choosing'));
     swipe(row, { right: 'task', left: 'archive', skip: choosing,
       labels: { right: { icon: 'task', text: 'Задача' }, left: { icon: 'archive', text: 'В архив' } }, onRight: () => task(conversation), onLeft: () => archive(conversation) });
     hold(row, () => choose(row, conversation), { skip: choosing });
@@ -157,5 +157,5 @@ export function createConvQuick({ queue, notify, openTask, config = () => ({ que
 
   // The acts of the AI's open decisions (archivesheet.js), for «Ждут решения ИИ» in Задачи too.
   const acts = decisionActs({ queue, notify });
-  return { decorate, decorateArchived, archive, snooze, requeue, newTask, link, unlink, chooseLink, acts };
+  return { decorate, decorateArchived, archive, snooze, requeue, newTask, link, unlink, chooseLink, remind: choose, acts };
 }

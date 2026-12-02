@@ -45,6 +45,7 @@ export function createQueueHome({ scroller, list, render, active, hasOlder, load
         open: (key) => open(key),
         newTask: convQuick?.newTask ? (conversation, title) => convQuick.newTask(conversation, title) : null,
         chooseLink: convQuick?.chooseLink ? (conversation) => convQuick.chooseLink(conversation) : null,
+        remind: convQuick?.remind ? (row, conversation) => convQuick.remind(row, conversation) : null,
         unlink: convQuick?.unlink ? (conversation) => convQuick.unlink(conversation) : null,
       } });
     };

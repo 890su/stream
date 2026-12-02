@@ -1848,3 +1848,9 @@ Now рядом с одним делом «в работе» (в Stream одно 
 в списке бесед их можно уменьшить»; «при переходе в беседу на десктопе или на вкладку беседы в задаче фокус на поле ввода».
 **Affected:** `web/channels.js` (хранилище внешнего вида, `accountInfo`), `web/tgbubble.js`, `web/peoplerow.js`, `web/participants.js`,
 `web/taskdetails.js`, `web/chatview.js`, `web/details.js`, `web/composer.js`, `web/convlist.js`, `web/panels.css`, `web/feed.css`.
+
+## 2026-12-02 — Колокольчик «напомнить» на плитке беседы (компьютер)
+**What:** На плитке без кружка непрочитанных и не из архива, при мыши (`pointer: fine`), в правом нижнем углу — колокольчик; он открывает те же
+плитки, что долгое нажатие на телефоне (`snoozeTiles`: отложить, в конец, в архив). Со счётчиком на его месте кружок.
+**Why:** владелец (2026-12-02): «и на десктопе, когда нет счётчика непрочитанных, вместо него иконка „напомнить“ справа под временем в нижнем правом углу».
+**Affected:** `web/convlist.js`, `web/convquick.js` (`remind`), `web/queuehome.js`, `web/app.js`, `web/icons.js` (`bell`), `web/feed.css`.

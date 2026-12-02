@@ -267,7 +267,7 @@ async function main() {
     start: (task, current) => quick?.start(task, current), pause: (task) => quick?.pause(task), many: (...args) => quick?.many(...args) };
   let convQuick = null; // swipes on conversation rows (convquick.js), once the composer's queue exists
   const convQuickRef = { decorate: (row, conversation) => convQuick?.decorate(row, conversation), decorateArchived: (row, conversation) => convQuick?.decorateArchived(row, conversation), newTask: (...args) => convQuick?.newTask(...args),
-    chooseLink: (...args) => convQuick?.chooseLink(...args), unlink: (...args) => convQuick?.unlink(...args),
+    remind: (...args) => convQuick?.remind(...args), chooseLink: (...args) => convQuick?.chooseLink(...args), unlink: (...args) => convQuick?.unlink(...args),
     snooze: (...args) => convQuick?.snooze(...args), archive: (...args) => convQuick?.archive(...args), acts: { keep: (d) => convQuick.acts.keep(d), reject: (d) => convQuick.acts.reject(d), answer: (d, c) => convQuick.acts.answer(d, c) }, requeue: (...args) => convQuick?.requeue(...args) };
   const filterActions = { patch: (...args) => filterTools?.patch(...args), edit: (filter) => filterTools?.edit(filter) };
   const feed = setupFeed({ notify, onQueue, filterActions, limits: config, onOpenTask: (id) => details.openTask(id), onOpenConversation: (key) => goView?.('conversations', key),

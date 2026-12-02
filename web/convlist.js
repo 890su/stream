@@ -200,6 +200,18 @@ export function convRow(conversation, { now = new Date(), hotHours, counterparti
     wait.append(icon('hourglass', 'conv-wait-icon'), facts.wait);
     side.append(wait);
   }
+  // On a computer (CSS: a mouse pointer) a tile with no unread badge has «напомнить» in its bottom right corner: the same
+  // tiles as a long press on a phone — put it off, to the end of the queue, to the archive (owner, 2026-12-02).
+  if (!archived && !facts.count && on.remind) {
+    const remind = element('button', 'conv-remind');
+    remind.type = 'button';
+    remind.setAttribute('aria-label', 'Напомнить или в архив');
+    remind.title = 'Напомнить · в архив';
+    remind.append(icon('bell', 'conv-remind-icon'));
+    remind.onclick = (event) => { event.stopPropagation(); on.remind(row, conversation); };
+    remind.onkeydown = (event) => event.stopPropagation();
+    side.append(remind);
+  }
   body.append(main, side);
   body.onclick = () => on.open(conversation.key);
   body.onkeydown = (event) => { if (event.key === 'Enter' && event.target === body) on.open(conversation.key); };
