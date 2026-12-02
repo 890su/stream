@@ -639,6 +639,11 @@ events (`create`, rename, `archived`); Дом, Офис, Компьютер, Т�
 fixed ids, so a rename is an ordinary change. The row's quiet line reads as in Doit: `время · @контекст · #проект · ☑ ·
 люди`; on the right the estimate as a «помидор» with the number of 25-minute pomodoros (`estimate_min`, any estimate is at
 least one). The card's «Поля» chips set priority, context (and a new one) and tags.
+**Groups, order, the list menu** (same day): «Сегодня» reads as Doit's Today — ⚡ Сейчас · До сегодня · Весь день ·
+До полудня · После полудня (by the start time). A box sorts by Doit's FAQ rules: priority ↓ → due ↑ → start ↑ → change;
+«Запланировано» start first; «Входящие» by change, newest first. The list head's «···» menu replaces the grouping
+switch: group by due (the list's own), time of day, priority, context, project, tags, people or not at all; and the tag
+filter — only tags used in that list, several chosen mean a task has all of them.
 
 **Ready for sync, not syncing yet:** later any project, goal, context or own filter may be mirrored both ways to
 another service (a CRM, a personal task manager, a Google Sheet) through a connector (§2.3, rule 6). So all four get

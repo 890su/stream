@@ -89,10 +89,15 @@ export function boxGroups(tasks, box, now = new Date()) {
   const today = localDay(now);
   if (box === 'today') {
     const late = (task) => { const start = startDay(task); const due = task.due ? String(task.due).slice(0, 10) : null; return (start && start < today) || (due && due < today); };
-    // ⚡ — what is in work now goes on top (Doit Now), then what is late, then today.
+    // ⚡ — what is in work now goes on top (Doit Now), then what is late, then today as in Doit.im's «Today»: all day,
+    // before noon, after noon (owner, 2026-12-02). A task's time of day is its start time.
     const doing = (task) => task.status === 'doing';
+    const rest = tasks.filter((task) => !doing(task) && !late(task));
+    const timeOf = (task) => (startDay(task) === today ? task.start?.time ?? '' : '');
     const groups = [{ id: 'box:now', title: '⚡ Сейчас', tasks: tasks.filter(doing) }, { id: 'box:late', title: 'До сегодня', tasks: tasks.filter((task) => !doing(task) && late(task)) },
-      { id: 'box:today', title: 'Сегодня', tasks: tasks.filter((task) => !doing(task) && !late(task)) }];
+      { id: 'box:today', title: 'Весь день', tasks: rest.filter((task) => !timeOf(task)) },
+      { id: 'box:am', title: 'До полудня', tasks: rest.filter((task) => timeOf(task) && timeOf(task) < '12:00') },
+      { id: 'box:pm', title: 'После полудня', tasks: rest.filter((task) => timeOf(task) >= '12:00') }];
     return groups.filter((group) => group.tasks.length);
   }
   if (box === 'scheduled') {

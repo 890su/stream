@@ -7,6 +7,7 @@ import { partyName } from './parties.js';
 import { matchesFilter } from './filters.js';
 import { startDay } from './boxes.js';
 import { shownDate } from './taskorder.js';
+import { icon as drawIcon } from './icons.js';
 
 const day = new Intl.DateTimeFormat('ru', { day: 'numeric', month: 'short' });
 const weekday = new Intl.DateTimeFormat('ru', { weekday: 'short' });
@@ -127,35 +128,60 @@ export function sectionHeader(section, { open, onToggle }) {
   return head;
 }
 
-// The chips of the main lists (`pinned`) with counts, the current list always among them, and «Ещё…».
-// `counts` — Map filter id -> number.
-// Grouping of the «Задачи» list (CONCEPT.md §5): by due sections (the filter's own), by tags, by people.
-export const GROUPINGS = { due: 'По срокам', tags: 'По меткам', people: 'По людям' };
+// Grouping of the «Задачи» list (CONCEPT.md §5; owner 2026-12-02 after Doit.im: Priority · Context · Project · Time):
+// by due sections (the list's own: a box groups by when to take it on), by time of day, priority, context, project,
+// tags, people, or not at all.
+export const GROUPINGS = { due: 'По срокам', time: 'По времени дня', priority: 'По приоритету', context: 'По контексту', project: 'По проекту', tags: 'По меткам', people: 'По людям', none: 'Без групп' };
 
-// Tasks grouped by their most used tag or by the first person they are with; the biggest group first, the rest
-// («Без метки», «Мои заметки») last. `viewsOf(task)` — the task's messages. Pure: sections like sectionsOf.
+const PRIORITY_TITLES = ['Без приоритета', 'Низкий приоритет', 'Средний приоритет', 'Высокий приоритет'];
+
+// Tasks grouped as `by` says; the biggest group first for tags and people, the others in their natural order; the
+// rest («Без метки», «Мои заметки», «Без контекста»…) last. `viewsOf(task)` — the task's messages. Pure: sections like
+// sectionsOf.
 export function groupsOf(tasks, by, viewsOf) {
+  if (by === 'none') return tasks.length ? [{ id: 'all:', title: 'Все', tasks, folded: false }] : [];
+  if (by === 'time') {
+    // Doit now (⚡), all day, before noon, after noon — by the start time.
+    const timeOf = (task) => task.start?.time ?? '';
+    const parts = [['now', '⚡ Сейчас', (task) => task.status === 'doing'], ['allday', 'Весь день', (task) => !timeOf(task)],
+      ['am', 'До полудня', (task) => timeOf(task) < '12:00'], ['pm', 'После полудня', () => true]];
+    const left = new Set(tasks);
+    return parts.map(([id, title, test]) => {
+      const list = [...left].filter(test);
+      for (const task of list) left.delete(task);
+      return { id: `time:${id}`, title, tasks: list, folded: false };
+    }).filter((group) => group.tasks.length);
+  }
+  if (by === 'priority') {
+    return [3, 2, 1, 0].map((level) => ({ id: `priority:${level}`, title: PRIORITY_TITLES[level], tasks: tasks.filter((task) => (task.priority ?? 0) === level), folded: false })).filter((group) => group.tasks.length);
+  }
   const groups = new Map();
   for (const task of tasks) {
-    const views = viewsOf(task);
     let key;
-    if (by === 'tags') {
-      const counts = new Map();
-      for (const tag of views.flatMap((view) => view.tags ?? [])) counts.set(tag, (counts.get(tag) ?? 0) + 1);
-      key = [...counts.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'ru'))[0]?.[0] ?? '';
-    } else key = withWhom(views)[0] ?? '';
+    if (by === 'context') key = task.contextTitle ?? '';
+    else if (by === 'project') key = task.projectTitle ?? '';
+    else if (by === 'tags') {
+      const own = task.tags ?? [];
+      if (own.length) key = `&${own[0]}`;
+      else {
+        const counts = new Map();
+        for (const tag of viewsOf(task).flatMap((view) => view.tags ?? [])) counts.set(tag, (counts.get(tag) ?? 0) + 1);
+        key = [...counts.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'ru'))[0]?.[0] ?? '';
+      }
+    } else key = withWhom(viewsOf(task))[0] ?? '';
     if (!groups.has(key)) groups.set(key, []);
     groups.get(key).push(task);
   }
-  const rest = by === 'tags' ? 'Без метки' : 'Мои заметки';
+  const rest = { tags: 'Без метки', context: 'Без контекста', project: 'Без проекта' }[by] ?? 'Мои заметки';
+  const bySize = by === 'tags' || by === 'people';
   return [...groups.entries()]
-    .sort(([a, x], [b, y]) => Number(!a) - Number(!b) || y.length - x.length || a.localeCompare(b, 'ru'))
-    .map(([key, list]) => ({ id: `${by}:${key}`, title: key || rest, tasks: list, folded: false }));
+    .sort(([a, x], [b, y]) => Number(!a) - Number(!b) || (bySize ? y.length - x.length : 0) || a.localeCompare(b, 'ru'))
+    .map(([key, list]) => ({ id: `${by}:${key}`, title: key ? (by === 'context' ? `@${key}` : by === 'project' ? `#${key}` : key) : rest, tasks: list, folded: false }));
 }
 
-// The head of a list opened from the left panel: «← Пульт», the list's name and count, the grouping switch
-// (по срокам → по меткам → по людям). Lists are not chips any more: the pulse is the screen (task manager spec §5).
-export function listHead(filter, count, { onBack, grouping = 'due', onGroup }) {
+// The head of a list opened from the left panel: the list's name and count, and «···» — the list menu (listmenu.js:
+// grouping, tag filter). The pulse is the dashboard (task manager spec §5); the grouping switch became the menu.
+export function listHead(filter, count, { onBack, onMenu }) {
   const bar = element('div', 'task-list-head');
   if (onBack) {
     const back = element('button', 'link-button task-list-back', '← Пульт');
@@ -166,12 +192,14 @@ export function listHead(filter, count, { onBack, grouping = 'due', onGroup }) {
   const title = element('span', 'task-list-title', filter.title);
   if (count) title.append(element('span', 'task-list-count', String(count)));
   bar.append(title);
-  if (onGroup) {
-    const group = element('button', 'link-button task-list-group', `≡ ${GROUPINGS[grouping]}`);
-    group.type = 'button';
-    group.setAttribute('aria-label', `Группировка: ${GROUPINGS[grouping]}. Сменить`);
-    group.onclick = onGroup;
-    bar.append(group);
+  if (onMenu) {
+    const more = element('button', 'icon-button task-list-menu');
+    more.type = 'button';
+    more.setAttribute('aria-label', 'Меню списка: группировка, фильтр по меткам');
+    more.setAttribute('aria-haspopup', 'menu');
+    more.append(drawIcon('more'));
+    more.onclick = () => onMenu(more);
+    bar.append(more);
   }
   return bar;
 }

@@ -122,7 +122,13 @@ test('box groups', () => {
   const late = t('поздно', { start: { date: '2026-11-28' } });
   const today = t('сегодня', { start: { date: '2026-11-30', time: '15:00' } });
   assert.deepEqual(boxGroups([today, late], 'today', now).map((group: any) => [group.title, group.tasks.map((task: any) => task.id)]),
-    [['До сегодня', ['поздно']], ['Сегодня', ['сегодня']]]);
+    [['До сегодня', ['поздно']], ['После полудня', ['сегодня']]]);
+  // As in Doit.im's «Today»: ⚡ in work, then all day, before noon, after noon.
+  const day = (id: string, extra: Record<string, unknown> = {}) => t(id, { start: { date: '2026-11-30', ...extra } });
+  const split = boxGroups([day('утром', { time: '09:30' }), day('весь'), t('в работе', { status: 'doing', start: { date: '2026-11-30' } }), day('вечером', { time: '20:00' }), day('в полдень', { time: '12:00' })], 'today', now);
+  assert.deepEqual(split.map((group: any) => [group.id, group.tasks.map((task: any) => task.id)]),
+    [['box:now', ['в работе']], ['box:today', ['весь']], ['box:am', ['утром']], ['box:pm', ['вечером', 'в полдень']]]);
+  assert.deepEqual(split.map((group: any) => group.title), ['⚡ Сейчас', 'Весь день', 'До полудня', 'После полудня']);
   const groups = boxGroups([t('b', { start: { date: '2026-12-09' } }), t('a', { start: { date: '2026-12-04' } }), t('c', { start: { date: '2026-12-04' } })], 'scheduled', now);
   assert.deepEqual(groups.map((group: any) => group.tasks.map((task: any) => task.id)), [['a', 'c'], ['b']]);
   assert.equal(boxGroups([], 'next', now), null);

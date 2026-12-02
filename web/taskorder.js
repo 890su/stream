@@ -29,6 +29,9 @@ export function rowDate(task, now = new Date()) {
   return { text: `${prefix}${short(day)}${time ? ` ${time}` : ''}`, state: 'later' };
 }
 
+// The groups of «Сегодня» that say «today»: all day, before noon, after noon.
+const TODAY_GROUPS = ['view:box:today', 'view:box:am', 'view:box:pm'];
+
 // The date a row shows in `group` (taskview.js keys): nothing when the group's head already says it — «Сегодня» of a
 // box or of the due groups, a day of «Запланировано» (only its time then), «Завтра» by due (owner, 2026-12-01: «плитки
 // задач плохо скомпонованы» — «сегодня» on every row under «Сегодня» was noise).
@@ -40,7 +43,7 @@ export function shownDate(task, group, now = new Date()) {
   const time = start && task.start?.time ? task.start.time : '';
   const today = localDay(now);
   if (start) {
-    if ((group === 'view:box:today' && start === today) || group === `view:box:${start}`) return time ? { text: time, state: date.state } : null;
+    if ((TODAY_GROUPS.includes(group) && start === today) || group === `view:box:${start}`) return time ? { text: time, state: date.state } : null;
     return date;
   }
   if ((group === 'view:today' && due === today) || (group === 'view:tomorrow' && due === addDays(today, 1))) return null;
@@ -82,7 +85,24 @@ export function reorder(group, id, target, place) {
 export function groupDrop(task, groupId, now = new Date()) {
   const key = String(groupId ?? '').replace(/^view:/, '');
   const time = task.start?.time ?? null;
-  if (key === 'box:today' || key === 'box:late') return { start: { date: localDay(now), time } };
+  if (['box:today', 'box:late', 'box:am', 'box:pm'].includes(key)) return { start: { date: localDay(now), time } };
   const day = /^box:(\d{4}-\d{2}-\d{2})$/.exec(key)?.[1];
   return day ? { start: { date: day, time } } : null;
+}
+
+// Doit.im's order of a list (its FAQ «Task Sorting», owner 2026-12-02): the inbox — by change, newest first; the
+// calendar («Запланировано») — start, priority (high first), due, change; any other box — priority (high first), due,
+// start, change. A day without a date comes last. A new array.
+export function doitSort(tasks, box) {
+  const late = '￿';
+  const start = (task) => startDay(task) ?? late;
+  const due = (task) => (task.due ? String(task.due).slice(0, 10) : late);
+  const prio = (a, b) => (b.priority ?? 0) - (a.priority ?? 0);
+  const changed = (a, b) => String(a.updatedAt ?? '').localeCompare(String(b.updatedAt ?? ''));
+  const rules = {
+    inbox: (a, b) => -changed(a, b),
+    scheduled: (a, b) => start(a).localeCompare(start(b)) || prio(a, b) || due(a).localeCompare(due(b)) || changed(a, b),
+  };
+  const other = (a, b) => prio(a, b) || due(a).localeCompare(due(b)) || start(a).localeCompare(start(b)) || changed(a, b);
+  return [...tasks].sort(rules[box] ?? other);
 }

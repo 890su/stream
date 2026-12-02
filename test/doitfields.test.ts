@@ -85,3 +85,45 @@ test('the server takes the new fields and context_change, and refuses what is ou
     assert.equal((await post(task(id, { op: 'update', tags_add: ['1', '2', '3', '4', '5', '6'] }, 5))).status, 400, 'no more than five tags in one change');
   } finally { await f.stop(); }
 });
+
+// @ts-expect-error — browser modules without types
+import { groupsOf } from '../web/tasklist.js';
+// @ts-expect-error — a browser module without types
+import { doitSort } from '../web/taskorder.js';
+// @ts-expect-error — a browser module without types
+import { listMenuItems } from '../web/listmenu.js';
+
+test('groupings of a list: time of day, priority, context, project, own tags, none', () => {
+  const tasks = [
+    { id: 'a', priority: 3, contextTitle: 'Телефон', projectTitle: 'Сеть', tags: ['работа'], start: { date: '2026-12-02', time: '09:00' } },
+    { id: 'b', priority: 0, start: { date: '2026-12-02', time: '15:00' } },
+    { id: 'c', priority: 1, contextTitle: 'Дом', tags: ['дом', 'работа'], status: 'doing' },
+    { id: 'd', priority: 3, contextTitle: 'Телефон' },
+  ];
+  const ids = (by: string) => groupsOf(tasks, by, () => []).map((group: any) => [group.title, group.tasks.map((task: any) => task.id)]);
+  assert.deepEqual(ids('time'), [['⚡ Сейчас', ['c']], ['Весь день', ['d']], ['До полудня', ['a']], ['После полудня', ['b']]]);
+  assert.deepEqual(ids('priority'), [['Высокий приоритет', ['a', 'd']], ['Низкий приоритет', ['c']], ['Без приоритета', ['b']]]);
+  assert.deepEqual(ids('context'), [['@Дом', ['c']], ['@Телефон', ['a', 'd']], ['Без контекста', ['b']]]);
+  assert.deepEqual(ids('project'), [['#Сеть', ['a']], ['Без проекта', ['b', 'c', 'd']]]);
+  assert.deepEqual(ids('tags'), [['&дом', ['c']], ['&работа', ['a']], ['Без метки', ['b', 'd']]]);
+  assert.deepEqual(ids('none'), [['Все', ['a', 'b', 'c', 'd']]]);
+  assert.deepEqual(groupsOf([], 'none', () => []), []);
+});
+
+test('Doit.im sorts a box by priority, due, start, change; the calendar by start first; the inbox by change', () => {
+  const t = (id: string, extra: Record<string, unknown>) => ({ id, updatedAt: '2026-12-02T10:00:00Z', ...extra });
+  const list = [t('низкий-срок', { priority: 1, due: '2026-12-03' }), t('высокий-поздно', { priority: 3, due: '2026-12-09' }), t('высокий-рано', { priority: 3, due: '2026-12-04' }), t('без', {})];
+  assert.deepEqual(doitSort(list, 'today').map((task: any) => task.id), ['высокий-рано', 'высокий-поздно', 'низкий-срок', 'без']);
+  const calendar = [t('б', { start: { date: '2026-12-05' }, priority: 3 }), t('а', { start: { date: '2026-12-04' }, priority: 0 }), t('в', { start: { date: '2026-12-05' }, priority: 1 })];
+  assert.deepEqual(doitSort(calendar, 'scheduled').map((task: any) => task.id), ['а', 'б', 'в']);
+  const inbox = [t('старая', { updatedAt: '2026-12-01T10:00:00Z' }), t('новая', { updatedAt: '2026-12-02T12:00:00Z' })];
+  assert.deepEqual(doitSort(inbox, 'inbox').map((task: any) => task.id), ['новая', 'старая']);
+});
+
+test('the list menu: the groupings with a check on the current one, then the tags of the list', () => {
+  const noop = () => {};
+  const items = listMenuItems({ current: 'context', tags: ['работа', 'дом'], active: new Set(['дом']), onGroup: noop, onTag: noop, onClearTags: noop });
+  assert.deepEqual(items.filter((item: any) => item.icon === 'check').map((item: any) => item.label), ['По контексту', 'Метка &дом']);
+  assert.deepEqual(items.map((item: any) => item.label).slice(0, 8), ['По срокам', 'По времени дня', 'По приоритету', 'По контексту', 'По проекту', 'По меткам', 'По людям', 'Без групп']);
+  assert.deepEqual(items.slice(8).map((item: any) => item.label), ['Метка &работа', 'Метка &дом', 'Снять фильтр по меткам']);
+});

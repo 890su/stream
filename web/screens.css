@@ -603,3 +603,7 @@ dialog.screen { padding-bottom: max(env(safe-area-inset-bottom), env(keyboard-in
 .task-est { position: relative; flex: none; display: inline-grid; place-items: center; width: 26px; height: 26px; margin-right: 2px; border: 1.5px solid #e8773d; border-radius: 50%;
   color: #e8773d; font-size: var(--fs-xs); font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1; }
 .task-est::before { content: ""; position: absolute; top: -5px; left: 50%; width: 7px; height: 5px; transform: translateX(-50%); border-radius: 50% 50% 0 0; background: #5aa469; }
+
+/* The «···» of a list's head replaces the grouping switch (listmenu.js). */
+.task-list-head .task-list-menu { margin-left: auto; flex: none; }
+.task-list-head .task-list-title { flex: 1 1 auto; min-width: 0; }

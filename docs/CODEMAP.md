@@ -159,6 +159,7 @@ the device (`web/projection.js`, `web/taskfold.js`, `web/conversations.js`) — 
 | `popmenu.js` | a small menu under a button (`popMenu(anchor, items)`: icon, label, quiet hint; 48-px rows; outside tap, Escape and the system back close it) — the top bar's ⋮ |
 | `taskadd.js` | «+ Задача» on the task lists: the button and the sheet (title, box); `defaultBox(view)` — the open list's box, `addFields(title, box)` — the create fields of a task of mine |
 | `contexts.js` | contexts: `foldContexts` (the defaults of registry/contexts.json + `context_change`), `markContexts` (`task.contextTitle`), `contextCounts`, `contextByName` (`@телефон` in the quick add) |
+| `listmenu.js` | the «···» menu of a task list: the grouping to choose (due, time of day, priority, context, project, tags, people, none) and the tag filter (`listMenuItems`, `openListMenu`) |
 | `swipe.js` | a horizontal swipe on a list item (task rows, plaques, conversation rows), only from the middle column: follow, arm, act; not a tap; with a mouse (`peek`) the pointer at an edge shows that side's action and a press runs it (`peekSide`) |
 | `peoplerow.js` | the line of interlocutors over the input of an open conversation: one tile per chat that can be answered (`replyChats`), the chosen one leftmost with 📣 gets the reply (`rowOrder`); `conversationTask`, `chatParties` |
 | `swipezones.js` | screen swipes by columns 25 / 50 / 25: tabs Беседы · Задачи, the left panel before them, the right one after; in the right panel — the card's tabs, close before the first (`zoneOf`, `swipeAction`) |

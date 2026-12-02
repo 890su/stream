@@ -6,6 +6,7 @@ import { dueState, involvesMe, isOpen } from './taskfold.js';
 import { isMineToDo, inWork } from './focus.js';
 import { projectScope } from './projects.js';
 import { boxOf, boxTitle, startDay, startsLater, startsBy } from './boxes.js';
+import { doitSort } from './taskorder.js';
 
 export const WHEN = [
   { id: 'current', title: 'Текущие', icon: '⏵' },
@@ -110,10 +111,8 @@ export function applyView(tasks, view, ctx = {}) {
   const focus = view.when === 'current' ? inWork(tasks) : null;
   const working = new Set(focus ? [focus.current, ...focus.paused].filter(Boolean).map((task) => task.id) : []);
   if (view.box) {
-    // A box: open tasks I take part in, by when to take them on; the soonest start or due first.
-    const key = (task) => startDay(task) ?? (task.due ? String(task.due).slice(0, 10) : '￿');
-    return tasks.filter((task) => !task.filed && boxOf(task, now) === view.box && whoseMatch(task, view.whose) && whereMatch(task, where, ctx))
-      .sort((a, b) => key(a).localeCompare(key(b)) || b.updatedAt.localeCompare(a.updatedAt));
+    // A box: open tasks I take part in, in Doit.im's order for that box (taskorder.js doitSort).
+    return doitSort(tasks.filter((task) => !task.filed && boxOf(task, now) === view.box && whoseMatch(task, view.whose) && whereMatch(task, where, ctx)), view.box);
   }
   const shown = tasks.filter((task) => !task.filed && whenMatch(task, view.when, now, working) && whoseMatch(task, view.whose) && whereMatch(task, where, ctx));
   if (view.when === 'upcoming') return shown.sort((a, b) => String(a.due).localeCompare(String(b.due)));

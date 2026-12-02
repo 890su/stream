@@ -71,12 +71,15 @@ export function setupFeed({ notify, onQueue, limits, onRender = () => {}, onOpen
   const taskFilter = () => taskFilters.find((item) => item.id === taskFilterId) ?? taskFilters[0]; // the first one is the default
   let groupNodes = new Map(); // 'done' -> rows under that header, for smooth folding
   let grouping = (() => { try { return localStorage.getItem('stream.taskGrouping') ?? 'due'; } catch { return 'due'; } })();
-  const nextGrouping = () => {
-    const keys = Object.keys(GROUPINGS);
-    grouping = keys[(keys.indexOf(grouping) + 1) % keys.length];
+  const setGrouping = (next) => {
+    grouping = Object.hasOwn(GROUPINGS, next) ? next : 'due';
     try { localStorage.setItem('stream.taskGrouping', grouping); } catch { /* storage may be blocked */ }
     return render({ top: true, quiet: true });
   };
+  // The tags the list is filtered by («···» → «Метка»); a list change drops those it does not use (taskview.js).
+  const taskTags = new Set();
+  const toggleTaskTag = (tag) => { if (taskTags.has(tag)) taskTags.delete(tag); else taskTags.add(tag); return render({ top: true, quiet: true }); };
+  const clearTaskTags = () => { taskTags.clear(); return render({ top: true, quiet: true }); };
   // Lists and the dashboard read from the top (the most important on top); a conversation and the Лента read from the
   // bottom, like a chat.
   const readsDown = () => mode === 'tasks' || mode === 'home' || mode === 'now' || (mode === 'conversations' && !conversationKey);
@@ -207,7 +210,7 @@ export function setupFeed({ notify, onQueue, limits, onRender = () => {}, onOpen
     } else if (mode === 'tasks') {
       // A saved list, or one project by its sections (taskview.js, CONCEPT.md §5, §2.11).
       const viewsOf = (task) => task.messages.map((id) => views.get(id)).filter(Boolean);
-      children.push(...taskViewNodes({ tasks: taskList, viewsOf, now, filters: taskFilters, filter: taskFilter(), matches: taskMatches(), grouping, onGroup: nextGrouping,
+      children.push(...taskViewNodes({ tasks: taskList, viewsOf, now, filters: taskFilters, filter: taskFilter(), matches: taskMatches(), grouping, onGroup: setGrouping, taskTags, onTaskTag: toggleTaskTag, onClearTaskTags: clearTaskTags,
         onPick: (id) => setTaskFilter(id), onMore: onMoreLists, onOpen: onOpenTask, quick, showDone, notify,
         isOpenSection: (key) => openSections.has(key), toggle: (key, open) => toggleGroup(key, open, () => { if (open) openSections.delete(key); else openSections.add(key); }),
         flip: (key, hiding) => toggleGroup(key, hiding, () => { if (openSections.has(key)) openSections.delete(key); else openSections.add(key); }),

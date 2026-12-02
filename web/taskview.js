@@ -7,6 +7,7 @@ import { aiWaitingNodes } from './aiwaiting.js';
 import { applyView, dueGroups, viewTitle, DEFAULT_VIEW } from './viewstate.js';
 import { boxGroups, boxChange, boxTitle } from './boxes.js';
 import { byOrder, reorder, groupDrop } from './taskorder.js';
+import { openListMenu } from './listmenu.js';
 
 function element(tag, className, text) {
   const node = document.createElement(tag);
@@ -61,8 +62,13 @@ export function taskViewNodes(ctx) {
     }
     return nodes;
   }
-  const shown = applyView(tasks, view, data);
-  nodes.push(listHead({ title: viewTitle(view, ctx) }, shown.length, { grouping: ctx.grouping, onGroup: ctx.onGroup }));
+  const inView = applyView(tasks, view, data);
+  // The tag filter of the list (Doit's «Tag Filter»): only tags used in this list; several chosen — a task has all.
+  const usedTags = [...new Set(inView.flatMap((task) => task.tags ?? []))].sort((a, b) => a.localeCompare(b, 'ru'));
+  const chosen = new Set([...(ctx.taskTags ?? [])].filter((tag) => usedTags.includes(tag)));
+  const shown = chosen.size ? inView.filter((task) => [...chosen].every((tag) => task.tags?.includes(tag))) : inView;
+  nodes.push(listHead({ title: viewTitle(view, ctx) }, shown.length, { onMenu: (anchor) => openListMenu(anchor, { current: ctx.grouping ?? 'due', tags: usedTags, active: chosen,
+    onGroup: ctx.onGroup, onTag: ctx.onTaskTag, onClearTags: ctx.onClearTaskTags }) }));
   if ((view.when === 'unconfirmed' || view.box === 'inbox') && ctx.aiWaiting) nodes.push(...aiWaitingNodes(ctx.aiWaiting));
   const byDue = ctx.grouping === 'due' || !ctx.grouping;
   // A box groups by when to take it on (Сегодня: late and today; Запланировано: by day), the others by due.
