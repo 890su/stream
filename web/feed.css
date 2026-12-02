@@ -44,7 +44,7 @@
 #context-snippet { color: var(--muted); font-size: var(--fs-md); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 .toast { display: flex; align-items: center; gap: 14px; }
-#notice-action { color: #8cc4f5; font-weight: 600; padding: 0 4px; min-height: 36px; flex: none; }
+#notice-action { color: #8fd2d7; font-weight: 600; padding: 0 4px; min-height: 36px; flex: none; }
 dialog label.switch-row { display: flex; align-items: center; gap: 12px; min-height: 48px; margin: 4px 0 0; color: var(--bar-text); font-size: var(--fs-md); }
 dialog .switch-row input { width: 20px; height: 20px; accent-color: var(--accent-strong); border: 0; }
 
@@ -188,8 +188,8 @@ body.picking #feed-list .burst > .bubble { box-shadow: inset 0 0 0 2px color-mix
    on the right. */
 #feed-list.reads-down { margin-top: 0; }
 #messages { overflow-x: hidden; } /* entering or leaving a conversation slides sideways */
-.conv-tile { align-self: stretch; display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; margin: 3px 6px; padding: 9px 12px 8px 12px;
-  border-radius: 12px; background: var(--panel); box-shadow: var(--shadow); color: var(--bar-text); position: relative; touch-action: pan-y;
+.conv-tile { align-self: stretch; display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; margin: 0 8px; padding: 12px 8px 11px 8px;
+  border-radius: 0; background: transparent; border-bottom: 1px solid var(--line); color: var(--bar-text); position: relative; touch-action: pan-y;
   transition: transform .18s ease-out, background-color .12s ease-out; }
 .conv-tile.swiping { transition: none; }
 .conv-tile[data-swipe="archive"].armed { background: color-mix(in srgb, var(--ok) 22%, var(--panel)); }
@@ -214,7 +214,7 @@ body.picking #feed-list .burst > .bubble { box-shadow: inset 0 0 0 2px color-mix
 .link-mark-title { min-width: 0; padding: 2px 0; color: inherit; font: inherit; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .link-mark-undo { flex: none; min-width: 28px; min-height: 28px; color: var(--accent); font: inherit; font-size: var(--fs-md); }
 /* The queue's section heads «Новые · N», «Ждут решения · N», «Прочитанные» (queuehome.js); an unread tile is bolder. */
-.queue-section { align-self: stretch; margin: 10px 12px 2px; color: var(--muted); font-size: var(--fs-xs); font-weight: 600; letter-spacing: .02em; }
+.queue-section { align-self: stretch; margin: 18px 16px 2px; color: var(--muted); font-size: var(--fs-sm); font-weight: 600; }
 .conv-tile.unread .conv-title, .conv-tile.unread .conv-snippet { font-weight: 600; color: var(--bar-text); }
 /* An empty queue: «Всё распределено ✓ · разобрано сегодня: N» (queuehome.js). */
 .queue-done-title { font-weight: 600; }
