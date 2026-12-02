@@ -119,7 +119,8 @@ function element(tag, className, text) {
   return node;
 }
 
-// The tile: a tap anywhere opens the conversation. `on` — { open(key), newTask(conversation, title) }; `decorate` adds the
+// The tile: a tap anywhere opens the conversation. `on` — { open(key), newTask(conversation, title), chooseLink(conversation),
+// unlink(conversation) }; `decorate` adds the
 // swipes; `archived` — a conversation that waits for nothing; `looks` — how the owner set the channels to look.
 export function convRow(conversation, { now = new Date(), hotHours, counterparties, questions, on, decorate, archived = false, looks = {} }) {
   const facts = tileFacts(conversation, { now, hotHours, counterparties, questions });
@@ -156,6 +157,30 @@ export function convRow(conversation, { now = new Date(), hotHours, counterparti
       on.newTask(conversation, title);
     };
     taskLine = input;
+  }
+  // The link icon to the left of the task line (owner, 2026-12-02): a tap links the conversation to a task or changes the
+  // link (tasklink.js), a long press — or a right click — takes the link off.
+  if (taskLine && on.chooseLink) {
+    const linked = Boolean(facts.task);
+    const button = element('button', `conv-link${linked ? ' linked' : ''}`);
+    button.type = 'button';
+    button.setAttribute('aria-label', linked ? `Связь с задачей «${facts.task.title}»: изменить (долгое нажатие — убрать)` : 'Связать с задачей');
+    button.append(icon('link', 'conv-link-icon'));
+    let timer = null;
+    let held = false;
+    const clear = () => { clearTimeout(timer); timer = null; };
+    button.onpointerdown = (event) => {
+      if (event.pointerType === 'mouse' || !linked) return;
+      held = false;
+      timer = setTimeout(() => { timer = null; held = true; navigator.vibrate?.(10); on.unlink?.(conversation); }, 450);
+    };
+    for (const name of ['pointerup', 'pointercancel', 'pointerleave']) button.addEventListener(name, clear);
+    button.onclick = (event) => { event.stopPropagation(); if (held) { held = false; return; } on.chooseLink(conversation); };
+    button.oncontextmenu = (event) => { event.preventDefault(); event.stopPropagation(); clear(); if (linked) on.unlink?.(conversation); };
+    button.onkeydown = (event) => event.stopPropagation();
+    const line = element('div', 'conv-taskrow');
+    line.append(button, taskLine);
+    taskLine = line;
   }
   const text = element('div', 'conv-snippet', `${facts.mine ? 'Вы: ' : ''}${facts.snippet}`);
   const metaText = [archived ? state : facts.reason, facts.counterparty ?? '', ...facts.tags].filter(Boolean).join(' · ');

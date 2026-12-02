@@ -44,6 +44,8 @@ export function createQueueHome({ scroller, list, render, active, hasOlder, load
       return convRow(item, { now, hotHours, counterparties, questions, archived, looks: limits.channel_looks ?? {}, decorate: archived ? convQuick?.decorateArchived : convQuick?.decorate, on: {
         open: (key) => open(key),
         newTask: convQuick?.newTask ? (conversation, title) => convQuick.newTask(conversation, title) : null,
+        chooseLink: convQuick?.chooseLink ? (conversation) => convQuick.chooseLink(conversation) : null,
+        unlink: convQuick?.unlink ? (conversation) => convQuick.unlink(conversation) : null,
       } });
     };
     const items = filterConversations(shown, filter);

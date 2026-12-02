@@ -202,6 +202,12 @@ request and the job given to a partner).
   or days. The line «ждёт … · N новых» is gone. **Channel looks** («Настройки → Каналы», server-side in `settings.json`,
   `channel_looks`, same on every device): per channel a caption (may be empty), a colour, or an own icon (a picture shrunk
   to 64 px); defaults live in `web/channels.js`. Calls and SMS of a number are one channel, `phone`, one colour.
+  **Link to a task** (owner, 2026-12-02): left of the task line (or of «+ задача…») the tile has a link icon. A tap opens a
+  window — the latest tasks, filters (Недавние · Этой беседы · Сегодня · Входящие) and a search; a pick links the
+  conversation to that task (what waits, else the latest incoming message goes into it) or, when it already has a task,
+  moves the messages it holds there; «Убрать связь» or a long press (right click) on the icon takes them out of the task.
+  «Вернуть» undoes each. On a desktop the tile no longer slides out when the mouse nears its edges (owner, 2026-12-02);
+  swipes are for touch, a right click gives the tile's actions.
   **Read** (owner, 2026-11-25): opening a conversation (its card, or a task card with that person in full-chat mode)
   reads everything incoming up to the last message shown; a message arriving while it is open is read too; the text on
   a queue tile does not count. It is stored in the journal as a `correction` with `op: read` on the last shown incoming

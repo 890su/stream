@@ -15,6 +15,7 @@ import { directionOf } from './conversations.js';
 import { pickTask, tileTask } from './convlist.js';
 import { snoozeTiles } from './snoozetiles.js';
 import { archiveDecisions, decisionActs, openArchiveSheet } from './archivesheet.js';
+import { openTaskLink } from './tasklink.js';
 
 export { pickTask };
 
@@ -41,9 +42,26 @@ export function swipePlan(conversation, now = new Date()) {
   return { type: 'create', source: sourceOf(conversation), add: add.length ? add : [sourceOf(conversation)?.id].filter(Boolean) };
 }
 
+// What linking a conversation to `task` writes (owner, 2026-12-02): the messages that go into it — those the tile's task
+// holds now (the link is moved), else what waits, else the latest incoming one — and `from`, the task they leave:
+// { add, from: { task, ids } | null }. Null when `task` already is the tile's task or nothing can be linked.
+export function relinkPlan(conversation, task, now = new Date()) {
+  const current = tileTask({ ...conversation, tasks: conversation.tasks.filter((item) => !item.unconfirmed) }, now)?.task ?? null;
+  if (current?.id === task.id) return null;
+  const held = current ? unlinkIds(conversation, current) : [];
+  const add = held.length ? held : swipePlan({ ...conversation, tasks: [] }).add;
+  return add.length ? { add, from: held.length ? { task: current, ids: held } : null } : null;
+}
+
+// The messages of this conversation that `task` holds: what unlinking takes out of it.
+export const unlinkIds = (conversation, task) => {
+  const mine = new Set(live(conversation).map((view) => view.id));
+  return (task.messages ?? []).filter((id) => mine.has(id));
+};
+
 // `config()` — the queue settings (registry/conversations.json); `ai()` — { questions, proposals, tasksById }, the AI's
-// open decisions that 🗄 asks about first (archivesheet.js).
-export function createConvQuick({ queue, notify, openTask, config = () => ({ queue: {} }), ai = () => ({}) }) {
+// open decisions that 🗄 asks about first (archivesheet.js); `tasks()` — all folded tasks for the link window.
+export function createConvQuick({ queue, notify, openTask, config = () => ({ queue: {} }), ai = () => ({}), tasks = () => [] }) {
   const fail = (error) => notify(error.message);
   const mark = (conversation, op, undo, text, options = {}) => {
     const anchor = anchorOf(conversation);
@@ -91,24 +109,53 @@ export function createConvQuick({ queue, notify, openTask, config = () => ({ que
     notify(`Задача из беседы «${conversation.title}»`, { label: 'Вернуть', run: () => queue(makeTaskChange(id, { op: 'update', status: 'cancelled', remove: plan.add })).catch(fail) });
   }
 
+  // The link icon of a tile (tasklink.js): a pick links the conversation to that task, moving the link from the task it has
+  // now; a long press (or «Убрать связь») takes the messages out of its task. «Вернуть» undoes either.
+  async function link(conversation, target) {
+    const plan = relinkPlan(conversation, target);
+    if (!plan) return;
+    try {
+      await queue(makeTaskChange(target.id, { op: 'update', add: plan.add }));
+      if (plan.from) await queue(makeTaskChange(plan.from.task.id, { op: 'update', remove: plan.from.ids }));
+    } catch (error) { fail(error); return; }
+    notify(`Связано с задачей «${target.title}»`, { label: 'Вернуть', run: async () => {
+      try {
+        await queue(makeTaskChange(target.id, { op: 'update', remove: plan.add }));
+        if (plan.from) await queue(makeTaskChange(plan.from.task.id, { op: 'update', add: plan.from.ids }));
+      } catch (error) { fail(error); }
+    } });
+  }
+  async function unlink(conversation) {
+    const current = tileTask(conversation)?.task;
+    const ids = current ? unlinkIds(conversation, current) : [];
+    if (!ids.length) return;
+    try { await queue(makeTaskChange(current.id, { op: 'update', remove: ids })); } catch (error) { fail(error); return; }
+    notify(`Связь с задачей «${current.title}» снята`, { label: 'Вернуть', run: () => queue(makeTaskChange(current.id, { op: 'update', add: ids })).catch(fail) });
+  }
+  const chooseLink = (conversation) => {
+    const current = tileTask(conversation)?.task ?? null;
+    openTaskLink({ conversation, tasks, current: current && { id: current.id, title: current.title },
+      pick: (target) => link(conversation, target), unlink: () => unlink(conversation) });
+  };
+
   // The tiles in place of the swiped one.
   const choose = (row, conversation) => snoozeTiles(row, { config: config(), on: {
     snooze: (until) => snooze(conversation, until), requeue: () => requeue(conversation), archive: () => archive(conversation) } });
 
   // Adds both swipes and the long press to a tile; the tiles that replace it do neither.
   const decorate = (row, conversation) => {
-    const choosing = (event) => Boolean(event.target.closest?.('.conv-choices, .conv-newtask') || row.classList.contains('choosing'));
-    swipe(row, { right: 'task', left: 'archive', peek: true, skip: choosing,
+    const choosing = (event) => Boolean(event.target.closest?.('.conv-choices, .conv-newtask, .conv-link') || row.classList.contains('choosing'));
+    swipe(row, { right: 'task', left: 'archive', skip: choosing,
       labels: { right: { icon: 'task', text: 'Задача' }, left: { icon: 'archive', text: 'В архив' } }, onRight: () => task(conversation), onLeft: () => archive(conversation) });
     hold(row, () => choose(row, conversation), { skip: choosing });
   };
 
   // An archive tile: either swipe brings it back to the queue.
   const back = { icon: '↩', text: 'В очередь' };
-  const decorateArchived = (row, conversation) => swipe(row, { right: 'back', left: 'back', peek: true, labels: { right: back, left: back },
+  const decorateArchived = (row, conversation) => swipe(row, { right: 'back', left: 'back', labels: { right: back, left: back },
     onRight: () => reopen(conversation), onLeft: () => reopen(conversation) });
 
   // The acts of the AI's open decisions (archivesheet.js), for «Ждут решения ИИ» in Задачи too.
   const acts = decisionActs({ queue, notify });
-  return { decorate, decorateArchived, archive, snooze, requeue, newTask, acts };
+  return { decorate, decorateArchived, archive, snooze, requeue, newTask, link, unlink, chooseLink, acts };
 }
