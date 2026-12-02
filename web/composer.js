@@ -291,7 +291,17 @@ export function setupComposer(config, { notify, onSent, getViews, linkContext, r
     if (replied && recipients.selected()?.key === replied.key) recipients.reset(chatDefault);
   };
   $('#context-cancel').onclick = cancelMode;
-  text.addEventListener('keydown', (event) => { if (event.key === 'Escape' && mode) cancelMode(); });
+  // A keyboard sends (owner, 2026-12-02): Ctrl or ⌘ + Enter anywhere; plain Enter where there is a real keyboard
+  // (a mouse pointer — not a phone, where Enter stays a new line); Shift + Enter is always a new line. Nothing to send — nothing happens.
+  const typesLines = () => !matchMedia('(pointer: fine)').matches;
+  text.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && mode) { cancelMode(); return; }
+    if (event.key !== 'Enter' || event.isComposing || event.shiftKey || event.altKey) return;
+    const withControl = event.ctrlKey || event.metaKey;
+    if (!withControl && typesLines()) return;
+    event.preventDefault();
+    if (action.dataset.mode === 'send') sendDraft();
+  });
 
   text.addEventListener('input', () => { autosize(); updateAction(); tagRow.update(text.value); });
   text.addEventListener('focus', closePanels); // the keyboard replaces open panels
