@@ -36,11 +36,18 @@ export function changeFor(action, task, arg, now = new Date(), reportKeys = []) 
     case 'defer': return { start: { date: localDay(new Date(arg)), time: null }, ...(['deferred', 'inbox'].includes(task.status) ? { status: 'todo' } : {}) };
     case 'wait': return { status: 'waiting', waiting_for: { party: arg, since: now.toISOString() } };
     case 'done': case 'verify': return closeChange(reportKeys, task.report);
-    case 'reopen': return { status: 'todo' };
+    case 'reopen': return { status: 'todo', ...(task.trashed ? { trashed: false } : {}) };
     case 'cancel': return { status: 'cancelled' };
     default: return null;
   }
 }
+
+// The bin (CONCEPT.md §2.12, stage 4, 2026-12-02): a task thrown away is cancelled and marked `trashed` — it shows in
+// «Корзина», not in «Отменённые»; it comes back to do; «Очистить корзину» files every trashed task away (hidden, never
+// deleted: the journal keeps the events). Pure.
+export const trashChange = () => ({ status: 'cancelled', trashed: true });
+export const restoreChange = () => ({ status: 'todo', trashed: false });
+export const emptyBin = (tasks) => tasks.filter((task) => task.status === 'cancelled' && task.trashed && !task.filed).map((task) => ({ id: task.id, change: { op: 'update', filed: true } }));
 
 const FIELD_OF = { remind_at: 'remindAt', waiting_for: 'waitingFor' };
 
@@ -58,6 +65,7 @@ export function undoOf(task, change) {
     }
     if (key === 'resume_note') { undo.resume_note = task.resumeNote ?? ''; continue; } // a string: '' clears
     if (key === 'someday') { undo.someday = Boolean(task.someday); continue; } // a boolean, never null
+    if (key === 'trashed') { undo.trashed = Boolean(task.trashed); continue; } // a boolean, never null
     undo[key] = task[FIELD_OF[key] ?? key] ?? null;
   }
   return undo;

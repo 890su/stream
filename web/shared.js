@@ -87,6 +87,13 @@ export function makeGoalChange(goalId, goal) {
     payload: { ref: { type: 'goal', id: goalId }, data: { goal } } }, files: [] };
 }
 
+// A filter change by the owner (CONCEPT.md §2.12, stage 4): create (a title, a base view, conditions), update (any of them,
+// a grouping, an order), archive. The id is a UUID; a device's saved view moved into the journal gets a stable one.
+export function makeFilterChange(filterId, filter, { id = crypto.randomUUID() } = {}) {
+  return { event: { id, schema_version: 1, source: 'app', author: 'me', ts: new Date().toISOString(), kind: 'filter_change',
+    payload: { ref: { type: 'filter', id: filterId }, data: { filter } } }, files: [] };
+}
+
 // «Сделать задачей» / «Новое дело» by the owner: a task of mine from one message (P14 roles, no old `assignee`).
 export function ownTask(title, messageId) {
   return { op: 'create', title, roles: { author: 'me', responsible: 'me', executors: ['me'] }, status: 'todo', add: [messageId] };

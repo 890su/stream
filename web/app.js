@@ -40,6 +40,7 @@ import { visibleTasks } from './filters.js';
 import { inWork } from './focus.js';
 import { setupBottomNav } from './bottomnav.js';
 import { setupTaskMoves } from './taskmovewire.js';
+import { setupFilters } from './filterwire.js';
 import { openBoxMenu, boxMenuItems } from './boxmenu.js';
 import { boxShortcuts } from './viewpanel.js';
 import { BOXES } from './boxes.js';
@@ -52,6 +53,7 @@ let taskQuick; // taskquick.js: task actions with «Вернуть»
 let picker;
 let bulk;
 let drawer;
+let filterTools = null; // the owner's own filters (filterwire.js)
 let system;
 let chatView; // { open(key), close(), sync() } — one conversation (CONCEPT.md §2.5)
 let viewSwitch; // the view's name in the top bar (viewswitch.js)
@@ -168,8 +170,9 @@ function setupMessageActions(feed, composer, config) {
     retry: (id) => system?.retry(id) }); // «Повторить» for one recipient of a broadcast in the card
   system = setupSystem({ notify, onTrack: (messageId) => composer.queue(makeCorrection(messageId, 'track')).catch((error) => notify(error.message)) });
   onCancelSend((view) => system.cancelSend(view, (text) => composer.prefill(text))); // an SMS in its minute (tgbubble.js)
+  filterTools = setupFilters({ feed, queue: composer.queue, notify, store: viewStore, open: (view) => { viewStore.replace(view); goView?.('tasks'); } });
   drawer = setupDrawer({
-    feed,
+    feed, filterTools,
     onCreateGoal: (title) => composer.queue(makeGoalChange(crypto.randomUUID(), { op: 'create', title, status: 'active' })).catch((error) => notify(error.message)),
     onCreateProject: (project) => composer.queue(makeProjectChange(crypto.randomUUID(), { op: 'create', status: 'active', ...project })).catch((error) => notify(error.message)),
     onContact: (key) => goView?.('conversations', key),
@@ -261,7 +264,8 @@ async function main() {
   let convQuick = null; // swipes on conversation rows (convquick.js), once the composer's queue exists
   const convQuickRef = { decorate: (row, conversation) => convQuick?.decorate(row, conversation), decorateArchived: (row, conversation) => convQuick?.decorateArchived(row, conversation), newTask: (...args) => convQuick?.newTask(...args),
     snooze: (...args) => convQuick?.snooze(...args), archive: (...args) => convQuick?.archive(...args), acts: { keep: (d) => convQuick.acts.keep(d), reject: (d) => convQuick.acts.reject(d), answer: (d, c) => convQuick.acts.answer(d, c) }, requeue: (...args) => convQuick?.requeue(...args) };
-  const feed = setupFeed({ notify, onQueue, limits: config, onOpenTask: (id) => details.openTask(id), onOpenConversation: (key) => goView?.('conversations', key),
+  const filterActions = { patch: (...args) => filterTools?.patch(...args), edit: (filter) => filterTools?.edit(filter) };
+  const feed = setupFeed({ notify, onQueue, filterActions, limits: config, onOpenTask: (id) => details.openTask(id), onOpenConversation: (key) => goView?.('conversations', key),
     quick: quickRef, convQuick: convQuickRef, onMoreLists: () => drawer?.open('tasks'), onEdit: () => taskMoves?.enter(),
     // The open project (CONCEPT.md §2.11): its changes and a task added to one of its sections.
     projectActions: {

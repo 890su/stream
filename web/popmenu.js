@@ -51,6 +51,7 @@ export function popMenu(anchor, items) {
   const box = anchor.getBoundingClientRect();
   menu.style.left = `${Math.max(8, Math.min(box.right - menu.offsetWidth, window.innerWidth - menu.offsetWidth - 8))}px`;
   menu.style.top = `${box.bottom + 4}px`;
+  menu.style.maxHeight = `${Math.max(160, window.innerHeight - box.bottom - 16)}px`; // a long menu scrolls instead of leaving the screen
   menu.querySelector('button')?.focus({ preventScroll: true });
   release = backStack?.opened(() => { release = null; close(); }) ?? null;
   setTimeout(() => { document.addEventListener('pointerdown', outside, true); document.addEventListener('keydown', escape); });

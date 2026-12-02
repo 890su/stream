@@ -236,7 +236,7 @@ body.selecting .composer-area > :not(#select-bar):not(#tag-row), body.selecting 
 }
 
 /* ⋮ — a menu under the button (popmenu.js; review step 4, 2026-12-01). */
-.pop-menu { position: fixed; z-index: 60; display: grid; min-width: 220px; max-width: calc(100vw - 16px); padding: 6px; border-radius: 14px;
+.pop-menu { position: fixed; z-index: 60; display: grid; overflow-y: auto; overscroll-behavior: contain; min-width: 220px; max-width: calc(100vw - 16px); padding: 6px; border-radius: 14px;
   background: var(--panel); border: 1px solid var(--line); box-shadow: 0 10px 30px rgb(0 0 0 / 35%); }
 .pop-menu button { display: flex; align-items: center; gap: 14px; min-height: 48px; padding: 6px 14px 6px 12px; border: 0; border-radius: 10px;
   background: transparent; color: var(--text); font: inherit; font-size: var(--fs-md); text-align: left; cursor: pointer; }

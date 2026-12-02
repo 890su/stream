@@ -124,8 +124,8 @@ test('the list menu: the groupings with a check on the current one, then the tag
   const noop = () => {};
   const items = listMenuItems({ current: 'context', tags: ['работа', 'дом'], active: new Set(['дом']), onGroup: noop, onTag: noop, onClearTags: noop });
   assert.deepEqual(items.filter((item: any) => item.icon === 'check').map((item: any) => item.label), ['По контексту', 'Метка &дом']);
-  assert.deepEqual(items.map((item: any) => item.label).slice(0, 9), ['По срокам', 'По времени дня', 'По приоритету', 'По контексту', 'По проекту', 'По цели', 'По меткам', 'По людям', 'Без групп']);
-  assert.deepEqual(items.slice(9).map((item: any) => item.label), ['Метка &работа', 'Метка &дом', 'Снять фильтр по меткам']);
+  assert.deepEqual(items.map((item: any) => item.label).slice(0, 10), ['По срокам', 'По дням закрытия', 'По времени дня', 'По приоритету', 'По контексту', 'По проекту', 'По цели', 'По меткам', 'По людям', 'Без групп']);
+  assert.deepEqual(items.slice(10).map((item: any) => item.label), ['Метка &работа', 'Метка &дом', 'Снять фильтр по меткам']);
 });
 
 // @ts-expect-error — a browser module without types

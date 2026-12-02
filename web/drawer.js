@@ -29,7 +29,7 @@ function element(tag, className, text) {
 // `onContact(key)` — open a conversation; `onPerson(id)` — a person's card on the right; `onTasks()` — show the list
 // of the chosen filter; `onNow()` — the dashboard.
 export function setupDrawer({ feed, onContact, onTask = () => {}, onPerson = () => {}, onTasks = () => {}, onNow = () => {},
-  pinned = () => [], onFilterChange, onCreateProject = () => {}, onCreateGoal = () => {}, defaultMode = () => null }) {
+  pinned = () => [], onFilterChange, onCreateProject = () => {}, onCreateGoal = () => {}, filterTools = null, defaultMode = () => null }) {
   const drawer = document.querySelector('#drawer');
   const backdrop = document.querySelector('#drawer-backdrop');
   const bodies = Object.fromEntries(MODES.map((name) => [name, document.querySelector(`#panel-${name}`)]));
@@ -162,7 +162,8 @@ export function setupDrawer({ feed, onContact, onTask = () => {}, onPerson = () 
   const chipRow = (chips) => { const row = element('div', 'chips'); row.append(...chips); return row; };
   function renderTaskFilters() {
     modeBox.replaceChildren(viewPanel({
-      store: viewStore, tasks: feed.tasks().filter(feed.taskMatches()), projects: feed.projects(), counterparties: feed.counterparties(), people: feed.people(), contexts: feed.contexts(), goals: feed.goals(),
+      store: viewStore, tasks: feed.tasks().filter(feed.taskMatches()), projects: feed.projects(), counterparties: feed.counterparties(), people: feed.people(), contexts: feed.contexts(), goals: feed.goals(), filters: filterTools?.list() ?? [],
+      onNewFilter: () => filterTools?.edit(null), onEditFilter: (filter) => filterTools?.edit(filter), onSaveFilter: (title, view) => filterTools?.saveView(title, view), onMigrateFilters: () => filterTools?.migrate(),
       expanded, onCreateProject, onCreateGoal, inTasks: feed.mode() === 'tasks', showApply: !isWide() || feed.mode() !== 'tasks',
       now: { on: feed.mode() === 'now', count: feed.pulseCount(), open: () => leaveFor(() => onNow()) },
       done() { leaveFor(() => onTasks()); },

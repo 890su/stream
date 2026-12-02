@@ -10,6 +10,8 @@ import { byOrder, reorder, groupDrop } from './taskorder.js';
 import { openListMenu } from './listmenu.js';
 import { goalHead } from './goalview.js';
 import { goalPage } from './goals.js';
+import { sortTasks, closedDays } from './grouping.js';
+import { emptyBin } from './taskactions.js';
 
 function element(tag, className, text) {
   const node = document.createElement(tag);
@@ -25,7 +27,11 @@ function element(tag, className, text) {
 export function taskViewNodes(ctx) {
   const { viewsOf, now, quick } = ctx;
   const view = ctx.view ?? DEFAULT_VIEW;
-  const data = { now, projects: ctx.projects ?? [], people: ctx.people ?? [], contexts: ctx.contexts ?? [], goals: ctx.goals ?? [] };
+  const data = { now, projects: ctx.projects ?? [], people: ctx.people ?? [], contexts: ctx.contexts ?? [], goals: ctx.goals ?? [], filters: ctx.userFilters ?? [], weekStart: ctx.weekStart ?? 1 };
+  // The owner's own filter brings its grouping and order; any other list takes the device's (the «···» menu).
+  const own = view.filter ? data.filters.find((item) => item.id === view.filter) : null;
+  const grouping = own ? own.group ?? 'due' : ctx.grouping ?? 'due';
+  const sort = own ? own.order ?? 'manual' : ctx.sort ?? 'manual';
   const tasks = ctx.tasks.filter(ctx.matches ?? (() => true));
   const nodes = [];
   // The rows of each group as shown — a drag lands among them (taskdrag.js, owner 2026-11-30).
@@ -50,7 +56,7 @@ export function taskViewNodes(ctx) {
   const row = (task, { showProject = true, group = null } = {}) => taskRow(task, viewsOf(task), { onOpen: ctx.onOpen, showAssignee: true, showProject, quick,
     group, onDrop: group === null ? null : dropFor(task, group) });
   // A group in the manual order; in a box what is in work (⚡) comes first.
-  const ordered = (list) => { const sorted = byOrder(list); return view.box ? [...sorted.filter((task) => task.status === 'doing'), ...sorted.filter((task) => task.status !== 'doing')] : sorted; };
+  const ordered = (list) => { if (sort !== 'manual') return sortTasks(list, sort); const sorted = byOrder(list); return view.box ? [...sorted.filter((task) => task.status === 'doing'), ...sorted.filter((task) => task.status !== 'doing')] : sorted; };
 
   if (ctx.project) {
     // One project: its header, then every section (empty ones too: the plan stays visible), loose tasks first.
@@ -72,12 +78,21 @@ export function taskViewNodes(ctx) {
   const usedTags = [...new Set(inView.flatMap((task) => task.tags ?? []))].sort((a, b) => a.localeCompare(b, 'ru'));
   const chosen = new Set([...(ctx.taskTags ?? [])].filter((tag) => usedTags.includes(tag)));
   const shown = chosen.size ? inView.filter((task) => [...chosen].every((tag) => task.tags?.includes(tag))) : inView;
-  nodes.push(listHead({ title: viewTitle(view, ctx) }, shown.length, { onMenu: (anchor) => openListMenu(anchor, { current: ctx.grouping ?? 'due', tags: usedTags, active: chosen,
-    onGroup: ctx.onGroup, onTag: ctx.onTaskTag, onClearTags: ctx.onClearTaskTags, onEdit: ctx.onEdit }) }));
+  nodes.push(listHead({ title: viewTitle(view, { ...ctx, filters: data.filters }) }, shown.length, { onMenu: (anchor) => openListMenu(anchor, { current: grouping, sort, tags: usedTags, active: chosen,
+    onGroup: own ? (by) => ctx.filterActions?.patch(own.id, { group: by === 'due' ? null : by }) : ctx.onGroup,
+    onSort: own ? (by) => ctx.filterActions?.patch(own.id, { order: by === 'manual' ? null : by }) : ctx.onSort,
+    onTag: ctx.onTaskTag, onClearTags: ctx.onClearTaskTags, onEdit: ctx.onEdit, onEditFilter: own ? () => ctx.filterActions?.edit(own) : null }) }));
+  if (view.when === 'trash' && shown.length) {
+    const empty = element('button', 'link-button trash-empty', `Очистить корзину · ${shown.length}`);
+    empty.type = 'button';
+    empty.onclick = () => quick?.many?.(emptyBin(shown), byId, `Корзина очищена: ${shown.length}`);
+    nodes.push(empty);
+  }
   if ((view.when === 'unconfirmed' || view.box === 'inbox') && ctx.aiWaiting) nodes.push(...aiWaitingNodes(ctx.aiWaiting));
-  const byDue = ctx.grouping === 'due' || !ctx.grouping;
+  const byDue = grouping === 'due';
+  const closed = ['done', 'cancelled', 'trash'].includes(view.when) && !view.box; // closed lists read by the day they were closed
   // A box groups by when to take it on (Сегодня: late and today; Запланировано: by day), the others by due.
-  let grouped = byDue ? (view.box && boxGroups(shown, view.box, now)) || dueGroups(shown, now) : groupsOf(shown, ctx.grouping, viewsOf);
+  let grouped = byDue ? closed ? closedDays(shown, now) : (view.box && boxGroups(shown, view.box, now)) || dueGroups(shown, now) : groupsOf(shown, grouping, viewsOf);
   // A box whose tasks have no due at all: one list without the «Без срока» head.
   if (view.box && grouped.length === 1 && grouped[0].id === 'none') {
     const list = ordered(grouped[0].tasks);
@@ -118,6 +133,8 @@ export function emptyText(view) {
   if (view.box) return EMPTY_BOX[view.box] ?? 'Здесь пусто.';
   if (view.when === 'done') return 'Готовых задач здесь нет.';
   if (view.when === 'cancelled') return 'Отменённых задач нет.';
+  if (view.when === 'trash') return 'Корзина пуста. Сюда уходит задача по значку корзины в её карточке.';
+  if (view.filter) return 'Под условия этого фильтра задач нет. Условия — «···» → «Изменить фильтр».';
   if (view.where?.project) return 'В проекте нет задач. «+ Задача» — первый шаг.';
   return 'Под этот фильтр задач нет — условия меняются в панели слева: «Ещё» → «Свой фильтр».';
 }

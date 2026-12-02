@@ -8,6 +8,9 @@ import { projectScope } from './projects.js';
 import { projectGoals } from './goals.js';
 import { boxOf, boxTitle, startDay, startsLater, startsBy } from './boxes.js';
 import { doitSort } from './taskorder.js';
+import { matchesFilter } from './filters.js';
+import { sortTasks } from './grouping.js';
+import { DEFAULT_BASE } from './userfilters.js';
 
 export const WHEN = [
   { id: 'current', title: 'Текущие', icon: '⏵' },
@@ -21,6 +24,7 @@ export const WHEN = [
   { id: 'all', title: 'Все открытые', icon: '☰' },
   { id: 'done', title: 'Законченные', icon: '✓' },
   { id: 'cancelled', title: 'Отменённые', icon: '✕' },
+  { id: 'trash', title: 'Корзина', icon: '🗑' },
   { id: 'unreported', title: 'Не учтено', icon: '🧾' },
 ];
 export const WHOSE = [
@@ -31,8 +35,9 @@ export const WHOSE = [
   { id: 'review', title: 'На проверке' },
   { id: 'team', title: 'Команда' },
 ];
-// `box` — a GTD box (boxes.js, CONCEPT.md §2.12): when set, it replaces `when`.
-export const DEFAULT_VIEW = { when: 'all', whose: 'mine', where: {}, box: null };
+// `box` — a GTD box (boxes.js, CONCEPT.md §2.12): when set, it replaces `when`. `filter` — the id of the owner's own
+// filter (userfilters.js): its base view narrowed by its conditions; the other keys are then ignored.
+export const DEFAULT_VIEW = { when: 'all', whose: 'mine', where: {}, box: null, filter: null };
 
 // The panel's «Ещё» (review step 4, 2026-12-01): only the lists the boxes do not give — all mine, delegated, closed.
 // «Текущие», «В ожидании», «Будущие», «Неподтверждённые» were the boxes under other names (⚡ Сейчас, Жду,
@@ -42,6 +47,7 @@ export const MORE_LISTS = [
   { title: 'Поручено мной', icon: 'group', view: { when: 'all', whose: 'control', where: {} } },
   { title: 'Законченные', icon: 'check', view: { when: 'done', whose: 'all', where: {} } },
   { title: 'Отменённые', icon: 'cross', view: { when: 'cancelled', whose: 'all', where: {} } },
+  { title: 'Корзина', icon: 'trash', view: { when: 'trash', whose: 'all', where: {} } },
 ];
 
 // The left panel's filters before 2026-12-01 — names for old saved views and links.
@@ -68,7 +74,8 @@ function whenMatch(task, when, now, working) {
   if (task.unconfirmed === true && task.status !== 'done') return false;
   if (when === 'any') return true; // a project's own list: open and closed alike
   if (when === 'done') return task.status === 'done';
-  if (when === 'cancelled') return task.status === 'cancelled';
+  if (when === 'cancelled') return task.status === 'cancelled' && !task.trashed;
+  if (when === 'trash') return task.status === 'cancelled' && Boolean(task.trashed); // thrown away, until the bin is emptied (filed)
   if (when === 'unreported') return task.status === 'done' && (task.report?.missing?.length ?? 0) > 0; // for the report and the bill
   if (!isOpen(task)) return false;
   switch (when) {
@@ -118,6 +125,14 @@ function whereMatch(task, where, { projects = [], people = [] }) {
 // The tasks of a view (filed ones never).
 export function applyView(tasks, view, ctx = {}) {
   const now = ctx.now ?? new Date();
+  if (view.filter) {
+    // The owner's own filter: its base view, then its conditions, then its order.
+    const filter = (ctx.filters ?? []).find((item) => item.id === view.filter);
+    if (!filter) return [];
+    const base = { ...DEFAULT_BASE, ...(filter.base ?? {}), where: { ...(filter.base?.where ?? {}) }, filter: null };
+    const own = applyView(tasks, base, ctx).filter((task) => matchesFilter(task, filter, { now, weekStart: ctx.weekStart ?? 1 }));
+    return filter.order && filter.order !== 'manual' ? sortTasks(own, filter.order) : own;
+  }
   const where = view.where ?? {};
   const focus = view.when === 'current' ? inWork(tasks) : null;
   const working = new Set(focus ? [focus.current, ...focus.paused].filter(Boolean).map((task) => task.id) : []);
@@ -127,7 +142,7 @@ export function applyView(tasks, view, ctx = {}) {
   }
   const shown = tasks.filter((task) => !task.filed && whenMatch(task, view.when, now, working) && whoseMatch(task, view.whose) && whereMatch(task, where, ctx));
   if (view.when === 'upcoming') return shown.sort((a, b) => String(a.due).localeCompare(String(b.due)));
-  if (view.when === 'done' || view.when === 'cancelled') return shown.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+  if (['done', 'cancelled', 'trash'].includes(view.when)) return shown.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
   return shown;
 }
 
@@ -137,10 +152,11 @@ export function countsFor(tasks, view, axis, ctx = {}) {
   return new Map(options.map((option) => [option.id, applyView(tasks, { ...view, [axis]: option.id, ...(axis === 'when' ? { box: null } : {}) }, ctx).length]));
 }
 
-export const isDefaultView = (view) => !view.box && view.when === DEFAULT_VIEW.when && view.whose === DEFAULT_VIEW.whose && !Object.values(view.where ?? {}).some(Boolean);
+export const isDefaultView = (view) => !view.box && !view.filter && view.when === DEFAULT_VIEW.when && view.whose === DEFAULT_VIEW.whose && !Object.values(view.where ?? {}).some(Boolean);
 
 // The view in words: «Все открытые · Слежу · ▸ Проект · ◆ Контрагент · Человек».
-export function viewTitle(view, { projects = [], counterparties = [], people = [], contexts = [], goals = [] } = {}) {
+export function viewTitle(view, { projects = [], counterparties = [], people = [], contexts = [], goals = [], filters = [] } = {}) {
+  if (view.filter) return filters.find((item) => item.id === view.filter)?.title ?? 'Фильтр';
   const where = view.where ?? {};
   const goal = where.goal ? `◎ ${goals.find((item) => item.id === where.goal)?.title ?? 'цель'}` : '';
   const context = where.context ? `@${contexts.find((item) => item.id === where.context)?.title ?? 'контекст'}` : '';

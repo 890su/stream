@@ -49,6 +49,7 @@ export function markGoals(tasks, goals, projects) {
   for (const task of tasks) {
     const id = task.goal ?? (task.project ? projectGoal.get(task.project) : null);
     task.goalTitle = (id && byId.get(id)) || null;
+    task.goalId = id ?? null; // for the own filters (filterfields.js)
   }
   return tasks;
 }

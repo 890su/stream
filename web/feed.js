@@ -13,6 +13,7 @@ import { aiQuestionsByMessage } from './questions.js';
 import { proposalsByMessage, proposalOptions } from './proposals.js';
 import { recheckProposals } from './recheck.js';
 import { GROUPINGS } from './tasklist.js';
+import { SORTS } from './grouping.js';
 import { taskViewNodes } from './taskview.js';
 import { aiDecisionsList } from './archivesheet.js';
 import { pulseBlocks, pulseCount, PULSE_DEFAULTS } from './pulse.js';
@@ -23,6 +24,7 @@ import { foldContexts, markContexts } from './contexts.js';
 import { viewStore } from './viewstore.js';
 import { foldProjects, markNext } from './projects.js';
 import { foldGoals, markGoals } from './goals.js';
+import { foldFilters } from './userfilters.js';
 import { holdRender } from './holdrender.js';
 import { dayKey, dayLabel } from './days.js';
 import { conversations, conversationKeys } from './conversations.js';
@@ -39,7 +41,7 @@ const OLD_MODES = { cases: 'conversations', messages: 'feed' }; // views saved b
 const DEFAULT_CONVERSATIONS = { queue: { since: '2026-11-13T00:00:00Z', snooze: { minutes: [15, 60, 180], noon: { hour: 12, until_hour: 11 }, evening: { hour: 18, until_hour: 17 },
   tomorrow_day: { hour: 13, from_hour: 17 }, morning: { hour: 9 } } } };
 
-export function setupFeed({ notify, onQueue, limits, onRender = () => {}, onOpenTask = () => {}, onOpenConversation = () => {}, taskCard = () => null, quick = null, convQuick = null, onMoreLists = () => {}, projectActions = null, goalActions = null, onEdit = null }) {
+export function setupFeed({ notify, onQueue, limits, onRender = () => {}, onOpenTask = () => {}, onOpenConversation = () => {}, taskCard = () => null, quick = null, convQuick = null, onMoreLists = () => {}, projectActions = null, goalActions = null, filterActions = null, onEdit = null }) {
   const scroller = document.querySelector('#messages');
   const list = document.querySelector('#feed-list');
   const historyState = document.querySelector('#history-state');
@@ -62,6 +64,7 @@ export function setupFeed({ notify, onQueue, limits, onRender = () => {}, onOpen
   let projectList = []; // all projects (CONCEPT.md §2.11)
   let peopleList = []; let counterpartyList = []; // the directory (contacts.js)
   let goalsAll = []; // goals above projects (goals.js)
+  let filtersAll = []; // the owner's own filters (userfilters.js)
   let contextsAll = []; // contexts: the defaults of registry/contexts.json and the owner's own (contexts.js)
   // The project open in Задачи: the view's project when it shows all open tasks (viewstate.js, viewpanel.js).
   const currentGoal = () => { const view = viewStore.get(); return (mode === 'tasks' && view.when === 'all' && !view.box && !view.where?.project && goalsAll.find((item) => item.id === view.where?.goal)) || null; };
@@ -74,6 +77,12 @@ export function setupFeed({ notify, onQueue, limits, onRender = () => {}, onOpen
   const taskFilter = () => taskFilters.find((item) => item.id === taskFilterId) ?? taskFilters[0]; // the first one is the default
   let groupNodes = new Map(); // 'done' -> rows under that header, for smooth folding
   let grouping = (() => { try { return localStorage.getItem('stream.taskGrouping') ?? 'due'; } catch { return 'due'; } })();
+  let sort = (() => { try { return localStorage.getItem('stream.taskSort') ?? 'manual'; } catch { return 'manual'; } })();
+  const setSort = (next) => {
+    sort = Object.hasOwn(SORTS, next) ? next : 'manual';
+    try { localStorage.setItem('stream.taskSort', sort); } catch { /* storage may be blocked */ }
+    return render({ top: true, quiet: true });
+  };
   const setGrouping = (next) => {
     grouping = Object.hasOwn(GROUPINGS, next) ? next : 'due';
     try { localStorage.setItem('stream.taskGrouping', grouping); } catch { /* storage may be blocked */ }
@@ -119,6 +128,7 @@ export function setupFeed({ notify, onQueue, limits, onRender = () => {}, onOpen
     markNext(taskList, projectList); // next actions of projects for «Сегодня»; project titles for rows
     goalsAll = foldGoals([...events.values()]);
     markGoals(taskList, goalsAll, projectList);
+    filtersAll = foldFilters([...events.values()]);
     const byMessage = tasksByMessage(taskList);
     const tasksById = new Map(taskList.map((task) => [task.id, task]));
     const now = new Date();
@@ -215,7 +225,7 @@ export function setupFeed({ notify, onQueue, limits, onRender = () => {}, onOpen
     } else if (mode === 'tasks') {
       // A saved list, or one project by its sections (taskview.js, CONCEPT.md §5, §2.11).
       const viewsOf = (task) => task.messages.map((id) => views.get(id)).filter(Boolean);
-      children.push(...taskViewNodes({ tasks: taskList, viewsOf, now, filters: taskFilters, filter: taskFilter(), matches: taskMatches(), grouping, onGroup: setGrouping, taskTags, onTaskTag: toggleTaskTag, onClearTaskTags: clearTaskTags,
+      children.push(...taskViewNodes({ tasks: taskList, viewsOf, now, filters: taskFilters, filter: taskFilter(), matches: taskMatches(), grouping, onGroup: setGrouping, sort, onSort: setSort, userFilters: filtersAll, filterActions, taskTags, onTaskTag: toggleTaskTag, onClearTaskTags: clearTaskTags,
         onPick: (id) => setTaskFilter(id), onMore: onMoreLists, onOpen: onOpenTask, quick, showDone, notify,
         isOpenSection: (key) => openSections.has(key), toggle: (key, open) => toggleGroup(key, open, () => { if (open) openSections.delete(key); else openSections.add(key); }),
         flip: (key, hiding) => toggleGroup(key, hiding, () => { if (openSections.has(key)) openSections.delete(key); else openSections.add(key); }),
@@ -360,7 +370,7 @@ export function setupFeed({ notify, onQueue, limits, onRender = () => {}, onOpen
     openConversation, conversation: () => current, queueConfig, conversationKey: () => conversationKey, conversations: () => convList,
     questions: () => asked, proposals: () => proposalList, rechecks: (taskId) => rechecks.get(taskId) ?? [], waitingCount: () => waitingCount(convList),
     setSourceFilter, sourceFilter: () => sourceFilter, tasks: () => taskList,
-    projects: () => projectList, project: currentProject, setProject, people: () => peopleList, counterparties: () => counterpartyList, contexts: () => contextsAll, goals: () => goalsAll, goal: currentGoal, knownTags: () => [...new Set(taskList.flatMap((task) => task.tags ?? []))].sort((a, b) => a.localeCompare(b, 'ru')),
+    projects: () => projectList, project: currentProject, setProject, people: () => peopleList, counterparties: () => counterpartyList, contexts: () => contextsAll, goals: () => goalsAll, filters: () => filtersAll, goal: currentGoal, knownTags: () => [...new Set(taskList.flatMap((task) => task.tags ?? []))].sort((a, b) => a.localeCompare(b, 'ru')),
     setShowDone, showDone: () => showDone,
     showArchive: () => showArchive, nextLinked: (id) => visibleList.find((view) => view.continues === id),
     view: (id) => views.get(id), views: () => viewList,

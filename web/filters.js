@@ -10,11 +10,14 @@
 //   box (the GTD box of boxes.js: inbox, today, tomorrow, scheduled, next, someday, waiting; null when closed).
 //   `due` values: today, overdue, none, later, and `week` — due today or within the next 7 days
 //   (today .. today + 7, inclusive; overdue and later dates are not «week»).
-// Ops: eq, ne, in, not_in, includes, excludes, empty, not_empty, lte, gte. The owner is the party `me`.
+//   The owner's own filters add (filterfields.js): priority, context, project, counterparty, goal, tag, party, text, estimate,
+//   and the days due_day / start_day / done_day / created_day with the ops `within` / `not_within` a named range («this_week»).
+// Ops: eq, ne, in, not_in, includes, excludes, empty, not_empty, lte, gte, within, not_within, contains, not_contains. The owner is the party `me`.
 // An unknown field or op makes the condition (and so a filter relying on it) match nothing; it never throws.
 import { ROLE_KEYS } from './parties.js';
 import { dueState, involvesMe } from './taskfold.js';
 import { boxOf, startsLater } from './boxes.js';
+import { readOwn, inRange } from './filterfields.js';
 
 const DAY = 86_400_000;
 const dayStart = (date) => new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();
@@ -46,16 +49,17 @@ function read(task, field, now) {
     case 'snoozed': return { known: true, value: startsLater(task, now) || (task.status === 'deferred' && Boolean(task.remindAt) && Date.parse(task.remindAt) > now.getTime()) };
     case 'box': return { known: true, value: boxOf(task, now) }; // the GTD box (boxes.js)
     case 'updated_days': return { known: true, value: Math.floor((now.getTime() - Date.parse(task.updatedAt)) / DAY) };
-    default: return { known: false };
+    default: return readOwn(task, field); // the owner's own filters' fields (filterfields.js)
   }
 }
 
 const isEmpty = (value) => value === null || value === undefined || value === '' || (Array.isArray(value) && !value.length);
 const list = (value) => (Array.isArray(value) ? value : [value]);
 
-function evaluate(task, condition, now) {
-  if (condition.all) return condition.all.every((item) => evaluate(task, item, now));
-  if (condition.any) return condition.any.some((item) => evaluate(task, item, now));
+function evaluate(task, condition, env) {
+  const { now } = env;
+  if (condition.all) return condition.all.every((item) => evaluate(task, item, env));
+  if (condition.any) return condition.any.some((item) => evaluate(task, item, env));
   const field = read(task, String(condition.field), now);
   if (!field.known) return false;
   const { value } = field;
@@ -70,6 +74,10 @@ function evaluate(task, condition, now) {
     case 'excludes': return Array.isArray(value) ? !value.includes(wanted) : false;
     case 'empty': return isEmpty(value);
     case 'not_empty': return !isEmpty(value);
+    case 'within': return field.date ? inRange(value, wanted, now, env.weekStart) : false;
+    case 'not_within': return field.date ? !inRange(value, wanted, now, env.weekStart) : false;
+    case 'contains': return field.text ? list(wanted).every((word) => value.includes(String(word).toLowerCase())) : false;
+    case 'not_contains': return field.text ? !list(wanted).some((word) => value.includes(String(word).toLowerCase())) : false;
     case 'lte': return typeof value === 'number' && value <= wanted;
     case 'gte': return typeof value === 'number' && value >= wanted;
     default: return false;
@@ -77,12 +85,13 @@ function evaluate(task, condition, now) {
 }
 
 // Does the task satisfy every `all` condition and, when `any` is present, at least one `any` condition.
-export function matchesFilter(task, filter, { now = new Date() } = {}) {
+export function matchesFilter(task, filter, { now = new Date(), weekStart = 1 } = {}) {
   try {
     if (!filter) return false;
+    const env = { now, weekStart };
     const all = filter.all ?? [];
     const any = filter.any ?? [];
-    return all.every((item) => evaluate(task, item, now)) && (!any.length || any.some((item) => evaluate(task, item, now)));
+    return all.every((item) => evaluate(task, item, env)) && (!any.length || any.some((item) => evaluate(task, item, env)));
   } catch {
     return false;
   }

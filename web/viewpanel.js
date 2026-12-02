@@ -5,6 +5,7 @@ import { MORE_LISTS, WHEN, WHOSE, applyView, countsFor, viewTitle, isDefaultView
 import { projectTreeBlock } from './projectpanel.js';
 import { goalTreeBlock } from './goalpanel.js';
 import { BOXES } from './boxes.js';
+import { filterView } from './userfilters.js';
 import { icon } from './icons.js';
 
 export function taskShortcuts(tasks, data) {
@@ -56,7 +57,7 @@ function section(key, title, expanded, active, ...children) {
 export function viewPanel(ctx) {
   const { store, tasks, projects, people, expanded, done } = ctx;
   const view = store.get();
-  const data = { now: new Date(), projects, people };
+  const data = { now: new Date(), projects, people, contexts: ctx.contexts ?? [], goals: ctx.goals ?? [], filters: ctx.filters ?? [] };
   const box = element('div', 'view-panel');
   const open = (next) => { store.replace(next); done(); };
   const set = (change) => store.set(change);
@@ -76,7 +77,7 @@ export function viewPanel(ctx) {
   }
   const shortcuts = taskShortcuts(tasks, data);
   const simple = !view.box && !located && shortcuts.some(({ view: next }) => next.when === view.when && next.whose === view.whose);
-  if (view.box ? located : !simple) box.append(element('div', 'view-scope', viewTitle(view, ctx)));
+  if (!view.filter && (view.box ? located : !simple)) box.append(element('div', 'view-scope', viewTitle(view, ctx)));
   const filterRows = shortcuts.map((item) => {
     const on = ctx.inTasks && !ctx.now?.on && simple && item.view.when === view.when && item.view.whose === view.whose;
     return row(item.title, item.count, on, () => open(item.view), item.icon);
@@ -98,8 +99,7 @@ export function viewPanel(ctx) {
     box.append(section('contexts', 'Контексты', expanded, Boolean(current), ...contexts.map((item) => row(`@${item.title}`, counts.get(item.id), ctx.inTasks && !ctx.now?.on && current === item.id,
       () => open({ when: 'all', whose: 'mine', where: { context: item.id } }), 'pin'))));
   }
-  const saved = savedViews(ctx, view, data, open);
-  if (saved.length) box.append(element('h3', 'drawer-section', 'Мои виды'), ...saved);
+  box.append(...ownFilters(ctx, view, data, open));
 
   const chips = (axis, options) => {
     const counts = countsFor(tasks, view, axis, data);
@@ -107,13 +107,13 @@ export function viewPanel(ctx) {
     for (const option of options) {
       const on = view[axis] === option.id;
       const count = counts.get(option.id);
-      const chip = button(`chip ${on ? 'on' : 'suggest'}`, `${option.title}${count ? ` ${count}` : ''}`, () => set({ [axis]: option.id, box: null }));
+      const chip = button(`chip ${on ? 'on' : 'suggest'}`, `${option.title}${count ? ` ${count}` : ''}`, () => set({ [axis]: option.id, box: null, filter: null }));
       chip.setAttribute('aria-pressed', String(on));
       wrap.append(chip);
     }
     return wrap;
   };
-  const custom = !simple && !project && !view.box;
+  const custom = !simple && !project && !view.box && !view.filter;
   const builder = [
     element('h3', 'drawer-section', 'Срок и состояние'), chips('when', WHEN),
     element('h3', 'drawer-section', 'Роль'), chips('whose', WHOSE),
@@ -155,14 +155,22 @@ function directorySearch(ctx, view, data, set) {
   return box;
 }
 
-function savedViews(ctx, view, data, open) {
-  return ctx.store.saved().map((item) => {
+// «Мои фильтры» (stage 4): the owner's own filters from the journal, each with its count and a pencil to its editor, «+ Новый
+// фильтр», and — while the device still keeps views of the old kind — one tap to move them into the journal.
+function ownFilters(ctx, view, data, open) {
+  const nodes = [element('h3', 'drawer-section', 'Мои фильтры')];
+  for (const filter of ctx.filters ?? []) {
     const line = element('div', 'view-saved');
-    const on = ctx.inTasks && JSON.stringify(item.view) === JSON.stringify(view);
-    line.append(row(item.title, applyView(ctx.tasks, item.view, data).length, on, () => open(item.view)),
-      button('icon-button', '×', () => { ctx.store.remove(item.id); ctx.store.set({}); }, `Удалить вид «${item.title}»`));
-    return line;
-  });
+    const on = ctx.inTasks && !ctx.now?.on && view.filter === filter.id;
+    line.append(row(filter.title, applyView(ctx.tasks, filterView(filter), data).length, on, () => open(filterView(filter)), 'filter'),
+      button('icon-button', '', () => ctx.onEditFilter?.(filter), `Изменить фильтр «${filter.title}»`));
+    line.lastChild.append(icon('edit', 'ui-icon'));
+    nodes.push(line);
+  }
+  nodes.push(button('drawer-contact view-row view-new', '+ Новый фильтр', () => ctx.onNewFilter?.()));
+  const old = ctx.store.saved().length;
+  if (old) nodes.push(button('chip suggest view-migrate', `Перенести виды с этого устройства в журнал · ${old}`, () => ctx.onMigrateFilters?.()));
+  return nodes;
 }
 
 // The filter made by hand is kept as «Мои виды» under a name.
@@ -171,7 +179,7 @@ function saveForm(ctx, view) {
   const form = element('form', 'view-save');
   const input = Object.assign(document.createElement('input'), { placeholder: 'Название вида', maxLength: 60, className: 'details-input view-search' });
   input.setAttribute('aria-label', 'Название вида');
-  form.append(input, button('chip suggest', 'Сохранить в «Мои виды»', () => form.requestSubmit()));
-  form.onsubmit = (event) => { event.preventDefault(); ctx.store.save(input.value || viewTitle(view, ctx)); ctx.store.set({}); };
+  form.append(input, button('chip suggest', 'Сохранить как фильтр', () => form.requestSubmit()));
+  form.onsubmit = (event) => { event.preventDefault(); ctx.onSaveFilter?.(input.value || viewTitle(view, ctx), view); input.value = ''; };
   return form;
 }

@@ -34,6 +34,7 @@ export function createViewStore(storage = browserStorage()) {
     },
     open(id) { const item = saved.find((entry) => entry.id === id); if (item) this.replace(item.view); },
     remove(id) { saved = saved.filter((entry) => entry.id !== id); write(KEYS.saved, saved); },
+    clearSaved() { saved = []; write(KEYS.saved, saved); }, // the views moved into the journal as filters (filterwire.js)
     onChange(listener) { listeners.add(listener); return () => listeners.delete(listener); },
   };
 }

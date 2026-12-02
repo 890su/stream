@@ -5,6 +5,7 @@
 import { boxOf, boxTitle, startDay, localDay, addDays } from './boxes.js';
 import { isOpen } from './taskfold.js';
 import { workedMinutes } from './focus.js';
+import { trashChange, restoreChange } from './taskactions.js';
 import { icon } from './icons.js';
 import { pomodoros, POMODORO_MIN } from './tasklist.js';
 
@@ -142,11 +143,19 @@ export function cardFoot(task, { save, quick, now = new Date() }) {
   }
   if (isOpen(task)) {
     const trash = button('icon-button card-trash', '', () => {
-      if (quick?.quick) quick.quick.act(task, { status: 'cancelled' }, `В корзине: «${task.title}»`);
-      else save({ op: 'update', status: 'cancelled' });
-    }, 'В корзину: отменить задачу');
+      const change = trashChange();
+      if (quick?.quick) quick.quick.act(task, change, `В корзине: «${task.title}»`);
+      else save({ op: 'update', ...change });
+    }, 'В корзину');
     trash.append(icon('trash', 'ui-icon'));
     foot.append(trash);
+  } else if (task.status === 'cancelled' && task.trashed) {
+    // A task in the bin comes back as it was — to do (CONCEPT.md §2.12, stage 4).
+    foot.append(button('page-button card-restore', 'Восстановить из корзины', () => {
+      const change = restoreChange();
+      if (quick?.quick) quick.quick.act(task, change, `Восстановлено: «${task.title}»`);
+      else save({ op: 'update', ...change });
+    }));
   }
   return foot;
 }

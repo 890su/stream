@@ -7,6 +7,7 @@ import { partyName } from './parties.js';
 import { matchesFilter } from './filters.js';
 import { startDay } from './boxes.js';
 import { shownDate } from './taskorder.js';
+import { closedDays } from './grouping.js';
 import { icon as drawIcon } from './icons.js';
 
 const day = new Intl.DateTimeFormat('ru', { day: 'numeric', month: 'short' });
@@ -96,7 +97,7 @@ export function taskRow(task, views, { onOpen, showAssignee, showProject = true,
   const date = shownDate(task, group);
   const parts = rowParts(task, views, { showAssignee, showProject });
   // The start is the date shown; a due on another day goes after it, red once passed.
-  if (startDay(task) && task.due && String(task.due).slice(0, 10) !== startDay(task)) parts.unshift(`срок ${dueLabel(task)?.text ?? String(task.due).slice(0, 10)}`);
+  if (startDay(task) && task.due && String(task.due).slice(0, 10) !== startDay(task)) parts.unshift(`срок ${dueLabel(task)?.text ?? day.format(new Date(`${String(task.due).slice(0, 10)}T00:00:00`))}`);
   if (date || parts.length) {
     const meta = element('span', 'task-meta');
     if (date) meta.append(element('span', `task-date ${date.state}`, date.text));
@@ -131,7 +132,7 @@ export function sectionHeader(section, { open, onToggle }) {
 // Grouping of the «Задачи» list (CONCEPT.md §5; owner 2026-12-02 after Doit.im: Priority · Context · Project · Time):
 // by due sections (the list's own: a box groups by when to take it on), by time of day, priority, context, project,
 // tags, people, or not at all.
-export const GROUPINGS = { due: 'По срокам', time: 'По времени дня', priority: 'По приоритету', context: 'По контексту', project: 'По проекту', goal: 'По цели', tags: 'По меткам', people: 'По людям', none: 'Без групп' };
+export const GROUPINGS = { due: 'По срокам', days: 'По дням закрытия', time: 'По времени дня', priority: 'По приоритету', context: 'По контексту', project: 'По проекту', goal: 'По цели', tags: 'По меткам', people: 'По людям', none: 'Без групп' };
 
 const PRIORITY_TITLES = ['Без приоритета', 'Низкий приоритет', 'Средний приоритет', 'Высокий приоритет'];
 
@@ -140,6 +141,7 @@ const PRIORITY_TITLES = ['Без приоритета', 'Низкий приор
 // sectionsOf.
 export function groupsOf(tasks, by, viewsOf) {
   if (by === 'none') return tasks.length ? [{ id: 'all:', title: 'Все', tasks, folded: false }] : [];
+  if (by === 'days') return closedDays(tasks);
   if (by === 'time') {
     // Doit now (⚡), all day, before noon, after noon — by the start time.
     const timeOf = (task) => task.start?.time ?? '';

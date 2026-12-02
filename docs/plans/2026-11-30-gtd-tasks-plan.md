@@ -128,6 +128,8 @@
 
 ## Этап 4 — свои фильтры, группировка, корзина
 
+> Сделано 2026-12-02 (`decisions.md`): файлы — `web/userfilters.js`, `filterfields.js`, `grouping.js`, `filtereditor.js`, `filterwire.js`; свёртка — на клиенте (`foldFilters`), не `src/tasks/filters.ts`; основа-вид вместо переписывания «Моих видов».
+
 - `src/tasks/filters.ts` + `web/userfilters.js`: свёртка `filter_change`; язык условий — тот же, что в
   `registry/filters.json` (`web/filters.js` `matchesFilter`), плюс отрезки дат (эта / следующая неделя, рабочая
   неделя, месяц, «через N дней») и поля: ящик, приоритет, контекст, цель, метка, роль, человек, контрагент,

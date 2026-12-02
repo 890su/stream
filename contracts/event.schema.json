@@ -61,6 +61,7 @@
         "counterparty_change",
         "context_change",
         "goal_change",
+        "filter_change",
         "proposal",
         "action_result",
         "system",
@@ -118,6 +119,7 @@
                 "counterparty",
                 "context",
                 "goal",
+                "filter",
                 "action",
                 "question"
               ]
@@ -733,6 +735,33 @@
                 "status": { "enum": ["active", "done", "archived"] }
               }
             },
+            "filter": {
+              "type": "object",
+              "description": "On kind: filter_change (payload.ref -> {type: filter, id}). The owner's own filter (CONCEPT.md 2.12, stage 4, 2026-12-02): a base view plus conditions in the language of registry/filters.json, a grouping and an order; the filter is the fold of these events. Replaces the saved views kept on the device.",
+              "required": ["op"],
+              "additionalProperties": false,
+              "properties": {
+                "op": { "enum": ["create", "update"] },
+                "title": { "type": "string", "pattern": "^\\S[^\\n]{0,59}$" },
+                "base": {
+                  "type": "object",
+                  "description": "The view the conditions narrow: when, whose, box and where of web/viewstate.js.",
+                  "additionalProperties": false,
+                  "properties": {
+                    "when": { "type": "string", "maxLength": 20 },
+                    "whose": { "type": "string", "maxLength": 20 },
+                    "box": { "type": ["string", "null"], "maxLength": 20 },
+                    "where": { "type": "object", "additionalProperties": { "type": ["string", "null"], "maxLength": 80 } }
+                  }
+                },
+                "all": { "type": "array", "maxItems": 20, "items": { "type": "object" }, "description": "Conditions that must all hold: {field, op, value} or a nested {all|any: [...]}." },
+                "any": { "type": "array", "maxItems": 20, "items": { "type": "object" }, "description": "When present, at least one of these must hold." },
+                "group": { "type": ["string", "null"], "maxLength": 20, "description": "The grouping of the list (web/tasklist.js GROUPINGS); null - the list's own." },
+                "order": { "type": ["string", "null"], "maxLength": 20, "description": "The order inside a group (web/grouping.js SORTS); null - the manual order." },
+                "pos": { "type": "number" },
+                "status": { "enum": ["active", "archived"] }
+              }
+            },
             "context": {
               "type": "object",
               "description": "On kind: context_change (payload.ref -> {type: context, id}). Where or with what a task is done (CONCEPT.md 2.12, 2026-12-02): Дом, Офис, Компьютер, Телефон, В городе come from registry/contexts.json; own ones are created here.",
@@ -1048,6 +1077,7 @@
                 "tags_remove": { "type": "array", "items": { "type": "string" } },
                 "context": { "type": ["string", "null"], "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$", "description": "The task's context: one, or none." },
                 "goal": { "type": ["string", "null"], "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$", "description": "The goal the task belongs to directly (CONCEPT.md 2.12); a project's goal is the project's." },
+                "trashed": { "type": "boolean", "description": "In the trash (CONCEPT.md 2.12, stage 4): a cancelled task the owner threw away; it shows in «Корзина», not in «Отменённые». Restored with status todo and trashed false; «Очистить корзину» files it away." },
                 "someday": { "type": "boolean", "description": "Someday / maybe: the box Когда-нибудь (CONCEPT.md 2.12)." },
                 "order": { "type": ["number", "null"], "description": "The manual order of rows (Doit's pos, 2026-11-30): lists sort by it, a drag writes it." },
                 "estimate_min": { "type": ["integer", "null"], "minimum": 0, "maximum": 100000, "description": "The owner's estimate of the work, minutes (CONCEPT.md 2.12)." },

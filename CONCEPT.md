@@ -676,6 +676,25 @@ the task is cancelled with «Стала проектом «…»». Ids come fro
 not a second project. Several picked tasks each become their own project. A task can also be dragged by its ⠿ onto a goal of the
 panel (sets its `goal`), and a list can be grouped «По цели» (the task's own goal or its project's).
 
+**Stage 4, own filters and the bin (owner, 2026-12-02):** a filter is a journal record — `filter_change` (create, update, archive;
+`ref {type: filter, id}`): a title, a **base view** (`when` / `whose` / `box` / `where` of the panel, so a view saved on the device
+moves in as it was), **conditions** in the language of `registry/filters.json` (`all` / `any`, nested groups) and the grouping
+and the order of its list. The language gains fields — priority, context, project, goal, counterparty, an own tag, a party in
+any role, free text, estimate — and four date fields (due, start, closed, created) tested against a **named range**: today,
+tomorrow, yesterday, this / next / last week, the working week, this / next / last month, the next or last N days, «до сегодня»;
+a week starts on Monday (`week_start`, 1 by default; 0 — Sunday). Ops are `in` · `not_in` · `includes` · `excludes` · `empty` ·
+`not_empty` · `within` · `not_within` · `contains` · `not_contains`; an unknown field, op or range matches nothing and never
+throws. The editor (the panel's «Мои фильтры» → «+ Новый фильтр», a pencil, «···» of its list → «Изменить фильтр») is one window:
+the title, what to show (open · any · closed · cancelled · the bin, whose), the rows «поле — условие — значение» with «+ Условие»
+(all or any), the grouping, the order and a live count of the tasks that fit; nothing is written until «Сохранить». The list's
+«···» menu has **one row «Порядок»** (manual · due · start · priority · title · change · creation) beside the groupings; on an
+own filter both are saved **into the filter**, on any other list on the device. The views kept on a device («Мои виды») move into
+the journal with one tap, once: the id of the filter and of its event come from the id of the saved view, so a second tap or a
+second device writes the same record (rule 8). **The bin:** «В корзину» makes a task `cancelled` with `trashed: true`; it shows in
+«Корзина» (in «Ещё»), not in «Отменённые»; «Восстановить» (and «Вернуть в работу») sets `todo` and `trashed: false`; «Очистить
+корзину» files the trashed tasks away (`filed`) — hidden, never deleted: the journal keeps every event, and «Вернуть» undoes it.
+Closed lists (done, cancelled, the bin) read by the day they were closed — «Сегодня», «Вчера», the date.
+
 **Ready for sync, not syncing yet:** later any project, goal, context or own filter may be mirrored both ways to
 another service (a CRM, a personal task manager, a Google Sheet) through a connector (§2.3, rule 6). So all four get
 stable ids in the journal and one condition language; the journal's order is the change cursor.
