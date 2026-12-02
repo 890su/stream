@@ -59,6 +59,7 @@
         "project_change",
         "contact_change",
         "counterparty_change",
+        "context_change",
         "proposal",
         "action_result",
         "system",
@@ -114,6 +115,7 @@
                 "project",
                 "person",
                 "counterparty",
+                "context",
                 "action",
                 "question"
               ]
@@ -710,6 +712,18 @@
                 "status": { "enum": ["active", "archived"] }
               }
             },
+            "context": {
+              "type": "object",
+              "description": "On kind: context_change (payload.ref -> {type: context, id}). Where or with what a task is done (CONCEPT.md 2.12, 2026-12-02): Дом, Офис, Компьютер, Телефон, В городе come from registry/contexts.json; own ones are created here.",
+              "required": ["op"],
+              "additionalProperties": false,
+              "properties": {
+                "op": { "enum": ["create", "update"] },
+                "title": { "type": "string", "pattern": "^\\S[^\\n]{0,39}$" },
+                "pos": { "type": "number" },
+                "status": { "enum": ["active", "archived"] }
+              }
+            },
             "task": {
               "type": "object",
               "description": "On kind: task_change (payload.ref → {type: task, id}). Creates or changes a task (CONCEPT.md 2.8); the task is the fold of these events.",
@@ -1008,6 +1022,10 @@
                 },
                 "start": { "type": ["object", "null"], "additionalProperties": false, "required": ["date"], "description": "When to take the task on (CONCEPT.md 2.12, 2026-11-30): a local day and an optional time; the boxes Сегодня, Завтра, Запланировано follow from it.",
                   "properties": { "date": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" }, "time": { "type": ["string", "null"], "pattern": "^\\d{2}:\\d{2}$" } } },
+                "priority": { "type": "integer", "minimum": 0, "maximum": 3, "description": "Doit's priority (CONCEPT.md 2.12, 2026-12-02): 0 none, 1 low, 2 medium, 3 high. The AI sets it only for explicit urgency." },
+                "tags_add": { "type": "array", "maxItems": 5, "items": { "type": "string", "pattern": "^\\S[^\\n]{0,29}$" }, "description": "The task's own tags (not those of its messages), at most 5 on a task." },
+                "tags_remove": { "type": "array", "items": { "type": "string" } },
+                "context": { "type": ["string", "null"], "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$", "description": "The task's context: one, or none." },
                 "someday": { "type": "boolean", "description": "Someday / maybe: the box Когда-нибудь (CONCEPT.md 2.12)." },
                 "order": { "type": ["number", "null"], "description": "The manual order of rows (Doit's pos, 2026-11-30): lists sort by it, a drag writes it." },
                 "estimate_min": { "type": ["integer", "null"], "minimum": 0, "maximum": 100000, "description": "The owner's estimate of the work, minutes (CONCEPT.md 2.12)." },

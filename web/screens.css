@@ -594,3 +594,12 @@ body:has(#task-screen:not([hidden])) #people-row { display: none; }
 .task-sheet { bottom: env(keyboard-inset-height, 0px); max-height: calc(100dvh - env(keyboard-inset-height, 0px)); overflow-y: auto; }
 dialog.sheet { margin-bottom: env(keyboard-inset-height, 0px); max-height: min(82dvh, calc(100dvh - env(keyboard-inset-height, 0px) - 8px)); }
 dialog.screen { padding-bottom: max(env(safe-area-inset-bottom), env(keyboard-inset-height, 0px)); }
+
+/* Doit.im's row (owner, 2026-12-02): the priority as a bar on the left edge — low blue, medium orange, high red — and
+   the estimate as a «помидор» with the number of 25-minute pomodoros on the right. */
+.task-item.prio-1 { box-shadow: inset 3px 0 0 #4f9ee8, var(--shadow); }
+.task-item.prio-2 { box-shadow: inset 3px 0 0 #f0a23a, var(--shadow); }
+.task-item.prio-3 { box-shadow: inset 3px 0 0 #e5533d, var(--shadow); }
+.task-est { position: relative; flex: none; display: inline-grid; place-items: center; width: 26px; height: 26px; margin-right: 2px; border: 1.5px solid #e8773d; border-radius: 50%;
+  color: #e8773d; font-size: var(--fs-xs); font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1; }
+.task-est::before { content: ""; position: absolute; top: -5px; left: 50%; width: 7px; height: 5px; transform: translateX(-50%); border-radius: 50% 50% 0 0; background: #5aa469; }

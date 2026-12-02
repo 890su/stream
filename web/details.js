@@ -6,7 +6,7 @@
 // swipe closes it.
 // While a task is open, the composer writes into it — to the people chosen in the card (cardpick.js), else a comment.
 import { placeEdges } from './edges.js';
-import { makeTaskChange, makeCorrection, makePersonChange, makeCounterpartyChange, ownTask } from './shared.js';
+import { makeTaskChange, makeCorrection, makePersonChange, makeCounterpartyChange, makeContextChange, ownTask } from './shared.js';
 import { inChat } from './actions.js';
 import { personCard } from './personcard.js';
 import { barContext } from './tasksheet.js';
@@ -63,6 +63,13 @@ export function setupDetails({ feed, composer, notify, doneCards, config, quick,
     onOpen: (id) => openCounterparty(id) });
 
   const place = placeEdges; // the card and the panel end at the composer, and follow it (edges.js)
+
+  // «+ Контекст» in the card: the event first, then the task points at it; resolves to the new id.
+  async function createContext(title) {
+    const id = crypto.randomUUID();
+    try { await composer.queue(makeContextChange(id, { op: 'create', title })); } catch (error) { notify(error.message); return null; }
+    return id;
+  }
 
   function messageDetails(view) {
     const box = element('div', 'details-messagecard');
@@ -125,7 +132,7 @@ export function setupDetails({ feed, composer, notify, doneCards, config, quick,
     moreButton.setAttribute('aria-expanded', String(showBar));
     const drawn = taskDetails(task, {
       views: feed.taskViews(task.id), bubble: (view) => feed.bubble(view), save: (change) => save(task.id, change), saveTo: save,
-      notify, projects: feed.projects(), doneCards, fields: config.tasks?.report_fields ?? {}, cardSettings: config.tasks?.card,
+      notify, projects: feed.projects(), contexts: feed.contexts(), knownTags: feed.knownTags?.() ?? [], newContext: createContext, doneCards, fields: config.tasks?.report_fields ?? {}, cardSettings: config.tasks?.card,
       directory: directory(), bar: showBar && quick ? barContext(task, { feed, quick, openConversation }) : null,
       quick: quick ? barContext(task, { feed, quick, openConversation }) : null, // ⚡ beside the title
       conversations: feed.conversations(), tasksById: tasksById(), talk: cardTalk.state(), redraw: redrawTask, onTalk: tapTile, onFeed: () => cardTalk.feed(), onOpenChat: (party) => cardTalk.open(party),

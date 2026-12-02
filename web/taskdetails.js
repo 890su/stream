@@ -143,7 +143,7 @@ function internalPeople(task, { directory, conversations, views, save }, groups)
 // onShowTalk(), onTalk(party), onScope(scope), onChannel(party), onReply(view), onRetry(action id).
 export function taskDetails(original, ctx) {
   let task = original;
-  const { views, save, saveTo, notify, projects, doneCards, fields, cardSettings, directory, bar,
+  const { views, save, saveTo, notify, projects, contexts = [], knownTags = [], newContext = null, doneCards, fields, cardSettings, directory, bar,
     conversations, onDone, talk, bubble, redraw, fold = null, onFold = () => {}, onShowTalk = () => {}, now = new Date() } = ctx;
   const box = element('div', 'details-task card-as-chat');
   // The people of the task's conversations join its tiles as plain members (a role or a mute saves them for good).
@@ -232,7 +232,7 @@ export function taskDetails(original, ctx) {
     const nodes = isOpen(task) ? [whenWindow(task, { now,
       onBox: (change) => { if (Object.keys(change).length) save({ op: 'update', ...change }); },
       onDue: (due) => save({ op: 'update', due }), onClose: onShowTalk })] : [];
-    nodes.push(taskChips(task, { save, now, dueChips, settings: cardSettings, project: projectLine(task, { projects, save }), counterparty: counterpartyChip }));
+    nodes.push(taskChips(task, { save, now, dueChips, settings: cardSettings, project: projectLine(task, { projects, save }), counterparty: counterpartyChip, contexts, knownTags, newContext }));
     nodes.push(cardFoot(task, { save, quick: focus, now }));
     const recheck = recheckBlock();
     if (recheck) nodes.push(recheck);

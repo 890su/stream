@@ -1,7 +1,7 @@
 // The «Задачи» view in the centre (CONCEPT.md §5, 2026-11-19): the chips of the main lists on top, sections of a
 // list («Просрочено · Сегодня · …», data in registry/filters.json), one row per task with its own actions — the
 // «Готово» mark, swipes (taskquick.js) and the due date on the right. A tap on the row opens the task's details.
-import { STATUSES, dueState, itemsProgress } from './taskfold.js';
+import { STATUSES, dueState, itemsProgress, isOpen } from './taskfold.js';
 import { withWhom } from './conversations.js';
 import { partyName } from './parties.js';
 import { matchesFilter } from './filters.js';
@@ -34,13 +34,15 @@ export function dueLabel(task, now = new Date()) {
   return { text: day.format(date), state: 'later' };
 }
 
-// The facts of a row under its title, in order: status (not for plain «сделать»), «готово?», who does it (every
-// list but the first, `showAssignee`), with whom, «проверьте». Pure (tested in node).
+// The facts of a row under its title, in order, as in Doit.im: «@контекст», «#проект», then status (not for plain
+// «сделать»), «готово?», ☑, who does it (every list but the first, `showAssignee`), with whom, «проверьте».
+// Pure (tested in node).
 export function rowParts(task, views, { showAssignee = false, showProject = true } = {}) {
   const parts = [];
+  if (task.contextTitle) parts.push(`@${task.contextTitle}`);
   // With whom the matter is (contacts design §6) says more than the project; the project shows without it.
   if (task.counterpartyTitle) parts.push(`◆ ${task.counterpartyTitle}`);
-  else if (showProject && task.projectTitle) parts.push(`▸ ${task.projectTitle}`);
+  else if (showProject && task.projectTitle) parts.push(`#${task.projectTitle}`);
   else if (showProject && task.project_options?.length && !task.project) parts.push('проект?');
   if (!task.counterparty && task.counterparty_options?.length) parts.push('кто?');
   if (task.status !== 'todo') parts.push(STATUSES[task.status] ?? task.status);
@@ -55,6 +57,10 @@ export function rowParts(task, views, { showAssignee = false, showProject = true
   if (task.confidence !== undefined && task.confidence < 0.6) parts.push('проверьте');
   return parts;
 }
+
+// The estimate as Doit shows it, in «помидорах» of 25 minutes (owner, 2026-12-02): at least one for any estimate.
+export const POMODORO_MIN = 25;
+export const pomodoros = (minutes) => (minutes > 0 ? Math.max(1, Math.round(minutes / POMODORO_MIN)) : 0);
 
 // Tasks split by the filter's sections — each task into the first section it matches; a list without sections is
 // one untitled section. Empty sections are dropped. Pure (tested in node).
@@ -79,7 +85,7 @@ export function listCount(tasks, filter, now = new Date()) {
 // beside the title squeezed it into a narrow column.
 // `group` — the list group the row is in (a drag lands in it); `onDrop` — what a drag of this row changes.
 export function taskRow(task, views, { onOpen, showAssignee, showProject = true, quick, onDrop = null, group = null }) {
-  const item = element('div', `task-item ${task.status}${task.proposed === 'done' ? ' proposed' : ''}`);
+  const item = element('div', `task-item ${task.status}${task.proposed === 'done' ? ' proposed' : ''}${task.priority > 0 ? ` prio-${task.priority}` : ''}`);
   item.dataset.task = task.id;
   if (group !== null) item.dataset.group = group;
   const main = element('button', 'task-main');
@@ -97,6 +103,12 @@ export function taskRow(task, views, { onOpen, showAssignee, showProject = true,
     text.append(meta);
   }
   main.append(text);
+  if (task.estimate_min > 0 && isOpen(task)) {
+    const estimate = element('span', 'task-est', String(pomodoros(task.estimate_min)));
+    estimate.title = `Оценка: ${task.estimate_min} мин`;
+    estimate.setAttribute('aria-label', `Оценка: ${task.estimate_min} мин`);
+    main.append(estimate);
+  }
   main.onclick = () => onOpen(task.id);
   item.append(main);
   quick?.decorate(item, task, { onDrop });

@@ -37,5 +37,5 @@ test('a task row names its counterparty instead of the project; «кто?» whil
   ];
   markCounterparties(tasks, counterparties);
   assert.deepEqual(rowParts(tasks[0], []), ['◆ ООО Пример']);
-  assert.deepEqual(rowParts(tasks[1], []), ['▸ Удалёнка', 'кто?']);
+  assert.deepEqual(rowParts(tasks[1], []), ['#Удалёнка', 'кто?']);
 });

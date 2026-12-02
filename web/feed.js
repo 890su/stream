@@ -19,6 +19,7 @@ import { pulseBlocks, pulseCount, PULSE_DEFAULTS } from './pulse.js';
 import { dashboardNodes } from './dashboard.js';
 import { createQueueHome } from './queuehome.js';
 import { foldPeople, foldCounterparties, markCounterparties } from './contacts.js';
+import { foldContexts, markContexts } from './contexts.js';
 import { viewStore } from './viewstore.js';
 import { foldProjects, markNext } from './projects.js';
 import { holdRender } from './holdrender.js';
@@ -59,6 +60,7 @@ export function setupFeed({ notify, onQueue, limits, onRender = () => {}, onOpen
   let taskList = []; // all tasks (CONCEPT.md §2.8), for the right panel
   let projectList = []; // all projects (CONCEPT.md §2.11)
   let peopleList = []; let counterpartyList = []; // the directory (contacts.js)
+  let contextsAll = []; // contexts: the defaults of registry/contexts.json and the owner's own (contexts.js)
   // The project open in Задачи: the view's project when it shows all open tasks (viewstate.js, viewpanel.js).
   const currentProject = () => { const view = viewStore.get(); return (mode === 'tasks' && view.when === 'all' && projectList.find((item) => item.id === view.where?.project)) || null; };
   const openSections = new Set(); // Задачи: folded sections («Дальше») the owner unfolded
@@ -106,6 +108,8 @@ export function setupFeed({ notify, onQueue, limits, onRender = () => {}, onOpen
     peopleList = foldPeople([...events.values()]);
     counterpartyList = foldCounterparties([...events.values()]);
     markCounterparties(taskList, counterpartyList);
+    contextsAll = foldContexts([...events.values()], limits.contexts ?? []);
+    markContexts(taskList, contextsAll);
     markNext(taskList, projectList); // next actions of projects for «Сегодня»; project titles for rows
     const byMessage = tasksByMessage(taskList);
     const tasksById = new Map(taskList.map((task) => [task.id, task]));
@@ -208,7 +212,7 @@ export function setupFeed({ notify, onQueue, limits, onRender = () => {}, onOpen
         isOpenSection: (key) => openSections.has(key), toggle: (key, open) => toggleGroup(key, open, () => { if (open) openSections.delete(key); else openSections.add(key); }),
         flip: (key, hiding) => toggleGroup(key, hiding, () => { if (openSections.has(key)) openSections.delete(key); else openSections.add(key); }),
         keepRows: (key, rows) => groupNodes.set(key, rows), project: currentProject(), projects: projectList, projectActions,
-        view: viewStore.get(), people: peopleList, counterparties: counterpartyList, onResetView: () => viewStore.reset(),
+        view: viewStore.get(), people: peopleList, counterparties: counterpartyList, contexts: contextsAll, onResetView: () => viewStore.reset(),
         pulseConfig: limits.pulse, onOpenProject: (id) => setProject(id),
         aiWaiting: convQuick?.acts ? { decisions: aiDecisionsList(asked, proposalList, new Map(taskList.map((task) => [task.id, task]))), acts: convQuick.acts, keyOf: (id) => convKeys.get(id), open: (key) => onOpenConversation(key), tasksById: new Map(taskList.map((task) => [task.id, task])) } : null }));
     } else {
@@ -348,7 +352,7 @@ export function setupFeed({ notify, onQueue, limits, onRender = () => {}, onOpen
     openConversation, conversation: () => current, queueConfig, conversationKey: () => conversationKey, conversations: () => convList,
     questions: () => asked, proposals: () => proposalList, rechecks: (taskId) => rechecks.get(taskId) ?? [], waitingCount: () => waitingCount(convList),
     setSourceFilter, sourceFilter: () => sourceFilter, tasks: () => taskList,
-    projects: () => projectList, project: currentProject, setProject, people: () => peopleList, counterparties: () => counterpartyList,
+    projects: () => projectList, project: currentProject, setProject, people: () => peopleList, counterparties: () => counterpartyList, contexts: () => contextsAll, knownTags: () => [...new Set(taskList.flatMap((task) => task.tags ?? []))].sort((a, b) => a.localeCompare(b, 'ru')),
     setShowDone, showDone: () => showDone,
     showArchive: () => showArchive, nextLinked: (id) => visibleList.find((view) => view.continues === id),
     view: (id) => views.get(id), views: () => viewList,

@@ -632,6 +632,14 @@ word «Задача»; the head is ○ title (two lines at most) ⚡ and one row
 (`estimate_min`), the time in work, «В корзину» (cancel, with «Вернуть»), «✨ Сверить», roles, counterparty, origin. A
 task with nobody to talk with shows its comments and log.
 
+**Stage 2, fields and the row (owner, 2026-12-02, after the mobile Doit.im, `docs/reviews/2026-12-02-doit-mobile-comparison.md`):**
+a task gets `priority` (0–3; the row's left bar — low blue, medium orange, high red), its own `tags` (`tags_add` /
+`tags_remove`, at most five; the tags of its messages stay apart) and one `context`. Contexts are `context_change`
+events (`create`, rename, `archived`); Дом, Офис, Компьютер, Телефон, В городе come from `registry/contexts.json` with
+fixed ids, so a rename is an ordinary change. The row's quiet line reads as in Doit: `время · @контекст · #проект · ☑ ·
+люди`; on the right the estimate as a «помидор» with the number of 25-minute pomodoros (`estimate_min`, any estimate is at
+least one). The card's «Поля» chips set priority, context (and a new one) and tags.
+
 **Ready for sync, not syncing yet:** later any project, goal, context or own filter may be mirrored both ways to
 another service (a CRM, a personal task manager, a Google Sheet) through a connector (§2.3, rule 6). So all four get
 stable ids in the journal and one condition language; the journal's order is the change cursor.

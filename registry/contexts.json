@@ -1,0 +1,35 @@
+{
+  "_comment": "Contexts every owner starts with (CONCEPT.md §2.12, owner 2026-12-02): where or with what a task is done. Fixed ids: a rename or an archive is a context_change on the same id. Own contexts are context_change events.",
+  "defaults": [
+    {
+      "id": "69e11d12-bc34-4bfc-a3c3-ad10c3863ee1",
+      "key": "home",
+      "title": "Дом",
+      "pos": 0
+    },
+    {
+      "id": "8a1d86db-410e-49e3-86dc-63f66de51310",
+      "key": "office",
+      "title": "Офис",
+      "pos": 1
+    },
+    {
+      "id": "10f21527-ea91-473c-baee-4915c1b02159",
+      "key": "computer",
+      "title": "Компьютер",
+      "pos": 2
+    },
+    {
+      "id": "43a1bc06-0d9f-42d9-9216-3985f6022515",
+      "key": "phone",
+      "title": "Телефон",
+      "pos": 3
+    },
+    {
+      "id": "e5c19f80-edf2-44bd-967d-0d67c03ad5a1",
+      "key": "errands",
+      "title": "В городе",
+      "pos": 4
+    }
+  ]
+}

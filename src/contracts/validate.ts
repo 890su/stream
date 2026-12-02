@@ -34,6 +34,8 @@ interface Schema {
   properties?: Record<string, Schema>;
   items?: Schema;
   minimum?: number;
+  maximum?: number;
+  maxItems?: number;
   pattern?: string;
   maxLength?: number;
   format?: string;
@@ -59,13 +61,14 @@ function check(value: unknown, rule: Schema, path: string): void {
   if (rule.type && !types.some((type) => type === actualType || (type === 'integer' && Number.isInteger(value)))) fail('имеет неверный тип');
   if ('const' in rule && value !== rule.const) fail('имеет неподдерживаемую версию');
   if (rule.enum && !rule.enum.includes(value)) fail('имеет недопустимое значение');
-  if (typeof value === 'number' && (!Number.isFinite(value) || (rule.minimum !== undefined && value < rule.minimum))) fail('вне допустимого диапазона');
+  if (typeof value === 'number' && (!Number.isFinite(value) || (rule.minimum !== undefined && value < rule.minimum) || (rule.maximum !== undefined && value > rule.maximum))) fail('вне допустимого диапазона');
   if (typeof value === 'string') {
     if (rule.pattern && !new RegExp(rule.pattern, 'u').test(value)) fail('имеет неверный формат');
     if (rule.maxLength !== undefined && [...value].length > rule.maxLength) fail('слишком длинный');
     if (rule.format === 'uuid' && !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value)) fail('должен быть UUID');
     if (rule.format === 'date-time' && !isDateTime(value)) fail('должен быть датой ISO 8601');
   }
+  if (Array.isArray(value) && rule.maxItems !== undefined && value.length > rule.maxItems) fail('содержит слишком много элементов');
   if (Array.isArray(value) && rule.items) value.forEach((item, index) => check(item, rule.items!, `${path}[${index}]`));
   if (actualType === 'object') {
     const object = value as Record<string, unknown>;

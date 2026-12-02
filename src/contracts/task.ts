@@ -10,6 +10,7 @@ export function checkTask(event: JournalEvent): void {
   checkProject(event);
   checkDirectory(event, 'contact_change', 'contact', 'person', 'name', 'У нового человека нет имени');
   checkDirectory(event, 'counterparty_change', 'counterparty', 'counterparty', 'title', 'У нового контрагента нет названия');
+  checkDirectory(event, 'context_change', 'context', 'context', 'title', 'У нового контекста нет названия');
   const task = event.payload.data?.task as { op: string; title?: string } | undefined;
   if (task && event.kind !== 'task_change') throw new HttpError(400, 'payload.data.task бывает только у task_change');
   if (event.kind !== 'task_change') return;

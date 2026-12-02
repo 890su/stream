@@ -39,6 +39,17 @@ export function foldItems(items, change) {
   if (change.items_remove) items.splice(0, items.length, ...items.filter((item) => !change.items_remove.includes(item.id)));
 }
 
+// The task's own tags (CONCEPT.md §2.12): add (once each, at most five), remove. In place.
+export function foldTags(task, change) {
+  if (!change.tags_add?.length && !change.tags_remove?.length) return;
+  const tags = (task.tags ?? []).filter((tag) => !(change.tags_remove ?? []).includes(tag));
+  for (const tag of change.tags_add ?? []) if (!tags.includes(tag) && tags.length < 5) tags.push(tag);
+  task.tags = tags;
+}
+
+// Priority as Doit shows it: none, low, medium, high.
+export const PRIORITIES = ['Без приоритета', 'Низкий', 'Средний', 'Высокий'];
+
 // Checklist progress for rows and plaques: «2/5», or '' without items.
 export const itemsProgress = (task) => (task.items?.length ? `${task.items.filter((item) => item.done).length}/${task.items.length}` : '');
 
@@ -56,7 +67,7 @@ export function foldTasks(events, { filedTemplates = [] } = {}) {
       task = { id, title: change.title, status: 'todo', assignee: 'me', roles: emptyRoles(), filed: false, messages: [], items: [], ownerTitled: false, history: [], createdBy: event.author, createdAt: event.ts, updatedAt: event.ts };
       tasks.set(id, task);
     }
-    for (const key of ['title', 'status', 'assignee', 'person', 'template', 'due', 'confidence', 'processor', 'note', 'proposed', 'report', 'plan', 'promise', 'project', 'section', 'project_options', 'counterparty', 'counterparty_options', 'counterparty_hint', 'muted', 'repeat', 'repeat_of', 'draft', 'start', 'someday', 'order', 'estimate_min']) {
+    for (const key of ['title', 'status', 'assignee', 'person', 'template', 'due', 'confidence', 'processor', 'note', 'proposed', 'report', 'plan', 'promise', 'project', 'section', 'project_options', 'counterparty', 'counterparty_options', 'counterparty_hint', 'muted', 'repeat', 'repeat_of', 'draft', 'start', 'someday', 'order', 'estimate_min', 'priority', 'context']) {
       if (change[key] !== undefined) task[key] = change[key];
     }
     if (change.waiting_for !== undefined) task.waitingFor = change.waiting_for;
@@ -75,6 +86,7 @@ export function foldTasks(events, { filedTemplates = [] } = {}) {
     if (change.status !== undefined) task.doneAt = OPEN.has(change.status) ? undefined : event.ts;
     for (const message of change.add ?? []) if (!task.messages.includes(message)) task.messages.push(message);
     if (change.remove) task.messages = task.messages.filter((message) => !change.remove.includes(message));
+    foldTags(task, change);
     foldItems(task.items, change);
     if (change.op === 'update' && change.title !== undefined && event.author === 'me' && !change.proposal) task.ownerTitled = true; // an accepted AI rename stays the AI's
     // Unconfirmed (design 2026-11-21): set by the AI's create; any owner change except legacy kind/offer/proposal confirms.
@@ -113,6 +125,9 @@ export function describeChange(change) {
   if (change.plan !== undefined) parts.push(change.plan ? 'время запланировано' : 'план снят');
   if (change.start !== undefined) parts.push(change.start ? `начало: ${change.start.date}${change.start.time ? ` ${change.start.time}` : ''}` : 'без начала');
   if (change.estimate_min !== undefined) parts.push(change.estimate_min ? `оценка: ${change.estimate_min} мин` : 'без оценки');
+  if (change.priority !== undefined) parts.push(change.priority ? `приоритет: ${PRIORITIES[change.priority].toLowerCase()}` : 'без приоритета');
+  if (change.context !== undefined) parts.push(change.context ? 'контекст задан' : 'без контекста');
+  if (change.tags_add?.length || change.tags_remove?.length) parts.push('метки изменены');
   if (change.someday !== undefined) parts.push(change.someday ? 'когда-нибудь' : 'не «когда-нибудь»');
   if (change.repeat !== undefined) parts.push(change.repeat ? 'повтор настроен' : 'повтор отключён');
   if (change.project !== undefined) parts.push(change.project ? 'проект изменён' : 'без проекта');

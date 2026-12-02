@@ -25,6 +25,7 @@ export interface Task {
   start?: { date: string; time?: string | null } | null; // when to take it on (CONCEPT.md §2.12)
   someday?: boolean; // the box «Когда-нибудь»
   order?: number | null; estimate_min?: number | null; // the manual order of rows; the owner's estimate, minutes
+  priority?: number; tags?: string[]; context?: string | null; // Doit's fields (CONCEPT.md §2.12, 2026-12-02): 0–3, own tags, one context
   repeat_of?: string; // a closed record this one repeats (triage-ai-v21): never a reopen
   note?: string;
   draft?: string; // #поручить: the assignment text for the executor, shown in the input of their conversation until sent or cleared (''), never sent by the server
@@ -62,6 +63,14 @@ export function foldItems(items: ChecklistItem[], change: Record<string, any>): 
   if (change.items_remove) items.splice(0, items.length, ...items.filter((item) => !change.items_remove.includes(item.id)));
 }
 
+// The task's own tags: add (once each, at most five), remove.
+export function foldTags(task: { tags?: string[] }, change: Record<string, any>): void {
+  if (!change.tags_add?.length && !change.tags_remove?.length) return;
+  const tags = (task.tags ?? []).filter((tag) => !(change.tags_remove ?? []).includes(tag));
+  for (const tag of change.tags_add ?? []) if (!tags.includes(tag) && tags.length < 5) tags.push(tag);
+  task.tags = tags;
+}
+
 // `filedTemplates` — names of templates marked `filed` in the config: such tasks are filed away, not worked on.
 export function foldTasks(events: JournalEvent[], { filedTemplates = [] as string[] } = {}): Task[] {
   const tasks = new Map<string, Task>();
@@ -78,7 +87,7 @@ export function foldTasks(events: JournalEvent[], { filedTemplates = [] as strin
       task = { id, title: change.title, status: 'todo', assignee: 'me', roles: emptyRoles(), filed: false, messages: [], items: [], owner_titled: false, created_by: event.author, created_at: event.ts, updated_at: event.ts };
       tasks.set(id, task);
     }
-    for (const key of ['title', 'status', 'assignee', 'person', 'template', 'due', 'confidence', 'processor', 'proposed', 'waiting_for', 'plan', 'remind_at', 'promise', 'project', 'section', 'project_options', 'resume_note', 'report', 'counterparty', 'counterparty_options', 'counterparty_hint', 'muted', 'repeat', 'repeat_of', 'note', 'draft', 'start', 'someday', 'order', 'estimate_min'] as const) {
+    for (const key of ['title', 'status', 'assignee', 'person', 'template', 'due', 'confidence', 'processor', 'proposed', 'waiting_for', 'plan', 'remind_at', 'promise', 'project', 'section', 'project_options', 'resume_note', 'report', 'counterparty', 'counterparty_options', 'counterparty_hint', 'muted', 'repeat', 'repeat_of', 'note', 'draft', 'start', 'someday', 'order', 'estimate_min', 'priority', 'context'] as const) {
       if (change[key] !== undefined) (task as any)[key] = change[key];
     }
     if (change.filed !== undefined) { task.filed = change.filed; filedGiven.add(id); }
@@ -92,6 +101,7 @@ export function foldTasks(events: JournalEvent[], { filedTemplates = [] as strin
     }
     for (const message of change.add ?? []) if (!task.messages.includes(message)) task.messages.push(message);
     if (change.remove) task.messages = task.messages.filter((message) => !change.remove.includes(message));
+    foldTags(task, change);
     foldItems(task.items, change);
     if (change.op === 'update' && change.title !== undefined && event.author === 'me' && !change.proposal) task.owner_titled = true; // an accepted AI rename stays the AI's
     // Unconfirmed (design 2026-11-21): set by the AI's create; any owner change except legacy kind/offer/proposal confirms.

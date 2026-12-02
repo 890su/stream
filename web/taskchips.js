@@ -5,6 +5,8 @@
 import { BOXES, boxOf, startDay } from './boxes.js';
 import { rowDate } from './taskorder.js';
 import { icon as drawIcon } from './icons.js';
+import { PRIORITIES } from './taskfold.js';
+import { contextList } from './contexts.js';
 
 const pad = (n) => String(n).padStart(2, '0');
 const dayKey = (date) => `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
@@ -46,7 +48,7 @@ export function chipFacts(task, now = new Date(), repeats = []) {
 // The card head's one line (owner, 2026-11-24: the conversation needs the room): only what is set — when, due,
 // project, counterparty, repeat — as [{ key, text, late }]; a bare task has none. The triage's «В какой проект?»
 // counts as set: it waits for an answer. The editors live in «Подробности» (taskChips).
-export function filledFacts(task, { now = new Date(), repeats = [], projectTitle = null, counterpartyTitle = null } = {}) {
+export function filledFacts(task, { now = new Date(), repeats = [], projectTitle = null, counterpartyTitle = null, contextTitle = null } = {}) {
   const facts = chipFacts(task, now, repeats);
   const items = [];
   // The box and the date first, like the line above a Doit.im task (CONCEPT.md §2.12).
@@ -62,6 +64,9 @@ export function filledFacts(task, { now = new Date(), repeats = [], projectTitle
   else if (!task.project && task.project_options?.length) items.push({ key: 'project', text: '▸ В какой проект?', late: false });
   if (counterpartyTitle) items.push({ key: 'counterparty', text: `◆ ${counterpartyTitle}`, late: false });
   if (task.repeat) items.push({ key: 'repeat', text: facts.repeat, late: false });
+  if (task.priority) items.push({ key: 'priority', text: PRIORITIES[task.priority], late: task.priority === 3 });
+  if (contextTitle) items.push({ key: 'context', text: `@${contextTitle}`, late: false });
+  if (task.tags?.length) items.push({ key: 'tags', text: task.tags.map((tag) => `&${tag}`).join(' '), late: false });
   return items;
 }
 
@@ -95,7 +100,7 @@ const localInput = (iso) => {
 };
 
 // The row. ctx: { save(change), project (a node: the project line), counterparty (a node or null), now, dueChips() }.
-export function taskChips(task, { save, project = null, counterparty = null, now = new Date(), dueChips = () => [], settings }) {
+export function taskChips(task, { save, project = null, counterparty = null, now = new Date(), dueChips = () => [], settings, contexts = [], knownTags = [], newContext = null }) {
   const box = element('div', 'task-chips');
   const row = element('div', 'chips task-chips-row');
   const editor = element('div', 'task-chip-editor');
@@ -138,7 +143,35 @@ export function taskChips(task, { save, project = null, counterparty = null, now
   };
   const repeatEditor = () => [element('span', 'picker-section', 'Повтор'),
     ...repeats.map((item) => button(`chip ${(task.repeat?.every ?? null) === item.every ? 'on' : 'suggest'}`, item.label, () => done({ repeat: item.every ? { every: item.every, n: 1 } : null }))), close];
-  const editors = { when: whenEditor, due: dueEditor, repeat: repeatEditor };
+  // Doit's priority, context and tags (CONCEPT.md §2.12, 2026-12-02).
+  const priorityEditor = () => [element('span', 'picker-section', 'Приоритет'),
+    ...PRIORITIES.map((label, value) => button(`chip ${(task.priority ?? 0) === value ? 'on' : 'suggest'} prio-chip prio-${value}`, label, () => done({ priority: value }))), close];
+  const contextEditor = () => {
+    const input = Object.assign(document.createElement('input'), { type: 'text', maxLength: 40, placeholder: 'Новый контекст', enterKeyHint: 'done' });
+    input.setAttribute('aria-label', 'Новый контекст');
+    const add = async () => {
+      const title = input.value.trim();
+      if (!title || !newContext) return;
+      const id = await newContext(title);
+      if (id) done({ context: id });
+    };
+    input.onkeydown = (event) => { if (event.key === 'Enter') { event.preventDefault(); add(); } };
+    return [element('span', 'picker-section', 'Контекст'),
+      ...contextList(contexts).map((item) => button(`chip ${task.context === item.id ? 'on' : 'suggest'}`, `@${item.title}`, () => done({ context: item.id }))),
+      ...(task.context ? [button('chip suggest', 'Без контекста', () => done({ context: null }))] : []), input, ...(newContext ? [button('chip on', 'Добавить', add)] : []), close];
+  };
+  const tagsEditor = () => {
+    const own = task.tags ?? [];
+    const input = Object.assign(document.createElement('input'), { type: 'text', maxLength: 30, placeholder: own.length >= 5 ? 'Не больше пяти меток' : 'Новая метка', enterKeyHint: 'done', disabled: own.length >= 5 });
+    input.setAttribute('aria-label', 'Новая метка');
+    const add = (name) => { const tag = String(name).trim().replace(/^[&#]/, ''); if (tag && !own.includes(tag) && own.length < 5) done({ tags_add: [tag] }); };
+    input.onkeydown = (event) => { if (event.key === 'Enter') { event.preventDefault(); add(input.value); } };
+    return [element('span', 'picker-section', 'Метки'),
+      ...own.map((tag) => button('chip on', `&${tag} ✕`, () => done({ tags_remove: [tag] }), `Убрать метку ${tag}`)),
+      ...knownTags.filter((tag) => !own.includes(tag)).slice(0, 8).map((tag) => button('chip suggest', `&${tag}`, () => add(tag))),
+      input, button('chip on', 'Добавить', () => add(input.value)), close];
+  };
+  const editors = { when: whenEditor, due: dueEditor, repeat: repeatEditor, priority: priorityEditor, context: contextEditor, tags: tagsEditor };
   const chip = (key, icon, text, extra = '') => {
     const trigger = button(`chip ${extra || 'suggest'} task-chip`, '', () => (openEditor === key ? show(null) : show(key, editors[key]())));
     trigger.append(drawIcon(icon, 'chip-icon'), text);
@@ -150,6 +183,10 @@ export function taskChips(task, { save, project = null, counterparty = null, now
   if (project) row.append(project.trigger);
   if (counterparty) row.append(counterparty);
   if (repeats.length) row.append(chip('repeat', 'repeat', facts.repeat, task.repeat ? 'on' : ''));
+  const ownContext = contexts.find((item) => item.id === task.context);
+  row.append(chip('priority', 'flag', task.priority ? PRIORITIES[task.priority] : 'Приоритет', task.priority ? `on prio-chip prio-${task.priority}` : ''),
+    chip('context', 'pin', ownContext ? `@${ownContext.title}` : 'Контекст', ownContext ? 'on' : ''),
+    chip('tags', 'tag', task.tags?.length ? task.tags.map((tag) => `&${tag}`).join(' ') : 'Метки', task.tags?.length ? 'on' : ''));
   box.append(row, editor);
   if (project) box.append(project.editor);
   return box;

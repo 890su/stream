@@ -72,3 +72,8 @@ export const pulseConfig = JSON.parse(readFileSync(new URL('../registry/pulse.js
   version: number; rows: number; hot_wait_hours: number; watch_alert_days: number; stale_days: number; paused_remind_hours: number;
   money_templates: string[]; weights: { hot: number; money: number; blocks: number; due_soon: number; stale_per_day: number };
 };
+
+// Contexts every owner starts with (CONCEPT.md §2.12): fixed ids, renamed or archived by context_change.
+export const contextsConfig = JSON.parse(readFileSync(new URL('../registry/contexts.json', import.meta.url), 'utf8')) as {
+  defaults: { id: string; key: string; title: string; pos: number }[];
+};

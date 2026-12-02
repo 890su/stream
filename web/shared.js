@@ -74,6 +74,12 @@ export function makeCounterpartyChange(counterpartyId, counterparty) {
   return { event: { id: crypto.randomUUID(), schema_version: 1, source: 'app', author: 'me', ts: new Date().toISOString(), kind: 'counterparty_change',
     payload: { ref: { type: 'counterparty', id: counterpartyId }, data: { counterparty } } }, files: [] };
 }
+// A context change by the owner (CONCEPT.md §2.12): create (a title), rename, archive; the defaults of registry/contexts.json
+// are changed by their id.
+export function makeContextChange(contextId, context) {
+  return { event: { id: crypto.randomUUID(), schema_version: 1, source: 'app', author: 'me', ts: new Date().toISOString(), kind: 'context_change',
+    payload: { ref: { type: 'context', id: contextId }, data: { context } } }, files: [] };
+}
 
 // «Сделать задачей» / «Новое дело» by the owner: a task of mine from one message (P14 roles, no old `assignee`).
 export function ownTask(title, messageId) {
