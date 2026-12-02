@@ -202,8 +202,8 @@ request and the job given to a partner).
   or days. The line «ждёт … · N новых» is gone. **Channel looks** («Настройки → Каналы», server-side in `settings.json`,
   `channel_looks`, same on every device): per channel a caption (may be empty), a colour, or an own icon (a picture shrunk
   to 64 px); defaults live in `web/channels.js`. Calls and SMS of a number are one channel, `phone`, one colour.
-  **Remind on a computer** (owner, 2026-12-02): a tile with no unread badge (and not in the archive) has a bell in its bottom
-  right corner — it opens the same tiles as a long press on a phone: put it off, to the end of the queue, to the archive.
+  **Remind** (owner, 2026-12-02; on a phone too): a tile with no unread badge (and not in the archive) has a bell in its bottom
+  right corner — it opens the same tiles as a long press: put it off, to the end of the queue, to the archive.
   **Channel marks everywhere** (owner, 2026-12-02): the small coloured channel icon with its short caption (as on the tile,
   a little smaller there) replaces the text «Telegram BY» in a message's head, in the conversation's header and on the
   recipient tiles (people row, task card). On a computer (mouse pointer) opening a conversation, or the «Переписка» tab
