@@ -202,6 +202,10 @@ request and the job given to a partner).
   or days. The line «ждёт … · N новых» is gone. **Channel looks** («Настройки → Каналы», server-side in `settings.json`,
   `channel_looks`, same on every device): per channel a caption (may be empty), a colour, or an own icon (a picture shrunk
   to 64 px); defaults live in `web/channels.js`. Calls and SMS of a number are one channel, `phone`, one colour.
+  **One chat at a time** (owner, 2026-12-02): a person written to in two accounts (BY and PL), Viber or WhatsApp is one
+  conversation, but its chats are not mixed in the view — an open conversation and the task card's «Вся переписка с …» show
+  the messages of the chosen tile's chat; a tap on another tile shows that chat; with the tile switched off — all of them.
+  Notes, comments and the number's calls and SMS stay in every view. The task card's «Лента задачи» is still shared.
   **Remind** (owner, 2026-12-02; on a phone too): a tile with no unread badge (and not in the archive) has a bell in its bottom
   right corner — it opens the same tiles as a long press: put it off, to the end of the queue, to the archive.
   **Channel marks everywhere** (owner, 2026-12-02): the small coloured channel icon with its short caption (as on the tile,

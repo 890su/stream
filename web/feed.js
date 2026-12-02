@@ -54,6 +54,7 @@ export function setupFeed({ notify, onQueue, limits, onRender = () => {}, onOpen
   let visibleList = [];
   let tagFilter = new Set(); // messages carrying every selected tag (drawer.js)
   let sourceFilter = null; // 'me' | 'telegram:by' | 'phone' | 'system'… (drawer.js)
+  let chatScope = (list) => list; // the open conversation's messages of the chosen chat only (chatview.js)
   let conversationKey = null; // the open conversation (Беседы) or the contact filter (Задачи, Лента) — chatview.js
   let current = null; // that conversation as of the last render
   let convList = []; // all conversations, each with its place in the queue (queue.js)
@@ -161,7 +162,7 @@ export function setupFeed({ notify, onQueue, limits, onRender = () => {}, onOpen
     convList = conversations(forQueue, taskList, { now, config: { ...queueConfig(), ai_off: aiOff }, keys: convKeys, questions: asked, proposals });
     current = conversationKey ? convList.find((item) => item.key === conversationKey) ?? null : null;
     const inside = mode === 'conversations' && Boolean(conversationKey);
-    const visible = inside ? kept.filter(inConversation)
+    const visible = inside ? chatScope(kept.filter(inConversation), current)
       : kept.filter((view) => tagged(view) && inSource(view) && inConversation(view) && (showDone || !finished(view)));
     visibleList = visible;
     onQueue({ total: queued.length, failed: queued.filter((entry) => entry.error).length });
@@ -367,7 +368,7 @@ export function setupFeed({ notify, onQueue, limits, onRender = () => {}, onOpen
 
   return { pulseCount: pulseTotal, refresh, loadOlder, hasOlder, render: draw, receive, jump, setShowArchive, setTagFilter, tagFilter: () => [...tagFilter], setMode, mode: () => mode, taskViews, setTaskFilter, taskFilter, taskFilters: () => taskFilters, taskMatches,
     task: (id) => taskList.find((task) => task.id === id),
-    openConversation, conversation: () => current, queueConfig, conversationKey: () => conversationKey, conversations: () => convList,
+    openConversation, setChatScope: (fn) => { chatScope = fn; }, conversation: () => current, queueConfig, conversationKey: () => conversationKey, conversations: () => convList,
     questions: () => asked, proposals: () => proposalList, rechecks: (taskId) => rechecks.get(taskId) ?? [], waitingCount: () => waitingCount(convList),
     setSourceFilter, sourceFilter: () => sourceFilter, tasks: () => taskList,
     projects: () => projectList, project: currentProject, setProject, people: () => peopleList, counterparties: () => counterpartyList, contexts: () => contextsAll, goals: () => goalsAll, filters: () => filtersAll, goal: currentGoal, knownTags: () => [...new Set(taskList.flatMap((task) => task.tags ?? []))].sort((a, b) => a.localeCompare(b, 'ru')),

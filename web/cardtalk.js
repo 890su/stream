@@ -2,6 +2,7 @@
 
 import { isParty, partyOfEvent, PARTY_LABELS } from './parties.js';
 import { chatOf } from './projection.js';
+import { viewsOfChat } from './peoplerow.js';
 import { directionOf } from './conversations.js';
 import { TRIGGER_PX, zoneOf } from './swipezones.js';
 import { describeChange } from './taskfold.js';
@@ -177,12 +178,12 @@ const openContext = new Set();
 // 'chat' — the chosen person's whole conversation), onScope(next), onReply(view) — «Ответить» under someone's message,
 // onRetry(action id) — «Повторить» for one recipient of a broadcast, onMode() — a redraw }. Nothing is folded by task
 // (owner, 2026-11-24); the task's own messages are marked.
-export function talkPane({ task, party, conversation, taskViews, bubble, unlink, name, log = [], scope = 'chat', thread = [], onScope = () => {}, onReply = () => {}, onRetry = () => {}, onMode = () => {} }) {
+export function talkPane({ task, party, conversation, chat = null, taskViews, bubble, unlink, name, log = [], scope = 'chat', thread = [], onScope = () => {}, onReply = () => {}, onRetry = () => {}, onMode = () => {} }) {
   const box = element('div', 'card-talk');
   const comments = party === null && scope !== 'task';
   const internal = comments || (party !== null && Object.hasOwn(PARTY_LABELS, party));
   const views = comments ? commentViews(taskViews) : party === 'me' ? taskViews : internal ? taskViews.filter((view) => partyOfEvent(view.event) === party)
-    : (conversation?.views ?? []).filter((view) => !view.deleted);
+    : viewsOfChat((conversation?.views ?? []).filter((view) => !view.deleted), chat, conversation);
   const byTask = !internal && scope === 'task';
   const head = element('div', 'card-talk-head');
   if (byTask) head.append(element('span', 'card-talk-title', 'Лента задачи'));

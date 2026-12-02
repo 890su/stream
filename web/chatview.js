@@ -5,7 +5,7 @@ import { makeTaskChange, makePersonChange, ownTask } from './shared.js';
 import { personOf } from './contacts.js';
 import { personFromConversation } from './personcard.js';
 import { reveal, conceal } from './motion.js';
-import { setupPeopleRow, conversationTask } from './peoplerow.js';
+import { setupPeopleRow, conversationTask, viewsOfChat } from './peoplerow.js';
 import { answerable } from './participants.js';
 import { snoozeMenu } from './snooze.js';
 import { topicOf } from './topic.js';
@@ -47,7 +47,9 @@ export function setupChatView({ feed, composer, correct, notify, openTask = () =
     composer.chat(chat);
     applied = chat;
     sync();
+    feed.render({ quiet: true, bottom: true }); // the messages of the chosen chat
   } });
+  feed.setChatScope((views, conversation) => viewsOfChat(views, conversation ? chosen(conversation) : null, conversation));
   const topic = { last: () => feed.conversation()?.views.filter((view) => !view.deleted).at(-1) };
   // The AI's draft of an assignment (taskdraft.js): into the input once per task and stay, until sent or cleared (✕).
   const filled = new Map(); // task id → the text put into the input

@@ -30,6 +30,17 @@ export function chatParties(conversation) {
   return parties;
 }
 
+// The messages of one chat only (owner, 2026-12-02): a person written to in two Telegram accounts (BY and PL), in Viber and
+// in WhatsApp is one conversation, but their chats are not mixed — the chosen tile's chat shows, the others wait for
+// their tile. Notes, comments and the number's calls and SMS (`sms`) stay. One chat, or none chosen — all of them.
+export function viewsOfChat(views, chat, conversation) {
+  if (!chat || replyChats(conversation).length < 2) return views;
+  return views.filter((view) => {
+    const own = chatOf(view.event) ?? callChatOf(view.event);
+    return !own || own.account === 'sms' || own.key === chat.key;
+  });
+}
+
 // The chats of a conversation a reply can go to, the latest first: { key, account, chat_id, title, group, last }.
 // Only messenger chats with an address (a WhatsApp or Viber chat without a phone cannot be answered from here).
 export function replyChats(conversation) {
