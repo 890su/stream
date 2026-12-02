@@ -1,9 +1,10 @@
 // Top-bar status line (network and outbox), ⋮ — a menu (Настройки · Система · Лента; review step 4, 2026-12-01),
-// the «Настройки» screen (quiet days before a read conversation is archived; the owner token and copying it to another
+// the «Настройки» screen (quiet days before a read conversation is archived; how channels look; the owner token and copying it to another
 // device), archive toggle, filter reset, and the service worker registration with update handling.
 import { getSetting, setSetting } from './db.js';
 import { synchronize } from './outbox.js';
 import { popMenu } from './popmenu.js';
+import { setupChannelSettings } from './channelsettings.js';
 
 const $ = (selector) => document.querySelector(selector);
 
@@ -77,6 +78,8 @@ export async function setupSettings(config, feed, onToken, { notify, drawer, sys
       await feed.render();
     } catch (error) { notify(error.message); days.value = String(savedDays()); }
   };
+  // How channels look in the conversation list: caption, colour, own icon (channelsettings.js).
+  setupChannelSettings({ box: $('#channel-looks'), config, notify, onChange: () => feed.render({ quiet: true }) });
   const menuButton = $('#menu-button');
   menuButton.onclick = () => popMenu(menuButton, [
     { icon: 'gear', label: 'Настройки', run: () => dialog.showModal() },

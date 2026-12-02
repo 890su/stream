@@ -41,8 +41,9 @@ export function createQueueHome({ scroller, list, render, active, hasOlder, load
     // A conversation that waits for nothing is drawn as a handled one («разобрана …», «отложена до …»).
     const tile = (item) => {
       const archived = !item.queue?.waiting;
-      return convRow(item, { now, hotHours, counterparties, questions, archived, decorate: archived ? convQuick?.decorateArchived : convQuick?.decorate, on: {
+      return convRow(item, { now, hotHours, counterparties, questions, archived, looks: limits.channel_looks ?? {}, decorate: archived ? convQuick?.decorateArchived : convQuick?.decorate, on: {
         open: (key) => open(key),
+        newTask: convQuick?.newTask ? (conversation, title) => convQuick.newTask(conversation, title) : null,
       } });
     };
     const items = filterConversations(shown, filter);

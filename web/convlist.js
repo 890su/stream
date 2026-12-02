@@ -1,14 +1,15 @@
-// A tile of the «Беседы» queue (CONCEPT.md §5, docs/plans/2026-11-20-queue-and-task-screen-design.md): line 1 —
-// the kind of chat, the channel and the contact, the time; line 2 — the conversation's task (with «?» when the AI
-// chose it), only when it has one; lines 3–4 — the last message; on the right «⏱ Отложить» and «↧ В конец
-// очереди»; a small line — how long it waits (or «❓ …» — the AI's newest waiting question, v21), how many messages,
-// the counterparty, a tag or two. A tile of the archive
-// under the queue (`archived`) has no «⏱»/«↧» and says when it was handled or until when it is snoozed. tileTask,
-// pickTask and tileFacts are pure (tested in node); convRow builds the DOM.
+// A tile of the «Беседы» list (CONCEPT.md §5, docs/plans/2026-11-20-queue-and-task-screen-design.md; reworked
+// 2026-12-02): on the left — the channel's icon with its short caption («BY», «PL»), the contact; the conversation's
+// task (with «?» when the AI chose it) or, when it has none, a field «+ задача…»; two lines of the last message; a small
+// line — «❓ …» (the AI's newest waiting question, v21) or what holds it, the counterparty, a tag or two. On the right,
+// top down: the time, a round badge with the number of unread messages (like Telegram's), an hourglass with how long it
+// waits — minutes, hours or days, nothing else. A tile of a conversation that waits for nothing (`archived`) says when it
+// was handled or until when it is snoozed. tileTask, pickTask and tileFacts are pure (tested in node); convRow builds the DOM.
 import { snippet } from './projection.js';
 import { isOpen, dueState } from './taskfold.js';
 import { conversationQuestions, shortAsk } from './askline.js';
-import { setIcon } from './icons.js';
+import { setIcon, icon } from './icons.js';
+import { channelInfo, channelBadge } from './channels.js';
 
 const time = new Intl.DateTimeFormat('ru', { hour: '2-digit', minute: '2-digit' });
 const date = new Intl.DateTimeFormat('ru', { day: 'numeric', month: 'short' });
@@ -82,6 +83,7 @@ export function tileFacts(conversation, { now = new Date(), hotHours = 2, counte
   return {
     kind: conversation.key === 'me' || conversation.key.startsWith('task:') ? 'me' : conversation.group ? 'group' : conversation.key.startsWith('tel:') && ['call', 'sms'].includes(last?.event.kind) ? 'phone' : 'chat',
     channel: channelOf((pending.at(-1) ?? last)?.event),
+    channelInfo: channelInfo((pending.at(-1) ?? last)?.event),
     title: conversation.title,
     task: chosen ? { id: chosen.task.id, title: chosen.task.title, guessed: chosen.guessed } : null,
     snippet: last ? snippet(last) : '',
@@ -96,6 +98,10 @@ export function tileFacts(conversation, { now = new Date(), hotHours = 2, counte
     // «из архива» after ↧ (queue.js `requeued`).
     state: conversation.queue?.section === 'read' ? (conversation.queue.requeued ? 'из архива' : '')
       : ask ? `${ask} · ${waitedLabel(waitedMs)}` : conversation.queue?.open ? `${conversation.queue.open} · ${waitedLabel(waitedMs)}` : `ждёт ${waitedLabel(waitedMs)}`,
+    // What holds the conversation, without the waiting time (that is the hourglass): the AI's question or its reason.
+    reason: conversation.queue?.section === 'read' ? '' : ask ?? conversation.queue?.open ?? '',
+    // The hourglass: how long it has waited, only while it waits for me (new or to decide).
+    wait: ['new', 'decide'].includes(conversation.queue?.section) && conversation.queue?.moment ? waitedLabel(waitedMs) : '',
     hot: waitedMs >= hotHours * 3_600_000,
     count: conversation.queue?.unread ?? 0,
     counterparty,
@@ -113,9 +119,9 @@ function element(tag, className, text) {
   return node;
 }
 
-// The tile: a tap anywhere opens the conversation. `on` — { open(key) }; `decorate` adds the swipes;
-// `archived` — a tile of the archive above the queue.
-export function convRow(conversation, { now = new Date(), hotHours, counterparties, questions, on, decorate, archived = false }) {
+// The tile: a tap anywhere opens the conversation. `on` — { open(key), newTask(conversation, title) }; `decorate` adds the
+// swipes; `archived` — a conversation that waits for nothing; `looks` — how the owner set the channels to look.
+export function convRow(conversation, { now = new Date(), hotHours, counterparties, questions, on, decorate, archived = false, looks = {} }) {
   const facts = tileFacts(conversation, { now, hotHours, counterparties, questions });
   const row = element('div', `conv-tile${archived ? ' archived' : facts.hot && facts.section !== 'read' ? ' hot' : ''}${!archived && facts.count > 0 ? ' unread' : ''}`);
   row.dataset.conversation = conversation.key;
@@ -124,17 +130,52 @@ export function convRow(conversation, { now = new Date(), hotHours, counterparti
   body.tabIndex = 0;
   const state = archived ? (facts.snoozedUntil ? `отложена до ${facts.snoozedUntil}` : facts.handled ? `разобрана ${facts.handled}` : '') : facts.state;
   body.setAttribute('aria-label', [facts.title, facts.channel, facts.task?.title, facts.snippet, state].filter(Boolean).join(', '));
+  const main = element('div', 'conv-main');
   const head = element('div', 'conv-head');
-  // The time at the end of the title line (owner, 2026-11-22): the lines under it run from edge to edge.
-  head.append(setIcon(element('span', 'conv-kind'), KIND_ICONS[facts.kind]), element('span', 'conv-channel', facts.channel), element('span', 'conv-title', facts.title),
-    element('span', 'conv-time', facts.when));
-  // Line 2: the conversation's task, only when it has one (owner, 2026-11-24) — text, not a button: the whole tile
-  // opens the conversation card; the task opens from its head or by a swipe.
-  const taskLine = facts.task ? element('div', `conv-task${facts.task.guessed ? ' guessed' : ''}`, `▸ ${facts.task.title}${facts.task.guessed ? ' ?' : ''}`) : null;
+  head.append(channelBadge(facts.channelInfo, looks));
+  if (facts.kind === 'group') head.append(setIcon(element('span', 'conv-kind'), KIND_ICONS.group));
+  head.append(element('span', 'conv-title', facts.title));
+  // Line 2: the conversation's task — text, not a button: the whole tile opens the conversation card; the task opens from
+  // its head or by a swipe. With no task, a field «+ задача…» (owner, 2026-12-02): Enter makes one with what waits.
+  let taskLine = null;
+  if (facts.task) taskLine = element('div', `conv-task${facts.task.guessed ? ' guessed' : ''}`, `▸ ${facts.task.title}${facts.task.guessed ? ' ?' : ''}`);
+  else if (on.newTask && conversation.key !== 'me') {
+    const input = element('input', 'conv-newtask');
+    input.placeholder = '+ задача…';
+    input.maxLength = 120;
+    input.enterKeyHint = 'done';
+    input.setAttribute('aria-label', `Новая задача по беседе «${facts.title}»: название`);
+    input.onclick = (event) => event.stopPropagation();
+    input.onkeydown = (event) => {
+      event.stopPropagation();
+      if (event.key !== 'Enter' || !input.value.trim()) return;
+      event.preventDefault();
+      const title = input.value.trim().slice(0, 120);
+      input.value = '';
+      input.blur();
+      on.newTask(conversation, title);
+    };
+    taskLine = input;
+  }
   const text = element('div', 'conv-snippet', `${facts.mine ? 'Вы: ' : ''}${facts.snippet}`);
-  const metaText = [state, !archived && facts.count > 0 ? `${facts.count} новых` : '', facts.counterparty ?? '', ...facts.tags].filter(Boolean).join(' · ');
+  const metaText = [archived ? state : facts.reason, facts.counterparty ?? '', ...facts.tags].filter(Boolean).join(' · ');
   const meta = metaText ? element('div', `conv-meta${facts.ask && !archived ? ' asks' : ''}`, metaText) : null;
-  body.append(...[head, taskLine, text, meta].filter(Boolean));
+  main.append(...[head, taskLine, text, meta].filter(Boolean));
+  // The right column: the time, the unread badge, the hourglass with the wait.
+  const side = element('div', 'conv-side');
+  side.append(element('span', 'conv-time', facts.when));
+  if (!archived && facts.count > 0) {
+    const badge = element('span', 'conv-badge', facts.count > 99 ? '99+' : String(facts.count));
+    badge.setAttribute('aria-label', `Непрочитанных: ${facts.count}`);
+    side.append(badge);
+  }
+  if (!archived && facts.wait) {
+    const wait = element('span', `conv-wait${facts.hot ? ' hot' : ''}`);
+    wait.setAttribute('aria-label', `Ждёт ${facts.wait}`);
+    wait.append(icon('hourglass', 'conv-wait-icon'), facts.wait);
+    side.append(wait);
+  }
+  body.append(main, side);
   body.onclick = () => on.open(conversation.key);
   body.onkeydown = (event) => { if (event.key === 'Enter' && event.target === body) on.open(conversation.key); };
   // No buttons (owner, 2026-11-22): a swipe — or the mouse at an edge — puts it off, to the end of the queue or to the

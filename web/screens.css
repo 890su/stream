@@ -657,3 +657,10 @@ body.task-editing .bottom-nav, body.task-editing .composer-area { display: none 
 .move-row.on .move-row-title { color: var(--link); font-weight: 600; }
 .move-row .row-icon { width: 20px; height: 20px; flex: none; color: var(--link); }
 .move-new { color: var(--link); }
+
+/* «Настройки» → «Каналы» (channelsettings.js): one row per channel — icon and name, caption, colour, own icon. */
+.channel-looks { display: grid; gap: 4px; }
+.channel-look { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.channel-look-name { flex: 1 1 100%; display: inline-flex; align-items: center; gap: 10px; font-weight: 600; }
+.channel-look-label { width: 7em; min-height: 40px; }
+.channel-look-color { width: 44px; height: 40px; padding: 2px; border: 1px solid var(--line); border-radius: 8px; background: transparent; }

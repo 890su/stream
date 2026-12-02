@@ -194,6 +194,14 @@ request and the job given to a partner).
   nothing moves: reading, answering or archiving only changes the tile's style («разобрана …», bold for unread). «С
   задачами» — an open task of mine's, confirmed and not filed, in the conversation; the archive keeps its own order, the
   last handled first. The queue moment (`moment`) still decides the waiting time shown on a tile, no longer the place.
+  **The tile** (owner, 2026-12-02): left — a channel icon (a coloured round standard mark: Telegram, WhatsApp, Viber, a
+  phone for calls and SMS of one number, a note for my own) with a short caption to its right (default «BY» / «PL» for the
+  accounts, none otherwise), the contact's name, the task line — or, when the conversation has no task, a «+ задача…»
+  field (Enter creates the task from the typed title) — and the last message. Right — the time; under it a round accent
+  badge with the number of unread messages (as in Telegram); under it an hourglass with the waiting time in minutes, hours
+  or days. The line «ждёт … · N новых» is gone. **Channel looks** («Настройки → Каналы», server-side in `settings.json`,
+  `channel_looks`, same on every device): per channel a caption (may be empty), a colour, or an own icon (a picture shrunk
+  to 64 px); defaults live in `web/channels.js`. Calls and SMS of a number are one channel, `phone`, one colour.
   **Read** (owner, 2026-11-25): opening a conversation (its card, or a task card with that person in full-chat mode)
   reads everything incoming up to the last message shown; a message arriving while it is open is read too; the text on
   a queue tile does not count. It is stored in the journal as a `correction` with `op: read` on the last shown incoming

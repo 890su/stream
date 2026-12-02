@@ -195,12 +195,26 @@ body.picking #feed-list .burst > .bubble { box-shadow: inset 0 0 0 2px color-mix
 .conv-tile[data-swipe="archive"].armed { background: color-mix(in srgb, var(--ok) 22%, var(--panel)); }
 .conv-tile[data-swipe="task"].armed { background: color-mix(in srgb, var(--accent) 22%, var(--panel)); }
 .conv-tile[data-swipe="back"].armed { background: color-mix(in srgb, var(--accent) 22%, var(--panel)); opacity: 1; }
-.conv-body { display: grid; gap: 2px; min-width: 0; text-align: left; cursor: pointer; }
+.conv-body { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 10px; min-width: 0; text-align: left; cursor: pointer; }
+.conv-main { display: grid; gap: 2px; min-width: 0; align-content: start; }
+/* The right column: the time, the unread badge (like Telegram's), the hourglass with the wait (convlist.js). */
+.conv-side { display: flex; flex-direction: column; align-items: flex-end; gap: 7px; min-width: 40px; }
+.conv-badge { display: grid; place-items: center; min-width: 21px; height: 21px; padding: 0 6px; border-radius: 11px; background: var(--accent-strong); color: #fff; font-size: var(--fs-xs); font-weight: 600; font-variant-numeric: tabular-nums; }
+.conv-wait { display: inline-flex; align-items: center; gap: 3px; color: var(--muted); font-size: var(--fs-xs); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.conv-wait.hot { color: var(--danger); }
+.conv-wait-icon { width: 14px; height: 14px; }
+/* The channel's coloured icon with its short caption (channels.js) and the field «+ задача…» of a conversation with no task. */
+.chan { flex: none; display: inline-flex; align-items: center; gap: 4px; }
+.chan-icon { flex: none; display: block; }
+.chan-image { object-fit: contain; border-radius: 5px; }
+.chan-label { color: var(--muted); font-size: var(--fs-xs); font-weight: 600; }
+.conv-newtask { justify-self: stretch; min-width: 0; padding: 4px 0; border: 0; border-bottom: 1px dashed var(--line); border-radius: 0; background: transparent; color: var(--bar-text); font: inherit; font-size: var(--fs-md); outline: none; }
+.conv-newtask::placeholder { color: var(--link); opacity: .8; }
+.conv-newtask:focus { border-bottom-color: var(--accent); }
 .conv-body:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 8px; }
-.conv-head { display: flex; align-items: baseline; gap: 6px; min-width: 0; }
+.conv-head { display: flex; align-items: center; gap: 6px; min-width: 0; }
 .conv-kind { flex: none; font-size: var(--fs-sm); }
 .conv-title { flex: 0 1 auto; min-width: 0; font-weight: 600; font-size: var(--fs-md); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.conv-channel { flex: none; padding: 0 5px; border-radius: 6px; background: var(--chip); color: var(--chip-text); font-size: var(--fs-xs); font-weight: 600; line-height: 18px; }
 .conv-task { justify-self: stretch; min-width: 0; padding: 1px 0; border: 0; background: none; color: var(--link); font: inherit;
   font-size: var(--fs-md); text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .conv-task.guessed { color: var(--muted); font-style: italic; }
@@ -218,7 +232,7 @@ body.picking #feed-list .burst > .bubble { box-shadow: inset 0 0 0 2px color-mix
 .conv-tile.unread .conv-title, .conv-tile.unread .conv-snippet { font-weight: 600; color: var(--bar-text); }
 /* An empty queue: «Всё распределено ✓ · разобрано сегодня: N» (queuehome.js). */
 .queue-done-title { font-weight: 600; }
-.conv-time { flex: none; margin-left: auto; padding-left: 6px; color: var(--muted); font-size: var(--fs-sm); font-variant-numeric: tabular-nums; }
+.conv-time { flex: none; color: var(--muted); font-size: var(--fs-sm); font-variant-numeric: tabular-nums; }
 
 /* A left swipe on a queue tile (snoozetiles.js): choices in the tile's place. */
 .conv-tile.choosing { grid-template-columns: minmax(0, 1fr); align-content: center; }

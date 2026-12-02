@@ -4,18 +4,26 @@ import { existsSync, readFileSync, writeFileSync, renameSync } from 'node:fs';
 // docs/plans/2026-11-25-read-queue-and-task-talk-design.md): how the AI makes new tasks — `unconfirmed` (it proposes,
 // the owner confirms; the default) or `confirmed` (real at once) — and after how many quiet days a read conversation
 // goes to the archive (default 3, 0 = never, at most 30). Kept in the data volume (`settings.json`) next to the
-// switches; system state, not the journal.
+// switches; system state, not the journal. Also how channels look in the conversation list (`channel_looks`, 2026-12-02):
+// per channel a caption beside the icon (may be empty), a colour and an own icon (a small image as a data URL).
 
 export type TriageNewTasks = 'unconfirmed' | 'confirmed';
+// One channel's look: `label` — the caption beside the icon (empty = none), `color` — #rrggbb, `icon` — an own image.
+export type ChannelLook = { label?: string; color?: string; icon?: string };
+export type ChannelLooks = Record<string, ChannelLook>;
+const LOOK_KEY = /^[a-z]{2,12}(_[a-z0-9]{1,8})?$/;
+const LOOK_COLOR = /^#[0-9a-fA-F]{6}$/;
+const LOOK_ICON = /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/;
+const LOOK_ICON_MAX = 40_000;
 const MODES: readonly TriageNewTasks[] = ['unconfirmed', 'confirmed'];
 
 export class OwnerSettings {
   #file: string;
-  #data: { triage_new_tasks?: TriageNewTasks; archive_read_days?: number };
+  #data: { triage_new_tasks?: TriageNewTasks; archive_read_days?: number; channel_looks?: ChannelLooks };
 
   constructor(file: string) {
     this.#file = file;
-    let saved: { triage_new_tasks?: TriageNewTasks; archive_read_days?: number } = {};
+    let saved: { triage_new_tasks?: TriageNewTasks; archive_read_days?: number; channel_looks?: ChannelLooks } = {};
     try { if (existsSync(file)) saved = JSON.parse(readFileSync(file, 'utf8')); } catch { console.error('Settings: the file is unreadable, defaults'); }
     this.#data = saved;
   }
@@ -40,6 +48,45 @@ export class OwnerSettings {
   setArchiveReadDays(value: number): void {
     if (!OwnerSettings.isArchiveDays(value)) throw new Error('Нужно число дней от 0 до 30');
     this.#data = { ...this.#data, archive_read_days: value };
+    this.#save();
+  }
+
+  // The looks of channels as the owner set them; a corrupt file gives none.
+  channelLooks(): ChannelLooks {
+    try { return OwnerSettings.checkLooks(this.#data.channel_looks ?? {}); } catch { return {}; }
+  }
+
+  // Validates and cleans a whole set of looks: only known fields, a caption up to 6 characters, a colour #rrggbb, an
+  // icon a small PNG / JPEG / WebP data URL. Throws a Russian reason.
+  static checkLooks(value: unknown): ChannelLooks {
+    if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error('Нужен объект внешнего вида каналов');
+    const entries = Object.entries(value as Record<string, unknown>);
+    if (entries.length > 12) throw new Error('Слишком много каналов');
+    const looks: ChannelLooks = {};
+    for (const [key, raw] of entries) {
+      if (!LOOK_KEY.test(key)) throw new Error(`Неизвестный канал: ${key}`);
+      if (!raw || typeof raw !== 'object' || Array.isArray(raw)) throw new Error(`Некорректные настройки канала ${key}`);
+      const { label, color, icon } = raw as Record<string, unknown>;
+      const look: ChannelLook = {};
+      if (label !== undefined) {
+        if (typeof label !== 'string' || [...label.trim()].length > 6) throw new Error('Подпись — не больше 6 символов');
+        look.label = label.trim();
+      }
+      if (color !== undefined) {
+        if (typeof color !== 'string' || !LOOK_COLOR.test(color)) throw new Error('Цвет — вида #1a2b3c');
+        look.color = color.toLowerCase();
+      }
+      if (icon !== undefined) {
+        if (typeof icon !== 'string' || icon.length > LOOK_ICON_MAX || !LOOK_ICON.test(icon)) throw new Error('Значок — небольшая картинка PNG, JPEG или WebP');
+        look.icon = icon;
+      }
+      if (Object.keys(look).length) looks[key] = look;
+    }
+    return looks;
+  }
+
+  setChannelLooks(value: unknown): void {
+    this.#data = { ...this.#data, channel_looks: OwnerSettings.checkLooks(value) };
     this.#save();
   }
 

@@ -121,6 +121,15 @@ export function createApp({ store, ownerToken, phoneToken, viberToken, telegram,
           json(response, 200, { ok: true });
           return;
         }
+        // How channels look in the conversation list (2026-12-02): caption, colour, own icon per channel; the whole set at once.
+        if (url.pathname === '/api/settings/channel-looks' && request.method === 'POST') {
+          if (!settings) throw new HttpError(404, 'Настройки недоступны');
+          let body: { value?: unknown };
+          try { body = JSON.parse((await readBody(request, 512 * 1024)).toString('utf8') || '{}'); } catch { throw new HttpError(400, 'Некорректный JSON'); }
+          try { settings.setChannelLooks(body.value); } catch (error) { throw new HttpError(400, error instanceof Error ? error.message : 'Не удалось сохранить'); }
+          json(response, 200, { ok: true });
+          return;
+        }
         // «✨ Разобрать заново» (src/tasks/retriage.ts): the open conversation's last session goes to the AI again.
         if (url.pathname === '/api/triage/again' && request.method === 'POST') {
           if (!connections.triage || !connections.isOn('ai_triage')) throw new HttpError(409, 'Разбор задач выключен на «Системе»');
@@ -190,7 +199,7 @@ export function createApp({ store, ownerToken, phoneToken, viberToken, telegram,
       if (url.pathname === '/capture-config.json') {
         const telegram = { accounts: Object.fromEntries(Object.entries(telegramConfig.accounts).map(([key, account]) => [key, { title: account.title, connector: account.connector }])), address_book: telegramConfig.address_book };
         const conversations = { ...conversationsConfig, queue: { ...conversationsConfig.queue, archive_read_days: settings?.archiveReadDays() ?? 3 } };
-        json(response, 200, { ...captureConfig, contexts: contextsConfig.defaults, ai_triage: Boolean(connections.triage) && connections.isOn('ai_triage'), tagging: tagConfig, conversations, filters: filtersConfig.filters, pulse: pulseConfig, telegram, tasks: { filed_templates: tasksConfig.templates.filter((template) => template.filed).map((template) => template.name),
+        json(response, 200, { ...captureConfig, contexts: contextsConfig.defaults, ai_triage: Boolean(connections.triage) && connections.isOn('ai_triage'), channel_looks: settings?.channelLooks() ?? {}, tagging: tagConfig, conversations, filters: filtersConfig.filters, pulse: pulseConfig, telegram, tasks: { filed_templates: tasksConfig.templates.filter((template) => template.filed).map((template) => template.name),
           card: tasksConfig.card, report_fields: tasksConfig.report_fields, report_default: tasksConfig.report_default, currencies: tasksConfig.currencies,
           reports: Object.fromEntries(tasksConfig.templates.filter((template) => template.report).map((template) => [template.name, template.report])) } }); return;
       }

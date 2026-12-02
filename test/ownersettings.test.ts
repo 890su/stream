@@ -45,3 +45,24 @@ test('read conversations go to the archive after 3 quiet days unless the owner s
     assert.equal(new OwnerSettings(join(dir, 'settings.json')).archiveReadDays(), 5, 'a refused value is not saved');
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
+
+// How channels look in the conversation list (2026-12-02): caption (may be empty), colour, own icon; kept in the data
+// folder and sent with the capture config. Colours and texts are made up.
+test('channel looks are checked, kept and sent with the config; a bad one is refused', async () => {
+  const f = await fixture({ secrets: true });
+  try {
+    const post = (value: unknown) => f.request('/api/settings/channel-looks', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ value }) });
+    const icon = 'data:image/png;base64,iVBORw0KGgo=';
+    const looks = { telegram_by: { label: '', color: '#229ED9' }, viber: { color: '#7360f2', icon }, phone: { label: 'Т' } };
+    assert.equal((await post(looks)).status, 200);
+    const kept = new OwnerSettings(join(f.directory, 'settings.json')).channelLooks();
+    assert.deepEqual(kept, { telegram_by: { label: '', color: '#229ed9' }, viber: { color: '#7360f2', icon }, phone: { label: 'Т' } });
+    const config = await (await fetch(`${f.base}/capture-config.json`)).json() as { channel_looks: unknown };
+    assert.deepEqual(config.channel_looks, kept);
+    for (const bad of [{ viber: { color: 'red' } }, { viber: { label: 'слишком длинная' } }, { viber: { icon: 'http://x/y.png' } }, { 'Bad Key': {} }, []]) {
+      assert.equal((await post(bad)).status, 400, JSON.stringify(bad));
+    }
+    assert.equal((await post({})).status, 200); // nothing set: the defaults
+    assert.deepEqual(new OwnerSettings(join(f.directory, 'settings.json')).channelLooks(), {});
+  } finally { await f.stop(); }
+});

@@ -97,7 +97,7 @@ export function createConvQuick({ queue, notify, openTask, config = () => ({ que
 
   // Adds both swipes and the long press to a tile; the tiles that replace it do neither.
   const decorate = (row, conversation) => {
-    const choosing = (event) => Boolean(event.target.closest?.('.conv-choices') || row.classList.contains('choosing'));
+    const choosing = (event) => Boolean(event.target.closest?.('.conv-choices, .conv-newtask') || row.classList.contains('choosing'));
     swipe(row, { right: 'task', left: 'archive', peek: true, skip: choosing,
       labels: { right: { icon: 'task', text: 'Задача' }, left: { icon: 'archive', text: 'В архив' } }, onRight: () => task(conversation), onLeft: () => archive(conversation) });
     hold(row, () => choose(row, conversation), { skip: choosing });
