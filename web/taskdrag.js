@@ -18,7 +18,7 @@ const clear = () => { for (const node of document.querySelectorAll(MARKS.map((ma
 function targetAt(x, y, item) {
   const under = document.elementFromPoint(x, y);
   const row = under?.closest('.task-item[data-task]');
-  if (row && row !== item && row.dataset.group !== undefined) {
+  if (row && row.dataset.task !== item.dataset.task && row.dataset.group !== undefined) {
     const rect = row.getBoundingClientRect();
     return { node: row, mark: y < rect.top + rect.height / 2 ? 'drop-before' : 'drop-after', target: row.dataset.task, group: row.dataset.group };
   }
@@ -65,16 +65,41 @@ export function dragHandle(item, task, onDrop) {
     drag.timer = requestAnimationFrame(edgeScroll);
   };
 
+  // The drag listens on the window, not on the handle: a live update can re-render the list and drop the handle from the
+  // page mid-drag, and then no release ever reached it — the ghost stayed stuck to the screen (owner, 2026-12-02).
+  const ends = (drop) => () => { unlisten(); stop(drop); };
+  const onUp = ends(true);
+  const onCancel = ends(false);
+  const onKey = (event) => { if (event.key === 'Escape') onCancel(); };
+  const onMove = (event) => {
+    if (!drag) return;
+    if (event.pointerId !== drag.id) return;
+    if (event.pointerType === 'mouse' && event.buttons === 0) { onCancel(); return; } // the release was lost (left the window, a menu)
+    move(event);
+  };
+  function unlisten() {
+    window.removeEventListener('pointermove', onMove);
+    window.removeEventListener('pointerup', onUp);
+    window.removeEventListener('pointercancel', onCancel);
+    window.removeEventListener('blur', onCancel);
+    window.removeEventListener('keydown', onKey);
+  }
+
   handle.addEventListener('pointerdown', (event) => {
-    if (event.button !== 0) return;
+    if (event.button !== 0 || drag) return;
+    for (const stray of document.querySelectorAll('.task-ghost')) stray.remove();
     event.preventDefault();
     event.stopPropagation(); // not a swipe, not a long press of the row
-    handle.setPointerCapture(event.pointerId);
+    try { handle.setPointerCapture(event.pointerId); } catch { /* the window listeners carry the drag */ }
     const rect = item.getBoundingClientRect();
-    drag = { x0: event.clientX, y0: event.clientY, y: event.clientY, dy: event.clientY - rect.top, rect, ghost: null, found: null, scroller: scrollParent(item), timer: 0 };
+    drag = { id: event.pointerId, x0: event.clientX, y0: event.clientY, y: event.clientY, dy: event.clientY - rect.top, rect, ghost: null, found: null, scroller: scrollParent(item), timer: 0 };
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', onUp);
+    window.addEventListener('pointercancel', onCancel);
+    window.addEventListener('blur', onCancel);
+    window.addEventListener('keydown', onKey);
   });
-  handle.addEventListener('pointermove', (event) => {
-    if (!drag) return;
+  function move(event) {
     drag.y = event.clientY;
     if (!drag.ghost) {
       if (Math.abs(event.clientY - drag.y0) < 4 && Math.abs(event.clientX - drag.x0) < 4) return;
@@ -90,10 +115,7 @@ export function dragHandle(item, task, onDrop) {
     clear();
     drag.found = targetAt(event.clientX, event.clientY, item);
     drag.found?.node.classList.add(drag.found.mark);
-  });
-  handle.addEventListener('pointerup', () => stop(true));
-  handle.addEventListener('pointercancel', () => stop(false));
-  handle.addEventListener('lostpointercapture', () => stop(true));
+  }
   handle.addEventListener('click', (event) => event.stopPropagation());
   handle.addEventListener('keydown', (event) => {
     if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return;
