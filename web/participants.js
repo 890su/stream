@@ -117,7 +117,10 @@ function tile({ icon, iconLabel, onIcon, role, name, nameLabel, onName, off = fa
     if (off !== null) label.setAttribute('aria-pressed', String(!off));
   }
   node.append(label);
-  if (channel) node.append(element('span', 'person-tile-channel', channel));
+  if (channel) {
+    if (typeof channel === 'string') node.append(element('span', 'person-tile-channel', channel));
+    else { const mark = element('span', 'person-tile-channel'); mark.append(channel); node.append(mark); }
+  }
   if (!selected && onRemove) node.append(button('person-tile-remove', '×', onRemove, removeLabel));
   return node;
 }

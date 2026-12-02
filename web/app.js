@@ -21,6 +21,7 @@ import { setupStatus, setupSettings, registerWorker } from './settings.js';
 import { setupDrawer } from './drawer.js';
 import { setupSystem } from './system.js';
 import { setAccounts, setSmsDelay, onCancelSend } from './tgbubble.js';
+import { setChannelLooks } from './channels.js';
 import { setupChatView } from './chatview.js';
 import { setupDetails } from './details.js';
 import { conversationOf } from './conversations.js';
@@ -258,6 +259,7 @@ async function main() {
   const config = await response.json();
   setAccounts(config.telegram?.accounts);
   setSmsDelay(config.sms_delay_s);
+  setChannelLooks(config.channel_looks);
   const onQueue = setupStatus();
   let taskMoves = null; // «Переместить», «Сделать проектом» and the edit mode of a list (taskmovewire.js)
   let quick = null; // task actions where a task is seen (taskquick.js), once the composer's queue exists

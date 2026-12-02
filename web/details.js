@@ -210,6 +210,7 @@ export function setupDetails({ feed, composer, notify, doneCards, config, quick,
     fold = null;
     drawTask();
     screenBody.scrollTop = screenBody.scrollHeight;
+    composer.focusOnDesktop();
   }
 
   // What a message written in the card continues: in the comments the last comment (none yet — the composer adds it to

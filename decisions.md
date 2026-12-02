@@ -1839,3 +1839,12 @@ Now рядом с одним делом «в работе» (в Stream одно 
 (§2.5); (2) отдельное событие «связь» — хватает `add` / `remove` у `task_change`, как у «↩» под сообщением.
 **Affected:** `web/tasklink.js` (новый), `web/convquick.js`, `web/convlist.js`, `web/queuehome.js`, `web/app.js`, `web/icons.js`,
 `web/feed.css`, `web/sw.js`, `src/server/static.ts`, `test/tasklink.test.ts`.
+
+## 2026-12-02 — Значки каналов в сообщениях и плитках адресатов; фокус во вводе на компьютере
+**What:** Текст «Telegram BY · …» в шапке сообщения, в шапке беседы и на плитках адресатов заменён маленьким цветным значком канала с короткой
+подписью (`channelBadge`, те же `channel_looks`); значок в списке бесед уменьшен до 18 px. На компьютере (`pointer: fine`) переход в беседу
+и на вкладку «Переписка» задачи ставит курсор во ввод (`composer.focusOnDesktop`); на телефоне — нет, чтобы не выезжала клавиатура.
+**Why:** владелец (2026-12-02): «в сообщениях и в задачах в сообщениях также сделай не подписи, а иконки каналов с подписями, только небольшие;
+в списке бесед их можно уменьшить»; «при переходе в беседу на десктопе или на вкладку беседы в задаче фокус на поле ввода».
+**Affected:** `web/channels.js` (хранилище внешнего вида, `accountInfo`), `web/tgbubble.js`, `web/peoplerow.js`, `web/participants.js`,
+`web/taskdetails.js`, `web/chatview.js`, `web/details.js`, `web/composer.js`, `web/convlist.js`, `web/panels.css`, `web/feed.css`.

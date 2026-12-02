@@ -99,7 +99,9 @@ body.selecting .composer-area > :not(#select-bar):not(#tag-row), body.selecting 
 
 /* Telegram (CONCEPT.md §8.2): chat header, forwards, files not downloaded, delivery of replies */
 .tg-block { display: grid; gap: 2px; padding: 0 0 4px; }
-.tg-head { justify-self: start; text-align: left; font-size: var(--fs-sm); font-weight: 600; color: var(--bubble-meta); }
+.tg-head { justify-self: start; display: inline-flex; align-items: center; gap: 5px; max-width: 100%; text-align: left; font-size: var(--fs-sm); font-weight: 600; color: var(--bubble-meta); }
+.tg-head-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tg-head .chan-label, .person-tile-channel .chan-label, .chat-channel .chan-label { font-size: 10px; }
 .bubble.incoming .tg-head { color: var(--link); }
 .tg-forward { font-size: var(--fs-sm); font-style: italic; color: var(--bubble-meta); }
 .bubble.incoming .tg-forward, .bubble.incoming .tg-skipped { color: var(--muted); }
@@ -181,9 +183,9 @@ body.selecting .composer-area > :not(#select-bar):not(#tag-row), body.selecting 
    сети» stays visible); the channel line once per series of bubbles; the tag row only when it carries chips. */
 .chat-bar .card-row { min-height: 52px; }
 .chat-head { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: center; }
-.chat-head .chat-title { flex: none; min-height: 0; padding: 2px 8px 0; display: flex; align-items: baseline; gap: 6px; }
+.chat-head .chat-title { flex: none; min-height: 0; padding: 2px 8px 0; display: flex; align-items: center; gap: 6px; }
 .chat-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--fs-md); font-weight: 600; }
-.chat-channel { flex: none; font-size: var(--fs-xs); font-weight: 600; color: var(--muted); }
+.chat-channel { flex: none; display: inline-flex; align-items: center; gap: 4px; font-size: var(--fs-xs); font-weight: 600; color: var(--muted); }
 .chat-sub { align-self: stretch; min-height: 0; padding: 0 8px 2px; text-align: left; font-size: var(--fs-sm); color: var(--muted);
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis; border-radius: 6px; }
 .chat-sub.task { color: var(--accent); }

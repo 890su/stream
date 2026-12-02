@@ -2,7 +2,7 @@
 // the icon (may be left empty), the icon's colour, or an own icon (a picture, shrunk to 64 px here). Saved on the server
 // as a whole (`/api/settings/channel-looks`, same on every device) and drawn at once. Defaults — channels.js.
 import { getSetting } from './db.js';
-import { CHANNELS, lookOf, channelIcon } from './channels.js';
+import { CHANNELS, lookOf, channelIcon, setChannelLooks } from './channels.js';
 
 const SIZE = 64;
 
@@ -37,6 +37,7 @@ export function setupChannelSettings({ box, config, notify, onChange }) {
     const body = await response.json().catch(() => ({}));
     if (!response.ok) throw new Error(body.error ?? 'Не удалось сохранить');
     config.channel_looks = next;
+    setChannelLooks(next);
     await onChange();
   }
   // Changes one channel's look (`change` merged in; a key set to undefined is dropped; an empty look is removed).

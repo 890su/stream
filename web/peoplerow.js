@@ -7,6 +7,7 @@
 import { callChatOf, chatOf } from './projection.js';
 import { partyOfEvent } from './parties.js';
 import { accountTitle } from './tgbubble.js';
+import { accountInfo, channelBadge } from './channels.js';
 import { setIcon } from './icons.js';
 
 // The task of a conversation: the one it is named after (`task:<id>`), else its latest changed open task.
@@ -56,7 +57,7 @@ export function rowOrder(chats, chosenKey) {
 
 const PERSON = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.5" r="3.6"/><path d="M4.8 20a7.2 7.2 0 0 1 14.4 0"/></svg>';
 const GROUP = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8.5" r="3"/><path d="M3.5 19a5.5 5.5 0 0 1 11 0"/><path d="M15.5 5.8a3 3 0 0 1 0 5.4M17.5 14.2A5.5 5.5 0 0 1 20.5 19"/></svg>';
-const channel = (account) => (account === 'viber' ? 'Viber' : account === 'sms' ? 'SMS' : account.startsWith('whatsapp_') ? 'WA' : accountTitle(account).replace(/^Telegram\s*/, ''));
+const channelMark = (account) => { const mark = element('span', 'person-tile-channel'); mark.append(channelBadge(accountInfo(account), undefined, 14)); return mark; };
 
 function element(tag, className, text) {
   const node = document.createElement(tag);
@@ -85,7 +86,7 @@ export function setupPeopleRow({ chosen, onPick }) {
       body.setAttribute('aria-label', `${chat.title}, ${accountTitle(chat.account)}: ${on ? 'ответ уходит сюда, выключить' : 'отвечать сюда'}`);
       const icon = element('span', 'person-tile-icon');
       icon.innerHTML = chat.group ? GROUP : PERSON;
-      body.append(icon, element('span', 'person-tile-caption', chat.title), element('small', 'person-tile-channel', channel(chat.account)));
+      body.append(icon, element('span', 'person-tile-caption', chat.title), channelMark(chat.account));
       body.onclick = () => onPick(on ? null : chat);
       tile.append(body);
       if (on) tile.append(setIcon(element('span', 'person-tile-speaker'), 'speaker'));

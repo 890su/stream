@@ -42,6 +42,21 @@ export function channelInfo(event) {
   return { key: 'me', glyph: 'note' };
 }
 
+// The owner's looks (`channel_looks` of the capture config), kept here for the places that draw a channel without being
+// handed them — message heads, recipient tiles (app.js sets them, channelsettings.js on every change).
+let stored = {};
+export const setChannelLooks = (looks) => { stored = looks ?? {}; };
+export const channelLooks = () => stored;
+
+// { key, glyph } of a reply chat's account: `by` / `pl` (Telegram), `whatsapp_pl`, `viber`, `sms`.
+export function accountInfo(account) {
+  const name = String(account);
+  if (name === 'viber') return { key: 'viber', glyph: 'viber' };
+  if (name === 'sms') return { key: 'phone', glyph: 'sms' };
+  if (name.startsWith('whatsapp_')) return { key: name, glyph: 'whatsapp' };
+  return { key: `telegram_${name}`, glyph: 'telegram' };
+}
+
 // What to draw for a channel: the owner's settings over the defaults. An empty caption of the owner stays empty; an
 // account the list does not know (a new Telegram account) gets its code as the caption.
 export function lookOf(info, looks = {}) {
@@ -79,7 +94,7 @@ export function channelIcon(look, size = 22) {
 }
 
 // The icon with its caption to the right: <span class="chan"> icon [label] </span>.
-export function channelBadge(info, looks, size = 22) {
+export function channelBadge(info, looks = stored, size = 22) {
   const look = lookOf(info, looks);
   const node = document.createElement('span');
   node.className = 'chan';

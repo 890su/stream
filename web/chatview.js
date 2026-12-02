@@ -1,4 +1,5 @@
 import { accountTitle } from './tgbubble.js';
+import { accountInfo, channelBadge } from './channels.js';
 import { chatOf, snippet } from './projection.js';
 import { makeTaskChange, makePersonChange, ownTask } from './shared.js';
 import { personOf } from './contacts.js';
@@ -133,8 +134,8 @@ export function setupChatView({ feed, composer, correct, notify, openTask = () =
     name.textContent = conversation?.title ?? 'Беседа';
     const channel = document.createElement('span');
     channel.className = 'chat-channel';
-    channel.textContent = channels.map((item) => item.replace(/^Telegram\s*/, 'TG ')).join(', ');
-    $('#chat-title').replaceChildren(name, ...(channel.textContent ? [channel] : []));
+    channel.append(...(conversation?.channels ?? []).filter((item) => item === 'by' || item === 'pl').map((item) => channelBadge(accountInfo(item), undefined, 14)));
+    $('#chat-title').replaceChildren(name, ...(channel.childNodes.length ? [channel] : []));
     $('#chat-title').setAttribute('aria-label', `${conversation?.title ?? 'Беседа'}${channels.length ? `, ${channels.join(', ')}` : ''}: карточка собеседника`);
     // The topic line and the facts: own notes and task notes have no topic of their own; the AI's questions show in
     // any conversation, «Я» included.
@@ -207,6 +208,7 @@ export function setupChatView({ feed, composer, correct, notify, openTask = () =
     await feed.openConversation(next);
     reveal(bar, 'translateY(-8px)');
     sync();
+    composer.focusOnDesktop();
   };
   const close = async () => {
     if (!key) return;

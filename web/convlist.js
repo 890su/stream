@@ -133,7 +133,7 @@ export function convRow(conversation, { now = new Date(), hotHours, counterparti
   body.setAttribute('aria-label', [facts.title, facts.channel, facts.task?.title, facts.snippet, state].filter(Boolean).join(', '));
   const main = element('div', 'conv-main');
   const head = element('div', 'conv-head');
-  head.append(channelBadge(facts.channelInfo, looks));
+  head.append(channelBadge(facts.channelInfo, looks, 18));
   if (facts.kind === 'group') head.append(setIcon(element('span', 'conv-kind'), KIND_ICONS.group));
   head.append(element('span', 'conv-title', facts.title));
   // Line 2: the conversation's task — text, not a button: the whole tile opens the conversation card; the task opens from

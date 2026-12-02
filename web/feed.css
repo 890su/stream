@@ -207,7 +207,7 @@ body.picking #feed-list .burst > .bubble { box-shadow: inset 0 0 0 2px color-mix
 .chan { flex: none; display: inline-flex; align-items: center; gap: 4px; }
 .chan-icon { flex: none; display: block; }
 .chan-image { object-fit: contain; border-radius: 5px; }
-.chan-label { color: var(--muted); font-size: var(--fs-xs); font-weight: 600; }
+.chan-label { color: var(--muted); font-size: 11px; font-weight: 600; }
 .conv-newtask { justify-self: stretch; min-width: 0; padding: 4px 0; border: 0; border-bottom: 1px dashed var(--line); border-radius: 0; background: transparent; color: var(--bar-text); font: inherit; font-size: var(--fs-md); outline: none; }
 .conv-newtask::placeholder { color: var(--link); opacity: .8; }
 .conv-newtask:focus { border-bottom-color: var(--accent); }
@@ -313,7 +313,7 @@ body.picking #feed-list .burst > .bubble { box-shadow: inset 0 0 0 2px color-mix
 .archive-empty { align-self: center; margin: 8px 0; color: var(--muted); font-size: var(--fs-sm); }
 .conv-tile.archived { opacity: .78; }
 .conv-tile.archived .conv-meta { color: var(--muted); }
-.person-tile-channel { flex: none; margin: 0 6px 0 2px; font-size: var(--fs-xs); font-weight: 600; color: var(--muted); }
+.person-tile-channel { flex: none; display: inline-flex; align-items: center; margin: 0 6px 0 2px; font-size: var(--fs-xs); font-weight: 600; color: var(--muted); }
 #people-row .person-tile-body { display: flex; align-items: center; min-width: 0; min-height: 32px; padding-right: 8px; text-align: start; }
 #people-row .person-tile-icon { width: 30px; height: 32px; }
 .case-question.proposal { border-left: 2px solid var(--accent); padding-left: 8px; }

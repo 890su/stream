@@ -202,6 +202,10 @@ request and the job given to a partner).
   or days. The line «ждёт … · N новых» is gone. **Channel looks** («Настройки → Каналы», server-side in `settings.json`,
   `channel_looks`, same on every device): per channel a caption (may be empty), a colour, or an own icon (a picture shrunk
   to 64 px); defaults live in `web/channels.js`. Calls and SMS of a number are one channel, `phone`, one colour.
+  **Channel marks everywhere** (owner, 2026-12-02): the small coloured channel icon with its short caption (as on the tile,
+  a little smaller there) replaces the text «Telegram BY» in a message's head, in the conversation's header and on the
+  recipient tiles (people row, task card). On a computer (mouse pointer) opening a conversation, or the «Переписка» tab
+  of a task, puts the cursor in the input at once; a phone keeps its keyboard down.
   **Link to a task** (owner, 2026-12-02): left of the task line (or of «+ задача…») the tile has a link icon. A tap opens a
   window — the latest tasks, filters (Недавние · Этой беседы · Сегодня · Входящие) and a search; a pick links the
   conversation to that task (what waits, else the latest incoming message goes into it) or, when it already has a task,

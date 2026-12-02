@@ -359,6 +359,8 @@ export function setupComposer(config, { notify, onSent, getViews, linkContext, r
     attach: (next) => link.attach(next),
     record: () => { locked = true; return startRecording(); },
     focus: () => text.focus(),
+    // On a computer (a mouse pointer) entering a conversation puts the cursor in the input; a phone keeps its keyboard down.
+    focusOnDesktop: () => { if (matchMedia('(pointer: fine)').matches && !text.disabled) text.focus({ preventScroll: true }); },
     openAttach: () => togglePanel(attachMenu, attachButton, true),
   };
 }

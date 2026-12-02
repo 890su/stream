@@ -14,6 +14,7 @@ import { taskPage } from './taskpage.js';
 import { taskMoves } from './taskmoves.js';
 import { recheckList } from './recheck.js';
 import { draftCard } from './taskdraft.js';
+import { accountInfo, channelBadge } from './channels.js';
 import { taskThread, recipientHint, talkResolve, cardChat, channelIcon, threadLabel, broadcastGroups, openingParties, threadWithComments } from './tasktalk.js';
 import { partyConversation, cardOrder, pagerOrder, readOrder, talkPane, lastSpeaker, taskActivity, frontOrder, messageParties } from './cardtalk.js';
 import { setIcon, icon as drawIcon, icon } from './icons.js';
@@ -86,7 +87,7 @@ function peopleStrip(task, { directory, conversations, views, save, onTalk, onAd
   // In the thread the chosen are recipients (📣); in a chat — the person whose chat it is.
   const chosen = byTask ? state.chosen : [state.party].filter(Boolean);
   const front = byTask ? [...chosen, ...order.filter((party) => !chosen.includes(party))] : frontOrder(order, state.party, !talk?.swiped);
-  const channelOf = (party) => { const chat = chatFor(party); return chat ? channelIcon(chat.account) : null; };
+  const channelOf = (party) => { const chat = chatFor(party); return chat ? channelBadge(accountInfo(chat.account), undefined, 14) : null; };
   const external = participantsBlock(task, { strip: true, views, nameOf: namer(directory, conversations, views), people: directory?.people ?? [],
     save, savePerson: directory?.savePerson, onAdd, menuGroup: 'chat', emptyLabel: 'Нет собеседников — пишите в ленту задачи',
     // A tap opens that person's chat; a long press in the thread adds or takes out a recipient, in a chat — its channel.

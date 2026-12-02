@@ -1,8 +1,9 @@
-// Telegram messages in the feed (CONCEPT.md §8.2): the header «Telegram BY · имя», forwards, files that were
+// Telegram messages in the feed (CONCEPT.md §8.2): the header — the channel's icon with its caption, then the chat's name, forwards, files that were
 // not downloaded, and the delivery state of a reply sent from the feed. Labels are pure (tested in node);
 // the blocks build DOM. User content goes in through textContent only.
 
 import { icon } from './icons.js';
+import { channelInfo, channelBadge } from './channels.js';
 
 let accounts = {}; // account -> { title }, from /capture-config.json
 let smsDelay = 60; // s an SMS reply waits before the phone takes it (registry/capture.json `sms_delay_s`)
@@ -38,15 +39,17 @@ export function messengerLabel(event) {
   const data = event?.payload?.data ?? {};
   if (data.outbound) {
     const account = data.outbound.connector.replace(/^telegram_/, '');
-    return { head: `→ ${accountTitle(account)} · ${data.outbound.chat_title || 'чат'}`, incoming: false, outbound: true, forward: null, skipped: null };
+    return { head: `→ ${accountTitle(account)} · ${data.outbound.chat_title || 'чат'}`, lead: '→ ', rest: data.outbound.chat_title || 'чат', incoming: false, outbound: true, forward: null, skipped: null };
   }
   if (data.viber) {
     const v = data.viber;
-    return { head: `Viber · ${v.chat}${v.phone && v.phone !== v.chat ? ` · ${v.phone}` : ''}`, incoming: event.author !== 'me', outbound: false, forward: null, skipped: null };
+    const rest = `${v.chat}${v.phone && v.phone !== v.chat ? ` · ${v.phone}` : ''}`;
+    return { head: `Viber · ${rest}`, lead: '', rest, incoming: event.author !== 'me', outbound: false, forward: null, skipped: null };
   }
   if (data.whatsapp) {
     const w = data.whatsapp;
-    return { head: `${accountTitle(`whatsapp_${w.account}`)} · ${w.chat}${w.phone && w.phone !== w.chat ? ` · ${w.phone}` : ''}`, incoming: event.author !== 'me', outbound: false, forward: null, skipped: null };
+    const rest = `${w.chat}${w.phone && w.phone !== w.chat ? ` · ${w.phone}` : ''}`;
+    return { head: `${accountTitle(`whatsapp_${w.account}`)} · ${rest}`, lead: '', rest, incoming: event.author !== 'me', outbound: false, forward: null, skipped: null };
   }
   const t = data.telegram;
   if (!t) return null;
@@ -56,7 +59,7 @@ export function messengerLabel(event) {
   const skipped = t.media_skipped
     ? `${fileWord(t.media_skipped.mime)}${t.media_skipped.name ? ` «${t.media_skipped.name}»` : ''}${sizeLabel(t.media_skipped.size_bytes)} — ${SKIPPED[t.media_skipped.reason] ?? 'не скачан'}`
     : null;
-  return { head: `${accountTitle(t.account)} · ${chat}${author}`, incoming: event.author !== 'me', outbound: false, forward, skipped };
+  return { head: `${accountTitle(t.account)} · ${chat}${author}`, lead: '', rest: `${chat}${author}`, incoming: event.author !== 'me', outbound: false, forward, skipped };
 }
 
 export const deliveryText = (delivery) => (delivery?.connector === 'sms' && SMS_WAITING[delivery.status]) || (delivery?.status === 'done'
@@ -73,7 +76,10 @@ function element(tag, className, text) {
 export function messengerBlock(view) {
   const label = messengerLabel(view.event);
   const box = element('div', 'tg-block');
-  const head = element('button', 'tg-head', label.head);
+  // The channel as its small coloured icon with the short caption (channels.js), then the chat; the full line is the
+  // accessible name.
+  const head = element('button', 'tg-head');
+  head.append(label.lead, channelBadge(channelInfo(view.event), undefined, 14), element('span', 'tg-head-text', label.rest));
   head.type = 'button';
   head.dataset.chatOpen = '';
   head.setAttribute('aria-label', `Показать переписку: ${label.head}`);
