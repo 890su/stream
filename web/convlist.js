@@ -146,7 +146,7 @@ function element(tag, className, text) {
 // The tile: a tap anywhere opens the conversation. `on` — { open(key), newTask(conversation, title), chooseLink(conversation),
 // unlink(conversation), and for the spread list of tasks (tilespread.js) done(task), openTask(id), unlinkTask(conversation, task) }; `decorate` adds the
 // swipes; `archived` — a conversation that waits for nothing; `looks` — how the owner set the channels to look.
-export function convRow(conversation, { now = new Date(), hotHours, counterparties, questions, on, decorate, archived = false, looks = {} }) {
+export function convRow(conversation, { now = new Date(), hotHours, counterparties, questions, on, decorate, archived = false, taskTools = true, looks = {} }) {
   const facts = tileFacts(conversation, { now, hotHours, counterparties, questions });
   const row = element('div', `conv-tile${archived ? ' archived' : facts.hot && facts.section !== 'read' ? ' hot' : ''}${!archived && facts.count > 0 ? ' unread' : ''}`);
   row.dataset.conversation = conversation.key;
@@ -163,7 +163,7 @@ export function convRow(conversation, { now = new Date(), hotHours, counterparti
   // Line 2: the conversation's task — text, not a button: the whole tile opens the conversation card; the task opens from
   // its head or by a swipe. With no task, a field «+ задача…» (owner, 2026-12-02): Enter makes one with what waits.
   let taskLine = null;
-  if (facts.task) taskLine = element('div', `conv-task${facts.task.guessed ? ' guessed' : ''}`, `${on.done ? '' : '▸ '}${facts.task.title}${facts.task.guessed ? ' ?' : ''}`);
+  if (facts.task) taskLine = element('div', `conv-task${facts.task.guessed ? ' guessed' : ''}`, `${on.done && taskTools ? '' : '▸ '}${facts.task.title}${facts.task.guessed ? ' ?' : ''}`);
   else if (on.newTask && conversation.key !== 'me') {
     const input = element('input', 'conv-newtask');
     input.placeholder = '+ задача…';
@@ -208,8 +208,10 @@ export function convRow(conversation, { now = new Date(), hotHours, counterparti
   }
   // Left of the task's title, even when it is the only one: the done box (owner, 2026-12-02). At the end of the line: «+»
   // (a new task) and the pill «N ⌄» that spreads the tile with all the tasks (tilespread.js).
-  const tail = taskLine && facts.task && on.openTask ? taskTail(row, conversation, tileTasks(conversation, now), on, { canAdd: conversation.key !== 'me' }) : null;
-  const check = taskLine && facts.task && on.done ? doneBox(conversation.tasks.find((task) => task.id === facts.task.id) ?? facts.task, on.done) : null;
+  // Not in the «Архив» group (owner, 2026-12-02: «все кроме архивных»): there the line stays as it was. A faded tile of another
+  // group (handled, waits for nothing) has them.
+  const tail = taskTools && taskLine && facts.task && on.openTask ? taskTail(row, conversation, tileTasks(conversation, now), on, { canAdd: conversation.key !== 'me' }) : null;
+  const check = taskTools && taskLine && facts.task && on.done ? doneBox(conversation.tasks.find((task) => task.id === facts.task.id) ?? facts.task, on.done) : null;
   if (check || tail?.nodes.length) {
     if (!taskLine.classList?.contains('conv-taskrow')) {
       const line = element('div', 'conv-taskrow');

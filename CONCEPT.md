@@ -224,7 +224,7 @@ request and the job given to a partner).
   (Enter creates it with what waits); the pill spreads the tile downwards so every open task of the conversation is
   listed — the tile's own first, then the others by their latest message: a done box on the left (closes the task), the
   title (a tap opens the task's card), on the right «remove the link» (takes this conversation's messages out of that
-  task, «Вернуть»). Only one tile is spread at a time: spreading another folds the previous one; the spread tile stays
+  task, «Вернуть»). All this is in every group but «Архив» (owner, 2026-12-02: «все кроме архивных»). Only one tile is spread at a time: spreading another folds the previous one; the spread tile stays
   spread across live updates.
   **Read** (owner, 2026-11-25): opening a conversation (its card, or a task card with that person in full-chat mode)
   reads everything incoming up to the last message shown; a message arriving while it is open is read too; the text on
