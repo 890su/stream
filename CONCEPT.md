@@ -186,6 +186,14 @@ request and the job given to a partner).
   itself, or an act of mine), so the freshest sits at the bottom; opening one writes a read mark and moves that row.
   In «Новые» and «Ждут решения» a new message and opening do not move the conversation: a later incoming does not
   change their moment. No urgency order for now (owner, 2026-11-20).
+  **Groups instead of sections** (owner, 2026-12-02, supersedes the section screen and the folded archive above): the
+  left panel under «Беседы» lists groups, not conversations — **Все · Непрочитанные · Ждут решения · С задачами ·
+  Прочитанные · Архив**, each with a count; the centre shows the chosen group (kept on the device, «Все» by default) as one
+  flat list, the **newest message on top**. The sections and their rules (what is new, what waits for a decision, what is
+  read or archived) are unchanged — they now decide which group a conversation is in. In «Все» nothing is grouped and
+  nothing moves: reading, answering or archiving only changes the tile's style («разобрана …», bold for unread). «С
+  задачами» — an open task of mine's, confirmed and not filed, in the conversation; the archive keeps its own order, the
+  last handled first. The queue moment (`moment`) still decides the waiting time shown on a tile, no longer the place.
   **Read** (owner, 2026-11-25): opening a conversation (its card, or a task card with that person in full-chat mode)
   reads everything incoming up to the last message shown; a message arriving while it is open is read too; the text on
   a queue tile does not count. It is stored in the journal as a `correction` with `op: read` on the last shown incoming

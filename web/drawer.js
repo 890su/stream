@@ -1,4 +1,4 @@
-// The left panel switches between recent conversations, tasks and contacts.
+// The left panel switches between the groups of conversations, tasks and contacts.
 // The choice is kept on this device. On a phone
 // the panel slides in over the centre (the top-bar icon or a swipe from the left); on a wide screen it is a column.
 import { placeEdges } from './edges.js';
@@ -10,7 +10,8 @@ import { isWide, onWideChange } from './layout.js';
 import { holdRender } from './holdrender.js';
 import { contactsNodes } from './contactspanel.js';
 import { favourites, searchConversations } from './favourites.js';
-import { recentConversationNodes } from './drawerrecent.js';
+import { convGroupNodes } from './convgroups.js';
+import { convFilter } from './convfilter.js';
 
 const MODES = ['conversations', 'tasks', 'contacts'];
 const MODE_KEY = 'stream.panelMode';
@@ -27,8 +28,8 @@ function element(tag, className, text) {
 }
 
 // `onContact(key)` — open a conversation; `onPerson(id)` — a person's card on the right; `onTasks()` — show the list
-// of the chosen filter; `onNow()` — the dashboard.
-export function setupDrawer({ feed, onContact, onTask = () => {}, onPerson = () => {}, onTasks = () => {}, onNow = () => {},
+// of the chosen filter; `onNow()` — the dashboard; `onGroups()` — show the chosen group of conversations (the queue).
+export function setupDrawer({ feed, onContact, onTask = () => {}, onPerson = () => {}, onTasks = () => {}, onNow = () => {}, onGroups = () => {},
   pinned = () => [], onFilterChange, onCreateProject = () => {}, onCreateGoal = () => {}, filterTools = null, defaultMode = () => null }) {
   const drawer = document.querySelector('#drawer');
   const backdrop = document.querySelector('#drawer-backdrop');
@@ -39,7 +40,6 @@ export function setupDrawer({ feed, onContact, onTask = () => {}, onPerson = () 
   const tagsBox = document.querySelector('#drawer-tags');
   const modeBox = document.querySelector('#drawer-mode');
   const expanded = new Map();
-  const conversationsState = { query: '' };
   const contactsState = { query: '' };
   let mode = panelMode((() => { try { return localStorage.getItem(MODE_KEY); } catch { return null; } })());
 
@@ -200,8 +200,8 @@ export function setupDrawer({ feed, onContact, onTask = () => {}, onPerson = () 
     document.querySelector('#drawer-title').textContent = mode === 'tasks' && inFeed ? 'Фильтры ленты' : TITLES[mode];
     if (drawer.hidden) return; // drawn when it opens
     if (mode === 'conversations') {
-      bodies.conversations.replaceChildren(...recentConversationNodes(feed.conversations(), conversationsState,
-        (key) => leaveFor(() => onContact(key))));
+      bodies.conversations.replaceChildren(...convGroupNodes({ conversations: feed.conversations(), tags: feed.tagFilter(), active: convFilter.get(),
+        onPick: (id) => { convFilter.set(id); render(); leaveFor(() => onGroups()); } }));
     } else if (mode === 'contacts') {
       const known = new Map(feed.conversations().map((item) => [item.key, item]));
       bodies.contacts.replaceChildren(...contactsNodes({ people: feed.people(), conversations: feed.conversations(), state: contactsState,

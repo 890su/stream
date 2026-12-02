@@ -180,6 +180,8 @@ function setupMessageActions(feed, composer, config) {
     onPerson: (id) => details.openPerson(id),
     onTasks: () => goView?.('tasks'),
     onNow: () => goView?.('now'),
+    // A group of «Беседы» in the panel: the queue shows it from its top.
+    onGroups: async () => { await goView?.('home'); await feed.render({ top: true, quiet: true }); },
     pinned: () => composer.pinned(),
     onFilterChange: updateFilter,
     // ▯ on a phone opens what fits the section: the task filters in Задачи, the conversations elsewhere.

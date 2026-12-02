@@ -29,7 +29,8 @@ import { holdRender } from './holdrender.js';
 import { dayKey, dayLabel } from './days.js';
 import { conversations, conversationKeys } from './conversations.js';
 import { seriesHeads } from './chathead.js';
-import { queueList, waitingCount } from './queue.js';
+import { waitingCount } from './queue.js';
+import { convFilter } from './convfilter.js';
 import { linkMarks } from './linkmark.js';
 import { rowOnScreen, putBack } from './scrollpin.js';
 import { grow, shrink, reduced, play } from './motion.js';
@@ -108,8 +109,8 @@ export function setupFeed({ notify, onQueue, limits, onRender = () => {}, onOpen
 
   // `keep` — { key, top }: the header that was tapped stays where it was; `quiet` — no animation of new rows;
   // `top` — a list goes to the top (true) or to a remembered position (a number); `pin` — rowOnScreen(): that row stays
-  // where it was; `reveal` — the queue's archive was just opened.
-  async function render({ bottom = false, keep = null, quiet = false, top = false, pin = null, reveal = false } = {}) {
+  // where it was.
+  async function render({ bottom = false, keep = null, quiet = false, top = false, pin = null } = {}) {
     const queued = await listEntries();
     const pending = new Map(queued.map((entry) => [entry.event.id, entry]));
     const events = new Map((await cachedEvents()).map((event) => [event.id, event]));
@@ -216,8 +217,8 @@ export function setupFeed({ notify, onQueue, limits, onRender = () => {}, onOpen
     const empty = (text) => { const box = document.createElement('div'); box.className = 'empty'; box.textContent = text; children.push(box); };
     const filtered = Boolean((mode === 'feed' && sourceFilter) || tagFilter.size || conversationKey);
     if (atQueue()) {
-      // The queue: the longest waiting on top, the archive under it (queuehome.js).
-      children.push(...home.nodes({ conversations: convList, tags: [...tagFilter], counterparties: counterpartyList, questions: asked, now }));
+      // The conversations of the group chosen in the left panel, the newest on top (queuehome.js, convfilter.js).
+      children.push(...home.nodes({ conversations: convList, filter: convFilter.get(), tags: [...tagFilter], counterparties: counterpartyList, questions: asked, now }));
     } else if (mode === 'now') {
       // The dashboard: in work on top, paused and next under it (dashboard.js).
       const viewsOf = (task) => task.messages.map((id) => views.get(id)).filter(Boolean);
@@ -273,7 +274,6 @@ export function setupFeed({ notify, onQueue, limits, onRender = () => {}, onOpen
     if (!quiet && newcomers.length <= 3) {
       for (const id of newcomers) { const node = nodes.get(id)?.node; if (node?.isConnected) play(node, [{ opacity: 0, transform: 'translateY(12px)' }, { opacity: 1, transform: 'none' }]); }
     }
-    if (reveal && atQueue()) home.reveal();
     rendered = true;
     onRender();
   }

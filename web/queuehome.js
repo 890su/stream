@@ -1,23 +1,23 @@
-// The conversation queue on the main screen (owner, 2026-11-22: the queue is home again, the left panel keeps only
-// «Задачи» and «Контакты»): the longest waiting on top, the newest last, under them the folded «Архив» of handled
-// conversations, five at a time (convarchive.js); an archive tile swiped either way comes back to the queue. An empty
-// queue says «Всё распределено ✓» with how many were dealt with today (design 2026-11-23); the top bar counts the
-// waiting ones (viewswitch.js). Tiles,
-// swipes (and the mouse at a tile's edge) — convlist.js, convquick.js. feed.js
-// places the nodes and keeps the row being read across redraws (scrollpin.js).
+// The conversation list on the main screen (owner, 2026-12-02): the group chosen in the left panel (convfilter.js — Все,
+// Непрочитанные, Ждут решения, С задачами, Прочитанные, Архив) as one flat list, the newest message on top. No sections
+// and no moving: a conversation read or answered only changes its tile's style. Before that (2026-11-22 … 2026-12-01)
+// the queue had sections with the longest waiting on top and a folded «Архив» under them. An empty «Непрочитанные» says
+// «Всё распределено ✓» with how many were dealt with today (design 2026-11-23); the top bar counts the waiting ones
+// (viewswitch.js). Tiles, swipes (and the mouse at a tile's edge) — convlist.js, convquick.js. feed.js places the nodes
+// and keeps the row being read across redraws (scrollpin.js).
 import { convRow } from './convlist.js';
-import { queueList, archiveList, handledToday, SECTION_TITLES } from './queue.js';
+import { handledToday } from './queue.js';
 import { createArchive } from './convarchive.js';
 import { PULSE_DEFAULTS } from './pulse.js';
+import { filterConversations } from './convfilter.js';
 
-// The queue's sections in screen order with their head text: «Новые · 2», «Ждут решения · 1», «Прочитанные» (no count);
-// an empty section has none. `list` is queueList's order. Pure.
-export function sectionHeads(list) {
-  return ['new', 'decide', 'read'].map((section) => {
-    const items = list.filter((item) => item.queue?.section === section);
-    return { section, title: section === 'read' ? SECTION_TITLES.read : `${SECTION_TITLES[section]} · ${items.length}`, items };
-  }).filter((head) => head.items.length);
-}
+const EMPTY = {
+  all: 'Бесед пока нет.',
+  decide: 'Ничего не ждёт вашего решения.',
+  tasks: 'Нет бесед с открытыми задачами.',
+  read: 'Прочитанных бесед нет.',
+  archive: 'Разобранных бесед пока нет.',
+};
 
 function element(tag, className, text) {
   const node = document.createElement(tag);
@@ -29,34 +29,35 @@ function element(tag, className, text) {
 // `scroller`, `list` — the centre; `render(options)` — the centre's redraw (pin, reveal); `active()` — the queue is on
 // screen; `open(key)` — a tap on a tile opens that conversation.
 export function createQueueHome({ scroller, list, render, active, hasOlder, loadOlder, convQuick, limits, open }) {
-  const archive = createArchive({ scroller, list, active, hasOlder, loadOlder,
-    render: ({ pin = null, reveal = false } = {}) => render({ quiet: true, pin, reveal }) });
+  const pages = createArchive({ scroller, list, active, hasOlder, loadOlder,
+    render: ({ pin = null } = {}) => render({ quiet: true, pin }) });
 
-  // `conversations` — all of them with their queue (conversations.js); `tags` — the tag filter; `questions` — the AI's
-  // waiting questions by message (questions.js), «❓ …» on a tile.
-  function nodes({ conversations, tags, counterparties, questions = new Map(), now = new Date() }) {
+  // `conversations` — all of them with their queue (conversations.js); `filter` — the group; `tags` — the tag filter;
+  // `questions` — the AI's waiting questions by message (questions.js), «❓ …» on a tile.
+  function nodes({ conversations, filter = 'all', tags, counterparties, questions = new Map(), now = new Date() }) {
     const tagged = (view) => tags.every((tag) => view.tags.includes(tag));
     const shown = conversations.filter((item) => item.views.some(tagged));
-    const waiting = queueList(shown);
     const hotHours = (limits.pulse ?? PULSE_DEFAULTS).hot_wait_hours;
-    const tile = (item, inArchive) => convRow(item, { now, hotHours, counterparties, questions, archived: inArchive, decorate: inArchive ? convQuick?.decorateArchived : convQuick?.decorate, on: {
-      open: (key) => open(key),
-    } });
-    const heads = sectionHeads(waiting);
-    const children = [];
-    const needMe = heads.some((head) => head.section !== 'read');
-    if (!needMe && tags.length) children.push(element('div', 'empty', 'Под фильтр ничего не подходит.'));
-    else if (!needMe) {
-      const done = element('div', 'empty queue-done');
-      done.append(element('strong', 'queue-done-title', 'Всё распределено ✓'), element('span', 'queue-done-count', ` · разобрано сегодня: ${handledToday(conversations, now)}`));
-      children.push(done);
+    // A conversation that waits for nothing is drawn as a handled one («разобрана …», «отложена до …»).
+    const tile = (item) => {
+      const archived = !item.queue?.waiting;
+      return convRow(item, { now, hotHours, counterparties, questions, archived, decorate: archived ? convQuick?.decorateArchived : convQuick?.decorate, on: {
+        open: (key) => open(key),
+      } });
+    };
+    const items = filterConversations(shown, filter);
+    if (!items.length) {
+      if (tags.length) return [element('div', 'empty', 'Под фильтр ничего не подходит.')];
+      if (filter === 'new') {
+        const done = element('div', 'empty queue-done');
+        done.append(element('strong', 'queue-done-title', 'Всё распределено ✓'), element('span', 'queue-done-count', ` · разобрано сегодня: ${handledToday(conversations, now)}`));
+        return [done];
+      }
+      return [element('div', 'empty', EMPTY[filter] ?? EMPTY.all)];
     }
-    for (const head of heads) {
-      children.push(element('div', `queue-section queue-section-${head.section}`, head.title), ...head.items.map((item) => tile(item, false)));
-    }
-    children.push(...archive.nodes(archiveList(shown), (item) => tile(item, true)));
-    return children;
+    // Older journal pages bring more conversations to the groups that hold quiet ones.
+    return pages.nodes(items, tile, filter, ['all', 'read', 'archive'].includes(filter));
   }
 
-  return { nodes, reveal: () => archive.reveal() };
+  return { nodes };
 }

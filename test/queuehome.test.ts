@@ -3,7 +3,7 @@ import { test } from 'node:test';
 // @ts-expect-error Browser modules are deliberately buildless JavaScript.
 import { conversations } from '../web/conversations.js';
 // @ts-expect-error Browser modules are deliberately buildless JavaScript.
-import { sectionHeads } from '../web/queuehome.js';
+import { filterConversations, filterCounts, convFilterId } from '../web/convfilter.js';
 // @ts-expect-error Browser modules are deliberately buildless JavaScript.
 import { readMark } from '../web/convquick.js';
 // @ts-expect-error Browser modules are deliberately buildless JavaScript.
@@ -17,7 +17,7 @@ import { aiQuestionsByMessage } from '../web/questions.js';
 // @ts-expect-error Browser modules are deliberately buildless JavaScript.
 import { proposalsByMessage } from '../web/proposals.js';
 // @ts-expect-error Browser modules are deliberately buildless JavaScript.
-import { queueList, waitingCount } from '../web/queue.js';
+import { waitingCount } from '../web/queue.js';
 
 // The queue screen: section heads, unread on a tile, the read mark target. Names and texts are made up.
 const now = new Date('2026-11-18T12:00:00');
@@ -55,14 +55,45 @@ test('readMark: the latest incoming message, only with unread', () => {
   assert.equal(readMark(answered), null);
 });
 
-test('section heads: counts on the first two, none on «Прочитанные» and none for an empty section; the count of waiting excludes read', () => {
-  const list = run([
+const mark = (target: string, ts: string) => ({
+  id: `h${++n}`, schema_version: 1, source: 'app', author: 'me', ts, kind: 'correction', payload: { ref: { type: 'event', id: target }, data: { op: 'answered' } },
+});
+
+// Names and texts are made up. Chats: 1 new (08:00), 2 new (08:30), 3 read (answered 07:10), 4 archived (06:00), 5 a task.
+function sample() {
+  const archived = tg('4', '2026-11-18T06:00:00', 'd');
+  const withTask = tg('5', '2026-11-18T05:00:00', 'e');
+  return run([
     tg('1', '2026-11-18T08:00:00', 'a'), tg('2', '2026-11-18T08:30:00', 'b'),
     tg('3', '2026-11-18T07:00:00', 'c'), mine('3', '2026-11-18T07:10:00', 'ok'),
+    archived, mark(archived.id, '2026-11-18T06:30:00'),
+    withTask, mine('5', '2026-11-18T05:10:00', 'беру'),
+    { id: 't5', schema_version: 1, source: 'app', author: 'me', ts: '2026-11-18T05:20:00', kind: 'task_change', payload: { ref: { type: 'task', id: 't5' }, data: { task: { op: 'create', title: 'Дело', status: 'todo', add: [withTask.id] } } } },
   ]);
-  const heads = sectionHeads(queueList(list));
-  assert.deepEqual(heads.map((head: any) => [head.title, head.items.length]), [['Новые · 2', 2], ['Прочитанные', 1]]);
+}
+const keys = (list: any[], id: string) => filterConversations(list, id).map((item: any) => item.key);
+
+test('the groups hold what they say and the newest message is on top; the counts match', () => {
+  const list = sample();
+  assert.deepEqual(keys(list, 'all'), ['tg:2', 'tg:1', 'tg:3', 'tg:4', 'tg:5']);
+  assert.deepEqual(keys(list, 'new'), ['tg:2', 'tg:1']);
+  assert.deepEqual(keys(list, 'read'), ['tg:3']);
+  assert.deepEqual(keys(list, 'tasks'), ['tg:5']);
+  assert.deepEqual(keys(list, 'archive'), ['tg:4', 'tg:5']); // the last handled first (06:30 before 05:20)
+  assert.deepEqual(filterCounts(list), { all: 5, new: 2, decide: 0, tasks: 1, read: 1, archive: 2 });
   assert.equal(waitingCount(list), 2);
-  assert.deepEqual(sectionHeads(queueList(run([tg('3', '2026-11-18T07:00:00', 'c'), mine('3', '2026-11-18T07:10:00', 'ok')]))).map((head: any) => head.section), ['read']);
-  assert.deepEqual(sectionHeads([]), []);
+  assert.equal(convFilterId('nonsense'), 'all');
+});
+
+test('«Все»: reading or answering changes the style, never the order', () => {
+  const before = keys(sample(), 'all');
+  // Chat 2 read (my reply) and chat 1 untouched: the same order by the newest message, chat 2 now «read».
+  const reply = mine('2', '2026-11-18T08:40:00', 'ок');
+  const list = run([
+    tg('1', '2026-11-18T08:00:00', 'a'), tg('2', '2026-11-18T08:30:00', 'b'), reply,
+    tg('3', '2026-11-18T07:00:00', 'c'), mine('3', '2026-11-18T07:10:00', 'ok'),
+  ]);
+  assert.deepEqual(keys(list, 'all'), ['tg:2', 'tg:1', 'tg:3']);
+  assert.equal(filterConversations(list, 'all')[0].queue.section, 'read');
+  assert.deepEqual(before.slice(0, 3), ['tg:2', 'tg:1', 'tg:3']);
 });
