@@ -42,8 +42,10 @@ export function contextCounts(tasks, contexts) {
 
 // The context a name in the quick add («@телефон») means: the first whose title starts with it, case aside; null if none.
 export function contextByName(contexts, name) {
-  const wanted = String(name ?? '').trim().toLowerCase();
+  // Spaces do not count: «@вгороде» is «В городе» (a sign cannot hold a space).
+  const flat = (text) => String(text ?? '').toLowerCase().replace(/\s+/g, '');
+  const wanted = flat(name);
   if (!wanted) return null;
   const active = contextList(contexts);
-  return active.find((context) => context.title.toLowerCase() === wanted) ?? active.find((context) => context.title.toLowerCase().startsWith(wanted)) ?? null;
+  return active.find((context) => flat(context.title) === wanted) ?? active.find((context) => flat(context.title).startsWith(wanted)) ?? null;
 }

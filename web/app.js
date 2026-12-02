@@ -37,7 +37,7 @@ import { topicOf } from './topic.js';
 import { visibleTasks } from './filters.js';
 import { inWork } from './focus.js';
 import { setupBottomNav } from './bottomnav.js';
-import { setupTaskAdd } from './taskadd.js';
+import { setupTaskAdd, pullToAdd } from './taskadd.js';
 import { viewStore } from './viewstore.js';
 
 let details; // right panel «Подробности» (CONCEPT.md §5)
@@ -300,8 +300,10 @@ async function main() {
   viewSwitch.update = () => { titleUpdate(); nav.update(); };
   nav.update();
   // «+ Задача» on the task lists (taskadd.js, review step 5).
-  setupTaskAdd({ view: () => viewStore.get(), project: () => feed.project(), notify,
+  const taskAdd = setupTaskAdd({ view: () => viewStore.get(), project: () => feed.project(), notify,
+    contexts: () => feed.contexts(), projects: () => feed.projects().filter((project) => project.status === 'active' || project.status === 'paused'), tags: () => feed.knownTags(),
     save: (fields) => composer.queue(makeTaskChange(crypto.randomUUID(), fields)) });
+  pullToAdd(document.querySelector('#messages'), { active: () => document.body.classList.contains('tasks-view') && !document.body.classList.contains('in-chat'), open: taskAdd.open });
   setupQuestions({ getView: (id) => feed.view(id), getTask: (id) => feed.task(id), queue: composer.queue, notify });
   setupLinkMarks({ getTask: (id) => feed.task(id), queue: composer.queue, notify }); // «↩» under a message (linkmark.js)
   setupMessageActions(feed, composer, config);

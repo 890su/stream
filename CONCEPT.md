@@ -644,6 +644,12 @@ least one). The card's «Поля» chips set priority, context (and a new one) 
 «Запланировано» start first; «Входящие» by change, newest first. The list head's «···» menu replaces the grouping
 switch: group by due (the list's own), time of day, priority, context, project, tags, people or not at all; and the tag
 filter — only tags used in that list, several chosen mean a task has all of them.
+**Quick add** (same day): «+ Задача», or a pull of the list down at its top, opens a sheet with one line and signs as in
+Doit.im — `^` when (`^завтра 10:00`, `^пт`, `^через 3 дня`, `^5.12`), `@` context, `#` project (an unknown name is a tag),
+`&` tag, `!` `!!` `!!!` priority, `до пятницы` due (only when a date follows), `~` someday; names with spaces are typed
+without them (`#сайтклиента`). A toolbar of the five signs offers the choices; a line under the input says what will be
+set; «Добавить» keeps the sheet open for the next task («Добавлено: Входящие»), «Готово» closes it. A start or `~`
+decides the box itself. Dates are read without the AI (`web/quickparse.js`, 45 cases in `test/quickparse.test.ts`).
 
 **Ready for sync, not syncing yet:** later any project, goal, context or own filter may be mirrored both ways to
 another service (a CRM, a personal task manager, a Google Sheet) through a connector (§2.3, rule 6). So all four get

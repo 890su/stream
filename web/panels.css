@@ -306,3 +306,16 @@ body.tasks-view #feed-list { flex: 1 0 auto; padding-bottom: 68px; } /* a short 
 .tg-delivery.sms-wait { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; font-weight: 600; }
 .sms-wait-text { font-variant-numeric: tabular-nums; }
 .bubble:has(> .tg-delivery.rejected) { opacity: 0.6; } /* a cancelled reply stays in the conversation, pale */
+
+/* The quick add's toolbar (taskadd.js, owner 2026-12-02, after Doit.im): ^ @ # ! & — each a sign and a drawn icon. */
+.task-add-signs { display: flex; gap: 6px; }
+.task-add-sign { flex: 1 1 0; display: inline-flex; align-items: center; justify-content: center; gap: 4px; min-height: 48px; border: 1px solid var(--line); border-radius: 12px; color: var(--muted); }
+.task-add-sign svg { width: 22px; height: 22px; }
+.task-add-sign-mark { font-size: var(--fs-md); font-weight: 600; }
+.task-add-sign[aria-pressed="true"] { border-color: var(--accent); color: var(--link); }
+.task-add-sign.used { color: var(--link); background: var(--chip); }
+.task-add-helper { display: flex; flex-wrap: wrap; gap: 6px; }
+.task-add-helper .chip { min-height: 40px; }
+.task-add-parsed { margin: 0; color: var(--link); }
+.task-add-done { margin: 0; min-height: 1.2em; color: var(--ok, #3aa86b); font-size: var(--fs-sm); }
+.task-add-boxes .chip:disabled { opacity: .45; }
