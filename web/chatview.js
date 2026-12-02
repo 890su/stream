@@ -7,6 +7,7 @@ import { personFromConversation } from './personcard.js';
 import { reveal, conceal } from './motion.js';
 import { setupPeopleRow, conversationTask, viewsOfChat } from './peoplerow.js';
 import { taskPeople } from './taskpeople.js';
+import { conversationParty, messageParties } from './cardtalk.js';
 import { isOpen } from './taskfold.js';
 import { answerable } from './participants.js';
 import { snoozeMenu } from './snooze.js';
@@ -30,7 +31,7 @@ const $ = (selector) => document.querySelector(selector);
 // the chat of the latest incoming message. With none chosen (switched off, a phone number, a chat with only my
 // messages) the composer continues the conversation's last message, so the note stays in it; own notes («Я») are
 // plain notes. «Не отслеживать» for Telegram conversations.
-export function setupChatView({ feed, composer, correct, notify, openTask = () => {}, openPerson = () => {}, openCounterparty = () => {}, convQuick = null, queueConfig = null, onLeave = () => {}, goTo = () => {} }) {
+export function setupChatView({ feed, composer, correct, notify, openTask = () => {}, openPerson = () => {}, openCounterparty = () => {}, convQuick = null, queueConfig = null, onLeave = () => {}, goTo = () => {}, addToTask = () => {} }) {
   const bar = $('#chat-bar');
   let key = null;
   let applied = null; // the reply chat this view put into the composer
@@ -51,6 +52,12 @@ export function setupChatView({ feed, composer, correct, notify, openTask = () =
     const tasks = tileTasks(conversation);
     return tasks.length === 1 ? feed.task(tasks[0].id) ?? tasks[0] : null;
   };
+  // «+» at the end of the line (owner, 2026-12-02): a contact joins that task; who the line shows already is not offered.
+  const addPerson = (conversation, task) => (!task ? null : {
+    label: `Добавить собеседника в задачу «${task.title}»`,
+    run: (button) => addToTask(task.id, button, { onClose: () => sync(),
+      exclude: [conversationParty(conversation), ...messageParties(task, feed.conversations())].filter(Boolean) }),
+  });
   // Interlocutors over the tags (peoplerow.js): a tap chooses whom the reply goes to.
   const people = setupPeopleRow({ chosen, onAway: (other) => {
     const task = rowTask(feed.conversation());
@@ -211,7 +218,8 @@ export function setupChatView({ feed, composer, correct, notify, openTask = () =
     $('#chat-person').hidden = !personFromConversation(conversation ?? { key });
     // «+» → «Заметка»: the reply switched off, the next message is a note in the conversation (the line shows again).
     $('#note-instead').hidden = !chosen(conversation);
-    people.render(conversation, taskPeople(rowTask(conversation), conversation, feed.conversations()));
+    const shownTask = rowTask(conversation);
+    people.render(conversation, taskPeople(shownTask, conversation, feed.conversations()), addPerson(conversation, shownTask));
     steer();
     showDraft(conversation);
     markRead(conversation, inList);

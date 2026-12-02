@@ -28,6 +28,8 @@ import { dayPlan } from './dayplan.js';
 import { getSetting } from './db.js';
 import { participants } from './participants.js';
 import { participantOptions, setupParticipantPicker } from './participantpicker.js';
+import { joinTask } from './taskjoin.js';
+import { cardChat } from './tasktalk.js';
 import { acceptEvents } from './proposals.js';
 import { rejectEvent, runRecheck } from './recheck.js';
 
@@ -121,6 +123,18 @@ export function setupDetails({ feed, composer, notify, doneCards, config, quick,
         screenBody.querySelector('.task-external-people .people-add')?.focus({ preventScroll: true });
       },
     });
+  }
+
+  // «+» in a conversation's line of interlocutors (chatview.js): the same picker, the pick joins the conversation's task.
+  // `exclude` — who the line already shows; `onClose` — the picker is gone, the line may redraw.
+  function addToTask(taskId, anchor, { exclude = [], onClose } = {}) {
+    const task = feed.task(taskId);
+    if (!task) return;
+    const options = participantOptions({ conversations: feed.conversations(), recipients: composer.knownRecipients(),
+      people: feed.people(), exclude: [...participants(task).map((item) => item.party), ...exclude] });
+    openParticipantPicker(anchor, { options, limit: config.tasks?.card?.participant_suggestions ?? 6, onClose,
+      onPick: (party) => joinTask({ taskId, party, name: options.find((item) => item.party === party)?.title ?? party,
+        reachable: Boolean(cardChat(party, { conversations: feed.conversations() })), task: feed.task, save, notify }) });
   }
 
   // «Изменить» — Doit.im's edit window (taskeditor.js): one save of what changed.
@@ -404,7 +418,7 @@ export function setupDetails({ feed, composer, notify, doneCards, config, quick,
 
   document.querySelector('#planner-button').onclick = () => (current?.kind === 'planner' && !isWide() ? close() : openPlanner());
 
-  return { render, openTask, openMessage, openPerson, openCounterparty, openPlanner, openFor, createFrom, close, closeTask, leaveTask, reopen,
+  return { render, openTask, addToTask, openMessage, openPerson, openCounterparty, openPlanner, openFor, createFrom, close, closeTask, leaveTask, reopen,
     current: () => (taskId ? { kind: 'task', id: taskId } : current), taskOpen: () => Boolean(taskId), screen,
     panel, isOpen: () => !isWide() && panel.classList.contains('open'), recipientsOfCard, replyIn };
 }

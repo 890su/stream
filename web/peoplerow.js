@@ -3,9 +3,9 @@
 // no roles, no «Я», no «Система».
 // As in the task card, the chosen one stands leftmost with 📣 and gets the reply; a tap on another chooses it, a tap
 // on the chosen one switches it off — the next message is then a note in the conversation. Roles stay in the task
-// card. With one active task the line adds everybody else of it (taskpeople.js): a tap opens their conversation. A swipe
-// up spreads the line, one tile per row (peoplespread.js, owner 2026-12-02); a swipe down or a tap on a tile folds it.
-// Pure helpers are tested in node.
+// card. With one active task the line adds everybody else of it (taskpeople.js): a tap opens their conversation; «+» at
+// its right end adds a contact to that task. A swipe up spreads the line, one tile per row (peoplespread.js, owner
+// 2026-12-02); a swipe down or a tap on a tile folds it. Pure helpers are tested in node.
 import { callChatOf, chatOf } from './projection.js';
 import { partyOfEvent } from './parties.js';
 import { accountTitle } from './tgbubble.js';
@@ -85,7 +85,7 @@ function element(tag, className, text) {
 export function setupPeopleRow({ chosen, onPick, onAway = () => {} }) {
   const row = document.querySelector('#people-row');
   let spread = false;
-  let shown = null; // [conversation, others] as drawn
+  let shown = null; // [conversation, others, add] as drawn
   const list = () => row.querySelector('.people-cloud');
   const set = (open) => {
     if (!shown || (open && row.querySelectorAll('.person-tile').length < 2)) return;
@@ -109,15 +109,20 @@ export function setupPeopleRow({ chosen, onPick, onAway = () => {} }) {
     return tile;
   }
 
-  // `others` — the rest of the task's people (taskPeople).
-  function render(conversation, others = []) {
-    if (conversation?.key !== shown?.[0]?.key) spread = false;
-    shown = conversation ? [conversation, others] : null;
+  // `others` — the rest of the task's people (taskPeople); `add` — { label, run(button) }: the line has one task, «+»
+  // adds a contact to it.
+  function render(conversation, others = [], add = null) {
+    const same = conversation?.key === shown?.[0]?.key;
+    if (!same) spread = false;
+    shown = conversation ? [conversation, others, add] : null;
+    // While the contact picker is open at «+», its button stays; the line is drawn when the picker closes.
+    if (same && row.querySelector('.people-add[data-holding]')) return;
     const talking = conversation && conversation.key !== 'me';
+    const adding = talking ? add : null;
     const chats = talking ? replyChats(conversation) : [];
     const away = talking ? others.filter((other) => !chats.some((chat) => chat.key === other.chat.key)) : [];
     const count = chats.length + away.length;
-    if (!count) { spread = false; row.hidden = true; row.replaceChildren(); return; }
+    if (!count && !adding) { spread = false; row.hidden = true; row.replaceChildren(); return; }
     if (count < 2) spread = false;
     const scrolled = spread ? list()?.scrollTop ?? 0 : 0;
     const current = chosen(conversation);
@@ -141,6 +146,16 @@ export function setupPeopleRow({ chosen, onPick, onAway = () => {} }) {
     }
     cloud.append(inner);
     line.append(cloud);
+    if (adding) {
+      const plus = element('button', 'people-add', '+');
+      plus.type = 'button';
+      plus.setAttribute('aria-label', adding.label);
+      plus.title = adding.label;
+      plus.setAttribute('aria-haspopup', 'dialog');
+      plus.setAttribute('aria-expanded', 'false');
+      plus.onclick = () => adding.run(plus);
+      line.append(plus);
+    }
     box.append(line);
     const parts = [box];
     if (count > 1) {

@@ -235,6 +235,9 @@ request and the job given to a partner).
   opens their conversation with that chat chosen; the line keeps that task's people while one moves between them. A swipe
   **up** on the line (or a tap on its grip, shown with two tiles and more) spreads it — one tile per row; a swipe **down**
   on that field, or choosing a tile, folds it. In the spread field a tap only chooses, it never switches the reply off.
+  «+» at the right end of that line (owner, 2026-12-02) adds a contact to the conversation's task as a plain participant
+  («Участник»), with «Вернуть»; a contact who cannot be answered gets no tile — the toast says so. Their messages are
+  not moved into the task.
   On a desktop the tile does not slide out when the mouse nears its edges (owner, 2026-12-02); swipes are for touch, a
   right click gives the tile's actions.
   **Read** (owner, 2026-11-25): opening a conversation (its card, or a task card with that person in full-chat mode)
