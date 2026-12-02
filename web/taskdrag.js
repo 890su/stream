@@ -1,7 +1,8 @@
 // Dragging a task row by its handle (owner, 2026-11-30, like Doit.im): anywhere in its list, into another day of
 // «Запланировано», onto a box, a project or a goal in the left panel. The handle takes the pointer at once (no long press:
 // it has `touch-action: none`), a ghost follows it, a line shows where it lands; near the list's edges the list
-// scrolls. ↑ / ↓ on the focused handle move the row by one. What a drop changes is the caller's (`onDrop`).
+// scrolls. ↑ / ↓ on the focused handle move the row by one. What a drop changes is the caller's (`onDrop`). On a touch screen
+// the handle is hidden and the «Готово» mark drags the row (dragByMark, owner 2026-12-02).
 
 function scrollParent(node) {
   for (let at = node.parentElement; at; at = at.parentElement) {
@@ -31,15 +32,11 @@ function targetAt(x, y, item) {
   return null;
 }
 
-// The handle of one row. `onDrop({ target, place, group } | { box } | { project } | { goal })`.
-export function dragHandle(item, task, onDrop) {
-  const handle = document.createElement('button');
-  handle.type = 'button';
-  handle.className = 'task-drag';
-  handle.textContent = '⠿';
-  handle.setAttribute('aria-label', `Перетащить: ${task.title}`);
-  handle.title = 'Перетащить (↑ ↓ — на одну строку)';
+// The drag of one row, started by a pointer on `source` (the handle, or the «Готово» mark of a phone). `onDrop({ target,
+// place, group } | { box } | { project } | { goal })`. `wasDrag()` — a drag just ended: the click that follows it is not a tap.
+function dragCore(item, onDrop) {
   let drag = null;
+  let justDragged = false;
 
   const stop = (drop) => {
     if (!drag) return;
@@ -48,6 +45,7 @@ export function dragHandle(item, task, onDrop) {
     ghost?.remove();
     item.classList.remove('dragging');
     clear();
+    if (ghost) { justDragged = true; setTimeout(() => { justDragged = false; }, 400); }
     drag = null;
     if (!drop || !found) return;
     if (found.target) onDrop({ target: found.target, place: found.mark === 'drop-before' ? 'before' : 'after', group: found.group });
@@ -85,12 +83,12 @@ export function dragHandle(item, task, onDrop) {
     window.removeEventListener('keydown', onKey);
   }
 
-  handle.addEventListener('pointerdown', (event) => {
+  function begin(event, source) {
     if (event.button !== 0 || drag) return;
     for (const stray of document.querySelectorAll('.task-ghost')) stray.remove();
     event.preventDefault();
     event.stopPropagation(); // not a swipe, not a long press of the row
-    try { handle.setPointerCapture(event.pointerId); } catch { /* the window listeners carry the drag */ }
+    try { source.setPointerCapture(event.pointerId); } catch { /* the window listeners carry the drag */ }
     const rect = item.getBoundingClientRect();
     drag = { id: event.pointerId, x0: event.clientX, y0: event.clientY, y: event.clientY, dy: event.clientY - rect.top, rect, ghost: null, found: null, scroller: scrollParent(item), timer: 0 };
     window.addEventListener('pointermove', onMove);
@@ -98,7 +96,7 @@ export function dragHandle(item, task, onDrop) {
     window.addEventListener('pointercancel', onCancel);
     window.addEventListener('blur', onCancel);
     window.addEventListener('keydown', onKey);
-  });
+  }
   function move(event) {
     drag.y = event.clientY;
     if (!drag.ghost) {
@@ -116,6 +114,19 @@ export function dragHandle(item, task, onDrop) {
     drag.found = targetAt(event.clientX, event.clientY, item);
     drag.found?.node.classList.add(drag.found.mark);
   }
+  return { begin, wasDrag: () => justDragged };
+}
+
+// The handle of one row (a mouse; a phone hides it and drags by the mark — dragByMark).
+export function dragHandle(item, task, onDrop) {
+  const handle = document.createElement('button');
+  handle.type = 'button';
+  handle.className = 'task-drag';
+  handle.textContent = '⠿';
+  handle.setAttribute('aria-label', `Перетащить: ${task.title}`);
+  handle.title = 'Перетащить (↑ ↓ — на одну строку)';
+  const core = dragCore(item, onDrop);
+  handle.addEventListener('pointerdown', (event) => core.begin(event, handle));
   handle.addEventListener('click', (event) => event.stopPropagation());
   handle.addEventListener('keydown', (event) => {
     if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return;
@@ -125,4 +136,13 @@ export function dragHandle(item, task, onDrop) {
     if (next) onDrop({ target: next.dataset.task, place: event.key === 'ArrowUp' ? 'before' : 'after', group: item.dataset.group, keyboard: true });
   });
   return handle;
+}
+
+// A phone drags a row by its «Готово» mark (owner, 2026-12-02): the handle is hidden there and the title gets its room.
+// A tap on the mark still finishes the task; once the finger has moved, it is a drag and the click after it is dropped.
+// Only touch and pen start it — a mouse has the handle.
+export function dragByMark(item, mark, onDrop) {
+  const core = dragCore(item, onDrop);
+  mark.addEventListener('pointerdown', (event) => { if (event.pointerType !== 'mouse') core.begin(event, mark); });
+  mark.addEventListener('click', (event) => { if (core.wasDrag()) { event.stopPropagation(); event.preventDefault(); } }, true);
 }

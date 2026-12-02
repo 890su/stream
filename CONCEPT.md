@@ -646,7 +646,7 @@ a project's `goal`; the project kind `goal` is shown as «проект с рез
 «Сделать проектом»; 4 own filters as journal events (`filter_change`: conditions in the language of
 `registry/filters.json`, grouping, order), the trash; 5 repeats like Doit (weekdays, «2nd Tuesday», an end) and
 several reminders delivered by the Android companion; 6 reviews (morning, evening, weekly); 7 the triage sets the new
-fields. **Rows and the card like Doit.im** (owner, 2026-11-30): a row is ⠿ (drag handle) · ○ · the title on a line
+fields. **Rows and the card like Doit.im** (owner, 2026-11-30): a row is ⠿ (drag handle; on a touch screen hidden — the done mark drags the row, a tap still closes the task) · ○ · the title on a line
 of its own (up to two lines) · under it one quiet line: the date (the start: a time today, «завтра», a weekday, «4.12»;
 else «до» the due; a passed one orange — none when the group's head says it, only the time then), then the facts
 (project, ☑, people; my own tasks do not say «Я») · ⚡ at the end (2026-12-01: the date before the title squeezed it). **Manual order everywhere** (owner, 2026-11-30, overrides «only in a project»): one

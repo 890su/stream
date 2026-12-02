@@ -8,7 +8,7 @@ import { makeTaskChange } from './shared.js';
 import { reduced } from './motion.js';
 import { swipe, hold } from './swipe.js';
 import { startWork, pauseWork } from './focus.js';
-import { dragHandle } from './taskdrag.js';
+import { dragHandle, dragByMark } from './taskdrag.js';
 import { boltButton } from './cardparts.js';
 
 
@@ -83,7 +83,7 @@ export function createTaskQuick({ queue, notify, config, onHold = null, current 
     }, isOpen ? `Готово: ${task.title}` : `Вернуть в работу: ${task.title}`);
     mark.append(element('span', 'task-check-ring'));
     item.prepend(mark);
-    if (onDrop && isOpen) item.prepend(dragHandle(item, task, onDrop));
+    if (onDrop && isOpen) { item.prepend(dragHandle(item, task, onDrop)); dragByMark(item, mark, onDrop); }
     // ⚡ (Doit Now): in work now and on top of «▶ Сейчас»; the task in work before is paused with where I stopped.
     // The time is in the task's log (cardtalk.js taskActivity: «⚡ в работе», on leaving — how long). Again — a pause.
     if (isOpen && item.classList.contains('task-item')) {

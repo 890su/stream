@@ -72,6 +72,11 @@ button.task-section[aria-expanded="true"]::after { transform: rotate(90deg); }
 .task-date.today { color: var(--link); }
 .task-date.late { color: var(--warn); }
 .task-drag { flex: none; align-self: stretch; width: 20px; margin-right: -8px; padding: 0; border-radius: 12px 0 0 12px; touch-action: none; cursor: grab; color: var(--muted); opacity: .28; font-size: 15px; line-height: 1; }
+/* A touch screen has no handle (owner, 2026-12-02): the row is dragged by its «Готово» mark, which then takes the pointer at once. */
+@media (pointer: coarse) {
+  .task-drag { display: none; }
+  .task-item .task-check:not(.checked) { touch-action: none; }
+}
 .task-drag:hover, .task-drag:focus-visible { opacity: .9; }
 .task-drag:active { cursor: grabbing; }
 .task-now { flex: none; width: 40px; height: 44px; display: grid; place-items: center; border-radius: 10px; }
