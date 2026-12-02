@@ -28,7 +28,7 @@ export function defaultBox(view) {
 
 // The `task_change` create fields of a new task of mine in `box`. `parsed` — what the signs of the line set
 // (quickparse.js): a start or «someday» decides the box itself; a due, priority, context, tags and project are added.
-export function addFields(title, box, { now = new Date(), project = null, parsed = null } = {}) {
+export function addFields(title, box, { now = new Date(), project = null, parsed = null, projects = [] } = {}) {
   const decided = parsed?.start ? 'dated' : parsed?.someday ? 'someday' : box;
   const base = decided === 'dated' ? { start: { date: parsed.start.date, time: parsed.start.time ?? null } } : boxChange({ status: 'todo' }, decided, { now, time: null });
   const fields = { op: 'create', title, status: 'todo', roles: { author: 'me', responsible: 'me', executors: ['me'] }, ...base };
@@ -38,6 +38,7 @@ export function addFields(title, box, { now = new Date(), project = null, parsed
   if (parsed?.due) fields.due = parsed.due;
   if (parsed?.priority) fields.priority = parsed.priority;
   if (parsed?.context) fields.context = parsed.context;
+  else if (chosenProject) { const own = projects.find((item) => item.id === chosenProject)?.context; if (own) fields.context = own; } // the project's default context (stage 3)
   if (parsed?.tags?.length) fields.tags_add = parsed.tags;
   return fields;
 }
@@ -215,7 +216,7 @@ export function setupTaskAdd(deps) {
     input.value = '';
     refresh();
     try {
-      await deps.save(addFields(title, chosen, { project: project?.id ?? null, parsed: parsed.title ? parsed : { ...parsed, title } }));
+      await deps.save(addFields(title, chosen, { project: project?.id ?? null, projects: lookup().projects, parsed: parsed.title ? parsed : { ...parsed, title } }));
       const where = parsed.start ? 'Запланировано' : parsed.someday ? 'Когда-нибудь' : ADD_BOXES.find((box) => box.id === chosen).title;
       done.textContent = `Добавлено: ${where}`;
       clearTimeout(timer);
@@ -232,7 +233,7 @@ export function setupTaskAdd(deps) {
       for (const entry of entries) {
         const parsed = parseQuick(entry.line, lookup());
         const title = parsed.title.replace(/\s+/g, ' ').trim() || entry.line;
-        const fields = addFields(title, chosen, { project: project?.id ?? null, parsed });
+        const fields = addFields(title, chosen, { project: project?.id ?? null, projects: lookup().projects, parsed });
         if (entry.items.length) fields.items_add = entry.items.map((text) => ({ id: crypto.randomUUID(), text }));
         await deps.save(fields);
         count += 1;

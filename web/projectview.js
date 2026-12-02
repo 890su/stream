@@ -1,7 +1,8 @@
 // One project in the «Задачи» view (CONCEPT.md §2.11): a header (title, kind, status, «Изменить», ×) with the next
 // action warning, and a head per section with «+» to add a task right there. The project's own sections come from
 // projects.js; every change goes through `actions` (feed → app: saving project and task changes).
-import { KINDS, PROJECT_STATUSES, SOURCE_TITLES, projectSections } from './projects.js';
+import { KINDS, PROJECT_STATUSES, SOURCE_TITLES, projectSections, isInactive } from './projects.js';
+import { localDay } from './boxes.js';
 import { accountTitle, accountKeys } from './tgbubble.js';
 import { isOpen } from './taskfold.js';
 
@@ -37,13 +38,32 @@ export function inlineForm(placeholder, onSubmit, { value = '', max = 200 } = {}
   return form;
 }
 
-// actions: { saveProject(change), addTask(title, section), leave() }
+const dayWord = (day) => day.split('-').reverse().join('.');
+
+// A labelled date field with «×» to clear it: `onChange('YYYY-MM-DD' | null)`.
+export function dateField(label, value, onChange) {
+  const box = element('div', 'project-date');
+  const input = Object.assign(document.createElement('input'), { type: 'date', value: value ?? '' });
+  input.setAttribute('aria-label', label);
+  input.onchange = () => onChange(input.value || null);
+  box.append(element('span', 'picker-section', label), input);
+  if (value) box.append(button('icon-button', '×', () => onChange(null), `Убрать: ${label}`));
+  return box;
+}
+
+// Where the project stands in words: active, not begun yet (a start ahead, someday), or its own status.
+export function projectState(project, today = localDay(new Date())) {
+  if (isInactive(project, today)) return project.someday ? 'неактивен · когда-нибудь' : `неактивен до ${dayWord(project.start)}`;
+  return PROJECT_STATUSES[project.status] ?? project.status;
+}
+
+// actions: { saveProject(change), addTask(title, section), leave(), goals() [{ id, title }], contexts() [{ id, title }] }
 export function projectHead(project, tasks, actions) {
   const box = element('div', 'project-head');
   const top = element('div', 'project-top');
   top.append(element('h2', 'project-title', project.title), button('icon-button', '×', actions.leave, 'Закрыть проект'));
   const open = tasks.filter((task) => isOpen(task)).length;
-  box.append(top, element('p', 'project-meta', `${KINDS[project.kind] ?? project.kind} · ${PROJECT_STATUSES[project.status] ?? project.status} · открыто ${open}`));
+  box.append(top, element('p', 'project-meta', [KINDS[project.kind] ?? project.kind, projectState(project), project.due ? `срок ${dayWord(project.due)}` : '', `открыто ${open}`].filter(Boolean).join(' · ')));
 
   // A goal needs a next step: say so when the «next» section is empty (CONCEPT.md §2.11).
   const next = project.sections.find((section) => section.role === 'next');
@@ -67,11 +87,34 @@ export function projectHead(project, tasks, actions) {
   };
   edit.append(
     button('link-button', 'Переименовать', () => edit.append(inlineForm('Название проекта', (title) => actions.saveProject({ title }), { value: project.title, max: 120 }))),
-    scopeBlock(project, actions), chips(PROJECT_STATUSES, project.status, 'status'), chips(KINDS, project.kind, 'kind'), sourcesBlock(project, actions),
+    scopeBlock(project, actions), chips(PROJECT_STATUSES, project.status, 'status'), chips(KINDS, project.kind, 'kind'), ...beginBlock(project, actions), sourcesBlock(project, actions),
     button('link-button', '+ Раздел', () => edit.append(inlineForm('Название раздела', (title) => actions.saveProject({ sections: [...project.sections, { id: crypto.randomUUID().slice(0, 8), title: line(title, 60) }] }), { max: 60 }))),
   );
   box.append(button('link-button project-edit-toggle', 'Изменить', () => { edit.hidden = !edit.hidden; editing = edit.hidden ? null : project.id; }), edit);
   return box;
+}
+
+// The goal, the start («активный» from that day; before it the project is inactive), someday, the due and the context
+// new tasks get (CONCEPT.md §2.12, stage 3).
+function beginBlock(project, actions) {
+  const pick = (heading, items, current, key, none) => {
+    const row = element('div', 'chips');
+    row.append(element('span', 'picker-section', heading));
+    for (const item of [{ id: null, title: none }, ...items]) {
+      const chip = button(`chip ${(current ?? null) === item.id ? 'on' : 'suggest'}`, item.title, () => actions.saveProject({ [key]: item.id }));
+      chip.setAttribute('aria-pressed', String((current ?? null) === item.id));
+      row.append(chip);
+    }
+    return row;
+  };
+  const goals = actions.goals?.() ?? [];
+  const contexts = actions.contexts?.() ?? [];
+  const someday = button(`chip ${project.someday ? 'on' : 'suggest'}`, 'Когда-нибудь', () => actions.saveProject({ someday: !project.someday, ...(project.someday ? {} : { start: null }) }));
+  someday.setAttribute('aria-pressed', String(Boolean(project.someday)));
+  return [goals.length || project.goal ? pick('Цель', goals, project.goal, 'goal', 'Без цели') : null,
+    dateField('Начало проекта', project.start, (start) => actions.saveProject({ start, ...(start ? { someday: false } : {}) })), someday,
+    dateField('Срок проекта', project.due, (due) => actions.saveProject({ due })),
+    contexts.length ? pick('Контекст новых задач', contexts, project.context, 'context', 'Без контекста') : null].filter(Boolean);
 }
 
 // «Что сюда относится»: the project's scope in the owner's words — the triage puts a task here only when it fits

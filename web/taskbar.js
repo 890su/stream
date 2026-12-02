@@ -7,6 +7,7 @@ import { holding } from './holdrender.js';
 import { personParty } from './parties.js';
 import { whenWindow } from './whenpicker.js';
 import { setIcon } from './icons.js';
+import { taskMoves, moveActions } from './taskmoves.js';
 
 function element(tag, className, text) {
   const node = document.createElement(tag);
@@ -116,8 +117,11 @@ export function actionBar(task, ctx) {
     })]),
     delegate: () => show('delegate', people('delegate', `Поручено: «${task.title}»`, true)),
     reply: () => { finish(); ctx.onReply?.(); },
-    more: () => show('more', moreActions(task).map((item) => button('chip suggest', item.label, () => {
-      if (item.id === 'wait') show('wait', people('wait', `Ждём: «${task.title}»`, false));
+    more: () => show('more', [...moreActions(task), ...moveActions(task)].map((item) => button('chip suggest', item.label, () => {
+      if (item.id === 'move') { finish(); taskMoves.move([task]); }
+      else if (item.id === 'project') { finish(); taskMoves.project(task); }
+      else if (item.id === 'select') { finish(); taskMoves.select(task); }
+      else if (item.id === 'wait') show('wait', people('wait', `Ждём: «${task.title}»`, false));
       else if (item.id === 'defer') show('defer', dates((day, label) => run('defer', morning(day), `Отложено до «${label}»: «${task.title}»`)));
       else run(item.id, undefined, `${item.label}: «${task.title}»`);
     }))),

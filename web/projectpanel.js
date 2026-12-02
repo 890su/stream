@@ -1,6 +1,7 @@
 // Projects outside the project view (CONCEPT.md §2.11): the tree in the left panel of Задачи (a tap opens the project,
 // «+ Проект» creates one) and the «Проект» line in task details (which project and section the task lives in).
-import { projectTree, defaultSections, KINDS } from './projects.js';
+import { projectTree, defaultSections, KINDS, isInactive } from './projects.js';
+import { localDay } from './boxes.js';
 import { inlineForm } from './projectview.js';
 import { holding } from './holdrender.js';
 
@@ -23,11 +24,12 @@ function button(className, text, onClick, label) {
 export function projectTreeBlock({ projects, tasks, current, onOpen, onCreate, all = false, onAll }) {
   const box = element('div', 'drawer-projects');
   const rows = projectTree(projects, tasks, { all });
+  const today = localDay(new Date());
   for (const { project, depth, open } of rows) {
-    const row = button(`drawer-contact project-row${project.id === current ? ' on' : ''}${project.status === 'active' ? '' : ' muted'}`, '', () => onOpen(project.id));
+    const row = button(`drawer-contact project-row${project.id === current ? ' on' : ''}${project.status === 'active' && !isInactive(project, today) ? '' : ' muted'}`, '', () => onOpen(project.id));
     row.dataset.dropProject = project.id; // a task row dragged here moves into the project (taskdrag.js)
     row.style.paddingInlineStart = `${12 + depth * 16}px`;
-    row.append(element('span', 'drawer-title', `${project.kind === 'goal' ? '◎' : '▸'} ${project.title}`), element('span', 'drawer-count', open ? String(open) : ''));
+    row.append(element('span', 'drawer-title', `${project.kind === 'goal' ? '▣' : '▸'} ${project.title}`), element('span', 'drawer-count', open ? String(open) : ''));
     row.setAttribute('aria-pressed', String(project.id === current));
     box.append(row);
   }

@@ -55,10 +55,10 @@ export function makeTaskChange(taskId, task, { id = crypto.randomUUID(), ts = ne
 }
 
 // A project change by the owner (CONCEPT.md §2.11): create or update.
-export function makeProjectChange(projectId, project) {
+export function makeProjectChange(projectId, project, { id = crypto.randomUUID(), ts = new Date().toISOString() } = {}) {
   return {
     event: {
-      id: crypto.randomUUID(), schema_version: 1, source: 'app', author: 'me', ts: new Date().toISOString(), kind: 'project_change',
+      id, schema_version: 1, source: 'app', author: 'me', ts, kind: 'project_change',
       payload: { ref: { type: 'project', id: projectId }, data: { project } },
     },
     files: [],

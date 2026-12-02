@@ -3,6 +3,7 @@
 import { contextList, contextCounts } from './contexts.js';
 import { MORE_LISTS, WHEN, WHOSE, applyView, countsFor, viewTitle, isDefaultView } from './viewstate.js';
 import { projectTreeBlock } from './projectpanel.js';
+import { goalTreeBlock } from './goalpanel.js';
 import { BOXES } from './boxes.js';
 import { icon } from './icons.js';
 
@@ -85,6 +86,10 @@ export function viewPanel(ctx) {
   const tree = projectTreeBlock({ projects, tasks, current: project, onCreate: ctx.onCreateProject,
     onOpen: (id) => open({ when: 'all', whose: 'all', where: { project: id } }) });
   box.append(section('projects', 'Проекты', expanded, Boolean(project), tree));
+  // Цели (stage 3): a result above projects and tasks; a tap opens the goal's page.
+  const goal = view.where?.goal;
+  box.append(section('goals', 'Цели', expanded, Boolean(goal), goalTreeBlock({ goals: ctx.goals ?? [], projects, tasks, current: goal, onCreate: ctx.onCreateGoal ?? (() => {}),
+    onOpen: (id) => open({ when: 'all', whose: 'all', where: { goal: id } }) })));
   // Контексты (Doit.im's «Contexts», 2026-12-02): where or with what a task is done; a tap shows my open tasks of it.
   const contexts = contextList(ctx.contexts ?? []);
   if (contexts.length) {

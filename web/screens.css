@@ -150,6 +150,16 @@ button.task-section[aria-expanded="true"]::after { transform: rotate(90deg); }
 .project-warn .link-button, .project-head > .link-button, .project-edit > .link-button { justify-self: start; }
 .project-edit { display: grid; gap: 8px; }
 .project-edit[hidden] { display: none; }
+.project-date { display: flex; align-items: center; gap: 8px; }
+.project-date input { min-height: 40px; border: 1px solid var(--line); border-radius: 8px; background: transparent; color: var(--bar-text); padding: 4px 8px; font: inherit; }
+/* Goals (goalview.js, goalpanel.js) */
+.goal-progress { height: 6px; border-radius: 3px; background: var(--chip); overflow: hidden; }
+.goal-progress-fill { display: block; height: 100%; background: var(--accent); }
+.goal-description { margin: 2px 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.goal-project { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; min-height: 44px; padding: 6px 2px; border-bottom: 1px solid var(--line); text-align: left; }
+.goal-project-title { min-width: 0; overflow-wrap: anywhere; }
+.goal-project-count { flex: none; color: var(--muted); font-size: var(--fs-sm); font-variant-numeric: tabular-nums; }
+.goal-warn { margin: 0 0 4px; font-size: var(--fs-sm); }
 .project-section { display: flex; align-items: center; }
 .project-section.next .task-section-title { color: var(--link); }
 .project-section-tools { margin-left: auto; display: inline-flex; }
@@ -159,6 +169,8 @@ button.task-section[aria-expanded="true"]::after { transform: rotate(90deg); }
 .project-form input:focus { border-bottom-color: var(--accent); }
 .drawer-projects { display: grid; gap: 2px; }
 .drawer-projects .chips { margin: 6px 6px 4px; }
+.project-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 44px; }
+.project-row .drawer-title { flex: 1; min-width: 0; }
 .project-row.muted .drawer-title { color: var(--muted); }
 .details-project { display: grid; gap: 6px; }
 .details-project-pick { justify-self: start; }
@@ -612,3 +624,35 @@ dialog.screen { padding-bottom: max(env(safe-area-inset-bottom), env(keyboard-in
 .card-pomo { display: inline-flex; align-items: center; gap: 4px; margin-left: auto; }
 .card-pomo-step { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; color: var(--link); font-size: 22px; line-height: 1; }
 .card-pomo .task-est { margin-right: 0; }
+
+/* The edit mode of a list and «Переместить» (taskedit.js, movesheet.js; stage 3) */
+body.task-editing .task-drag, body.task-editing .task-now, body.task-editing .task-add-fab { display: none !important; }
+body.task-editing .task-item { cursor: pointer; }
+body.task-editing .task-check { pointer-events: none; }
+body.task-editing .task-item.picked { background: color-mix(in srgb, var(--accent) 12%, transparent); }
+body.task-editing .task-item.picked .task-check-ring { position: relative; border-color: var(--accent); background: var(--accent); }
+body.task-editing .task-item.picked .task-check-ring::after { content: ''; position: absolute; left: 6px; top: 2px; width: 6px; height: 11px; border: solid var(--bar, #fff); border-width: 0 2px 2px 0; transform: rotate(45deg); }
+body.task-editing .bottom-nav, body.task-editing .composer-area { display: none !important; }
+.edit-bar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; display: grid; gap: 2px; padding: 4px 6px calc(6px + env(safe-area-inset-bottom)); background: var(--bar); border-top: 1px solid var(--line); }
+.edit-head { display: flex; align-items: center; gap: 4px; }
+.edit-count { color: var(--muted); font-size: var(--fs-sm); }
+.edit-actions { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
+.edit-close, .edit-button { min-height: 44px; border-radius: 10px; color: var(--link); font-size: var(--fs-sm); line-height: 1.2; }
+.edit-close { width: 44px; color: var(--bar-text); font-size: var(--fs-lg); }
+.edit-button { padding: 4px 2px; }
+.edit-button:disabled { color: var(--muted); opacity: .45; }
+.edit-button:not(:disabled):active, .edit-close:active { background: var(--press); }
+.move-sheet { max-height: 82dvh; overflow-y: auto; }
+.move-boxes { display: flex; flex-wrap: wrap; gap: 6px; }
+.move-boxes .chip { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; }
+.move-boxes .row-icon { width: 18px; height: 18px; }
+.move-tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; padding: 3px; border-radius: 10px; background: var(--chip); }
+.move-tab { min-height: 40px; border-radius: 8px; color: var(--muted); font-size: var(--fs-md); }
+.move-tab.on { background: var(--panel); color: var(--bar-text); font-weight: 600; box-shadow: var(--shadow); }
+.move-list { display: grid; }
+.move-row { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 48px; padding: 6px 4px; border-bottom: 1px solid var(--line); text-align: left; }
+.move-row-title { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.move-row-hint { flex: none; color: var(--muted); font-size: var(--fs-sm); }
+.move-row.on .move-row-title { color: var(--link); font-weight: 600; }
+.move-row .row-icon { width: 20px; height: 20px; flex: none; color: var(--link); }
+.move-new { color: var(--link); }

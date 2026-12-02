@@ -22,6 +22,7 @@ import { foldPeople, foldCounterparties, markCounterparties } from './contacts.j
 import { foldContexts, markContexts } from './contexts.js';
 import { viewStore } from './viewstore.js';
 import { foldProjects, markNext } from './projects.js';
+import { foldGoals, markGoals } from './goals.js';
 import { holdRender } from './holdrender.js';
 import { dayKey, dayLabel } from './days.js';
 import { conversations, conversationKeys } from './conversations.js';
@@ -38,7 +39,7 @@ const OLD_MODES = { cases: 'conversations', messages: 'feed' }; // views saved b
 const DEFAULT_CONVERSATIONS = { queue: { since: '2026-11-13T00:00:00Z', snooze: { minutes: [15, 60, 180], noon: { hour: 12, until_hour: 11 }, evening: { hour: 18, until_hour: 17 },
   tomorrow_day: { hour: 13, from_hour: 17 }, morning: { hour: 9 } } } };
 
-export function setupFeed({ notify, onQueue, limits, onRender = () => {}, onOpenTask = () => {}, onOpenConversation = () => {}, taskCard = () => null, quick = null, convQuick = null, onMoreLists = () => {}, projectActions = null }) {
+export function setupFeed({ notify, onQueue, limits, onRender = () => {}, onOpenTask = () => {}, onOpenConversation = () => {}, taskCard = () => null, quick = null, convQuick = null, onMoreLists = () => {}, projectActions = null, goalActions = null, onEdit = null }) {
   const scroller = document.querySelector('#messages');
   const list = document.querySelector('#feed-list');
   const historyState = document.querySelector('#history-state');
@@ -60,8 +61,10 @@ export function setupFeed({ notify, onQueue, limits, onRender = () => {}, onOpen
   let taskList = []; // all tasks (CONCEPT.md §2.8), for the right panel
   let projectList = []; // all projects (CONCEPT.md §2.11)
   let peopleList = []; let counterpartyList = []; // the directory (contacts.js)
+  let goalsAll = []; // goals above projects (goals.js)
   let contextsAll = []; // contexts: the defaults of registry/contexts.json and the owner's own (contexts.js)
   // The project open in Задачи: the view's project when it shows all open tasks (viewstate.js, viewpanel.js).
+  const currentGoal = () => { const view = viewStore.get(); return (mode === 'tasks' && view.when === 'all' && !view.box && !view.where?.project && goalsAll.find((item) => item.id === view.where?.goal)) || null; };
   const currentProject = () => { const view = viewStore.get(); return (mode === 'tasks' && view.when === 'all' && projectList.find((item) => item.id === view.where?.project)) || null; };
   const openSections = new Set(); // Задачи: folded sections («Дальше») the owner unfolded
   let showDone = false; // Лента: messages of finished tasks shown (drawer.js)
@@ -114,6 +117,8 @@ export function setupFeed({ notify, onQueue, limits, onRender = () => {}, onOpen
     contextsAll = foldContexts([...events.values()], limits.contexts ?? []);
     markContexts(taskList, contextsAll);
     markNext(taskList, projectList); // next actions of projects for «Сегодня»; project titles for rows
+    goalsAll = foldGoals([...events.values()]);
+    markGoals(taskList, goalsAll, projectList);
     const byMessage = tasksByMessage(taskList);
     const tasksById = new Map(taskList.map((task) => [task.id, task]));
     const now = new Date();
@@ -214,7 +219,7 @@ export function setupFeed({ notify, onQueue, limits, onRender = () => {}, onOpen
         onPick: (id) => setTaskFilter(id), onMore: onMoreLists, onOpen: onOpenTask, quick, showDone, notify,
         isOpenSection: (key) => openSections.has(key), toggle: (key, open) => toggleGroup(key, open, () => { if (open) openSections.delete(key); else openSections.add(key); }),
         flip: (key, hiding) => toggleGroup(key, hiding, () => { if (openSections.has(key)) openSections.delete(key); else openSections.add(key); }),
-        keepRows: (key, rows) => groupNodes.set(key, rows), project: currentProject(), projects: projectList, projectActions,
+        keepRows: (key, rows) => groupNodes.set(key, rows), project: currentProject(), projects: projectList, projectActions, goal: currentGoal(), goals: goalsAll, goalActions, onEdit,
         view: viewStore.get(), people: peopleList, counterparties: counterpartyList, contexts: contextsAll, onResetView: () => viewStore.reset(),
         pulseConfig: limits.pulse, onOpenProject: (id) => setProject(id),
         aiWaiting: convQuick?.acts ? { decisions: aiDecisionsList(asked, proposalList, new Map(taskList.map((task) => [task.id, task]))), acts: convQuick.acts, keyOf: (id) => convKeys.get(id), open: (key) => onOpenConversation(key), tasksById: new Map(taskList.map((task) => [task.id, task])) } : null }));
@@ -355,7 +360,7 @@ export function setupFeed({ notify, onQueue, limits, onRender = () => {}, onOpen
     openConversation, conversation: () => current, queueConfig, conversationKey: () => conversationKey, conversations: () => convList,
     questions: () => asked, proposals: () => proposalList, rechecks: (taskId) => rechecks.get(taskId) ?? [], waitingCount: () => waitingCount(convList),
     setSourceFilter, sourceFilter: () => sourceFilter, tasks: () => taskList,
-    projects: () => projectList, project: currentProject, setProject, people: () => peopleList, counterparties: () => counterpartyList, contexts: () => contextsAll, knownTags: () => [...new Set(taskList.flatMap((task) => task.tags ?? []))].sort((a, b) => a.localeCompare(b, 'ru')),
+    projects: () => projectList, project: currentProject, setProject, people: () => peopleList, counterparties: () => counterpartyList, contexts: () => contextsAll, goals: () => goalsAll, goal: currentGoal, knownTags: () => [...new Set(taskList.flatMap((task) => task.tags ?? []))].sort((a, b) => a.localeCompare(b, 'ru')),
     setShowDone, showDone: () => showDone,
     showArchive: () => showArchive, nextLinked: (id) => visibleList.find((view) => view.continues === id),
     view: (id) => views.get(id), views: () => viewList,

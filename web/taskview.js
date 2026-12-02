@@ -8,6 +8,8 @@ import { applyView, dueGroups, viewTitle, DEFAULT_VIEW } from './viewstate.js';
 import { boxGroups, boxChange, boxTitle } from './boxes.js';
 import { byOrder, reorder, groupDrop } from './taskorder.js';
 import { openListMenu } from './listmenu.js';
+import { goalHead } from './goalview.js';
+import { goalPage } from './goals.js';
 
 function element(tag, className, text) {
   const node = document.createElement(tag);
@@ -23,7 +25,7 @@ function element(tag, className, text) {
 export function taskViewNodes(ctx) {
   const { viewsOf, now, quick } = ctx;
   const view = ctx.view ?? DEFAULT_VIEW;
-  const data = { now, projects: ctx.projects ?? [], people: ctx.people ?? [], contexts: ctx.contexts ?? [] };
+  const data = { now, projects: ctx.projects ?? [], people: ctx.people ?? [], contexts: ctx.contexts ?? [], goals: ctx.goals ?? [] };
   const tasks = ctx.tasks.filter(ctx.matches ?? (() => true));
   const nodes = [];
   // The rows of each group as shown — a drag lands among them (taskdrag.js, owner 2026-11-30).
@@ -63,12 +65,14 @@ export function taskViewNodes(ctx) {
     return nodes;
   }
   const inView = applyView(tasks, view, data);
+  // A goal's page above its tasks: progress, projects, «Изменить» (goalview.js).
+  if (ctx.goal) nodes.push(goalHead(ctx.goal, goalPage(ctx.goal, data.projects, ctx.tasks), ctx.goalActions));
   // The tag filter of the list (Doit's «Tag Filter»): only tags used in this list; several chosen — a task has all.
   const usedTags = [...new Set(inView.flatMap((task) => task.tags ?? []))].sort((a, b) => a.localeCompare(b, 'ru'));
   const chosen = new Set([...(ctx.taskTags ?? [])].filter((tag) => usedTags.includes(tag)));
   const shown = chosen.size ? inView.filter((task) => [...chosen].every((tag) => task.tags?.includes(tag))) : inView;
   nodes.push(listHead({ title: viewTitle(view, ctx) }, shown.length, { onMenu: (anchor) => openListMenu(anchor, { current: ctx.grouping ?? 'due', tags: usedTags, active: chosen,
-    onGroup: ctx.onGroup, onTag: ctx.onTaskTag, onClearTags: ctx.onClearTaskTags }) }));
+    onGroup: ctx.onGroup, onTag: ctx.onTaskTag, onClearTags: ctx.onClearTaskTags, onEdit: ctx.onEdit }) }));
   if ((view.when === 'unconfirmed' || view.box === 'inbox') && ctx.aiWaiting) nodes.push(...aiWaitingNodes(ctx.aiWaiting));
   const byDue = ctx.grouping === 'due' || !ctx.grouping;
   // A box groups by when to take it on (Сегодня: late and today; Запланировано: by day), the others by due.

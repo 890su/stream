@@ -5,6 +5,7 @@
 import { dueState, involvesMe, isOpen } from './taskfold.js';
 import { isMineToDo, inWork } from './focus.js';
 import { projectScope } from './projects.js';
+import { projectGoals } from './goals.js';
 import { boxOf, boxTitle, startDay, startsLater, startsBy } from './boxes.js';
 import { doitSort } from './taskorder.js';
 
@@ -94,7 +95,16 @@ function whoseMatch(task, whose) {
   }
 }
 
+const goalCache = new WeakMap(); // projects array → project id → its goal (one pass per fold)
+function goalOf(task, projects) {
+  if (task.goal) return task.goal;
+  if (!task.project) return null;
+  if (!goalCache.has(projects)) goalCache.set(projects, projectGoals(projects));
+  return goalCache.get(projects).get(task.project) ?? null;
+}
+
 function whereMatch(task, where, { projects = [], people = [] }) {
+  if (where.goal && goalOf(task, projects) !== where.goal) return false;
   if (where.project && !projectScope(projects, where.project).has(task.project)) return false;
   if (where.counterparty && task.counterparty !== where.counterparty) return false;
   if (where.context && task.context !== where.context) return false;
@@ -130,10 +140,12 @@ export function countsFor(tasks, view, axis, ctx = {}) {
 export const isDefaultView = (view) => !view.box && view.when === DEFAULT_VIEW.when && view.whose === DEFAULT_VIEW.whose && !Object.values(view.where ?? {}).some(Boolean);
 
 // The view in words: «Все открытые · Слежу · ▸ Проект · ◆ Контрагент · Человек».
-export function viewTitle(view, { projects = [], counterparties = [], people = [], contexts = [] } = {}) {
+export function viewTitle(view, { projects = [], counterparties = [], people = [], contexts = [], goals = [] } = {}) {
   const where = view.where ?? {};
+  const goal = where.goal ? `◎ ${goals.find((item) => item.id === where.goal)?.title ?? 'цель'}` : '';
   const context = where.context ? `@${contexts.find((item) => item.id === where.context)?.title ?? 'контекст'}` : '';
-  if (view.box) return [boxTitle(view.box), where.project ? `▸ ${projects.find((item) => item.id === where.project)?.title ?? 'проект'}` : '',
+  if (goal && view.when === 'all' && !view.box && !where.project && !where.counterparty && !where.person && !where.context) return goal; // a goal's list
+  if (view.box) return [boxTitle(view.box), goal, where.project ? `▸ ${projects.find((item) => item.id === where.project)?.title ?? 'проект'}` : '',
     where.counterparty ? `◆ ${counterparties.find((item) => item.id === where.counterparty)?.title ?? 'контрагент'}` : '', context,
     where.person ? people.find((item) => item.id === where.person)?.name ?? 'человек' : ''].filter(Boolean).join(' · ');
   if (context && view.when === 'all' && !where.project && !where.counterparty && !where.person) return context; // «@Компьютер» — a context's list
@@ -141,7 +153,7 @@ export function viewTitle(view, { projects = [], counterparties = [], people = [
   if (panel) return panel.title;
   return [
     WHEN.find((item) => item.id === view.when)?.title,
-    view.whose !== 'all' ? WHOSE.find((item) => item.id === view.whose)?.title : '',
+    view.whose !== 'all' ? WHOSE.find((item) => item.id === view.whose)?.title : '', goal,
     where.project ? `▸ ${projects.find((item) => item.id === where.project)?.title ?? 'проект'}` : '',
     where.counterparty ? `◆ ${counterparties.find((item) => item.id === where.counterparty)?.title ?? 'контрагент'}` : '', context,
     where.person ? people.find((item) => item.id === where.person)?.name ?? 'человек' : '',

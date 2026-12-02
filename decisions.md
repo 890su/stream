@@ -1714,3 +1714,21 @@ Now рядом с одним делом «в работе» (в Stream одно 
 **Why:** прежний вид (синий, зелёные пузыри, мягкие карточки) читался как шаблон и перегружал экран.
 **Affected:** `web/styles.css`, `feed.css`, `panels.css`, `screens.css`, `index.html`, `manifest.json`, `sw.js`,
 `src/server/static.ts`, `web/fonts/`.
+
+## 2026-12-02 — Этап 3 Doit.im: цели, «Переместить», «Сделать проектом»
+
+**Решение:** цель — событие `goal_change` (`title`, `description`, `due`, `status`, `pos`); у проекта и у задачи поле `goal`
+(у вложенного проекта цель наследуется от ближайшего родителя); у проекта новые поля `start`, `due`, `someday`,
+`context`. Проект неактивен, пока `someday` или `start` впереди; активность вычисляется (событий о смене дня нет), как
+ящик задачи. Вид проекта `goal` в интерфейсе — «проект с результатом» (▣): «цель» теперь только уровень над проектами.
+«Переместить» — один лист (ящики, Проект | Контекст | Цель) для одной или многих задач; режим «Изменить» — выбор строк
+тапом и нижняя панель; ⚡ и «Сделать проектом» — для одной задачи. «Сделать проектом» отменяет задачу с причиной «Стала
+проектом «…»» (не «готово»: работа не сделана), id проекта и его задач — от id задачи (повтор не плодит проекты).
+**Why:** владелец: «приступай к этапу 3» после сравнения с мобильным Doit (`docs/reviews/2026-12-02-doit-mobile-comparison.md`).
+**Rejected:** событие `system` при смене дня для активации проекта (миграция вместо вычисления); цель только у проекта
+(Doit переносит в цель и задачи); «Сделать проектом» для нескольких задач (в Doit — одна); закрывать исходную задачу как
+«готово» (попала бы в отчёты как сделанная).
+**Affected:** `contracts/event.schema.json`, `src/contracts/task.ts`, `src/tasks/fold.ts`, `src/tasks/projects.ts`;
+`web/goals.js`, `goalview.js`, `goalpanel.js`, `movesheet.js`, `toproject.js`, `taskedit.js`, `taskmoves.js`,
+`taskmovewire.js`, `projects.js`, `projectview.js`, `projectpanel.js`, `viewstate.js`, `viewpanel.js`, `taskview.js`,
+`taskbar.js`, `listmenu.js`, `taskadd.js`, `feed.js`, `app.js`, `drawer.js`, `shared.js`, `screens.css`.

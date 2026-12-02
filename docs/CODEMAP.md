@@ -122,7 +122,7 @@ the device (`web/projection.js`, `web/taskfold.js`, `web/conversations.js`) — 
 | `contacts.js` | pure: the directory (mirror of `src/contacts/fold.ts`), `markCounterparties` (titles for rows) |
 | `counterpartyline.js` | «Контрагент» / «Кто контрагент?» in task details: options, «+ Создать» by the hint, «+ Новый» (organization or address, side), linking the author with a job title |
 | `personcard.js` / `counterpartycard.js` | the directory's cards in the right panel: fields edited in place, job titles, open tasks; side and archive of a counterparty |
-| `projects.js` | pure: projects from `project_change` (`foldProjects`), tree with counts, scope, sections of a project, next actions (`markNext` sets `task.next`, `task.projectTitle`) |
+| `projects.js` | pure: projects from `project_change` (`foldProjects`: also `goal`, `start`, `due`, `someday`, `context`), `isInactive` (someday or a start ahead), tree with counts, scope, sections of a project, next actions (`markNext` sets `task.next`, `task.projectTitle`; none in an inactive project) |
 | `projectview.js` / `projectpanel.js` | one project's header (kind, status, «Нет следующего шага», «Изменить») and section heads with «+»; the project tree in the left panel and «Проект» in task details |
 | `checklist.js` | checklist editing, circled add button and «Отдельной задачей» |
 | `taskbar.js` | one action bar for a task: ✓ Готово · ▶ В работу · 🕒 Когда · 👤 Поручить · 💬 Ответить · ⋯ Ещё with a second level (`barActions`, `moreActions`, `actionBar`, `personForm`) |
@@ -160,6 +160,11 @@ the device (`web/projection.js`, `web/taskfold.js`, `web/conversations.js`) — 
 | `taskadd.js` | «+ Задача» / a pull of the list down: the sheet with the line of signs, the five-sign toolbar with helper chips, boxes, «Добавить» (stays open) and «Готово»; `addFields(title, box, { parsed })`, `signChoices`, `pullToAdd` |
 | `quickparse.js` | the quick add's signs: `#проект` `@контекст` `&метка` `!`–`!!!` `^дата` `до дата` `~` and Russian dates without the AI (`parseQuick`, `readDate`, `parsedWords`, `projectByName`) |
 | `boxmenu.js` | a long press on the «Задачи» tab lifts the column of boxes (Сегодня · Входящие · Следующие · Завтра · Запланировано · Когда-нибудь · Жду) with counts (`boxMenuItems`, `openBoxMenu`) |
+| `goals.js` | goals above projects (stage 3): `foldGoals` (`goal_change`), `markGoals` (`task.goalTitle`: the task's own goal, else its project's), `projectGoals` (a nested project inherits), `goalPage` (progress, the goal's projects with «нет следующего шага», direct tasks), `goalCounts`, `goalTasks`, `goalByName`, `GOAL_STATUSES` |
+| `goalview.js` / `goalpanel.js` | a goal's page above its task list (title, status, due, progress bar, description, its projects, «Изменить») and the «Цели» block of the left panel (`goalHead`, `progressBar`, `goalTreeBlock`) |
+| `movesheet.js` | «Переместить»: the boxes, a switch Проект | Контекст | Цель, «Не задан», the choices, «+ Новый …»; pure `moveChoices`, `moveChange`, `commonValue`, `moveMessage`; `openMoveSheet` |
+| `toproject.js` | «Сделать проектом»: `projectPlan` (the project from a task: fields, items as tasks, the task closed — ids from the task id) and `makeProject` |
+| `taskedit.js` / `taskmoves.js` / `taskmovewire.js` | the edit mode of a list (round marks, the bottom bar; `barState`), the late-bound moves the action bar's «Ещё» level uses (`moveActions`, `taskMoves`), and their wiring to the app (`setupTaskMoves`: sheet over `quick.many`, «Готово» for many) |
 | `contexts.js` | contexts: `foldContexts` (the defaults of registry/contexts.json + `context_change`), `markContexts` (`task.contextTitle`), `contextCounts`, `contextByName` (`@телефон` in the quick add) |
 | `listmenu.js` | the «···» menu of a task list: the grouping to choose (due, time of day, priority, context, project, tags, people, none) and the tag filter (`listMenuItems`, `openListMenu`) |
 | `swipe.js` | a horizontal swipe on a list item (task rows, plaques, conversation rows), only from the middle column: follow, arm, act; not a tap; with a mouse (`peek`) the pointer at an edge shows that side's action and a press runs it (`peekSide`) |

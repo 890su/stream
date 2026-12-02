@@ -657,6 +657,25 @@ without the left panel. The panel's «Контексты» section lists the con
 (the list is named «@Контекст»). The icon's shortcuts: «Новая задача» (`/?add=1`) opens the quick add, «Сегодня»
 (`/?list=today`) the box. The card's estimate also has «− 🍅N +» in steps of 25 minutes.
 
+**Stage 3, goals, «Переместить», «Сделать проектом» (owner, 2026-12-02):** a goal is a result above projects and
+tasks (`goal_change`: title, description, due day, `active` · `done` · `archived`, `pos`); a project and a task each
+have one `goal` (a project inside a goal project inherits it); progress is closed tasks over all of them (cancelled,
+filed and unconfirmed not counted). The panel's «Цели» lists them with open counts; a goal's page shows the due, the
+progress bar, the description, its projects with their own progress and «нет следующего шага», then its tasks as a list.
+The project kind `goal` is called **«проект с результатом»** (▣) so the word «цель» means only the goal above.
+A project also gets `start`, `due`, `someday` and a default `context` for its new tasks: a project with a start ahead
+or «когда-нибудь» is **inactive** (muted in the tree, «неактивен до 10.01», its tasks are no next actions) and becomes
+active by itself on the day of the start; paused, done and archived keep their own statuses. **«Переместить»** is one sheet
+for one task or many: the boxes on top, a switch Проект | Контекст | Цель under them, «Не задан», the choices and
+«+ Новый …» (a project, context or goal made on the spot); one «Вернуть» undoes the whole move. It opens from the list's
+«···» → «Изменить» (the **edit mode**: a round mark on every row, a bar at the bottom — ⚡ В работу and «Сделать
+проектом» for exactly one task, «Переместить» and «Готово» for any number) and from the task's «Ещё» level («Переместить…»,
+«Сделать проектом», «Выбрать несколько»). **«Сделать проектом»**: the task's title, description (as «Что сюда
+относится»), start, due, goal and context go to a new project of the kind «с результатом» (inside the task's project, if it
+has one); the checklist items become its tasks (the first in «Следующее», the rest in «Позже», a done item stays done);
+the task is cancelled with «Стала проектом «…»». Ids come from the task's id, so a second tap writes the same events,
+not a second project.
+
 **Ready for sync, not syncing yet:** later any project, goal, context or own filter may be mirrored both ways to
 another service (a CRM, a personal task manager, a Google Sheet) through a connector (§2.3, rule 6). So all four get
 stable ids in the journal and one condition language; the journal's order is the change cursor.

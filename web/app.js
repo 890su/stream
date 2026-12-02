@@ -11,7 +11,9 @@ import { setupFeed } from './feed.js';
 import { startSync } from './outbox.js';
 import { startLive } from './live.js';
 import { setupActions } from './actions.js';
-import { makeCorrection, makeProjectChange, makeTaskChange, makePersonChange, makeCounterpartyChange } from './shared.js';
+import { makeCorrection, makeProjectChange, makeTaskChange, makePersonChange, makeCounterpartyChange, makeGoalChange } from './shared.js';
+import { goalList } from './goals.js';
+import { contextList } from './contexts.js';
 import { openQuickTask } from './msgtask.js';
 import { setupPicker } from './picker.js';
 import { setupBulk } from './bulk.js';
@@ -37,6 +39,7 @@ import { topicOf } from './topic.js';
 import { visibleTasks } from './filters.js';
 import { inWork } from './focus.js';
 import { setupBottomNav } from './bottomnav.js';
+import { setupTaskMoves } from './taskmovewire.js';
 import { openBoxMenu, boxMenuItems } from './boxmenu.js';
 import { boxShortcuts } from './viewpanel.js';
 import { BOXES } from './boxes.js';
@@ -167,6 +170,7 @@ function setupMessageActions(feed, composer, config) {
   onCancelSend((view) => system.cancelSend(view, (text) => composer.prefill(text))); // an SMS in its minute (tgbubble.js)
   drawer = setupDrawer({
     feed,
+    onCreateGoal: (title) => composer.queue(makeGoalChange(crypto.randomUUID(), { op: 'create', title, status: 'active' })).catch((error) => notify(error.message)),
     onCreateProject: (project) => composer.queue(makeProjectChange(crypto.randomUUID(), { op: 'create', status: 'active', ...project })).catch((error) => notify(error.message)),
     onContact: (key) => goView?.('conversations', key),
     onTask: (id) => details.openTask(id),
@@ -250,6 +254,7 @@ async function main() {
   setAccounts(config.telegram?.accounts);
   setSmsDelay(config.sms_delay_s);
   const onQueue = setupStatus();
+  let taskMoves = null; // «Переместить», «Сделать проектом» and the edit mode of a list (taskmovewire.js)
   let quick = null; // task actions where a task is seen (taskquick.js), once the composer's queue exists
   const quickRef = { decorate: (item, task, options) => quick?.decorate(item, task, options), done: (task) => quick?.done(task), act: (...args) => quick?.act(...args), reset: () => quick?.reset(),
     start: (task, current) => quick?.start(task, current), pause: (task) => quick?.pause(task), many: (...args) => quick?.many(...args) };
@@ -257,11 +262,18 @@ async function main() {
   const convQuickRef = { decorate: (row, conversation) => convQuick?.decorate(row, conversation), decorateArchived: (row, conversation) => convQuick?.decorateArchived(row, conversation), newTask: (...args) => convQuick?.newTask(...args),
     snooze: (...args) => convQuick?.snooze(...args), archive: (...args) => convQuick?.archive(...args), acts: { keep: (d) => convQuick.acts.keep(d), reject: (d) => convQuick.acts.reject(d), answer: (d, c) => convQuick.acts.answer(d, c) }, requeue: (...args) => convQuick?.requeue(...args) };
   const feed = setupFeed({ notify, onQueue, limits: config, onOpenTask: (id) => details.openTask(id), onOpenConversation: (key) => goView?.('conversations', key),
-    quick: quickRef, convQuick: convQuickRef, onMoreLists: () => drawer?.open('tasks'),
+    quick: quickRef, convQuick: convQuickRef, onMoreLists: () => drawer?.open('tasks'), onEdit: () => taskMoves?.enter(),
     // The open project (CONCEPT.md §2.11): its changes and a task added to one of its sections.
     projectActions: {
       saveProject: (change) => { const project = feedRef.project(); if (project) composerRef.queue(makeProjectChange(project.id, { op: 'update', ...change })).catch((error) => notify(error.message)); },
-      addTask: (title, section) => { const project = feedRef.project(); if (project) composerRef.queue(makeTaskChange(crypto.randomUUID(), { op: 'create', title, roles: { author: 'me', responsible: 'me', executors: ['me'] }, status: 'todo', project: project.id, section })).catch((error) => notify(error.message)); },
+      goals: () => goalList(feedRef.goals()), contexts: () => contextList(feedRef.contexts()),
+      addTask: (title, section) => { const project = feedRef.project(); if (project) composerRef.queue(makeTaskChange(crypto.randomUUID(), { op: 'create', title, roles: { author: 'me', responsible: 'me', executors: ['me'] }, status: 'todo', project: project.id, section, ...(project.context ? { context: project.context } : {}) })).catch((error) => notify(error.message)); },
+      leave: () => { feedRef.setProject(null); drawer?.render(); },
+    },
+    // A goal's page in Задачи (goalview.js): its changes, a project of it, back to the lists.
+    goalActions: {
+      saveGoal: (change) => { const goal = feedRef.goal(); if (goal) composerRef.queue(makeGoalChange(goal.id, { op: 'update', ...change })).catch((error) => notify(error.message)); },
+      openProject: (id) => feedRef.setProject(id),
       leave: () => { feedRef.setProject(null); drawer?.render(); },
     },
     taskCard: (task) => (details?.current()?.id === task.id ? null : doneCards?.card(task)), onRender: () => { details?.render(); bulk?.repaint(); drawer?.render(); chatView?.sync(); composerRef?.refreshTags(); viewSwitch?.update(); } });
@@ -280,6 +292,7 @@ async function main() {
   composerRef = composer;
   taskQuick = quick = createTaskQuick({ queue: composer.queue, notify, config, current: () => inWork(feed.tasks()).current,
     onHold: (task) => openTaskSheet(task, { feed, quick, openConversation: (key) => goView?.('conversations', key) }) });
+  taskMoves = setupTaskMoves({ feed, quick, queue: composer.queue, notify, config, host: $('#messages') });
   // A new task is opened once the feed has drawn it (the queue redraws without waiting).
   convActions = convQuick = createConvQuick({ queue: composer.queue, notify, config: () => feed.queueConfig(),
     ai: () => ({ questions: feed.questions(), proposals: feed.proposals(), tasksById: new Map(feed.tasks().map((task) => [task.id, task])) }), openTask: async (id) => { if (!feed.task(id)) await feed.render(); details.openTask(id); } });
