@@ -75,12 +75,12 @@ const keys = (list: any[], id: string) => filterConversations(list, id).map((ite
 
 test('the groups hold what they say and the newest message is on top; the counts match', () => {
   const list = sample();
-  assert.deepEqual(keys(list, 'all'), ['tg:2', 'tg:1', 'tg:3', 'tg:4', 'tg:5']);
+  assert.deepEqual(keys(list, 'all'), ['tg:2', 'tg:1', 'tg:3']); // without the archived 4 and 5
   assert.deepEqual(keys(list, 'new'), ['tg:2', 'tg:1']);
   assert.deepEqual(keys(list, 'read'), ['tg:3']);
   assert.deepEqual(keys(list, 'tasks'), ['tg:5']);
   assert.deepEqual(keys(list, 'archive'), ['tg:4', 'tg:5']); // the last handled first (06:30 before 05:20)
-  assert.deepEqual(filterCounts(list), { all: 5, new: 2, decide: 0, tasks: 1, read: 1, archive: 2 });
+  assert.deepEqual(filterCounts(list), { all: 3, new: 2, decide: 0, tasks: 1, read: 1, archive: 2 });
   assert.equal(waitingCount(list), 2);
   assert.equal(convFilterId('nonsense'), 'all');
 });
@@ -96,4 +96,12 @@ test('«Все»: reading or answering changes the style, never the order', () =
   assert.deepEqual(keys(list, 'all'), ['tg:2', 'tg:1', 'tg:3']);
   assert.equal(filterConversations(list, 'all')[0].queue.section, 'read');
   assert.deepEqual(before.slice(0, 3), ['tg:2', 'tg:1', 'tg:3']);
+});
+
+test('«Все» is everything but «Архив»: an archived conversation leaves it, my own notes stay', () => {
+  const note = { id: `n${++n}`, schema_version: 1, source: 'app', author: 'me', ts: '2026-11-18T04:00:00', kind: 'message', payload: { type: 'text', text: 'заметка' } };
+  const gone = tg('7', '2026-11-18T08:00:00', 'g');
+  const list = run([note, tg('6', '2026-11-18T09:00:00', 'f'), gone, mark(gone.id, '2026-11-18T08:10:00')]);
+  assert.deepEqual(keys(list, 'all'), ['tg:6', 'me']);
+  assert.deepEqual(keys(list, 'archive'), ['tg:7']);
 });

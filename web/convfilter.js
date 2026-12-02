@@ -1,7 +1,8 @@
 // The groups of «Беседы» (owner, 2026-12-02): the left panel lists Все · Непрочитанные · Ждут решения · С задачами ·
 // Прочитанные · Архив instead of the conversations themselves, and the centre shows the chosen group. Every group is
-// one flat list, the conversation with the newest message on top; reading, answering or archiving changes a tile's
-// style (and which group it belongs to), never its place in «Все». The choice is kept on this device. Pure but the store.
+// one flat list, the conversation with the newest message on top. «Все» is everything but «Архив» (owner, 2026-12-02):
+// reading or answering changes a tile's style, never its place there; an archived (or put off) one leaves it until it
+// comes back. The choice is kept on this device. Pure but the store.
 import { archiveList, handledAt } from './queue.js';
 import { isOpen } from './taskfold.js';
 
@@ -20,7 +21,7 @@ const time = (ts) => Date.parse(ts);
 const real = (item) => !item.key.startsWith('task:'); // a task's own notes are not a conversation with anyone
 const hasTask = (item) => item.tasks.some((task) => isOpen(task) && !task.filed && !task.unconfirmed);
 const IN_GROUP = {
-  all: () => true,
+  all: (item) => Boolean(item.queue?.waiting) || item.key === 'me', // my own notes are never in the archive group
   new: (item) => item.queue?.section === 'new',
   decide: (item) => item.queue?.section === 'decide',
   tasks: hasTask,

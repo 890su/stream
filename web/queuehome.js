@@ -1,6 +1,6 @@
 // The conversation list on the main screen (owner, 2026-12-02): the group chosen in the left panel (convfilter.js — Все,
-// Непрочитанные, Ждут решения, С задачами, Прочитанные, Архив) as one flat list, the newest message on top. No sections
-// and no moving: a conversation read or answered only changes its tile's style. Before that (2026-11-22 … 2026-12-01)
+// Непрочитанные, Ждут решения, С задачами, Прочитанные, Архив; «Все» — without the archive) as one flat list, the newest
+// message on top. No sections and no moving: a conversation read or answered only changes its tile's style. Before that (2026-11-22 … 2026-12-01)
 // the queue had sections with the longest waiting on top and a folded «Архив» under them. An empty «Непрочитанные» says
 // «Всё распределено ✓» with how many were dealt with today (design 2026-11-23); the top bar counts the waiting ones
 // (viewswitch.js). Tiles, swipes (and the mouse at a tile's edge) — convlist.js, convquick.js. feed.js places the nodes
@@ -12,7 +12,7 @@ import { PULSE_DEFAULTS } from './pulse.js';
 import { filterConversations } from './convfilter.js';
 
 const EMPTY = {
-  all: 'Бесед пока нет.',
+  all: 'Бесед вне архива нет.',
   decide: 'Ничего не ждёт вашего решения.',
   tasks: 'Нет бесед с открытыми задачами.',
   read: 'Прочитанных бесед нет.',
@@ -57,8 +57,8 @@ export function createQueueHome({ scroller, list, render, active, hasOlder, load
       }
       return [element('div', 'empty', EMPTY[filter] ?? EMPTY.all)];
     }
-    // Older journal pages bring more conversations to the groups that hold quiet ones.
-    return pages.nodes(items, tile, filter, ['all', 'read', 'archive'].includes(filter));
+    // Only the archive grows from older journal pages: what waits is loaded at once (feedpage.js, `fillSince`).
+    return pages.nodes(items, tile, filter, filter === 'archive');
   }
 
   return { nodes };

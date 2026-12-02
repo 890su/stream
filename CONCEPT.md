@@ -190,8 +190,9 @@ request and the job given to a partner).
   left panel under «Беседы» lists groups, not conversations — **Все · Непрочитанные · Ждут решения · С задачами ·
   Прочитанные · Архив**, each with a count; the centre shows the chosen group (kept on the device, «Все» by default) as one
   flat list, the **newest message on top**. The sections and their rules (what is new, what waits for a decision, what is
-  read or archived) are unchanged — they now decide which group a conversation is in. In «Все» nothing is grouped and
-  nothing moves: reading, answering or archiving only changes the tile's style («разобрана …», bold for unread). «С
+  read or archived) are unchanged — they now decide which group a conversation is in. **«Все» is everything but «Архив»**
+  (owner, 2026-12-02): reading or answering only changes a tile's style (bold for unread) and never moves it; an archived
+  or put-off conversation leaves «Все» until it comes back; my own notes («Я») stay. «С
   задачами» — an open task of mine's, confirmed and not filed, in the conversation; the archive keeps its own order, the
   last handled first. The queue moment (`moment`) still decides the waiting time shown on a tile, no longer the place.
   **The tile** (owner, 2026-12-02): left — a channel icon (a coloured round standard mark: Telegram, WhatsApp, Viber, a
