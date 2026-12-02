@@ -9,6 +9,7 @@
   <title>Stream — личная лента</title>
   <link rel="manifest" href="/manifest.json">
   <link rel="icon" href="/icon-192.png">
+  <script src="/v/__BUILD__/theme.js"></script>
   <link rel="stylesheet" href="/v/__BUILD__/styles.css">
   <link rel="stylesheet" href="/v/__BUILD__/feed.css">
   <link rel="stylesheet" href="/v/__BUILD__/panels.css">
@@ -294,6 +295,12 @@
       <h2 id="settings-title">Настройки</h2>
     </header>
     <form id="token-form" class="sheet-body settings-body" method="dialog">
+      <h3 class="settings-section">Вид</h3>
+      <div id="theme-choice" class="chips theme-choice" role="group" aria-label="Тема оформления">
+        <button type="button" class="chip" data-theme-mode="auto">Как в системе</button>
+        <button type="button" class="chip" data-theme-mode="light">Светлая</button>
+        <button type="button" class="chip" data-theme-mode="dark">Тёмная</button>
+      </div>
       <h3 class="settings-section">Беседы</h3>
       <p class="days-field">
         <label for="archive-read-days">Прочитанные беседы — в архив через</label>

@@ -45,6 +45,11 @@ export async function setupSettings(config, feed, onToken, { notify, drawer, sys
   archive.onclick = async () => { const on = archive.getAttribute('aria-pressed') !== 'true'; await setSetting('showArchive', on); await showArchive(on); };
   // Tag filter reset, shown while the feed is filtered (drawer.js).
   $('#filter-reset').onclick = async () => { await feed.setSourceFilter(null); await feed.setTagFilter([]); updateFilter(); drawer()?.render(); };
+  // The colour theme (theme.js): the system's, light or dark.
+  const themeButtons = [...document.querySelectorAll('#theme-choice [data-theme-mode]')];
+  const showTheme = () => { const mode = window.streamTheme?.get() ?? 'auto'; for (const button of themeButtons) button.setAttribute('aria-pressed', String(button.dataset.themeMode === mode)); };
+  for (const button of themeButtons) button.onclick = () => { window.streamTheme?.set(button.dataset.themeMode); showTheme(); };
+  showTheme();
   const input = $('#owner-token');
   input.minLength = config.min_owner_token_length;
   // Moving to another device (a computer): copy this device's token; it is never shown on screen.

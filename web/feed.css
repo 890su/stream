@@ -81,7 +81,7 @@ dialog .switch-row input { width: 20px; height: 20px; accent-color: var(--accent
 .link-head[hidden] { display: none; }
 .link-title { margin: 0; font-size: var(--fs-lg); font-weight: 600; }
 .link-section { padding: 2px 0 6px; }
-.link-section-title { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 40px; padding: 0 14px; font-size: var(--fs-md); font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .02em; text-align: left; }
+.link-section-title { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 40px; padding: 0 14px; font-size: var(--fs-md); font-weight: 600; color: var(--muted); text-align: left; }
 .link-section-title::after { content: '\203A'; margin-left: auto; font-size: var(--fs-xl); }
 .link-section-title:active { background: var(--press); }
 .link-count { font-weight: 500; }
