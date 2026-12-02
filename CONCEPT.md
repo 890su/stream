@@ -218,6 +218,14 @@ request and the job given to a partner).
   moves the messages it holds there; «Убрать связь» or a long press (right click) on the icon takes them out of the task.
   «Вернуть» undoes each. On a desktop the tile no longer slides out when the mouse nears its edges (owner, 2026-12-02);
   swipes are for touch, a right click gives the tile's actions.
+  **Several tasks on a tile** (owner, 2026-12-02): a conversation may have several open tasks. The task line reads: link icon ·
+  a «Готово» box (even with a single task) · the task's title · «+» · a pill «N ⌄». The title is the tile's own task (the one
+  holding the waiting message, else the most urgent); «+» spreads the tile and puts the cursor into a field for a new task
+  (Enter creates it with what waits); the pill spreads the tile downwards so every open task of the conversation is
+  listed — the tile's own first, then the others by their latest message: a done box on the left (closes the task), the
+  title (a tap opens the task's card), on the right «remove the link» (takes this conversation's messages out of that
+  task, «Вернуть»). Only one tile is spread at a time: spreading another folds the previous one; the spread tile stays
+  spread across live updates.
   **Read** (owner, 2026-11-25): opening a conversation (its card, or a task card with that person in full-chat mode)
   reads everything incoming up to the last message shown; a message arriving while it is open is read too; the text on
   a queue tile does not count. It is stored in the journal as a `correction` with `op: read` on the last shown incoming

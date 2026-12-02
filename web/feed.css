@@ -230,6 +230,27 @@ body.picking #feed-list .burst > .bubble { box-shadow: inset 0 0 0 2px color-mix
 .conv-link.linked { color: var(--link); }
 .conv-link:hover, .conv-link:focus-visible { background: var(--chip); }
 .conv-link-icon { width: 16px; height: 16px; }
+/* The done box left of the task's title, «+» and the pill «N ⌄» at the end of the line, the spread list of tasks (tilespread.js). */
+.conv-taskrow .task-check { position: relative; width: 24px; height: 24px; margin: 0; }
+.conv-taskrow .task-check::after { content: ''; position: absolute; inset: -8px -4px; } /* a finger-sized touch zone */
+.conv-add { position: relative; flex: none; display: grid; place-items: center; width: 24px; height: 24px; padding: 0; border: 0; border-radius: 6px; background: none; color: var(--link); cursor: pointer; }
+.conv-add::after { content: ''; position: absolute; inset: -9px -4px; }
+.conv-add:hover, .conv-add:focus-visible { background: var(--chip); }
+.conv-add-icon { width: 17px; height: 17px; }
+.conv-count { position: relative; flex: none; display: inline-flex; align-items: center; gap: 1px; height: 22px; padding: 0 4px 0 8px; border: 0; border-radius: 11px; background: var(--chip); color: var(--muted); font: inherit; font-size: var(--fs-xs); font-variant-numeric: tabular-nums; cursor: pointer; }
+.conv-count::after { content: ''; position: absolute; inset: -9px -4px; }
+.conv-count[aria-expanded="true"] { color: var(--link); }
+.conv-count-icon { width: 15px; height: 15px; transition: transform .15s ease-out; }
+.conv-count[aria-expanded="true"] .conv-count-icon { transform: rotate(180deg); }
+.conv-tasks { display: grid; gap: 0; padding-top: 4px; border-top: 1px solid var(--line); }
+.conv-trow { display: flex; align-items: center; gap: 4px; min-width: 0; }
+.conv-trow .task-check { width: 40px; height: 40px; margin: 0; }
+.conv-trow.closing .task-check-ring { border-color: var(--ok); background: var(--ok); }
+.conv-ttext { flex: 1 1 auto; min-width: 0; padding: 8px 0; border: 0; background: none; color: var(--bar-text); font: inherit; font-size: var(--fs-md); text-align: left; overflow-wrap: anywhere; cursor: pointer; }
+.conv-tunlink { flex: none; display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 8px; background: none; color: var(--muted); cursor: pointer; }
+.conv-tunlink:hover, .conv-tunlink:focus-visible { background: var(--chip); color: var(--danger); }
+.conv-tunlink-icon { width: 17px; height: 17px; }
+.conv-tasks .conv-newtask { margin: 2px 0 2px 4px; }
 .tasklink-sheet { display: flex; flex-direction: column; gap: 8px; }
 .tasklink-search { width: 100%; box-sizing: border-box; padding: 9px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); color: inherit; font: inherit; }
 .tasklink-filters { display: flex; flex-wrap: wrap; gap: 6px; }
@@ -290,7 +311,7 @@ body.picking #feed-list .burst > .bubble { box-shadow: inset 0 0 0 2px color-mix
 .snooze-icon { font-size: var(--fs-lg); }
 .snooze-date { position: fixed; left: 0; bottom: 0; width: 1px; height: 1px; opacity: 0; }
 
-/* Plaques of a conversation's tasks (convtasks.js): one line per task, stuck to the top of a long conversation;
+/* Plaques of a conversation's tasks (tilespread.js): one line per task, stuck to the top of a long conversation;
    a tap opens the task's details. More than three scroll inside. */
 .conv-plaques { position: sticky; top: -8px; z-index: 3; align-self: stretch; display: grid; gap: 2px; max-height: calc(3 * 42px + 20px); overflow-y: auto; margin: -8px -8px 4px; padding: 12px 8px 6px; background: var(--chat); box-shadow: 0 1px 0 var(--line); scrollbar-width: none; }
 .conv-plaque { position: relative; display: flex; flex-wrap: wrap; align-items: center; min-width: 0; border-radius: 10px; background: var(--panel); color: var(--bar-text); touch-action: pan-y; transition: transform .18s ease-out, opacity .18s ease-out, background-color .12s ease-out; }

@@ -47,6 +47,9 @@ export function createQueueHome({ scroller, list, render, active, hasOlder, load
         chooseLink: convQuick?.chooseLink ? (conversation) => convQuick.chooseLink(conversation) : null,
         remind: convQuick?.remind ? (row, conversation) => convQuick.remind(row, conversation) : null,
         unlink: convQuick?.unlink ? (conversation) => convQuick.unlink(conversation) : null,
+        openTask: convQuick?.openTask ? (id) => convQuick.openTask(id) : null,
+        done: convQuick?.done ? (task) => convQuick.done(task) : null,
+        unlinkTask: convQuick?.unlinkTask ? (conversation, task) => convQuick.unlinkTask(conversation, task) : null,
       } });
     };
     const items = filterConversations(shown, filter);

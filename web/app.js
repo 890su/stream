@@ -268,6 +268,7 @@ async function main() {
   let convQuick = null; // swipes on conversation rows (convquick.js), once the composer's queue exists
   const convQuickRef = { decorate: (row, conversation) => convQuick?.decorate(row, conversation), decorateArchived: (row, conversation) => convQuick?.decorateArchived(row, conversation), newTask: (...args) => convQuick?.newTask(...args),
     remind: (...args) => convQuick?.remind(...args), chooseLink: (...args) => convQuick?.chooseLink(...args), unlink: (...args) => convQuick?.unlink(...args),
+    openTask: (...args) => convQuick?.openTask(...args), done: (...args) => convQuick?.done(...args), unlinkTask: (...args) => convQuick?.unlinkTask(...args),
     snooze: (...args) => convQuick?.snooze(...args), archive: (...args) => convQuick?.archive(...args), acts: { keep: (d) => convQuick.acts.keep(d), reject: (d) => convQuick.acts.reject(d), answer: (d, c) => convQuick.acts.answer(d, c) }, requeue: (...args) => convQuick?.requeue(...args) };
   const filterActions = { patch: (...args) => filterTools?.patch(...args), edit: (filter) => filterTools?.edit(filter) };
   const feed = setupFeed({ notify, onQueue, filterActions, limits: config, onOpenTask: (id) => details.openTask(id), onOpenConversation: (key) => goView?.('conversations', key),
@@ -303,7 +304,7 @@ async function main() {
     onHold: (task) => openTaskSheet(task, { feed, quick, openConversation: (key) => goView?.('conversations', key) }) });
   taskMoves = setupTaskMoves({ feed, quick, queue: composer.queue, notify, config, host: $('#messages') });
   // A new task is opened once the feed has drawn it (the queue redraws without waiting).
-  convActions = convQuick = createConvQuick({ queue: composer.queue, notify, config: () => feed.queueConfig(), tasks: () => feed.tasks(),
+  convActions = convQuick = createConvQuick({ queue: composer.queue, notify, config: () => feed.queueConfig(), tasks: () => feed.tasks(), done: (task) => quick.done(task),
     ai: () => ({ questions: feed.questions(), proposals: feed.proposals(), tasksById: new Map(feed.tasks().map((task) => [task.id, task])) }), openTask: async (id) => { if (!feed.task(id)) await feed.render(); details.openTask(id); } });
   doneCards = createDoneCards({ config, queue: composer.queue, notify, onChange: () => { details?.render(); feed.render(); }, close: (task) => quick.done(task), drop: (task) => quick.act(task, { proposed: null }, `Ещё не готово: «${task.title}»`) });
   setupViews(feed);

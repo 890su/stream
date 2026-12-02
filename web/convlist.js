@@ -10,6 +10,7 @@ import { isOpen, dueState } from './taskfold.js';
 import { conversationQuestions, shortAsk } from './askline.js';
 import { setIcon, icon } from './icons.js';
 import { channelInfo, channelBadge } from './channels.js';
+import { taskTail } from './tilespread.js';
 
 const time = new Intl.DateTimeFormat('ru', { hour: '2-digit', minute: '2-digit' });
 const date = new Intl.DateTimeFormat('ru', { day: 'numeric', month: 'short' });
@@ -42,6 +43,18 @@ export function tileTask(conversation, now = new Date()) {
   if (guessed) return { task: guessed, guessed: true };
   const task = pickTask({ tasks: real }, now);
   return task ? { task, guessed: false } : null;
+}
+
+// Every open task of a conversation, in the order the tile's list shows them (owner, 2026-12-02): the tile's own task
+// first, then the others by their latest message in the conversation, the newest first. The AI's unconfirmed tasks and
+// filed ones are not the conversation's tasks.
+export function tileTasks(conversation, now = new Date()) {
+  const first = tileTask(conversation, now)?.task ?? null;
+  const at = new Map(conversation.views.filter((view) => !view.deleted).map((view, index) => [view.id, index]));
+  const last = (task) => Math.max(-1, ...(task.messages ?? []).map((id) => at.get(id) ?? -1));
+  const rest = conversation.tasks.filter((task) => isOpen(task) && !task.filed && !task.unconfirmed && task.id !== first?.id)
+    .sort((a, b) => last(b) - last(a) || byUrgency(now)(a, b));
+  return first ? [first, ...rest] : rest;
 }
 
 // The channel of a message in short: TG BY, TG PL, WA PL, Viber, SMS, Тел.
@@ -112,6 +125,17 @@ export function tileFacts(conversation, { now = new Date(), hotHours = 2, counte
   };
 }
 
+// The round-cornered «Готово» box of the tile's task line: closes the task, the tile redraws without it.
+function doneBox(task, done) {
+  const box = element('button', 'task-check conv-done');
+  box.type = 'button';
+  box.setAttribute('aria-label', `Готово: ${task.title}`);
+  box.append(element('span', 'task-check-ring'));
+  box.onclick = (event) => { event.stopPropagation(); box.classList.add('checked'); done(task); };
+  box.onkeydown = (event) => event.stopPropagation();
+  return box;
+}
+
 function element(tag, className, text) {
   const node = document.createElement(tag);
   if (className) node.className = className;
@@ -120,7 +144,7 @@ function element(tag, className, text) {
 }
 
 // The tile: a tap anywhere opens the conversation. `on` — { open(key), newTask(conversation, title), chooseLink(conversation),
-// unlink(conversation) }; `decorate` adds the
+// unlink(conversation), and for the spread list of tasks (tilespread.js) done(task), openTask(id), unlinkTask(conversation, task) }; `decorate` adds the
 // swipes; `archived` — a conversation that waits for nothing; `looks` — how the owner set the channels to look.
 export function convRow(conversation, { now = new Date(), hotHours, counterparties, questions, on, decorate, archived = false, looks = {} }) {
   const facts = tileFacts(conversation, { now, hotHours, counterparties, questions });
@@ -139,7 +163,7 @@ export function convRow(conversation, { now = new Date(), hotHours, counterparti
   // Line 2: the conversation's task — text, not a button: the whole tile opens the conversation card; the task opens from
   // its head or by a swipe. With no task, a field «+ задача…» (owner, 2026-12-02): Enter makes one with what waits.
   let taskLine = null;
-  if (facts.task) taskLine = element('div', `conv-task${facts.task.guessed ? ' guessed' : ''}`, `▸ ${facts.task.title}${facts.task.guessed ? ' ?' : ''}`);
+  if (facts.task) taskLine = element('div', `conv-task${facts.task.guessed ? ' guessed' : ''}`, `${on.done ? '' : '▸ '}${facts.task.title}${facts.task.guessed ? ' ?' : ''}`);
   else if (on.newTask && conversation.key !== 'me') {
     const input = element('input', 'conv-newtask');
     input.placeholder = '+ задача…';
@@ -182,6 +206,19 @@ export function convRow(conversation, { now = new Date(), hotHours, counterparti
     line.append(button, taskLine);
     taskLine = line;
   }
+  // Left of the task's title, even when it is the only one: the done box (owner, 2026-12-02). At the end of the line: «+»
+  // (a new task) and the pill «N ⌄» that spreads the tile with all the tasks (tilespread.js).
+  const tail = taskLine && facts.task && on.openTask ? taskTail(row, conversation, tileTasks(conversation, now), on, { canAdd: conversation.key !== 'me' }) : null;
+  const check = taskLine && facts.task && on.done ? doneBox(conversation.tasks.find((task) => task.id === facts.task.id) ?? facts.task, on.done) : null;
+  if (check || tail?.nodes.length) {
+    if (!taskLine.classList?.contains('conv-taskrow')) {
+      const line = element('div', 'conv-taskrow');
+      line.append(taskLine);
+      taskLine = line;
+    }
+    if (check) taskLine.querySelector('.conv-task').before(check);
+    if (tail) taskLine.append(...tail.nodes);
+  }
   const text = element('div', 'conv-snippet', `${facts.mine ? 'Вы: ' : ''}${facts.snippet}`);
   const metaText = [archived ? state : facts.reason, facts.counterparty ?? '', ...facts.tags].filter(Boolean).join(' · ');
   const meta = metaText ? element('div', `conv-meta${facts.ask && !archived ? ' asks' : ''}`, metaText) : null;
@@ -218,6 +255,7 @@ export function convRow(conversation, { now = new Date(), hotHours, counterparti
   // No buttons (owner, 2026-11-22): a swipe — or the mouse at an edge — puts it off, to the end of the queue or to the
   // archive (convquick.js, snoozetiles.js); the conversation's head has ⏱ ↧ 🗄 too.
   row.append(body);
+  tail?.mount(); // a tile spread before the redraw is spread again
   decorate?.(row, conversation); // swipes: to the archive and the task (convquick.js)
   return row;
 }

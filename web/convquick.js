@@ -61,7 +61,7 @@ export const unlinkIds = (conversation, task) => {
 
 // `config()` — the queue settings (registry/conversations.json); `ai()` — { questions, proposals, tasksById }, the AI's
 // open decisions that 🗄 asks about first (archivesheet.js); `tasks()` — all folded tasks for the link window.
-export function createConvQuick({ queue, notify, openTask, config = () => ({ queue: {} }), ai = () => ({}), tasks = () => [] }) {
+export function createConvQuick({ queue, notify, openTask, done = () => {}, config = () => ({ queue: {} }), ai = () => ({}), tasks = () => [] }) {
   const fail = (error) => notify(error.message);
   const mark = (conversation, op, undo, text, options = {}) => {
     const anchor = anchorOf(conversation);
@@ -132,6 +132,13 @@ export function createConvQuick({ queue, notify, openTask, config = () => ({ que
     try { await queue(makeTaskChange(current.id, { op: 'update', remove: ids })); } catch (error) { fail(error); return; }
     notify(`Связь с задачей «${current.title}» снята`, { label: 'Вернуть', run: () => queue(makeTaskChange(current.id, { op: 'update', add: ids })).catch(fail) });
   }
+  // One task of the spread tile (tilespread.js): take the conversation's messages out of it, with «Вернуть».
+  async function unlinkTask(conversation, target) {
+    const ids = unlinkIds(conversation, target);
+    if (!ids.length) { notify(`В «${target.title}» нет сообщений этой беседы`); return; }
+    try { await queue(makeTaskChange(target.id, { op: 'update', remove: ids })); } catch (error) { fail(error); return; }
+    notify(`Связь с задачей «${target.title}» снята`, { label: 'Вернуть', run: () => queue(makeTaskChange(target.id, { op: 'update', add: ids })).catch(fail) });
+  }
   const chooseLink = (conversation) => {
     const current = tileTask(conversation)?.task ?? null;
     openTaskLink({ conversation, tasks, current: current && { id: current.id, title: current.title },
@@ -144,7 +151,7 @@ export function createConvQuick({ queue, notify, openTask, config = () => ({ que
 
   // Adds both swipes and the long press to a tile; the tiles that replace it do neither.
   const decorate = (row, conversation) => {
-    const choosing = (event) => Boolean(event.target.closest?.('.conv-choices, .conv-newtask, .conv-link, .conv-remind') || row.classList.contains('choosing'));
+    const choosing = (event) => Boolean(event.target.closest?.('.conv-choices, .conv-newtask, .conv-link, .conv-remind, .conv-add, .conv-count, .conv-tasks, .conv-done') || row.classList.contains('choosing'));
     swipe(row, { right: 'task', left: 'archive', skip: choosing,
       labels: { right: { icon: 'task', text: 'Задача' }, left: { icon: 'archive', text: 'В архив' } }, onRight: () => task(conversation), onLeft: () => archive(conversation) });
     hold(row, () => choose(row, conversation), { skip: choosing });
@@ -153,9 +160,10 @@ export function createConvQuick({ queue, notify, openTask, config = () => ({ que
   // An archive tile: either swipe brings it back to the queue.
   const back = { icon: '↩', text: 'В очередь' };
   const decorateArchived = (row, conversation) => swipe(row, { right: 'back', left: 'back', labels: { right: back, left: back },
+    skip: (event) => Boolean(event.target.closest?.('.conv-newtask, .conv-link, .conv-add, .conv-count, .conv-tasks, .conv-done')),
     onRight: () => reopen(conversation), onLeft: () => reopen(conversation) });
 
   // The acts of the AI's open decisions (archivesheet.js), for «Ждут решения ИИ» in Задачи too.
   const acts = decisionActs({ queue, notify });
-  return { decorate, decorateArchived, archive, snooze, requeue, newTask, link, unlink, chooseLink, remind: choose, acts };
+  return { decorate, decorateArchived, archive, snooze, requeue, newTask, link, unlink, unlinkTask, chooseLink, remind: choose, acts, openTask, done };
 }
