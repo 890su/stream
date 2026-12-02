@@ -255,14 +255,28 @@ dialog.screen .sheet-head { justify-content: flex-start; gap: 6px; padding: 6px 
   dialog.screen { width: min(560px, 100vw); height: auto; max-height: 86dvh; margin: auto; border-radius: 16px; border: 1px solid var(--line); }
 }
 
-/* «+ Задача» on the task lists (taskadd.js; review step 5, A-6): an extended FAB at the bottom right of the list. */
-.task-add-fab { display: none; position: sticky; bottom: 12px; z-index: 3; align-self: flex-end; flex: none; align-items: center; gap: 6px;
-  min-height: 52px; margin: -52px 8px 0 0; padding: 0 20px 0 16px; border: 0; border-radius: 16px; background: var(--accent-strong); color: #fff;
-  font: inherit; font-size: var(--fs-md); font-weight: 600; box-shadow: 0 6px 18px rgb(0 0 0 / 35%); cursor: pointer; }
-.task-add-plus { font-size: 26px; line-height: 1; font-weight: 400; }
-.task-add-fab:active { transform: scale(.97); }
-body.tasks-view:not(.in-chat):not(.selecting):not(:has(#task-screen:not([hidden]))) .task-add-fab { display: inline-flex; }
-body.tasks-view #feed-list { flex: 1 0 auto; padding-bottom: 68px; } /* a short list too: the button stays at the bottom */
+/* «+» of every section (plusmenu.js, owner 2026-12-02, as in Doit.im): a round button over the bottom right, above the
+   input and the navigation (edges.js), over the panels too; its list rises from it. */
+.plus-round { display: grid; place-items: center; flex: none; width: 56px; height: 56px; padding: 0; border: 0; border-radius: 50%; background: var(--accent-strong); color: #fff; box-shadow: 0 6px 18px rgb(0 0 0 / 35%); cursor: pointer; }
+.plus-round svg { width: 28px; height: 28px; }
+.plus-round:active { transform: scale(.95); }
+.plus-fab { position: fixed; right: calc(var(--center-right, 0px) + 16px); bottom: calc(var(--drawer-bottom, 130px) + 12px); z-index: 22; }
+body.in-chat .plus-fab, body.selecting .plus-fab, body.picking .plus-fab, body.plus-covered .plus-fab, body:has(#task-screen:not([hidden])) .plus-fab, body:has(#message:focus) .plus-fab { display: none; }
+body:not(.in-chat) #feed-list { padding-bottom: 80px; } /* the last row scrolls clear of «+» */
+body.panel-screen .drawer-body, body.panel-screen #details-body { padding-bottom: 88px; }
+dialog.plus-menu { position: fixed; inset: 0; width: 100%; max-width: 100%; height: 100%; max-height: 100%; margin: 0; padding: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; overflow: hidden; }
+dialog.plus-menu::backdrop { background: rgb(0 0 0 / 55%); }
+.plus-list { position: absolute; right: calc(var(--center-right, 0px) + 16px); bottom: calc(var(--drawer-bottom, 130px) + 12px); display: flex; flex-direction: column-reverse; align-items: flex-end; gap: 12px; }
+.plus-item { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 0 4px 0 0; border-radius: 24px; font-size: var(--fs-md); font-weight: 600; }
+.plus-item-label { padding: 8px 14px; border-radius: 10px; background: var(--panel); color: var(--bar-text); box-shadow: var(--lift); }
+.plus-item-icon { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 50%; background: var(--panel); color: var(--link); box-shadow: var(--lift); }
+.plus-item-icon svg { width: 24px; height: 24px; }
+.plus-form { display: flex; flex-direction: column; gap: 10px; padding: 14px 16px 12px; }
+.plus-form .details-input { min-height: 48px; font-size: var(--fs-md); }
+.plus-form .chips .chip { min-height: 44px; }
+.plus-form .hint { margin: 0; }
+.plus-chats { display: flex; flex-direction: column; min-height: 40dvh; }
+.plus-chats .drawer-contact { flex: none; min-height: 52px; }
 .task-add-form { display: flex; flex-direction: column; gap: 10px; padding: 14px 16px 12px; }
 .task-add-heading { margin: 0; font-size: var(--fs-lg); }
 .task-add-title { font-size: var(--fs-md); min-height: 48px; }
@@ -295,8 +309,8 @@ body.tasks-view #feed-list { flex: 1 0 auto; padding-bottom: 68px; } /* a short 
 .delivery-alert { width: 16px; height: 16px; flex: none; }
 @media (max-width: 1099px) { .tg-delivery .link-button { min-height: 44px; } }
 @media (max-width: 1099px) {
-  /* On the task lists the toast clears «+ Задача» too. */
-  body.tasks-view:not(.in-chat):not(.selecting):not(:has(#task-screen:not([hidden]))):not(:has(#message:focus)) .toast { bottom: calc(204px + env(safe-area-inset-bottom)); }
+  /* Where «+» stands, the toast clears it too. */
+  body:not(.in-chat):not(.selecting):not(.plus-covered):not(:has(#task-screen:not([hidden]))):not(:has(#message:focus)) .toast { bottom: calc(var(--drawer-bottom, 130px) + 78px); }
 }
 /* An SMS in its minute before the phone takes it: the countdown and «Отменить» (tgbubble.js, owner 2026-12-01). */
 .tg-delivery.sms-wait { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; font-weight: 600; }

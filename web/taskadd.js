@@ -1,5 +1,4 @@
-// «+ Задача» on the task lists (review docs/reviews/2026-12-01-mobile-ui-review.md step 5, A-6; the quick add of Doit.im,
-// owner 2026-12-02): a round button at the bottom right of «Задачи», or a pull of the list down, opens a sheet — the line
+// «+» → «Задача» (plusmenu.js; the quick add of Doit.im, owner 2026-12-02): a sheet — the line
 // with signs (`^` when, `@` context, `#` project, `!` priority, `&` tag, `до` due, `~` someday — quickparse.js), a toolbar
 // of the five signs that offers the choices, a box (Входящие · Сегодня · Завтра · Следующие · Когда-нибудь), the box of
 // the open list chosen; in a project's list the task goes into that project. «Добавить» keeps the sheet open for the next
@@ -63,14 +62,8 @@ export function signChoices(sign, { contexts = [], projects = [], tags = [] } = 
 const SIGNS = [['^', 'calendar', 'Когда'], ['@', 'pin', 'Контекст'], ['#', 'folder', 'Проект'], ['!', 'flag', 'Приоритет'], ['&', 'tag', 'Метка']];
 
 // deps: { view() → the task view, project() → the open project or null, contexts(), projects(), tags(), save(fields) → Promise, notify(text) }
-// Returns { open() } — the sheet (also from the pull of the list down and the app's shortcut).
+// Returns { open() } — the sheet (from «+» and the app's shortcut).
 export function setupTaskAdd(deps) {
-  const fab = element('button', 'task-add-fab');
-  fab.type = 'button';
-  fab.setAttribute('aria-label', 'Новая задача');
-  fab.append(element('span', 'task-add-plus', '+'), element('span', 'task-add-label', 'Задача'));
-  document.querySelector('#messages').append(fab);
-
   const dialog = element('dialog', 'sheet task-add-sheet');
   dialog.setAttribute('aria-labelledby', 'task-add-heading');
   const form = element('form', 'sheet-body task-add-form');
@@ -201,7 +194,6 @@ export function setupTaskAdd(deps) {
     (on ? batch : input).focus();
   };
   packButton.onclick = () => pack(!packed);
-  fab.onclick = open;
   close.onclick = () => dialog.close();
   input.addEventListener('input', refresh);
   let timer = null;
@@ -250,19 +242,4 @@ export function setupTaskAdd(deps) {
     batch.focus();
   }
   return { open };
-}
-
-// The pull of a list down (Doit's «swipe down to smart add»): at the top of the list a vertical drag of 90 px opens the
-// sheet. `list` — the scrolling element; `active()` — whether the task lists are what is shown.
-export function pullToAdd(list, { active, open }) {
-  let start = null;
-  list.addEventListener('touchstart', (event) => { start = active() && list.scrollTop <= 0 && event.touches.length === 1 ? { x: event.touches[0].clientX, y: event.touches[0].clientY } : null; }, { passive: true });
-  list.addEventListener('touchmove', (event) => {
-    if (!start) return;
-    const touch = event.touches[0];
-    const dy = touch.clientY - start.y;
-    if (Math.abs(touch.clientX - start.x) > 40 || dy < -10) { start = null; return; }
-    if (dy > 90 && list.scrollTop <= 0) { start = null; open(); }
-  }, { passive: true });
-  list.addEventListener('touchend', () => { start = null; }, { passive: true });
 }

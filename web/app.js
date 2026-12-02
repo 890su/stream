@@ -45,7 +45,10 @@ import { setupFilters } from './filterwire.js';
 import { openBoxMenu, boxMenuItems } from './boxmenu.js';
 import { boxShortcuts } from './viewpanel.js';
 import { BOXES } from './boxes.js';
-import { setupTaskAdd, pullToAdd } from './taskadd.js';
+import { setupTaskAdd } from './taskadd.js';
+import { setupPlusMenu, settled } from './plusmenu.js';
+import { setupPlusSheets } from './plussheets.js';
+import { accountTitle } from './tgbubble.js';
 import { viewStore } from './viewstore.js';
 
 let details; // right panel «Подробности» (CONCEPT.md §5)
@@ -310,7 +313,8 @@ async function main() {
   // Беседы · Задачи · План · Контакты at the bottom of a phone (bottomnav.js, review 2026-12-01 step 2).
   const planner = () => !$('#details').hidden && details?.current()?.kind === 'planner';
   const nav = setupBottomNav({
-    state: () => ({ mode: feed.mode(), drawerOpen: Boolean(drawer?.isOpen()) && !isWide(), drawerMode: drawer?.mode() ?? null, planner: planner() && !isWide() }), // the panels are set up a moment later
+    state: () => ({ mode: feed.mode(), drawerOpen: Boolean(drawer?.isOpen()) && !isWide(), drawerMode: drawer?.mode() ?? null, planner: planner() && !isWide(),
+      card: !isWide() && !$('#details').hidden && Boolean(details?.current()) && !planner() }), // the panels are set up a moment later
     waiting: () => feed.waitingCount?.() ?? 0,
     go: (view) => goView?.(view),
     openDrawer: (mode) => drawer?.open(mode),
@@ -326,11 +330,32 @@ async function main() {
   const titleUpdate = viewSwitch.update;
   viewSwitch.update = () => { titleUpdate(); nav.update(); };
   nav.update();
-  // «+ Задача» on the task lists (taskadd.js, review step 5).
-  const taskAdd = setupTaskAdd({ view: () => viewStore.get(), project: () => feed.project(), notify,
+  // The quick add of a task (taskadd.js): in a task list it starts from that list.
+  const taskAdd = setupTaskAdd({ view: () => (feed.mode() === 'tasks' ? viewStore.get() : null), project: () => (feed.mode() === 'tasks' ? feed.project() : null), notify,
     contexts: () => feed.contexts(), projects: () => feed.projects().filter((project) => project.status === 'active' || project.status === 'paused'), tags: () => feed.knownTags(),
     save: (fields) => composer.queue(makeTaskChange(crypto.randomUUID(), fields)) });
-  pullToAdd(document.querySelector('#messages'), { active: () => document.body.classList.contains('tasks-view') && !document.body.classList.contains('in-chat'), open: taskAdd.open });
+  // «+» in every section (plusmenu.js, owner 2026-12-02): a task, a project, a contact, a conversation (plussheets.js).
+  // The panels of a phone give the screen to what was made.
+  const clearPanels = async () => {
+    if (isWide()) return;
+    if (drawer?.isOpen()) { const wait = settled(); drawer.close(); await wait; }
+    if (!$('#details').hidden && details?.current()) { const wait = settled(); details.close(); await wait; }
+  };
+  const sheets = setupPlusSheets({ conversations: () => feed.conversations(), people: () => feed.people(), notify,
+    createProject: (id, change) => composer.queue(makeProjectChange(id, change)),
+    openProject: async (id) => { await clearPanels(); viewStore.replace({ when: 'all', whose: 'all', where: { project: id } }); await goView?.('tasks'); },
+    createPerson: (id, change) => composer.queue(makePersonChange(id, change)),
+    openPerson: (id) => details.openPerson(id),
+    openConversation: async (key) => { await clearPanels(); await goView?.('conversations', key); },
+    // A chat begun with a number: it is the recipient of the next message typed on the queue.
+    writeTo: async (chat) => {
+      await clearPanels();
+      if (feed.mode() !== 'home') { const wait = settled(); await goView?.('home'); await wait; }
+      composer.choose(chat);
+      composer.focus();
+      notify(`Напишите сообщение — уйдёт: ${chat.title} · ${accountTitle(chat.account) || 'SMS'}`);
+    } });
+  setupPlusMenu({ run: (id) => (id === 'task' ? taskAdd.open() : sheets[id]()) });
   setupQuestions({ getView: (id) => feed.view(id), getTask: (id) => feed.task(id), queue: composer.queue, notify });
   setupLinkMarks({ getTask: (id) => feed.task(id), queue: composer.queue, notify }); // «↩» under a message (linkmark.js)
   setupMessageActions(feed, composer, config);

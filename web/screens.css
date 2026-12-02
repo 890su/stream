@@ -632,7 +632,7 @@ dialog.screen { padding-bottom: max(env(safe-area-inset-bottom), env(keyboard-in
 .card-pomo .task-est { margin-right: 0; }
 
 /* The edit mode of a list and «Переместить» (taskedit.js, movesheet.js; stage 3) */
-body.task-editing .task-drag, body.task-editing .task-now, body.task-editing .task-add-fab { display: none !important; }
+body.task-editing .task-drag, body.task-editing .task-now, body.task-editing .plus-fab { display: none !important; }
 body.task-editing .task-item { cursor: pointer; }
 body.task-editing .task-check { pointer-events: none; }
 body.task-editing .task-item.picked { background: color-mix(in srgb, var(--accent) 12%, transparent); }

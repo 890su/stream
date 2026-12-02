@@ -19,7 +19,7 @@ export function navActive({ mode, drawerOpen = false, drawerMode = null, planner
   return 'home';
 }
 
-// deps: { state() → { mode, drawerOpen, drawerMode, planner }, waiting() → the queue's count, go(view), openDrawer(mode),
+// deps: { state() → { mode, drawerOpen, drawerMode, planner, card }, waiting() → the queue's count, go(view), openDrawer(mode),
 //   closeDrawer(), openPlanner(), closePlanner(), boxMenu(anchor) — the long press on «Задачи» }
 export function setupBottomNav(deps) {
   const nav = document.querySelector('#bottom-nav');
@@ -86,7 +86,8 @@ export function setupBottomNav(deps) {
     badge.hidden = !waiting;
     badge.textContent = waiting > 99 ? '99+' : String(waiting || '');
     document.body.classList.toggle('panel-screen', active === 'contacts' || active === 'plan');
-    document.body.classList.toggle('tasks-view', state.mode === 'tasks'); // «+ Задача» shows there (taskadd.js)
+    // «+» (plusmenu.js) stands over the sections, not over a side panel that is not one: the task filters, a card.
+    document.body.classList.toggle('plus-covered', Boolean(state.card || (state.drawerOpen && state.drawerMode !== 'contacts')));
   }
 
   return { update };

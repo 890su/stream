@@ -5,7 +5,7 @@ import { addFields, defaultBox, ADD_BOXES, signChoices } from '../web/taskadd.js
 // @ts-expect-error — a browser module without types
 import { emptyText } from '../web/taskview.js';
 
-// «+ Задача» on the task lists (review step 5, 2026-12-01). Fictional titles only.
+// The quick add of a task (review step 5, 2026-12-01; opened by «+»). Fictional titles only.
 const now = new Date(2026, 11, 1, 10, 0);
 
 test('a new task goes to the open box; a project list gives «Следующие», anything else «Входящие»', () => {
@@ -27,7 +27,7 @@ test('the fields of a new task of mine in each box', () => {
 });
 
 test('an empty list says what to do next', () => {
-  assert.match(emptyText({ box: 'inbox' }), /«\+ Задача»/);
+  assert.match(emptyText({ box: 'inbox' }), /кнопкой «\+»/);
   assert.match(emptyText({ box: 'scheduled' }), /«Когда\?»/);
   assert.match(emptyText({ when: 'all', whose: 'mine', where: {} }), /«Свой фильтр»/);
 });

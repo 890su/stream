@@ -698,7 +698,7 @@ least one). The card's «Поля» chips set priority, context (and a new one) 
 «Запланировано» start first; «Входящие» by change, newest first. The list head's «···» menu replaces the grouping
 switch: group by due (the list's own), time of day, priority, context, project, tags, people or not at all; and the tag
 filter — only tags used in that list, several chosen mean a task has all of them.
-**Quick add** (same day): «+ Задача», or a pull of the list down at its top, opens a sheet with one line and signs as in
+**Quick add** (same day): «+» → «Задача» opens a sheet with one line and signs as in
 Doit.im — `^` when (`^завтра 10:00`, `^пт`, `^через 3 дня`, `^5.12`), `@` context, `#` project (an unknown name is a tag),
 `&` tag, `!` `!!` `!!!` priority, `до пятницы` due (only when a date follows), `~` someday; names with spaces are typed
 without them (`#сайтклиента`). A toolbar of the five signs offers the choices; a line under the input says what will be
@@ -1063,7 +1063,16 @@ the whole width. The bar hides in a conversation, a task card, a selection and w
 what fits the section (filters in Задачи, conversations elsewhere); 📅 is gone from the top row on a phone. A wide
 screen keeps its columns.
 
-**Touch, «+ Задача», empty lists** (review step 5, 2026-12-01): on a phone every control takes a finger — rows at least
+**One «+» in every section** (owner, 2026-12-02, as in Doit.im): a round button at the bottom right of Беседы, Задачи,
+План, Контакты and the Лента. A tap lifts a list — Задача · Проект · Контакт · Беседа. «Задача» is the quick add (in a
+task list it starts from that list, elsewhere from «Входящие»); «Проект» asks a name and a kind and opens the new
+project; «Контакт» asks a name and a phone and opens the card (a number already in the directory opens that person);
+«Беседа» offers the existing conversations by latest message and a search by name or number — a typed number can be
+written first (SMS; with a country code also WhatsApp and Viber): it becomes the recipient of the next message, nothing
+is sent by itself. The button hides inside a conversation and a task card, over a side panel that is not a section,
+while selecting and typing. The pull of a task list down no longer adds a task (it fired on an ordinary swipe).
+
+**Touch, «+ Задача», empty lists** (review step 5, 2026-12-01; the button and the pull were replaced by «+» above): on a phone every control takes a finger — rows at least
 48 px, small icons keep their look with an invisible zone around them. On «Задачи» an extended button «+ Задача» at the
 bottom right opens a sheet: the title and a box (Входящие · Сегодня · Завтра · Следующие · Когда-нибудь), the open
 list's box chosen; in a project's list the task goes into the project. An empty list says the next step («+ Задача»,
