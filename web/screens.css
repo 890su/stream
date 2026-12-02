@@ -90,11 +90,12 @@ button.task-section[aria-expanded="true"]::after { transform: rotate(90deg); }
 .task-item.proposed .task-title { color: var(--link); }
 .task-item.done .task-title, .task-item.cancelled .task-title { opacity: .55; text-decoration: line-through; }
 .task-item.inbox .task-check-ring { border-style: dashed; }
-/* The round «Готово» mark (taskquick.js), 44px to touch */
-.task-check { flex: none; display: grid; place-items: center; width: 44px; height: 44px; margin: 4px 0 4px 2px; border-radius: 50%; }
-.task-check-ring { width: 22px; height: 22px; border: 2px solid var(--muted); border-radius: 50%; transition: background-color .15s ease-out, border-color .15s ease-out; }
+/* The square «Готово» mark like Doit.im (taskquick.js), 44px to touch; done — filled with a tick */
+.task-check { flex: none; display: grid; place-items: center; width: 44px; height: 44px; margin: 4px 0 4px 2px; border-radius: 8px; }
+.task-check-ring { position: relative; width: 20px; height: 20px; border: 2px solid var(--muted); border-radius: 5px; transition: background-color .15s ease-out, border-color .15s ease-out; }
 .task-check:hover .task-check-ring, .task-check:active .task-check-ring { border-color: var(--ok); background: color-mix(in srgb, var(--ok) 25%, transparent); }
-.task-item.closing .task-check-ring, .conv-plaque.closing .task-check-ring, .task-check.checked .task-check-ring { border-color: var(--ok); background: var(--ok); box-shadow: inset 0 0 0 3px var(--panel); }
+.task-item.closing .task-check-ring, .conv-plaque.closing .task-check-ring, .task-check.checked .task-check-ring { border-color: var(--ok); background: var(--ok); }
+.task-item.closing .task-check-ring::after, .conv-plaque.closing .task-check-ring::after, .task-check.checked .task-check-ring::after { content: ''; position: absolute; left: 5px; top: 1px; width: 5px; height: 10px; border: solid #fff; border-width: 0 2px 2px 0; transform: rotate(45deg); }
 .task-when { flex-basis: 100%; gap: 6px; align-items: center; padding: 0 10px 10px 46px; }
 .task-when .chip { min-height: 40px; }
 .task-when .details-due { min-height: 40px; }
@@ -631,7 +632,7 @@ body.task-editing .task-item { cursor: pointer; }
 body.task-editing .task-check { pointer-events: none; }
 body.task-editing .task-item.picked { background: color-mix(in srgb, var(--accent) 12%, transparent); }
 body.task-editing .task-item.picked .task-check-ring { position: relative; border-color: var(--accent); background: var(--accent); }
-body.task-editing .task-item.picked .task-check-ring::after { content: ''; position: absolute; left: 6px; top: 2px; width: 6px; height: 11px; border: solid var(--bar, #fff); border-width: 0 2px 2px 0; transform: rotate(45deg); }
+body.task-editing .task-item.picked .task-check-ring::after { content: ''; position: absolute; left: 5px; top: 1px; width: 5px; height: 10px; border: solid var(--bar, #fff); border-width: 0 2px 2px 0; transform: rotate(45deg); }
 body.task-editing .bottom-nav, body.task-editing .composer-area { display: none !important; }
 .edit-bar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; display: grid; gap: 2px; padding: 4px 6px calc(6px + env(safe-area-inset-bottom)); background: var(--bar); border-top: 1px solid var(--line); }
 .edit-head { display: flex; align-items: center; gap: 4px; }

@@ -266,7 +266,8 @@ body.picking #feed-list .burst > .bubble { box-shadow: inset 0 0 0 2px color-mix
 .conv-plaque[data-swipe="when"].armed { background: color-mix(in srgb, var(--accent) 22%, var(--panel)); }
 .conv-plaque.closing { opacity: .4; }
 .conv-plaque .task-check { width: 40px; height: 40px; margin: 0; }
-.conv-plaque .task-check-ring { width: 20px; height: 20px; }
+.conv-plaque .task-check-ring { width: 18px; height: 18px; }
+.conv-plaque .task-check-ring::after { left: 4px !important; top: 0 !important; }
 .conv-plaque-main { flex: 1 1 0; display: flex; align-items: baseline; gap: 8px; min-width: 0; min-height: 40px; padding: 6px 12px 6px 0; text-align: left; color: inherit; }
 .conv-plaque-main:active, .conv-plaque-main:hover { opacity: .75; }
 .conv-plaque-title { flex: 0 1 auto; min-width: 0; font-weight: 600; font-size: var(--fs-md); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
