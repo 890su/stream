@@ -17,6 +17,8 @@ import { STATUSES, taskOfMessage } from './taskfold.js';
 import { accountTitle } from './tgbubble.js';
 import { versionCard } from './versioncard.js';
 import { taskDetails } from './taskdetails.js';
+import { openTaskEditor } from './taskeditor.js';
+import { partyName } from './parties.js';
 import { bindTalkSwipe, commentViews } from './cardtalk.js';
 import { setupCardTalk } from './cardpick.js';
 import { slideIn } from './swipezones.js';
@@ -50,7 +52,7 @@ export function setupDetails({ feed, composer, notify, doneCards, config, quick,
   const moreButton = document.querySelector('#task-screen-more');
   const taskHeading = document.querySelector('#task-screen-heading');
   let taskId = null; // the task open on the main screen
-  let fold = null; // the open cut of the card: 'description' | 'checklist' | 'more' | null
+  let fold = 'page'; // the open tab of the card: 'page' («Задача», Doit.im's page) | null (the conversation)
   let showBar = false; // ⋯ in the head: the action bar shown in the card
   const openParticipantPicker = setupParticipantPicker(document.querySelector('#task-participant-picker'));
 
@@ -121,6 +123,14 @@ export function setupDetails({ feed, composer, notify, doneCards, config, quick,
     });
   }
 
+  // «Изменить» — Doit.im's edit window (taskeditor.js): one save of what changed.
+  function editTask(task) {
+    const views = feed.taskViews(task.id);
+    const options = () => participantOptions({ conversations: feed.conversations(), recipients: composer.knownRecipients(), people: feed.people(), exclude: [] });
+    openTaskEditor(task, { now: new Date(), projects: feed.projects(), contexts: feed.contexts(), knownTags: feed.knownTags?.() ?? [], newContext: createContext,
+      assignOptions: options, nameOf: (party) => options().find((item) => item.party === party)?.title ?? partyName(party, views), save: (change) => save(task.id, change) });
+  }
+
   // The task card on the main screen.
   function drawTask() {
     if (!taskId || screen.hidden) return;
@@ -137,7 +147,8 @@ export function setupDetails({ feed, composer, notify, doneCards, config, quick,
       quick: quick ? barContext(task, { feed, quick, openConversation }) : null, // ⚡ beside the title
       conversations: feed.conversations(), tasksById: tasksById(), talk: cardTalk.state(), redraw: redrawTask, onTalk: tapTile, onFeed: () => cardTalk.feed(), onOpenChat: (party) => cardTalk.open(party),
       onScope: cardTalk.scope, onReply: replyIn, onChannel: cardTalk.channel, onRetry: retry,
-      fold, onFold: (key) => { fold = fold === key ? null : key; drawTask(); screenBody.scrollTop = fold ? 0 : screenBody.scrollHeight; }, onShowTalk: showTalk, // a tab opens at its top
+      fold, onFold: (key) => { fold = key; drawTask(); screenBody.scrollTop = 0; }, onShowTalk: showTalk, // a tab opens at its top
+      onEdit: () => editTask(task),
       onAdd: (anchor) => addParticipant(task, anchor),
       recheck: recheckContext(task),
       onDone: () => { if (['done', 'cancelled'].includes(task.status)) quick?.act(task, { status: 'todo' }, `Снова в работе: «${task.title}»`); else quick?.done(task); },
@@ -213,7 +224,7 @@ export function setupDetails({ feed, composer, notify, doneCards, config, quick,
     const same = taskId === id;
     const wasOpen = Boolean(taskId);
     if (!wasOpen) cardTalk.enter();
-    if (!same) { cardTalk.reset(); fold = null; showBar = false; }
+    if (!same) { cardTalk.reset(); fold = 'page'; showBar = false; }
     taskId = id;
     place();
     screen.hidden = false;

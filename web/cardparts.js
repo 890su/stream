@@ -26,7 +26,7 @@ function dayWord(day, now) {
 
 // The header line of a task: [{ key, icon, text, late }] — when to take it on (its box when it has no day), the due,
 // the project, the repeat. Closed tasks say only when they were closed.
-export function metaParts(task, { now = new Date(), projectTitle = null } = {}) {
+export function metaParts(task, { now = new Date(), projectTitle = null, contextTitle = null } = {}) {
   if (!isOpen(task)) {
     const at = task.doneAt ? new Date(task.doneAt) : null;
     return [{ key: 'start', icon: 'clock', text: `${task.status === 'done' ? 'Готово' : 'Отменено'}${at ? ` ${dayWord(localDay(at), now)} ${pad(at.getHours())}:${pad(at.getMinutes())}` : ''}`, late: false }];
@@ -46,6 +46,8 @@ export function metaParts(task, { now = new Date(), projectTitle = null } = {}) 
   }
   if (projectTitle) parts.push({ key: 'project', icon: 'folder', text: projectTitle, late: false });
   else if (!task.project && task.project_options?.length) parts.push({ key: 'project', icon: 'folder', text: 'Проект?', late: false });
+  if (contextTitle) parts.push({ key: 'context', icon: 'pin', text: `@${contextTitle}`, late: false });
+  if (task.tags?.length) parts.push({ key: 'tags', icon: 'tag', text: task.tags.map((tag) => `&${tag}`).join(' '), late: false });
   if (task.repeat) parts.push({ key: 'repeat', icon: 'repeat', text: '', late: false });
   return parts;
 }
@@ -139,10 +141,11 @@ export function cardFoot(task, { save, quick, now = new Date() }) {
     foot.append(spent);
   }
   if (isOpen(task)) {
-    const trash = button('link-button card-trash', 'В корзину', () => {
+    const trash = button('icon-button card-trash', '', () => {
       if (quick?.quick) quick.quick.act(task, { status: 'cancelled' }, `В корзине: «${task.title}»`);
       else save({ op: 'update', status: 'cancelled' });
     }, 'В корзину: отменить задачу');
+    trash.append(icon('trash', 'ui-icon'));
     foot.append(trash);
   }
   return foot;

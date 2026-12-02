@@ -1,8 +1,7 @@
-// The task card (owner, 2026-11-22): it reads like a conversation — the title, the line of dates and the counterparty
-// and the cuts «Описание · Чеклист · Подробности» on top, the conversation under them — «по задаче» with the people
+// The task card: Doit.im's task page («Задача», taskpage.js) and the conversation («Переписка») — the title, the line of dates
+// and the project on top, the conversation under them — «по задаче» with the people
 // chosen, one person's whole chat or the task's comments — and 💬 with the interlocutors at the bottom (2026-11-25).
 import { checklistBlock } from './checklist.js';
-import { projectLine } from './projectpanel.js';
 import { personOf } from './contacts.js';
 import { actionBar } from './taskbar.js';
 import { contactLinks } from './taskcard.js';
@@ -11,9 +10,8 @@ import { taskParties, participantsBlock } from './participants.js';
 import { partyName, PARTY_LABELS } from './parties.js';
 import { STATUSES, isOpen } from './taskfold.js';
 import { metaParts, metaLine, cardTabs, cardFoot, boltButton } from './cardparts.js';
-import { whenWindow } from './whenpicker.js';
-import { dueChips } from './taskactions.js';
-import { taskChips } from './taskchips.js';
+import { taskPage } from './taskpage.js';
+import { taskMoves } from './taskmoves.js';
 import { recheckList } from './recheck.js';
 import { draftCard } from './taskdraft.js';
 import { taskThread, recipientHint, talkResolve, cardChat, channelIcon, threadLabel, broadcastGroups, openingParties, threadWithComments } from './tasktalk.js';
@@ -54,25 +52,6 @@ function titleBlock(task, save) {
     input.select();
   }, 'Переименовать задачу');
   return title;
-}
-
-// The description: the task's note; a tap edits it in place.
-function descriptionBlock(task, save) {
-  const text = button(`card-description${task.note ? '' : ' empty'}`, task.note || '+ описание', () => {
-    const form = element('form', 'details-rename card-description-form');
-    const input = Object.assign(document.createElement('textarea'), { value: task.note ?? '', maxLength: 1000, rows: 3 });
-    input.setAttribute('aria-label', 'Описание задачи');
-    form.append(input, button('link-button', 'Готово', () => form.requestSubmit()));
-    form.onsubmit = (event) => {
-      event.preventDefault();
-      const next = input.value.trim();
-      if (next !== (task.note ?? '')) save({ op: 'update', note: next });
-      form.replaceWith(descriptionBlock({ ...task, note: next }, save));
-    };
-    text.replaceWith(form);
-    input.focus();
-  }, 'Изменить описание');
-  return text;
 }
 
 function reportBlock(report, fields) {
@@ -177,7 +156,8 @@ export function taskDetails(original, ctx) {
   const counterparty = task.counterparty ? directory?.counterparties.find((item) => item.id === task.counterparty) : null;
   const counterpartyChip = counterparty ? button('chip suggest task-chip', `${counterparty.kind === 'address' ? '⌂' : '◆'} ${counterparty.title}`, () => directory?.onOpen?.(counterparty.id), 'Карточка контрагента') : null;
   const project = task.project ? projects.find((item) => item.id === task.project) : null;
-  const headline = metaLine(metaParts(task, { now, projectTitle: project?.title ?? null }), () => { if (fold !== 'more') onFold('more'); });
+  const contextTitle = task.context ? contexts.find((item) => item.id === task.context)?.title ?? null : null;
+  const headline = metaLine(metaParts(task, { now, projectTitle: project?.title ?? null, contextTitle }), () => (ctx.onEdit ? ctx.onEdit() : onFold('page')));
   // ○ and the title: the round mark closes the task (and takes back a closed one), like every task manager.
   const titleRow = element('div', 'card-title-row');
   const closed = ['done', 'cancelled'].includes(task.status);
@@ -208,51 +188,43 @@ export function taskDetails(original, ctx) {
   };
   const waitingProposals = ctx.recheck?.proposals?.length ?? 0;
 
-  // The tabs' bodies.
-  const subtasks = () => [checklistBlock(task, { save, saveTo, notify }) ?? element('p', 'card-empty', 'Подзадач нет')];
-  const description = () => {
-    const nodes = [descriptionBlock(task, save)];
+  // The tabs' bodies. «Задача» is Doit.im's task page (taskpage.js): the description, the subtasks, «В проект» and «Изменить»,
+  // then what Stream adds (people, counterparty, the recheck, the report) and the foot with the estimate and the bin; the
+  // fields themselves are edited in the window «Изменить» (taskeditor.js, owner 2026-12-02).
+  const contacts = () => {
     // A call and a map in one tap: the author from the directory, the counterparty's address.
     const person = directory && task.roles?.author ? personOf(task.roles.author, directory.people) : null;
     const links = directory ? contactLinks({ person, counterparty }) : [];
-    if (links.length) {
-      const contacts = element('div', 'card-contacts');
-      for (const link of links) {
-        const node = Object.assign(document.createElement('a'), { className: `chip suggest card-contact ${link.kind}`, href: link.href });
-        node.append(drawIcon(link.kind === 'tel' ? 'phone' : 'pin', 'chip-icon'), link.text);
-        if (link.kind === 'map') { node.target = '_blank'; node.rel = 'noopener'; }
-        contacts.append(node);
-      }
-      nodes.push(contacts);
+    if (!links.length) return null;
+    const row = element('div', 'card-contacts');
+    for (const link of links) {
+      const node = Object.assign(document.createElement('a'), { className: `chip suggest card-contact ${link.kind}`, href: link.href });
+      node.append(drawIcon(link.kind === 'tel' ? 'phone' : 'pin', 'chip-icon'), link.text);
+      if (link.kind === 'map') { node.target = '_blank'; node.rel = 'noopener'; }
+      row.append(node);
     }
-    return nodes;
+    return row;
   };
-  const fieldsTab = () => {
-    // When first: the box with its day and time, the due (the «Когда?» window); then the fields, the estimate and 🗑.
-    const nodes = isOpen(task) ? [whenWindow(task, { now,
-      onBox: (change) => { if (Object.keys(change).length) save({ op: 'update', ...change }); },
-      onDue: (due) => save({ op: 'update', due }), onClose: onShowTalk })] : [];
-    nodes.push(taskChips(task, { save, now, dueChips, settings: cardSettings, project: projectLine(task, { projects, save }), counterparty: counterpartyChip, contexts, knownTags, newContext }));
-    nodes.push(cardFoot(task, { save, quick: focus, now }));
+  const pageTab = () => {
+    const rest = [];
     const recheck = recheckBlock();
-    if (recheck) nodes.push(recheck);
-    nodes.push(internalPeople(task, ctx, groups));
-    if (directory && !task.filed) nodes.push(counterpartyLine(task, { ...directory, save }));
+    if (recheck) rest.push(recheck);
+    rest.push(internalPeople(task, ctx, groups));
+    if (directory && !task.filed) rest.push(counterpartyLine(task, { ...directory, save }));
     const createdBy = { me: 'создано вами', system: 'создано автоматически' };
     const origin = createdBy[task.createdBy] ?? `создано разбором${task.confidence !== undefined ? ` · уверенность ${Math.round(task.confidence * 100)}%` : ''}`;
-    nodes.push(element('p', 'details-meta', `${origin} · ${clock.format(new Date(task.createdAt))}`));
+    rest.push(element('p', 'details-meta', `${origin} · ${clock.format(new Date(task.createdAt))}`));
     if (task.report && task.status === 'done') {
-      nodes.push(element('p', 'picker-section', 'Отчёт'), reportBlock(task.report, fields));
-      if (task.report.missing?.length && !card) nodes.push(button('link-button', 'Заполнить отчёт', () => doneCards.start(task)));
+      rest.push(element('p', 'picker-section', 'Отчёт'), reportBlock(task.report, fields));
+      if (task.report.missing?.length && !card) rest.push(button('link-button', 'Заполнить отчёт', () => doneCards.start(task)));
     }
-    return nodes;
+    return [taskPage(task, { subtasks: checklistBlock(task, { save, saveTo, notify }), contacts: contacts(), onEdit: ctx.onEdit,
+      onProject: isOpen(task) && taskMoves.project ? () => taskMoves.project(task) : null, foot: cardFoot(task, { save, quick: focus, now }), rest })];
   };
   const done = task.items?.filter((item) => item.done).length ?? 0;
   const tabs = [
+    { key: 'page', title: 'Задача', count: task.items?.length ? `${done}/${task.items.length}` : waitingProposals ? `ИИ ${waitingProposals}` : '', nodes: pageTab },
     { key: null, title: 'Переписка', count: task.messages?.length ? String(task.messages.length) : '' },
-    { key: 'checklist', title: 'Подзадачи', count: task.items?.length ? `${done}/${task.items.length}` : '', nodes: subtasks },
-    { key: 'description', title: 'Описание', count: task.note ? '•' : '', nodes: description },
-    { key: 'more', title: 'Поля', count: waitingProposals ? `ИИ ${waitingProposals}` : '', nodes: fieldsTab },
   ];
   const open = tabs.find((tab) => tab.key === fold && tab.key !== null) ?? null;
   head.append(cardTabs(tabs, open?.key ?? null, (key) => (key === null ? onShowTalk() : key !== fold ? onFold(key) : null)));

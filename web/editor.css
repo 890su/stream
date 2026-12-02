@@ -1,0 +1,102 @@
+/* The task editor (taskeditor.js) — Doit.im's edit window (owner, 2026-12-02): a bare title, the description, groups of
+ * rows separated by dashed hairlines, a light icon and a grey placeholder in each row, a blue ⊗ at the right edge, the
+ * pickers opening under their row, «Отмена» and «Сохранить» at the foot. A phone: the whole screen; wide: a 640 px dialog. */
+.te-backdrop { position: fixed; inset: 0; z-index: 60; background: rgba(0, 0, 0, .35); }
+.task-editor { position: fixed; inset: 0; z-index: 61; display: flex; flex-direction: column; background: var(--panel); color: var(--bar-text);
+  padding-top: env(safe-area-inset-top); bottom: env(keyboard-inset-height, 0px); }
+.te-scroll { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 18px 18px 12px; }
+.te-title { display: block; width: 100%; padding: 6px 0; border: 0; background: none; font-size: var(--fs-lg); font-weight: 700; outline: none; }
+.te-desc { display: block; width: 100%; min-height: 84px; margin-top: 10px; padding: 6px 0 12px; border: 0; background: none; resize: none; outline: none; line-height: 1.45; }
+.te-desc::placeholder, .te-input::placeholder { color: var(--muted); opacity: .75; }
+.te-title:focus-visible, .te-desc:focus-visible { outline: none; }
+.te-group { padding: 8px 0; border-top: 1px dashed var(--line); }
+.te-row { position: relative; display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 2px 0; }
+.te-row-icon { flex: none; width: 20px; height: 20px; color: var(--muted); opacity: .7; }
+.te-due-row { padding-left: 32px; }
+.te-due-row .te-row-icon { display: none; }
+.te-value { flex: 1; min-width: 0; min-height: 40px; display: flex; align-items: center; gap: 8px; padding: 0; text-align: left; font-size: var(--fs-md); }
+.te-value.empty, .te-start-word.empty, .te-add { color: var(--muted); }
+.te-start-word { color: var(--link); }
+.te-start-date { color: var(--bar-text); }
+.te-clear { flex: none; position: relative; width: 20px; height: 20px; margin-right: 2px; border-radius: 50%; background: var(--accent-strong); color: var(--panel); }
+.te-clear::before, .te-clear::after { content: ''; position: absolute; left: 50%; top: 50%; width: 9px; height: 1.6px; background: currentColor; transform: translate(-50%, -50%) rotate(45deg); }
+.te-clear::after { transform: translate(-50%, -50%) rotate(-45deg); }
+
+/* The chips of project, context, tags, assignee: a pill with a hairline, like Doit's. */
+.te-suggest { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.te-pill { display: inline-flex; align-items: center; max-width: 100%; border: 1px solid var(--line); border-radius: 999px; background: var(--chip); color: var(--chip-text); }
+.te-pill-text { min-height: 30px; padding: 0 12px; border-radius: 999px; font-size: var(--fs-sm); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.te-pill-x { width: 28px; min-height: 30px; padding: 0 8px 0 0; color: var(--muted); font-size: 18px; line-height: 1; }
+.te-add { width: 30px; min-height: 30px; font-size: 20px; }
+.te-field { position: relative; flex: 1; min-width: 120px; }
+.te-input { width: 100%; min-height: 40px; padding: 0; border: 0; background: none; outline: none; font-size: var(--fs-md); }
+.te-input:focus-visible { outline: none; }
+
+/* Lists under a row: the priority, the matches of a field. */
+.te-menu { display: grid; margin: 2px 0 6px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--panel); box-shadow: var(--lift); overflow: hidden; }
+.te-list { position: absolute; left: 0; right: 0; top: 100%; z-index: 3; max-height: 220px; overflow-y: auto; }
+.te-drop { flex: 1; min-width: 0; position: relative; }
+.te-drop .te-menu { position: absolute; left: 0; top: 100%; z-index: 3; min-width: 160px; }
+.te-menu-item { display: flex; align-items: baseline; gap: 8px; min-height: 40px; padding: 8px 12px; text-align: left; font-size: var(--fs-md); }
+.te-menu-item:hover, .te-menu-item.on { background: var(--press); }
+.te-menu-item.on { color: var(--link); font-weight: 600; }
+.te-menu-title { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.te-menu-sub { flex: none; color: var(--muted); font-size: var(--fs-xs); }
+.te-new { color: var(--link); }
+.te-prio-1 .te-row-icon, .te-prio-1 .te-value, .te-menu-item.te-prio-1 { color: #3a7bd5; }
+.te-prio-2 .te-row-icon, .te-prio-2 .te-value, .te-menu-item.te-prio-2 { color: var(--warn); }
+.te-prio-3 .te-row-icon, .te-prio-3 .te-value, .te-menu-item.te-prio-3 { color: var(--danger); }
+.te-prio .te-row-icon { opacity: 1; }
+
+/* The pickers: the boxes beside a month calendar (stacked on a phone), a time box, OK. */
+.te-panel { margin: 4px 0 10px 32px; padding: 10px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--panel); box-shadow: var(--lift); }
+.te-start-panel { display: grid; gap: 10px; }
+.te-boxes { display: flex; flex-wrap: wrap; gap: 6px; }
+.te-box { min-height: 34px; padding: 0 12px; border: 1px solid var(--line); border-radius: 999px; font-size: var(--fs-sm); }
+.te-box.on { background: var(--link); border-color: var(--link); color: var(--panel); }
+.te-cal-side { display: grid; gap: 8px; justify-items: stretch; }
+.te-time { display: flex; align-items: center; gap: 10px; }
+.te-time input[type="checkbox"] { width: 20px; height: 20px; accent-color: var(--accent-strong); }
+.te-time-input, .te-select, .te-every { min-height: 36px; padding: 0 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--field); }
+.te-time-input:disabled { opacity: .45; }
+.te-panel-actions { display: flex; justify-content: space-between; gap: 8px; }
+.te-ok, .te-unset { min-width: 76px; min-height: 36px; padding: 0 16px; border: 1px solid var(--line); border-radius: 6px; font-size: var(--fs-sm); }
+.te-ok { margin-left: auto; border-color: var(--link); color: var(--link); font-weight: 600; }
+.te-repeat { display: grid; gap: 10px; }
+.te-repeat-row { display: flex; align-items: center; gap: 8px; }
+.te-repeat-label { flex: none; width: 76px; color: var(--muted); font-size: var(--fs-sm); }
+.te-every { width: 64px; text-align: center; }
+
+/* The calendar (minical.js). */
+.mini-cal { width: 100%; max-width: 300px; margin: 0 auto; }
+.mini-cal-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px; }
+.mini-cal-title { font-weight: 600; text-transform: capitalize; }
+.mini-cal-arrow { width: 40px; height: 36px; font-size: 22px; color: var(--muted); }
+.mini-cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); justify-items: center; row-gap: 2px; }
+.mini-cal-weekday { padding: 4px 0; color: var(--muted); font-size: var(--fs-xs); font-weight: 600; }
+.mini-cal-day { width: 36px; height: 36px; border-radius: 50%; font-size: var(--fs-sm); }
+.mini-cal-day.today { box-shadow: inset 0 0 0 1px var(--link); }
+.mini-cal-day.on { background: var(--link); color: var(--panel); font-weight: 600; }
+
+.te-foot { flex: none; display: flex; justify-content: flex-end; gap: 10px; padding: 10px 18px calc(10px + env(safe-area-inset-bottom)); border-top: 1px solid var(--line); background: var(--panel); }
+.te-cancel, .te-save { min-width: 96px; min-height: 40px; padding: 0 18px; border: 1px solid var(--line); border-radius: 6px; font-size: var(--fs-md); }
+.te-save { border-color: var(--link); color: var(--link); font-weight: 600; }
+
+@media (min-width: 640px) {
+  .task-editor { inset: auto; left: 50%; top: 50%; bottom: auto; width: 640px; max-height: 86dvh; transform: translate(-50%, -50%); border: 1px solid var(--line); border-radius: 4px; box-shadow: var(--lift); }
+  .te-start-panel { grid-template-columns: 150px 1fr; }
+  .te-boxes { display: grid; align-content: start; gap: 0; }
+  .te-box { min-height: 32px; border: 0; border-radius: 0; text-align: left; }
+  .te-box.on { background: var(--link); }
+}
+
+/* The «Задача» page of the card (taskpage.js) — Doit.im's task page: plain description, subtasks, two buttons, the foot. */
+.task-page { padding: 4px 0 24px; }
+.task-page-note { margin: 4px 0 14px; padding: 0 2px; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.5; }
+.task-page-actions { display: flex; justify-content: flex-end; gap: 10px; margin: 14px 0 8px; }
+.page-button { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 14px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); font-size: var(--fs-sm); }
+.page-button .ui-icon { width: 18px; height: 18px; color: var(--muted); }
+.task-page-rule { margin: 14px 0; border: 0; border-top: 1px dashed var(--line); }
+.task-page .card-foot { margin-top: 18px; padding-top: 12px; border-top: 1px dashed var(--line); justify-content: center; }
+.task-page .card-trash { margin-left: auto; width: 40px; height: 40px; display: inline-flex; align-items: center; justify-content: center; color: var(--muted); }
+.task-page .card-trash .ui-icon { width: 20px; height: 20px; }
