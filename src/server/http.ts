@@ -13,6 +13,8 @@ import { phone } from './phone.ts';
 import { viber } from './viber.ts';
 import type { SocketFactory } from '../whatsapp/types.ts';
 import { whatsappQr } from './whatsapp.ts';
+import { telegramUserRoute } from './telegramuser.ts';
+import type { TgFactory } from '../telegram/user/types.ts';
 import { system, watchSilence } from './system.ts';
 import { staticFile } from './static.ts';
 import { LiveFeed } from './live.ts';
@@ -39,10 +41,11 @@ const bearer = (value: string) => createHash('sha256').update(`Bearer ${value}`)
 // secrets (optional) — keys entered on the System screen (src/secrets.ts): the Google client, the bot tokens, the AI
 // key, used over .env and applied at once. switches (optional) — connections switched off there (src/switches.ts).
 // The connections themselves run in src/server/connectors.ts.
-export function createApp({ store, ownerToken, phoneToken, viberToken, telegram, triage, whatsapp, google, secrets, switches, settings, live: liveFeed }: {
+export function createApp({ store, ownerToken, phoneToken, viberToken, telegram, telegramUser, triage, whatsapp, google, secrets, switches, settings, live: liveFeed }: {
   store: JournalStore; ownerToken: string; phoneToken?: string; viberToken?: string; telegram?: { tokens: Record<string, string>; apiBase?: string };
   triage?: TriageOptions;
   whatsapp?: { accounts: string[]; authRoot: string; factory?: SocketFactory; retryMs?: number };
+  telegramUser?: { root: string; factory?: TgFactory; retryMs?: number };
   google?: GoogleOptions;
   secrets?: SecretStore;
   switches?: ConnectorSwitches;
@@ -56,8 +59,8 @@ export function createApp({ store, ownerToken, phoneToken, viberToken, telegram,
   const expectedPhone = phoneToken === undefined ? undefined : bearer(phoneToken);
   const expectedViber = viberToken === undefined ? undefined : bearer(viberToken);
   const live = liveFeed ?? new LiveFeed();
-  const connections = createConnections({ store, live, ownerToken, telegram, whatsapp, triage, google, secrets, switches });
-  const { bots, whatsappClients, google: googleConnector } = connections;
+  const connections = createConnections({ store, live, ownerToken, telegram, telegramUser, whatsapp, triage, google, secrets, switches });
+  const { bots, sessions, whatsappClients, google: googleConnector } = connections;
   // A channel that sends from a device (the phone, the Viber bridge) switched off answers 503: the device keeps its
   // queue and sends it once the channel is on again (both retry on 5xx).
   const deviceOff = (id: string) => { if (!connections.isOn(id)) throw new HttpError(503, `${id === 'viber' ? 'Viber' : 'Телефон'}: канал выключен на «Системе» — сообщения подождут на устройстве`); };
@@ -160,7 +163,7 @@ export function createApp({ store, ownerToken, phoneToken, viberToken, telegram,
           if (url.pathname === '/api/google/contacts' && request.method === 'GET') { json(response, 200, { configured: false, accounts: [] }); return; }
           if (url.pathname === '/api/google/connect') throw new HttpError(409, 'Google не настроен: нет STREAM_GOOGLE_CLIENT_ID и STREAM_GOOGLE_CLIENT_SECRET в /srv/stream/.env (deploy/GOOGLE.md)');
         }
-        if (url.pathname === '/api/recipients' && request.method === 'GET') { json(response, 200, { recipients: store.recipients.list() }); return; }
+        if (url.pathname === '/api/recipients' && request.method === 'GET') { json(response, 200, { recipients: store.recipients.list(), sessions: sessions.filter((item) => item.ready).map((item) => item.account) }); return; }
         if (url.pathname === '/api/events') return await events(request, response, url, store, live, (event) => {
           // A directive tag on a message already triaged, or my answer in words to the AI's question: the session goes to
           // the AI again at once, once per that event (with the answer as my order).
@@ -177,6 +180,8 @@ export function createApp({ store, ownerToken, phoneToken, viberToken, telegram,
         if (url.pathname.startsWith('/api/media/')) return await media(request, response, url.pathname.slice('/api/media/'.length), store);
         const qr = /^\/api\/whatsapp\/([a-z]{2,8})\/qr$/.exec(url.pathname);
         if (qr && request.method === 'GET') return await whatsappQr(response, whatsappClients.find((client) => client.account === qr[1]));
+        const session = /^\/api\/telegram-user\/([a-z]{2,8})\/(qr|password)$/.exec(url.pathname);
+        if (session) return await telegramUserRoute(request, response, sessions.find((item) => item.account === session[1]), session[2] as 'qr' | 'password');
         if (url.pathname === '/share-target') return await share(request, response, store, live);
         throw new HttpError(404, 'Маршрут не найден');
       }

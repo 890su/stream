@@ -40,6 +40,7 @@ the device (`web/projection.js`, `web/taskfold.js`, `web/conversations.js`) — 
 | `connectors.ts` | the connections running in the server — Telegram bots, WhatsApp clients, the triage, Google — started, stopped and restarted by keys and switches; switching is written to the feed | `createConnections` |
 | `google.ts` | Google Calendar routes and signed OAuth callback shared with Google Contacts; distinct grants and token stores; calendar events for «План», show/hide, disconnect and health | `createGoogle` |
 | `google-contacts.ts` | Google Contacts account setup, PL/BY pairing and read-only polling; prepares and commits imports and publishes new journal events | `createGoogleContacts` |
+| `telegramuser.ts` | `/api/telegram-user/<account>/qr` (the sign-in QR as a PNG) and `/password` (the cloud password, once, never kept) | `telegramUserRoute` |
 | `whatsapp.ts` | `/api/whatsapp/<account>/qr`: the linking QR as a PNG while WhatsApp waits (System screen) | `whatsappQr` |
 | `system.ts` | `/api/system`, retries, trust; state notes | `system`, `stateChanged`, `actionChanged`, `watchSilence` |
 | `live.ts` | SSE `/api/live` | `LiveFeed` |
@@ -60,6 +61,13 @@ the device (`web/projection.js`, `web/taskfold.js`, `web/conversations.js`) — 
 | `bot.ts` | one account bot: `getUpdates` loop, update handling, sending (personal chats via business connection, groups as the bot), health | `TelegramBot`, `sendError` |
 | `convert.ts` | Bot API message → ingest item (files, forwards, service text) | `toItem` |
 | `ingest.ts` | item → journal event: ids, authors, replies, edits, deletions, echoes | `ingest`, `markDeleted` |
+| **telegram/user/** (§8.2.1, deploy/TELEGRAM.md) | the owner's own session of an account through TDLib, in this process, beside the bots | |
+| `client.ts` | one account: sign-in by QR and the cloud password (the QR and password state as the channel's state), updates → journal through `ingest.ts`, the owner's replies sent as the owner (the bot's connector, no 24 h window); `ready` makes the bot leave the replies to it | `TelegramUser` |
+| `convert.ts` | TDLib message → the bot's item (same event id: the message number shifted down by 2²⁰), files, forwards, albums, replies | `toItem` |
+| `directory.ts` | chats and people asked from TDLib and kept: a person or a group is read, never a bot, Saved Messages, a channel or a secret chat | `Directory` |
+| `send.ts` | one send: the pending message, the outcome by `updateMessageSendSucceeded` / `Failed`, Russian reasons | `sendText`, `Outcomes`, `sendError` |
+| `tdlib.ts` | the only file importing TDLib (`tdl` + `prebuilt-tdlib`), quiet log | `createTdlib` |
+| `types.ts` | the narrow shapes (`TgApi`, `TgFiles`, `ChatInfo`), message number helpers | types |
 | **whatsapp/** (deploy/WHATSAPP.md) | Baileys as a linked device on the owner's number, in this process | |
 | `client.ts` | one account: connection and reconnects (an unscanned QR waits quietly until the System screen asks, `requestQr`), QR and pulse as the channel's state, incoming and own messages, the last `history_h` of the history sent at linking, replies by phone (never twice) | `WhatsAppClient` |
 | `convert.ts` | Baileys message → item: personal chats only, phone from the address, `remoteJidAlt` or the LID cache, files | `toItem`, `bareJid`, `phoneOfJid` |
@@ -145,7 +153,7 @@ the device (`web/projection.js`, `web/taskfold.js`, `web/conversations.js`) — 
 | `taskchips.js` | editable planned start, duration, deadline and repeat beside project and counterparty (`taskChips`, `chipFacts`) |
 | `dayplan.js` | the right panel by default: my open tasks by days — «День · 4 дня · 7 дней», overdue first — and Google Calendar events grey among them (`plannerDays`, `dayPlan`) |
 | `system.js` / `systemcards.js` | the System screen by cards: «Требуют внимания», Каналы, Сервисы — dot, state, last heard, on/off switch; opened — keys, QR, bot accounts, Google, failed sends; the journal below (`systemGroups`, `cardFacts`, `card`) |
-| `keysbox.js` | keys on the System screen: a hidden field per key, «задан, …последние 4», «Заменить», «Удалить» (`keyFacts`, `keyRows`) |
+| `keysbox.js` | keys on the System screen: a hidden field per key, «задан, …последние 4», «Заменить», «Удалить» (`keyFacts`, `keyRows`); the cloud password of the own Telegram session (`passwordRow`) |
 | `googlebox.js` | Google on the System screen: calendar accounts and their toggles; separate Google Contacts grants, side picker, sync result and disconnect (`calendarToggles`, `googleNotice`) |
 | `taskquick.js` | acting where a task is seen: the «Готово» mark, swipe right (done) / left («Когда?» due chips), every change with «Вернуть» in the toast (`act`, `done`); «▶ В работу» / «Пауза» of the pulse (`start`, `pause` — several tasks, one «Вернуть») |
 | `boxes.js` | pure: the GTD boxes (CONCEPT.md §2.12) — `boxOf` (Входящие · Сегодня · Завтра · Запланировано · Следующие · Когда-нибудь · Жду, computed from status, roles, `start`, due, `someday`; an old deferred task's reminder day is its start), `boxChange` (the change a box makes), `boxGroups` (Сегодня: late and today; Запланировано: by day), `startLabel`, `startsLater` / `startsBy` |
@@ -222,7 +230,7 @@ the device (`web/projection.js`, `web/taskfold.js`, `web/conversations.js`) — 
 | `contracts/*.schema.json` | Action, Task, Interpretation, Normalized, Intent |
 | `registry/capture.json` | input limits, MIME types, page sizes and the number of recent task shortcuts in the left panel |
 | `registry/tags.json` | tag dictionary and suggestion threshold; `directive` tags order the triage (v21) |
-| `registry/telegram.json` | Telegram accounts, file limit, reply window, address book (frequency days, row size) |
+| `registry/telegram.json` | Telegram accounts (bot connector and `user_connector` of the own session), file limit, reply window, address book (frequency days, row size), `user` — the own session's settings |
 | `registry/whatsapp.json` | WhatsApp accounts (connector `whatsapp_<account>`), file limit, oldest live message written, history window at linking, reconnect ceiling, QR refresh, pulse |
 | `registry/tasks.json` | triage settings and rules on actions vs context, task templates, report fields, card settings |
 | `registry/conversations.json` | the queue: `since` (its start date), «⏱ Отложить» presets by the time of day |

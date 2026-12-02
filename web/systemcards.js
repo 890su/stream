@@ -5,9 +5,9 @@
 // node); card builds the DOM.
 
 const STATE = { ok: 'работает', silent: 'молчит', login_required: 'нужен вход', error: 'ошибка', off: 'выключен', unset: 'не подключён' };
-const CHANNELS = ['telegram_by', 'telegram_pl', 'whatsapp_pl', 'viber', 'android_phone'];
+const CHANNELS = ['telegram_by', 'telegram_pl', 'telegram_user_by', 'telegram_user_pl', 'whatsapp_pl', 'viber', 'android_phone'];
 const SERVICES = ['google_calendar', 'ai_triage'];
-const GUIDES = { telegram_by: 'TELEGRAM.md', telegram_pl: 'TELEGRAM.md', whatsapp_pl: 'WHATSAPP.md', viber: 'DESKTOP.md', android_phone: 'PHONE.md', google_calendar: 'GOOGLE.md' };
+const GUIDES = { telegram_by: 'TELEGRAM.md', telegram_pl: 'TELEGRAM.md', telegram_user_by: 'TELEGRAM.md', telegram_user_pl: 'TELEGRAM.md', whatsapp_pl: 'WHATSAPP.md', viber: 'DESKTOP.md', android_phone: 'PHONE.md', google_calendar: 'GOOGLE.md' };
 const REPO = 'https://github.com/890su/stream/blob/main/deploy/';
 
 const rank = (list, id) => { const index = list.indexOf(id); return index < 0 ? list.length : index; };

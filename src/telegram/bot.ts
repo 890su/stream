@@ -41,14 +41,17 @@ export class TelegramBot {
   #username: string | null = null;
   #wakers = new Set<() => void>();
   #abort = new AbortController();
+  #canSend: () => boolean;
 
-  constructor({ account, token, store, live, apiBase = 'https://api.telegram.org' }: { account: string; token: string; store: JournalStore; live: LiveFeed; apiBase?: string }) {
+  // `canSend` — false while the owner's own session of the account sends the replies (CONCEPT.md §8.2.1).
+  constructor({ account, token, store, live, apiBase = 'https://api.telegram.org', canSend = () => true }: { account: string; token: string; store: JournalStore; live: LiveFeed; apiBase?: string; canSend?: () => boolean }) {
     this.account = account;
     this.connector = telegramConfig.accounts[account]!.connector;
     this.#token = token;
     this.#api = apiBase.replace(/\/$/, '');
     this.#store = store;
     this.#live = live;
+    this.#canSend = canSend;
   }
 
   get username() { return this.#username; }
@@ -164,6 +167,7 @@ export class TelegramBot {
 
   // Sends one approved reply. Not idempotent on Telegram's side, so a doubtful send is never repeated.
   async send(): Promise<boolean> {
+    if (!this.#canSend()) return false;
     const action = this.#store.actions.take(this.connector);
     if (!action) return false;
     const params = action.params as { chat_id: string; text: string; reply_to_message_id?: number };

@@ -21,6 +21,22 @@ function button(className, text, onClick) {
   return node;
 }
 
+// The cloud password of an account's own Telegram session (CONCEPT.md §8.2.1): typed once while Telegram asks for it,
+// sent only to the session (it is not kept anywhere). ctx: { call, notify, rerender }.
+export function passwordRow(account, { call, notify, rerender }) {
+  const form = element('form', 'system-key-form');
+  const input = Object.assign(document.createElement('input'), { type: 'password', autocomplete: 'off', spellcheck: false, placeholder: 'Облачный пароль Telegram' });
+  input.setAttribute('aria-label', 'Облачный пароль Telegram');
+  form.append(input, button('link-button', 'Войти', () => form.requestSubmit()));
+  form.onsubmit = async (event) => {
+    event.preventDefault();
+    if (!input.value) return;
+    try { await call(`/api/telegram-user/${account}/password`, { method: 'POST', body: JSON.stringify({ password: input.value }) }); input.value = ''; notify('Пароль принят'); setTimeout(rerender, 1500); }
+    catch (error) { notify(error.message); }
+  };
+  return form;
+}
+
 // Rows for the keys of `groups` (e.g. ['google'], ['telegram:by']). ctx: { call, notify, rerender }.
 export async function keyRows(groups, { call, notify, rerender }) {
   let list;

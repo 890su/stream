@@ -22,7 +22,9 @@
   "dependencies": {
     "@anthropic-ai/sdk": "1.4.0",
     "baileys": "7.0.0-rc14",
-    "qrcode": "1.5.4"
+    "prebuilt-tdlib": "^0.1008071.0",
+    "qrcode": "1.5.4",
+    "tdl": "8.1.0"
   },
   "pnpm": {
     "packageExtensions": {

@@ -4,6 +4,8 @@ import type { LiveFeed } from './live.ts';
 import { telegramConfig, whatsappConfig } from '../config.ts';
 import { TelegramBot } from '../telegram/bot.ts';
 import { WhatsAppClient } from '../whatsapp/client.ts';
+import { TelegramUser } from '../telegram/user/client.ts';
+import type { TgFactory } from '../telegram/user/types.ts';
 import type { SocketFactory } from '../whatsapp/types.ts';
 import { Triage } from '../tasks/triage.ts';
 import type { Planner } from '../tasks/planner.ts';
@@ -17,7 +19,8 @@ import type { TriageNewTasks } from '../ownersettings.ts';
 import { sourceTitle } from './system.ts';
 import { nameId } from '../ids.ts';
 
-// The connections running inside the server (System screen, owner 2026-11-21): Telegram bots, WhatsApp clients, the
+// The connections running inside the server (System screen, owner 2026-11-21): Telegram bots, the owner's own Telegram
+// sessions (CONCEPT.md §8.2.1), WhatsApp clients, the
 // task triage, Google Calendar. Each runs while it has what it needs (a token, a key) and is switched on; a key entered
 // or a switch flipped on the System screen applies at once — a bot or a client restarts or stops, the triage pauses,
 // Google stops reading. Switching is written to the feed.
@@ -28,9 +31,10 @@ export type TriageOptions = { planner: Planner | null; namer?: Namer | null; rec
   factory?: (key: string) => { planner: Planner; namer: Namer; rechecker?: Rechecker; writer?: DraftWriter };
   newTasks?: () => TriageNewTasks }; // how the AI makes new tasks (src/ownersettings.ts)
 
-export function createConnections({ store, live, ownerToken, telegram, whatsapp, triage, google, secrets, switches }: {
+export function createConnections({ store, live, ownerToken, telegram, telegramUser, whatsapp, triage, google, secrets, switches }: {
   store: JournalStore; live: LiveFeed; ownerToken: string;
   telegram?: { tokens: Record<string, string>; apiBase?: string };
+  telegramUser?: { root: string; factory?: TgFactory; retryMs?: number };   // the owner's sessions: TDLib data under `root/<account>`
   whatsapp?: { accounts: string[]; authRoot: string; factory?: SocketFactory; retryMs?: number };
   triage?: TriageOptions; google?: GoogleOptions; secrets?: SecretStore; switches?: ConnectorSwitches;
 }) {
@@ -40,16 +44,29 @@ export function createConnections({ store, live, ownerToken, telegram, whatsapp,
   // Telegram: one bot per account with a token (the System screen's key, else .env), while switched on.
   const tokenOf = (account: string) => secrets?.get(`STREAM_TG_${account.toUpperCase()}_BOT_TOKEN` as never) ?? telegram?.tokens[account] ?? '';
   const bots: TelegramBot[] = [];
+  // The owner's own session of an account (api_id and api_hash from the System screen or .env); while it can send, the bot leaves the replies to it.
+  const apiKeys = () => { const id = Number(secrets?.get('STREAM_TG_API_ID') ?? process.env.STREAM_TG_API_ID); const hash = secrets?.get('STREAM_TG_API_HASH') ?? process.env.STREAM_TG_API_HASH ?? ''; return Number.isInteger(id) && id > 0 && hash ? { id, hash } : null; };
+  const tgFactory: TgFactory = telegramUser?.factory ?? (async () => (await import('../telegram/user/tdlib.ts')).createTdlib());
+  const sessions = telegramUser ? Object.keys(telegramConfig.accounts).map((account) => new TelegramUser({ account, store, live, dir: join(telegramUser.root, account),
+    factory: tgFactory, credentials: apiKeys, retryMs: telegramUser.retryMs })) : [];
+  const sessionOf = (account: string) => sessions.find((session) => session.account === account);
   function syncBot(account: string): void {
     const index = bots.findIndex((bot) => bot.account === account);
     if (index >= 0) { bots[index]!.stop(); bots.splice(index, 1); }
     const token = tokenOf(account);
     if (!token || !isOn(telegramConfig.accounts[account]!.connector)) return;
-    const bot = new TelegramBot({ account, token, store, live, apiBase: telegram?.apiBase });
+    const bot = new TelegramBot({ account, token, store, live, apiBase: telegram?.apiBase, canSend: () => !sessionOf(account)?.ready });
     bots.push(bot);
     if (listening) void bot.start();
   }
   for (const account of Object.keys(telegramConfig.accounts)) syncBot(account);
+
+  const runningSessions = new Set<TelegramUser>();
+  function syncSession(session: TelegramUser): void {
+    const on = listening && isOn(session.connector);
+    if (on && !runningSessions.has(session)) { runningSessions.add(session); session.start(); }
+    if (!on && runningSessions.has(session)) { runningSessions.delete(session); session.stop(); }
+  }
 
   // WhatsApp: the accounts enabled at the server (deploy/WHATSAPP.md), running while switched on.
   const socketFactory: SocketFactory = whatsapp?.factory ?? (async (dir) => (await import('../whatsapp/socket.ts')).createSocket(dir));
@@ -82,6 +99,12 @@ export function createConnections({ store, live, ownerToken, telegram, whatsapp,
 
   secrets?.onChange((name) => {
     if (name.startsWith('STREAM_GOOGLE_')) { googleConnector?.reconfigure(); return; }
+    if (name === 'STREAM_TG_API_ID' || name === 'STREAM_TG_API_HASH') {
+      // New keys: every session starts again with them (a session already signed in keeps its database).
+      for (const session of sessions) if (runningSessions.has(session)) { runningSessions.delete(session); session.stop(); syncSession(session); }
+      console.log('Telegram sessions: api keys changed on the System screen');
+      return;
+    }
     if (name === 'ANTHROPIC_API_KEY') {
       const key = aiKey();
       const next = key && triage?.factory ? triage.factory(key) : { planner: triage?.planner ?? null, namer: triage?.namer ?? null, rechecker: triage?.rechecker ?? null, writer: triage?.writer ?? null };
@@ -105,19 +128,21 @@ export function createConnections({ store, live, ownerToken, telegram, whatsapp,
     console.log(`Switch: ${id} ${on ? 'on' : 'off'}`);
     const account = Object.entries(telegramConfig.accounts).find(([, item]) => item.connector === id)?.[0];
     if (account) syncBot(account);
+    for (const session of sessions) if (session.connector === id) syncSession(session);
     for (const client of whatsappClients) if (client.connector === id) syncWhatsApp(client);
     if (id === 'ai_triage') syncTriage();
     if (id === 'google_calendar') googleConnector?.reconfigure();
   });
 
   return {
-    bots, whatsappClients, google: googleConnector, isOn,
+    bots, sessions, whatsappClients, google: googleConnector, isOn,
     triage: triageWorker, // «✨ Разобрать заново» (src/tasks/retriage.ts) runs it at once
     rechecker: () => rechecker, // «✨ Сверить с перепиской» (src/tasks/recheck.ts); null — no AI key
     writer: () => writer, // ✨ «Подсказать ответ» and «Перевести» (src/tasks/draft.ts); null — no AI key
     start(): void {
       listening = true;
       for (const bot of bots) void bot.start();
+      for (const session of sessions) syncSession(session);
       for (const client of whatsappClients) syncWhatsApp(client);
       syncTriage();
       googleConnector?.start();
@@ -125,6 +150,8 @@ export function createConnections({ store, live, ownerToken, telegram, whatsapp,
     stop(): void {
       listening = false;
       for (const bot of bots) bot.stop();
+      for (const session of runningSessions) session.stop();
+      runningSessions.clear();
       for (const client of whatsappClients) if (running.has(client)) { running.delete(client); client.stop(); }
       if (triaging) { triaging = false; triageWorker?.stop(); }
       googleConnector?.stop();

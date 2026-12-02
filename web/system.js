@@ -5,7 +5,7 @@
 import { getSetting } from './db.js';
 import { accountTitle } from './tgbubble.js';
 import { googleBox } from './googlebox.js';
-import { keyRows } from './keysbox.js';
+import { keyRows, passwordRow } from './keysbox.js';
 import { systemGroups, card, aiStatsLines, triageModeChoice } from './systemcards.js';
 
 const ACTION = { proposed: 'ждёт', approved: 'в очереди', running: 'отправляется', done: 'отправлено', failed: 'не отправлено', rejected: 'отменено' };
@@ -24,9 +24,15 @@ function button(className, text, onClick) {
   return node;
 }
 
-// The WhatsApp linking QR shows only while the channel waits for linking: a stale `info.qr` left by a channel that
-// was switched off or linked must not draw it.
-export const showsQr = (item) => item.state === 'login_required' && Boolean(item.info?.qr) && String(item.source).startsWith('whatsapp_');
+// The linking QR (WhatsApp, the owner's own Telegram session) shows only while the channel waits for it: a stale `info.qr`
+// left by a channel that was switched off or linked must not draw it.
+export const showsQr = (item) => item.state === 'login_required' && Boolean(item.info?.qr) && /^(whatsapp|telegram_user)_/.test(String(item.source));
+// What the QR is for: the address it is fetched from, its caption and the phone's way to scan it.
+export function qrOf(source) {
+  const own = /^telegram_user_(.+)$/.exec(source);
+  return own ? { path: `/api/telegram-user/${own[1]}/qr`, alt: 'QR для входа в Telegram', help: 'На телефоне: Telegram → Настройки → Устройства → Подключить устройство' }
+    : { path: `/api/whatsapp/${source.slice('whatsapp_'.length)}/qr`, alt: 'QR для привязки WhatsApp', help: 'На телефоне: WhatsApp → Связанные устройства → Привязать устройство' };
+}
 // After asking for the QR: 'show' it; a miss right after drawing is waited for (the timer asks again) — redrawing at
 // once would loop; a miss on the timer redraws the screen once (linked meanwhile, or a new QR is being prepared).
 export const qrNext = (status, fromTimer) => status === 200 ? 'show' : status === 404 && fromTimer ? 'refresh' : 'wait';
@@ -66,14 +72,14 @@ export function setupSystem({ notify, onTrack }) {
     qrUrls.clear();
   }
   function qrBlock(item) {
-    const account = item.source.slice('whatsapp_'.length);
+    const what = qrOf(item.source);
     const box = element('div', 'system-qr');
     const image = element('img');
-    image.alt = 'QR для привязки WhatsApp';
-    box.append(image, element('div', 'system-detail', 'На телефоне: WhatsApp → Связанные устройства → Привязать устройство'));
+    image.alt = what.alt;
+    box.append(image, element('div', 'system-detail', what.help));
     const load = async (fromTimer) => {
       try {
-        const response = await fetch(`/api/whatsapp/${account}/qr`, { headers: { Authorization: `Bearer ${await getSetting('ownerToken')}` }, cache: 'no-store' });
+        const response = await fetch(what.path, { headers: { Authorization: `Bearer ${await getSetting('ownerToken')}` }, cache: 'no-store' });
         const next = qrNext(response.status, fromTimer);
         if (next === 'refresh') { render(); return; }
         if (next === 'wait') { image.hidden = true; return; }   // a new QR is on its way: the timer asks again
@@ -143,7 +149,12 @@ export function setupSystem({ notify, onTrack }) {
     return async () => {
       const ctx = { call, notify, rerender: render };
       const nodes = [];
-      const account = item.source.startsWith('telegram_') ? item.source.slice(9) : null;
+      const own = /^telegram_user_(.+)$/.exec(item.source)?.[1];
+      if (own) {
+        nodes.push(...await keyRows(['telegram:user'], ctx));
+        if (item.info?.password) nodes.push(passwordRow(own, ctx));
+      }
+      const account = !own && item.source.startsWith('telegram_') ? item.source.slice(9) : null;
       if (account) {
         nodes.push(...await keyRows([`telegram:${account}`], ctx));
         const bot = data.telegram?.bots?.[account];

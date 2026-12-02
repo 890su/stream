@@ -8,6 +8,7 @@ import { JournalStore } from '../src/store/store.ts';
 import { createApp } from '../src/server/http.ts';
 import type { JournalEvent } from '../src/contracts/validate.ts';
 import type { SocketFactory } from '../src/whatsapp/types.ts';
+import type { TgFactory } from '../src/telegram/user/types.ts';
 import { SecretStore } from '../src/secrets.ts';
 import { OwnerSettings } from '../src/ownersettings.ts';
 import { ConnectorSwitches } from '../src/switches.ts';
@@ -27,14 +28,16 @@ export function temporaryStore() {
 }
 
 // `phone: ''` starts a server without a phone token; `telegram` runs account bots against a fake Bot API;
+// `telegramUser` runs the owner's own Telegram sessions on a fake TDLib (test/faketg.ts);
 // `whatsapp` runs linked-device clients on a fake socket (test/fakewa.ts), reconnecting after 10 ms.
 // `google` runs the calendar connector against a fake Google (`fetch`); `secrets` — keys entered on the System screen.
-export async function fixture({ phone = phoneToken, telegram, whatsapp, google, secrets }: {
-  phone?: string; telegram?: { tokens: Record<string, string>; apiBase: string }; whatsapp?: { accounts: string[]; factory: SocketFactory };
+export async function fixture({ phone = phoneToken, telegram, telegramUser, whatsapp, google, secrets }: {
+  phone?: string; telegram?: { tokens: Record<string, string>; apiBase: string }; telegramUser?: { factory: TgFactory }; whatsapp?: { accounts: string[]; factory: SocketFactory };
   google?: { fetch: (url: string | URL | Request, init?: RequestInit) => Promise<Response> }; secrets?: boolean;
 } = {}) {
   const storage = temporaryStore();
   const server = createApp({ store: storage.store, ownerToken: token, phoneToken: phone || undefined, viberToken, telegram,
+    telegramUser: telegramUser && { ...telegramUser, root: join(storage.directory, 'telegram-user'), retryMs: 10 },
     whatsapp: whatsapp && { ...whatsapp, authRoot: join(storage.directory, 'whatsapp'), retryMs: 10 },
     google: google ? { clientId: 'test-client', clientSecret: 'test-secret', publicUrl: 'https://stream.example', dir: join(storage.directory, 'google'), fetch: google.fetch }
       : secrets ? { publicUrl: 'https://stream.example', dir: join(storage.directory, 'google') } : undefined,

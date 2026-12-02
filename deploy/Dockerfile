@@ -1,5 +1,5 @@
 # Stream runtime image. Node 24 runs the TypeScript sources directly; runtime dependencies: @anthropic-ai/sdk (task
-# triage), baileys and qrcode (WhatsApp, deploy/WHATSAPP.md).
+# triage), baileys and qrcode (WhatsApp, deploy/WHATSAPP.md), tdl and prebuilt-tdlib (the own Telegram session, deploy/TELEGRAM.md).
 # Build context is the repository root (see deploy/docker-compose.yml).
 FROM node:24-slim
 

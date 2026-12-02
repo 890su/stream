@@ -16,9 +16,15 @@ importers:
       baileys:
         specifier: 7.0.0-rc14
         version: 7.0.0-rc14
+      prebuilt-tdlib:
+        specifier: ^0.1008071.0
+        version: 0.1008071.0
       qrcode:
         specifier: 1.5.4
         version: 1.5.4
+      tdl:
+        specifier: 8.1.0
+        version: 8.1.0
     devDependencies:
       '@types/node':
         specifier: ^24
@@ -79,6 +85,48 @@ packages:
 
   '@pinojs/redact@0.4.0':
     resolution: {integrity: sha512-k2ENnmBugE/rzQfEcdWHcCY+/FM3VLzH9cYEsbdsoqrvzAKRhUZeRNhAZvB8OitQJ1TBed3yqWtdjzS6wJKBwg==}
+
+  '@prebuilt-tdlib/darwin-arm64@0.1008071.0':
+    resolution: {integrity: sha512-vBESDiVOeCe54c1l/tQeHYJtnXpeFDV5jc8DmfkEc3q9cSOpzZrsst7pT+V1/xfP05QOi2YmnSjLDO5Va/IT6A==}
+    cpu: [arm64]
+    os: [darwin]
+
+  '@prebuilt-tdlib/darwin-x64@0.1008071.0':
+    resolution: {integrity: sha512-MKDwIYJvuXE+Bnah7uhNx5Lf5p8d1BmisMhl0xBuwm87BTftR9AmhllFCuwcaMPcdUjj86WrwvcH/FfSF++52A==}
+    cpu: [x64]
+    os: [darwin]
+
+  '@prebuilt-tdlib/linux-arm64-glibc@0.1008071.0':
+    resolution: {integrity: sha512-t9IxxJswmNeHyFfDTKwCEXXAkCvosIaecDT1Wpx0aPAOqIkPVJ56PIUEGHALgEaGuRUUGyVkRqpDEYpHDe3BlQ==}
+    cpu: [arm64]
+    os: [linux]
+    libc: [glibc]
+
+  '@prebuilt-tdlib/linux-arm64-musl@0.1008071.0':
+    resolution: {integrity: sha512-KgL7uXX7kG835TO24ehkTyf2pJoj44p7mYn8GW9E9mAZGZH846+KKMU4k8Mw1xk5VB9CCT6scN6uoutyc8yIkQ==}
+    cpu: [arm64]
+    os: [linux]
+    libc: [musl]
+
+  '@prebuilt-tdlib/linux-x64-glibc@0.1008071.0':
+    resolution: {integrity: sha512-SqoVrsqzwcduK1+dmDP6B51wfp5gzHdOXy8Ehw2eAkspm/KiimVXxCi4Uc9uHqXp2BcSGPAYusoF07vuIYOOJQ==}
+    cpu: [x64]
+    os: [linux]
+    libc: [glibc]
+
+  '@prebuilt-tdlib/linux-x64-musl@0.1008071.0':
+    resolution: {integrity: sha512-dzQYO+Mfhe9FWBx7bMTb1jKbzNRxuh3noaBYvfq3d1JcZqhbDvMaeo+m2Do63miYmxxg9TjW8ureena1MqPPJQ==}
+    cpu: [x64]
+    os: [linux]
+    libc: [musl]
+
+  '@prebuilt-tdlib/types@0.1008071.0':
+    resolution: {integrity: sha512-vv0aqr0qOfRBs56Tr5btQv9HvqTG0p3M8wQphT50A+MSZ7C+xoeYohTnLG7IO/emEY296JgVewbcgUhM3VMf7Q==}
+
+  '@prebuilt-tdlib/win32-x64@0.1008071.0':
+    resolution: {integrity: sha512-B9d0mfRUaF/SnotZO7O5QSd+BjOiGj21yledOirk4AT2FTwPH0ech28lwXnepvLSfc/EQpCbMUdisqJNhjgPDA==}
+    cpu: [x64]
+    os: [win32]
 
   '@protobufjs/aspromise@1.1.2':
     resolution: {integrity: sha512-j+gKExEuLmKwvz3OgROXtrJ2UG2x8Ch2YZUxahh+s1F2HZ+wAceUNLkvy6zKCPVRkU++ZWQrdxsUeQXmcg4uoQ==}
@@ -266,6 +314,13 @@ packages:
     resolution: {integrity: sha512-uR/mHK6eyfl8h3jVCobF5b38Mfg1IDJMiBxIVbmm5F+G1OXEFcUpQHveO84tJBAqvY93GCRY2R4kDyx7s06Rug==}
     engines: {node: '>=18'}
 
+  node-addon-api@7.1.1:
+    resolution: {integrity: sha512-5m3bsyrjFWE1xf7nz7YXdN4udnVtXK6/Yfgn5qnahL6bCkf2yKt4k3nuTKAtT4r3IG8JNR2ncsIMdZuAzJjHQQ==}
+
+  node-gyp-build@4.8.4:
+    resolution: {integrity: sha512-LA4ZjwlnUblHVgq0oBF3Jl/6h/Nvs5fzBLwdEF4nuxnFdsfajde4WfxtJr3CaiH+F6ewcIB/q4jQ4UzPyid+CQ==}
+    hasBin: true
+
   on-exit-leak-free@2.1.2:
     resolution: {integrity: sha512-0eJJY6hXLGf1udHwfNftBqH+g73EU4B504nZeKpz1sYRKafAghwxEJunB2O7rDZkL4PGfsMVnTXZ2EjibbqcsA==}
     engines: {node: '>=14.0.0'}
@@ -307,6 +362,9 @@ packages:
   pngjs@5.0.0:
     resolution: {integrity: sha512-40QW5YalBNfQo5yRYmiw7Yz6TKKVr3h6970B2YE+3fQpsWcrbj1PzJgxeJ19DRQjhMbKPIuMY8rFaXc8moolVw==}
     engines: {node: '>=10.13.0'}
+
+  prebuilt-tdlib@0.1008071.0:
+    resolution: {integrity: sha512-s0WluXoSnEXjeORQbKZKvSaGFEYX2QcBOtrdDLYO/mwpoSApbliAnsyJvESK+o7g6D+xIYySggsDC/WEo4a5yw==}
 
   process-warning@5.1.1:
     resolution: {integrity: sha512-oCkNVj4OKnKEcocVBcDfiIugN1/cE6rgfT3nCtzeqZPA8+rIxMaQ0xXzIkGP8Gj2qUaP1UR7uhJ1VD8lUCpzCg==}
@@ -366,6 +424,10 @@ packages:
   strtok3@10.8.0:
     resolution: {integrity: sha512-e6bW3fD6V01DPmcbLfNtn0cjsiHvTKS/hivgbzqYMfHb/nLes4QQ0H5QBxlkPQayF4xv08AvlSgptGwN86Eemw==}
     engines: {node: '>=18'}
+
+  tdl@8.1.0:
+    resolution: {integrity: sha512-idpw60gjJdiJALQg0+6UbxtJTMxVhzZAgCO6QzL81gqBYCkEFjm9zM9HwTTQGeOaAavw4yRHymR68yUUiCoKrA==}
+    engines: {node: '>=16.14.0'}
 
   thread-stream@3.2.0:
     resolution: {integrity: sha512-zLBvqpwr4Esa0kRjcrzGU6zL25lePWaCLMx0RQFrmteozIfeNdaMLpG5U7PeHzvlFkAWaRKA9/KVW4F60iB+qw==}
@@ -475,6 +537,30 @@ snapshots:
   '@opentelemetry/api@1.10.0': {}
 
   '@pinojs/redact@0.4.0': {}
+
+  '@prebuilt-tdlib/darwin-arm64@0.1008071.0':
+    optional: true
+
+  '@prebuilt-tdlib/darwin-x64@0.1008071.0':
+    optional: true
+
+  '@prebuilt-tdlib/linux-arm64-glibc@0.1008071.0':
+    optional: true
+
+  '@prebuilt-tdlib/linux-arm64-musl@0.1008071.0':
+    optional: true
+
+  '@prebuilt-tdlib/linux-x64-glibc@0.1008071.0':
+    optional: true
+
+  '@prebuilt-tdlib/linux-x64-musl@0.1008071.0':
+    optional: true
+
+  '@prebuilt-tdlib/types@0.1008071.0':
+    optional: true
+
+  '@prebuilt-tdlib/win32-x64@0.1008071.0':
+    optional: true
 
   '@protobufjs/aspromise@1.1.2': {}
 
@@ -654,6 +740,10 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
+  node-addon-api@7.1.1: {}
+
+  node-gyp-build@4.8.4: {}
+
   on-exit-leak-free@2.1.2: {}
 
   p-limit@2.3.0:
@@ -696,6 +786,17 @@ snapshots:
       thread-stream: 3.2.0
 
   pngjs@5.0.0: {}
+
+  prebuilt-tdlib@0.1008071.0:
+    optionalDependencies:
+      '@prebuilt-tdlib/darwin-arm64': 0.1008071.0
+      '@prebuilt-tdlib/darwin-x64': 0.1008071.0
+      '@prebuilt-tdlib/linux-arm64-glibc': 0.1008071.0
+      '@prebuilt-tdlib/linux-arm64-musl': 0.1008071.0
+      '@prebuilt-tdlib/linux-x64-glibc': 0.1008071.0
+      '@prebuilt-tdlib/linux-x64-musl': 0.1008071.0
+      '@prebuilt-tdlib/types': 0.1008071.0
+      '@prebuilt-tdlib/win32-x64': 0.1008071.0
 
   process-warning@5.1.1: {}
 
@@ -759,6 +860,14 @@ snapshots:
   strtok3@10.8.0:
     dependencies:
       '@tokenizer/token': 0.3.0
+
+  tdl@8.1.0:
+    dependencies:
+      debug: 4.4.3
+      node-addon-api: 7.1.1
+      node-gyp-build: 4.8.4
+    transitivePeerDependencies:
+      - supports-color
 
   thread-stream@3.2.0:
     dependencies:

@@ -20,6 +20,8 @@ export function sourceTitle(source: string): string {
   const account = Object.values(telegramConfig.accounts).find((item) => item.connector === source)
     ?? Object.values(whatsappConfig.accounts).find((item) => item.connector === source);
   if (account) return account.title;
+  const own = Object.values(telegramConfig.accounts).find((item) => item.user_connector === source);
+  if (own) return `${own.title} · ваш аккаунт`;
   return source === 'android_phone' ? 'Телефон (звонки и SMS)' : source === 'ai_triage' ? 'Разбор задач (ИИ)' : source === 'viber' ? 'Viber' : source === 'google_calendar' ? 'Google Календарь' : source;
 }
 

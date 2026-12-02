@@ -1,0 +1,289 @@
+import { rmSync, mkdirSync, readFileSync } from 'node:fs';
+import type { JournalStore } from '../../store/store.ts';
+import type { LiveFeed } from '../../server/live.ts';
+import type { SourceState } from '../../store/status.ts';
+import { captureConfig, telegramConfig } from '../../config.ts';
+import { actionChanged, stateChanged } from '../../server/system.ts';
+import { ingest, markDeleted } from '../ingest.ts';
+import { toItem } from './convert.ts';
+import { Directory, fullName } from './directory.ts';
+import { Outcomes, sendText } from './send.ts';
+import { serverId, type TdObject, type TgApi, type TgFactory, type TgFiles } from './types.ts';
+
+// The owner's own session of one Telegram account, inside the server like the WhatsApp linked device (CONCEPT.md §8.2.1,
+// deploy/TELEGRAM.md): signs in by a QR (and the cloud password, if the account has one), writes the chats' messages to
+// the journal exactly as the bot does (one event per message, whoever read it first) and sends the owner's replies
+// from the feed as the owner — in any chat, without the bot's 24-hour window. It never shows as online and never marks
+// anything read. Nothing that happens in a handler may stop the server; only ids and states reach the log.
+
+type Info = Record<string, unknown>;
+const messageOf = (error: unknown) => (error instanceof Error ? error.message : String(error)).slice(0, 200);
+const config = telegramConfig.user;
+
+export class TelegramUser {
+  readonly account: string;
+  readonly connector: string;       // the state on the System screen (`telegram_user_<account>`)
+  readonly replies: string;         // the connector of the replies it takes (the bot's: `telegram_<account>`)
+  #store: JournalStore;
+  #live: LiveFeed;
+  #dir: string;
+  #factory: TgFactory;
+  #credentials: () => { id: number; hash: string } | null;
+  #retryMs: number;
+  #api: TgApi | null = null;
+  #directory: Directory | null = null;
+  #outcomes = new Outcomes();
+  #running = false;
+  #ready = false;
+  #qr: string | null = null;
+  #hint: string | null = null;
+  #waitingPassword = false;
+  #me = '';
+  #state: [SourceState, string | null, Info] | null = null;
+  #delay: number;
+  #timers = new Set<ReturnType<typeof setTimeout>>();
+  #wakers = new Set<() => void>();
+
+  constructor({ account, store, live, dir, factory, credentials, retryMs = 5_000 }: {
+    account: string; store: JournalStore; live: LiveFeed; dir: string; factory: TgFactory; credentials: () => { id: number; hash: string } | null; retryMs?: number;
+  }) {
+    this.account = account;
+    this.connector = telegramConfig.accounts[account]!.user_connector;
+    this.replies = telegramConfig.accounts[account]!.connector;
+    this.#store = store;
+    this.#live = live;
+    this.#dir = dir;
+    this.#factory = factory;
+    this.#credentials = credentials;
+    this.#retryMs = retryMs;
+    this.#delay = retryMs;
+  }
+
+  // The QR to sign in, while Telegram waits for it (the System screen shows it).
+  get qr(): string | null { return this.#qr; }
+  // True while the session can send: the bot then leaves the replies to it.
+  get ready(): boolean { return this.#ready; }
+
+  start(): void {
+    if (this.#running) return;
+    this.#running = true;
+    for (const action of this.#store.actions.failRunning(this.replies, 'Сервер перезапустился во время отправки — проверьте в Telegram, ушло ли сообщение')) actionChanged(this.#store, this.#live, action);
+    const beat = setInterval(() => { if (this.#state) this.#health(...this.#state); }, config.pulse_s * 1000);
+    beat.unref();
+    this.#timers.add(beat);
+    void this.#sendLoop();
+    void this.#connect();
+  }
+
+  stop(): void {
+    this.#running = false;
+    this.#ready = false;
+    this.#qr = null;
+    for (const timer of this.#timers) { clearTimeout(timer); clearInterval(timer); }
+    this.#timers.clear();
+    for (const wake of [...this.#wakers]) wake();
+    const api = this.#api;
+    this.#api = null;
+    void api?.close().catch(() => {});
+  }
+
+  // The cloud password of the account, typed on the System screen. Resolves when Telegram took it.
+  async submitPassword(password: string): Promise<void> {
+    if (!this.#api || !this.#waitingPassword) throw new Error('Пароль сейчас не нужен');
+    try { await this.#api.invoke({ _: 'checkAuthenticationPassword', password }); }
+    catch (error) { throw new Error(/PASSWORD_HASH_INVALID/.test(messageOf(error)) ? 'Пароль не принят' : `Telegram: ${messageOf(error)}`); }
+  }
+
+  async #connect(): Promise<void> {
+    if (!this.#running) return;
+    if (!this.#credentials()) { this.#health('login_required', 'введите api_id и api_hash с my.telegram.org в карточке', { qr: false }); return; }
+    mkdirSync(this.#dir, { recursive: true });
+    let api: TgApi;
+    try { api = await this.#factory(); }
+    catch (error) {
+      this.#health('error', `не удалось запустить TDLib (${messageOf(error)})`, { qr: false });
+      this.#later(this.#backoff());
+      return;
+    }
+    if (!this.#running) { void api.close().catch(() => {}); return; }
+    this.#api = api;
+    this.#directory = new Directory(api);
+    api.onError((error) => console.error(`Telegram session ${this.account}: ${messageOf(error)}`));
+    api.onUpdate((update) => {
+      if (api !== this.#api) return;        // an old session's last words
+      void this.#update(update).catch((error) => console.error(`Telegram session ${this.account}: update failed — ${messageOf(error)}`));
+    });
+  }
+
+  async #update(update: TdObject): Promise<void> {
+    switch (update._) {
+      case 'updateAuthorizationState': return this.#auth(update.authorization_state);
+      case 'updateNewMessage': return this.#message(update.message, false);
+      case 'updateMessageEdited': return this.#edited(update.chat_id, update.message_id);
+      case 'updateMessageSendSucceeded':
+        // Our own send: the reply is in the feed already; its echo is not a new message.
+        this.#outcomes.settle(update.old_message_id, { ok: true, id: update.message.id });
+        return;
+      case 'updateMessageSendFailed':
+        this.#outcomes.settle(update.old_message_id, { ok: false, error: String(update.error?.message ?? 'error') });
+        return;
+      case 'updateDeleteMessages':
+        if (update.is_permanent && !update.from_cache) markDeleted(this.account, String(update.chat_id), (update.message_ids as number[]).map(serverId), new Date().toISOString(), this.#store, this.#live);
+        return;
+      default: return;
+    }
+  }
+
+  async #auth(state: TdObject): Promise<void> {
+    const api = this.#api!;
+    this.#waitingPassword = false;
+    switch (state._) {
+      case 'authorizationStateWaitTdlibParameters': {
+        const keys = this.#credentials();
+        if (!keys) { this.#health('login_required', 'введите api_id и api_hash с my.telegram.org в карточке', { qr: false }); return; }
+        await api.invoke({ _: 'setTdlibParameters', use_test_dc: false, database_directory: `${this.#dir}/db`, files_directory: `${this.#dir}/files`, database_encryption_key: '',
+          use_file_database: false, use_chat_info_database: true, use_message_database: true, use_secret_chats: false, api_id: keys.id, api_hash: keys.hash,
+          system_language_code: 'ru', device_model: 'Stream', system_version: 'server', application_version: '1' });
+        return;
+      }
+      case 'authorizationStateWaitPhoneNumber':
+        await api.invoke({ _: 'requestQrCodeAuthentication', other_user_ids: [] });
+        return;
+      case 'authorizationStateWaitOtherDeviceConfirmation':
+        this.#qr = state.link;
+        this.#health('login_required', 'отсканируйте QR на экране «Система»: Telegram → Настройки → Устройства → Подключить устройство', { qr: true, qr_refresh_s: config.qr_refresh_s });
+        return;
+      case 'authorizationStateWaitPassword':
+        this.#qr = null;
+        this.#waitingPassword = true;
+        this.#hint = state.password_hint || null;
+        this.#health('login_required', `введите облачный пароль аккаунта на экране «Система»${this.#hint ? ` (подсказка: ${this.#hint})` : ''}`, { qr: false, password: true });
+        return;
+      case 'authorizationStateReady': {
+        this.#qr = null;
+        const me = await api.invoke({ _: 'getMe' });
+        this.#me = String(me.id);
+        this.#directory!.setMe(me.id);
+        await api.invoke({ _: 'setOption', name: 'online', value: { _: 'optionValueBoolean', value: false } }).catch(() => {});
+        await api.invoke({ _: 'loadChats', chat_list: { _: 'chatListMain' }, limit: 100 }).catch(() => {});
+        this.#ready = true;
+        this.#delay = this.#retryMs;
+        console.log(`Telegram session ${this.account}: ready`);
+        this.#health('ok', null, { qr: false, user: fullName(me) });
+        return;
+      }
+      case 'authorizationStateLoggingOut': case 'authorizationStateClosing':
+        this.#ready = false;
+        return;
+      case 'authorizationStateLoggedOut':
+        // The owner ended the session in Telegram: its keys are useless; a new connection shows a new QR.
+        this.#ready = false;
+        console.log(`Telegram session ${this.account}: signed out`);
+        this.#drop();
+        this.#health('login_required', 'сессия завершена — отсканируйте новый QR на экране «Система»', { qr: false });
+        this.#later(this.#retryMs);
+        return;
+      case 'authorizationStateClosed':
+        this.#ready = false;
+        if (this.#api === api) { this.#api = null; this.#later(this.#backoff()); this.#health('error', 'связь с Telegram закрыта, подключаюсь снова', { qr: false }); }
+        return;
+      default:
+        this.#health('error', 'Telegram просит вход по номеру и коду — поддерживается только вход по QR', { qr: false });
+    }
+  }
+
+  // Closes the session's TDLib and removes its database; the next connection starts clean.
+  #drop(): void {
+    const api = this.#api;
+    this.#api = null;
+    void api?.close().catch(() => {});
+    try { rmSync(this.#dir, { recursive: true, force: true }); }
+    catch (error) { console.error(`Telegram session ${this.account}: removing keys failed — ${messageOf(error)}`); }
+  }
+
+  #files(): TgFiles {
+    return {
+      limit: Math.min(telegramConfig.media_max_bytes, captureConfig.max_media_bytes),
+      allowed: (mime) => captureConfig.mime_types.some((type) => type.endsWith('/*') ? mime.startsWith(type.slice(0, -1)) : mime === type),
+      download: async (fileId) => {
+        const file = await this.#api!.invoke({ _: 'downloadFile', file_id: fileId, priority: 1, synchronous: true });
+        const bytes = readFileSync(file.local.path);
+        void this.#api?.invoke({ _: 'deleteFile', file_id: fileId }).catch(() => {});
+        return bytes;
+      },
+      store: (sha, mime, bytes) => { this.#store.putMedia(sha, mime, bytes); },
+    };
+  }
+
+  async #message(message: TdObject, edited: boolean): Promise<void> {
+    if (!this.#ready || !this.#directory || message.sending_state) return;
+    const chat = await this.#directory.info(message.chat_id);
+    if (!chat) return;
+    if (chat.kind === 'group' && !this.#store.connections.groupAllowed(this.account, String(chat.id))) return;
+    const sender = message.sender_id?._ === 'messageSenderUser' ? message.sender_id.user_id : null;
+    const out = Boolean(message.is_outgoing);
+    const from = out ? { id: this.#me, name: '' } : sender ? { id: String(sender), name: await this.#directory.user(sender) } : { id: String(chat.id), name: chat.title };
+    const item = await toItem(message, chat, from, this.#directory, this.#files(), edited);
+    if (!item) return;
+    if (!edited && Date.parse(item.date as string) < Date.now() - config.max_age_h * 3_600_000) return;
+    ingest(this.account, [item], this.#store, this.#live);
+  }
+
+  async #edited(chatId: number, messageId: number): Promise<void> {
+    if (!this.#api) return;
+    const message = await this.#api.invoke({ _: 'getMessage', chat_id: chatId, message_id: messageId });
+    await this.#message(message, true);
+  }
+
+  // One approved reply (the bot's connector, the owner's session). A send is not idempotent on Telegram's side, so a
+  // doubtful one is never repeated.
+  async #send(): Promise<boolean> {
+    if (!this.#ready || !this.#api) return false;       // not ready: the bot has it, or it waits in the queue
+    const action = this.#store.actions.take(this.replies);
+    if (!action) return false;
+    const params = action.params as { chat_id: string; text: string; reply_to_message_id?: number };
+    const finish = (status: 'done' | 'failed', externalId: string | null, error: string | null) => {
+      console.log(`Telegram session ${this.account}: reply ${action.id} ${status === 'done' ? 'sent' : 'failed'}`);
+      actionChanged(this.#store, this.#live, this.#store.actions.finish(action.id, this.replies, status, externalId, error).action);
+    };
+    try { finish('done', await sendText(this.#api, this.#outcomes, params, config.send_wait_s * 1000), null); }
+    catch (error) { finish('failed', null, messageOf(error)); }
+    return true;
+  }
+
+  async #sendLoop(): Promise<void> {
+    while (this.#running) {
+      try { if (await this.#send()) continue; }
+      catch (error) { console.error(`Telegram session ${this.account}: send failed — ${messageOf(error)}`); }
+      await this.#sleep(1_000);
+    }
+  }
+
+  #sleep(ms: number): Promise<void> {
+    return new Promise((resolve) => {
+      const wake = () => { clearTimeout(timer); this.#wakers.delete(wake); resolve(); };
+      const timer = setTimeout(wake, ms);
+      timer.unref();
+      this.#wakers.add(wake);
+    });
+  }
+
+  #health(state: SourceState, detail: string | null, info: Info): void {
+    this.#state = [state, detail, info];
+    const previous = this.#store.status.pulse(this.connector, state, detail, info, new Date().toISOString());
+    stateChanged(this.#store, this.#live, this.connector, state, previous, detail);
+  }
+
+  #backoff(): number {
+    const delay = this.#delay;
+    this.#delay = Math.min(this.#delay * 2, config.reconnect_max_s * 1000);
+    return delay;
+  }
+
+  #later(ms: number): void {
+    if (!this.#running) return;
+    const timer = setTimeout(() => { this.#timers.delete(timer); void this.#connect(); }, ms);
+    timer.unref();
+    this.#timers.add(timer);
+  }
+}

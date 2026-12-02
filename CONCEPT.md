@@ -1194,6 +1194,36 @@ step 3 AI prepares a draft (class B).
 **Limits.** Secret chats are out of reach. Bots only read and send replies on the owner's command — no mass
 messaging. People's messages are personal data: only on our server, never in git; AI triage follows §6.
 
+### 8.2.1 Telegram as the owner's own session — TDLib instead of the bots (2026-12-02)
+
+The bots' 24-hour window (a business bot answers only a chat whose client wrote in the last day) is not enough for
+the owner's work: a reply to a client two days later, or a first message to a partner, must go from the feed.
+The owner chose to leave the bots. Each account (BY, PL) is signed in **as the owner** — a separate session of the
+account, visible in Telegram → «Устройства» — through TDLib (Telegram's official client library, own `api_id` /
+`api_hash` of the owner from my.telegram.org). It runs in the server process beside the bots and later instead of
+them, one session per account, like the WhatsApp linked device (§8.3, `deploy/WHATSAPP.md`).
+
+- **Sign-in on «Система»:** a QR («Telegram → Настройки → Устройства → Подключить устройство»), and the cloud
+  password if the account has one — typed in the card, never kept in the journal or the log. Session keys and
+  TDLib's database live in the data volume (`telegram-user/<account>`), never in git. `api_id` and `api_hash` are
+  keys of the System screen (`secrets.ts`), shared by both accounts.
+- **Reads:** personal chats (not bots, not Saved Messages, not Telegram's service chat) and groups; a message is
+  written exactly as a bot's — same event id (`tg|account|chat|message`, TDLib's message number shifted to the
+  Bot API's), same payload — so the two paths never duplicate each other while both run. Edits and deletions as
+  before. **History** of chats comes with the session; the feed takes the last `user.max_age_h` hours of what
+  arrives. Files up to the `capture` limit. The session never shows as online and never marks anything read: the
+  phone keeps its notifications and unread marks.
+- **Groups:** a group is read once the owner allows it (for now — those the bot was added to; a list of all
+  the account's groups with a switch on «Система» is the next step), and written to **as the owner**, not as a bot.
+- **Replies:** the same `outbound` event and the same action as before; the session sends them as the owner in any
+  chat, **no 24-hour window**. While a session of the account is ready the bot does not take replies; if it is
+  not (signing in, lost), a reply falls back to the bot and its window as before. A doubtful send is never repeated.
+- **Not now:** secret chats (a secret chat lives on one device); channels; calls. Mass sending is not done, a
+  session sends only the owner's replies (the account's risk with Telegram is the automation, so nothing else is
+  automated).
+- **Switch-over:** both paths run for a week; the bots are then switched off on «Система» (the keys stay) and the
+  window text disappears from the interface.
+
 ## 9. Growth through an AI analyst
 
 Once a week an analyst reads an export of the feed and the registry (through contracts, not the database) and

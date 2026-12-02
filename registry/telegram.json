@@ -5,13 +5,15 @@
       "title": "Telegram BY",
       "connector": "telegram_by",
       "sphere": "work_by",
-      "timezone": "Europe/Minsk"
+      "timezone": "Europe/Minsk",
+      "user_connector": "telegram_user_by"
     },
     "pl": {
       "title": "Telegram PL",
       "connector": "telegram_pl",
       "sphere": "work_pl",
-      "timezone": "Europe/Warsaw"
+      "timezone": "Europe/Warsaw",
+      "user_connector": "telegram_user_pl"
     }
   },
   "media_max_bytes": 20971520,
@@ -20,5 +22,13 @@
   "address_book": {
     "frequent_days": 30,
     "row_size": 8
+  },
+  "user": {
+    "max_age_h": 48,
+    "qr_refresh_s": 15,
+    "pulse_s": 60,
+    "reconnect_max_s": 120,
+    "send_wait_s": 45,
+    "download_wait_s": 120
   }
 }

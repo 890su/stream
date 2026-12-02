@@ -15,11 +15,14 @@ export const tagConfig = JSON.parse(readFileSync(new URL('../registry/tags.json'
   tags: Array<{ tag: string; intent?: string; hints: string[]; directive?: boolean }>; // directive — an order to the triage (v21)
 };
 
-// Telegram account bots (CONCEPT.md §8.2): accounts, file limit, reply window, silence threshold.
+// Telegram account bots and the owner's own sessions (CONCEPT.md §8.2, §8.2.1): accounts, file limit, reply window, silence threshold.
+// An account's session connector is always `telegram_user_<account>`.
 export const telegramConfig = JSON.parse(readFileSync(new URL('../registry/telegram.json', import.meta.url), 'utf8')) as {
   version: number;
-  accounts: Record<string, { title: string; connector: string; sphere: string; timezone: string }>;
+  accounts: Record<string, { title: string; connector: string; user_connector: string; sphere: string; timezone: string }>;
   media_max_bytes: number; silent_after_s: number; reply_window_h: number;
+  // The owner's own session of an account (CONCEPT.md §8.2.1): oldest live message written, QR refresh, pulse, reconnect ceiling, waits.
+  user: { max_age_h: number; qr_refresh_s: number; pulse_s: number; reconnect_max_s: number; send_wait_s: number; download_wait_s: number };
   address_book: { frequent_days: number; row_size: number };
 };
 

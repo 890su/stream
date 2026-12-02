@@ -13,7 +13,7 @@ test('every connection is on until switched off; the choice is kept in the data 
   const dir = mkdtempSync(join(tmpdir(), 'switches-'));
   try {
     const switches = new ConnectorSwitches(join(dir, 'switches.json'));
-    assert.deepEqual(CONNECTORS, ['telegram_by', 'telegram_pl', 'whatsapp_pl', 'viber', 'android_phone', 'google_calendar', 'ai_triage']);
+    assert.deepEqual(CONNECTORS, ['telegram_by', 'telegram_pl', 'telegram_user_by', 'telegram_user_pl', 'whatsapp_pl', 'viber', 'android_phone', 'google_calendar', 'ai_triage']);
     assert.equal(switches.isOn('viber'), true);
     const changed: [string, boolean][] = [];
     switches.onChange((id, on) => changed.push([id, on]));

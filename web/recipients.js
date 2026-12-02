@@ -17,21 +17,24 @@ export function createRecipients({ getViews, notify, queue, onChange }) {
   let list = readCache();
   let chosen = null; // { key, account, chat_id, title, group }
   let enabled = true;
+  let sessions = new Set(); // accounts whose own session can send: no 24-hour window there (CONCEPT.md §8.2.1)
 
   async function load() {
     try {
       const response = await fetch('/api/recipients', { headers: { Authorization: `Bearer ${await getSetting('ownerToken')}` } });
       if (!response.ok) return;
-      list = (await response.json()).recipients;
+      const body = await response.json();
+      list = body.recipients;
+      sessions = new Set(body.sessions ?? []);
       writeCache(list);
       onChange?.(chosen);
     } catch { /* offline: the cached list stays */ }
   }
 
-  // A personal chat answers only within 24 hours of the client's message; the server's answer or a newer
-  // message already in the feed opens it.
-  const isOpen = (item) => item.group || item.window_open || !replyWindowClosed(item, getViews());
-  const facts = (item) => [accountTitle(item.account), item.group ? 'группа, пишет бот' : null, isOpen(item) ? null : 'окно 24 часа закрыто'].filter(Boolean).join(' · ');
+  // Through the owner's own session a chat answers at any time; through the bot a personal chat only within 24 hours
+  // of the client's message (the server's answer or a newer message already in the feed opens it).
+  const isOpen = (item) => item.group || sessions.has(item.account) || item.window_open || !replyWindowClosed(item, getViews());
+  const facts = (item) => [accountTitle(item.account), item.group ? (sessions.has(item.account) ? 'группа' : 'группа, пишет бот') : null, isOpen(item) ? null : 'окно 24 часа закрыто'].filter(Boolean).join(' · ');
 
   // The chosen recipient's chip in the input row: a tap takes it back.
   function chip() {
