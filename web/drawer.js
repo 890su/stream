@@ -10,7 +10,7 @@ import { isWide, onWideChange } from './layout.js';
 import { holdRender } from './holdrender.js';
 import { contactsNodes } from './contactspanel.js';
 import { favourites, searchConversations } from './favourites.js';
-import { recentConversationNodes, recentTaskNodes } from './drawerrecent.js';
+import { recentConversationNodes } from './drawerrecent.js';
 
 const MODES = ['conversations', 'tasks', 'contacts'];
 const MODE_KEY = 'stream.panelMode';
@@ -29,11 +29,10 @@ function element(tag, className, text) {
 // `onContact(key)` — open a conversation; `onPerson(id)` — a person's card on the right; `onTasks()` — show the list
 // of the chosen filter; `onNow()` — the dashboard.
 export function setupDrawer({ feed, onContact, onTask = () => {}, onPerson = () => {}, onTasks = () => {}, onNow = () => {},
-  recentTaskLimit, pinned = () => [], onFilterChange, onCreateProject = () => {}, defaultMode = () => null }) {
+  pinned = () => [], onFilterChange, onCreateProject = () => {}, defaultMode = () => null }) {
   const drawer = document.querySelector('#drawer');
   const backdrop = document.querySelector('#drawer-backdrop');
   const bodies = Object.fromEntries(MODES.map((name) => [name, document.querySelector(`#panel-${name}`)]));
-  const recentBox = document.querySelector('#drawer-recent-tasks');
   const scroll = document.querySelector('.drawer-body');
   const tagSection = document.querySelector('#drawer-tag-section');
   const tagCount = document.querySelector('#drawer-tag-count');
@@ -210,8 +209,6 @@ export function setupDrawer({ feed, onContact, onTask = () => {}, onPerson = () 
         onConversation: (key) => leaveFor(() => onContact(key)),
         onOpen: (contact) => leaveFor(() => { if (contact.key) onContact(contact.key); onPerson(contact.id); }) }));
     } else {
-      recentBox.replaceChildren(...(inFeed ? [] : recentTaskNodes(feed.tasks(), feed.views(), recentTaskLimit,
-        (id) => leaveFor(() => onTask(id)))));
       if (inFeed) renderSources(); else renderTaskFilters();
       renderTags();
     }

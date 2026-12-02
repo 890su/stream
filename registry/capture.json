@@ -16,7 +16,6 @@
     "application/pdf"
   ],
   "burst_gap_min": 5,
-  "drawer_recent_tasks": 5,
   "collapse_chars": 600,
   "collapse_lines": 12,
   "sms_delay_s": 60
