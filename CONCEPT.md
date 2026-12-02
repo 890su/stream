@@ -181,7 +181,7 @@ request and the job given to a partner).
   proposed change, an unconfirmed task; the triage verdict «still waits for me»; the day of my task in the
   conversation) and **«Прочитанные»** (all read, nothing to decide, not archived), then the folded archive. Inside a
   section the longest waiting is on top; a conversation's place is its queue moment: the first unread incoming, or a
-  later `requeue` («↧ В конец очереди»), or `until` when a snooze ends (a new incoming during a snooze brings it back
+  later `requeue` («В конец очереди» in the conversation's ⋮), or `until` when a snooze ends (a new incoming during a snooze brings it back
   at once). In «Прочитанные» the moment is the last activity (the latest message, the time of the `read` correction
   itself, or an act of mine), so the freshest sits at the bottom; opening one writes a read mark and moves that row.
   In «Новые» and «Ждут решения» a new message and opening do not move the conversation: a later incoming does not
@@ -196,8 +196,7 @@ request and the job given to a partner).
   last handled first. The queue moment (`moment`) still decides the waiting time shown on a tile, no longer the place.
   **The tile** (owner, 2026-12-02): left — a channel icon (a coloured round standard mark: Telegram, WhatsApp, Viber, a
   phone for calls and SMS of one number, a note for my own) with a short caption to its right (default «BY» / «PL» for the
-  accounts, none otherwise), the contact's name, the task line — or, when the conversation has no task, a «+ задача…»
-  field (Enter creates the task from the typed title) — and the last message. Right — the time; under it a round accent
+  accounts, none otherwise), the contact's name, the task line (below; none without a task) and the last message. Right — the time; under it a round accent
   badge with the number of unread messages (as in Telegram); under it an hourglass with the waiting time in minutes, hours
   or days. The line «ждёт … · N новых» is gone. **Channel looks** («Настройки → Каналы», server-side in `settings.json`,
   `channel_looks`, same on every device): per channel a caption (may be empty), a colour, or an own icon (a picture shrunk
@@ -207,25 +206,30 @@ request and the job given to a partner).
   the messages of the chosen tile's chat; a tap on another tile shows that chat; with the tile switched off — all of them.
   Notes, comments and the number's calls and SMS stay in every view. The task card's «Лента задачи» is still shared.
   **Remind** (owner, 2026-12-02; on a phone too): a tile with no unread badge (and not in the archive) has a bell in its bottom
-  right corner — it opens the same tiles as a long press: put it off, to the end of the queue, to the archive.
+  right corner — it opens the same tiles as a long press: put it off or to the archive. «В конец очереди» is no longer among them
+  (owner, 2026-12-02); it stays in the open conversation's ⋮.
   **Channel marks everywhere** (owner, 2026-12-02): the small coloured channel icon with its short caption (as on the tile,
   a little smaller there) replaces the text «Telegram BY» in a message's head, in the conversation's header and on the
   recipient tiles (people row, task card). On a computer (mouse pointer) opening a conversation, or the «Переписка» tab
   of a task, puts the cursor in the input at once; a phone keeps its keyboard down.
-  **Link to a task** (owner, 2026-12-02): left of the task line (or of «+ задача…») the tile has a link icon. A tap opens a
-  window — the latest tasks, filters (Недавние · Этой беседы · Сегодня · Входящие) and a search; a pick links the
-  conversation to that task (what waits, else the latest incoming message goes into it) or, when it already has a task,
-  moves the messages it holds there; «Убрать связь» or a long press (right click) on the icon takes them out of the task.
-  «Вернуть» undoes each. On a desktop the tile no longer slides out when the mouse nears its edges (owner, 2026-12-02);
-  swipes are for touch, a right click gives the tile's actions.
-  **Several tasks on a tile** (owner, 2026-12-02): a conversation may have several open tasks. The task line reads: link icon ·
-  a «Готово» box (even with a single task) · the task's title · «+» · a pill «N ⌄». The title is the tile's own task (the one
-  holding the waiting message, else the most urgent); «+» spreads the tile and puts the cursor into a field for a new task
-  (Enter creates it with what waits); the pill spreads the tile downwards so every open task of the conversation is
-  listed — the tile's own first, then the others by their latest message: a done box on the left (closes the task), the
-  title (a tap opens the task's card), on the right «remove the link» (takes this conversation's messages out of that
-  task, «Вернуть»). All this is in every group but «Архив» (owner, 2026-12-02: «все кроме архивных»). Only one tile is spread at a time: spreading another folds the previous one; the spread tile stays
-  spread across live updates.
+  **Tasks: the tile shows, the open conversation works** (owner, 2026-12-02, supersedes the link icon, done box, «+» and
+  «N ⌄» on the tile of the same day). A conversation may have several active tasks (open, confirmed, not filed). The
+  **tile** only shows them and leads to them: with exactly one — its title after a box that is a mark and does not react,
+  a tap opens the task's card; with more — «Активных задач: N ⌄», which spreads the tile downwards with the titles only,
+  each opening its card; with none — no line. One tile is spread at a time and stays spread across live updates. Every
+  group, «Архив» included, shows the same line. The swipes of a tile are unchanged.
+  Everything else lives in the **head of the open conversation**, one line under the name: a link icon · a «Готово» box ·
+  the task's title (the one holding the waiting message, else the most urgent; a tap opens its card) · «+» · a pill «N ⌄».
+  «+» and the pill spread the list of the conversation's active tasks — the head's own first, then by their latest
+  message: a done box (closes the task), the title (the card), «remove the link» (takes this conversation's messages out
+  of that task) — and a field for a new task (Enter creates it with what waits). With no task — the link icon and a
+  «+ задача…» field. The link icon opens a window — the latest tasks, filters (Недавние · Этой беседы · Сегодня ·
+  Входящие) and a search; a pick links the conversation to that task (what waits, else the latest incoming message goes
+  into it) or, when it already has a task, moves the messages it holds there; «Убрать связь» or a long press (right
+  click) on the icon takes them out. «Вернуть» undoes each. The line under the name keeps only how long the conversation
+  waits; the AI's questions and unconfirmed offers stay in their own row.
+  On a desktop the tile does not slide out when the mouse nears its edges (owner, 2026-12-02); swipes are for touch, a
+  right click gives the tile's actions.
   **Read** (owner, 2026-11-25): opening a conversation (its card, or a task card with that person in full-chat mode)
   reads everything incoming up to the last message shown; a message arriving while it is open is read too; the text on
   a queue tile does not count. It is stored in the journal as a `correction` with `op: read` on the last shown incoming
@@ -869,6 +873,7 @@ either way comes back to the end of the queue («из архива»), a snooze 
 have no buttons (owner, 2026-11-22): swipes do it; with a mouse the pointer near a tile's right edge slides it a
 little and shows the left-swipe action (⏱; on an archive tile ↩), near the left edge the right-swipe one (☑), a click
 on it runs it. The open conversation's head keeps ⏱ ↧ 🗄.
+Since 2026-12-02 (owner) that row has no «↧»: dials, «🗄» and «✕».
 **Since 2026-12-01** (owner): that row opens on a long press of the tile (a right click with a mouse); a left swipe
 archives at once with «Вернуть» — unless the AI waits for a decision there (an unconfirmed task, a question, a
 proposal): then «Перед архивом — решить» first. With the AI switched off its unconfirmed tasks are hidden, so the swipe

@@ -43,7 +43,7 @@
   </header>
 
   <!-- The head of the card of a conversation (chatview.js, cardhead.js, design 2026-11-21): who and which channel,
-       the topic line, how long it waits with ⏱ ↧ 🗄, the folded details. -->
+       how long it waits with ⏱ ↧ 🗄, the task line, the AI's decisions, the folded details. -->
   <div id="chat-bar" class="chat-bar" hidden role="status">
     <div class="card-row">
       <button id="chat-back" type="button" class="icon-button" aria-label="Назад">
@@ -66,6 +66,7 @@
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="12" cy="19" r="1.8"/></svg>
       </button>
     </div>
+    <div id="chat-tasks" class="chat-tasks" hidden></div>
     <div id="chat-topic" class="card-topic"></div>
     <div id="chat-draft" hidden></div>
     <div id="chat-details" class="card-details" hidden>
@@ -74,7 +75,6 @@
       <button id="chat-person" type="button" class="link-button">Контакт</button>
       <a id="chat-app" class="link-button" href="#">В Telegram</a>
       <button id="chat-untrack" type="button" class="link-button">Не отслеживать</button>
-      <span id="chat-facts" class="card-facts"></span>
     </div>
   </div>
 

@@ -222,35 +222,48 @@ body.picking #feed-list .burst > .bubble { box-shadow: inset 0 0 0 2px color-mix
 .conv-task { justify-self: stretch; min-width: 0; padding: 1px 0; border: 0; background: none; color: var(--link); font: inherit;
   font-size: var(--fs-md); text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .conv-task.guessed { color: var(--muted); font-style: italic; }
-/* The link icon left of the task line (convlist.js) and its window (tasklink.js). */
-.conv-taskrow { display: flex; align-items: center; gap: 6px; min-width: 0; }
+/* The task line of the open conversation's head (chattasks.js): the link icon, the done box, the title, «+», the pill
+   «N ⌄» and the spread list; the link window — tasklink.js. */
+.chat-tasks { padding: 0 8px 2px; }
+.chat-tasks[hidden] { display: none; }
+.chat-tasks-box { display: grid; gap: 4px; min-width: 0; }
+.conv-taskrow { display: flex; align-items: center; gap: 8px; min-width: 0; min-height: 32px; }
 .conv-taskrow > .conv-task, .conv-taskrow > .conv-newtask { flex: 1 1 auto; }
-.conv-link { position: relative; flex: none; display: grid; place-items: center; width: 22px; height: 22px; padding: 0; border: 0; border-radius: 6px; background: none; color: var(--muted); cursor: pointer; }
-.conv-link::after { content: ''; position: absolute; inset: -9px -5px; } /* a finger-sized touch zone */
+.conv-taskrow > button.conv-task { cursor: pointer; }
+.conv-link { position: relative; flex: none; display: grid; place-items: center; width: 24px; height: 24px; padding: 0; border: 0; border-radius: 6px; background: none; color: var(--muted); cursor: pointer; }
+.conv-link::after { content: ''; position: absolute; inset: -7px -4px; } /* a finger-sized touch zone */
 .conv-link.linked { color: var(--link); }
 .conv-link:hover, .conv-link:focus-visible { background: var(--chip); }
 .conv-link-icon { width: 16px; height: 16px; }
-/* The done box left of the task's title, «+» and the pill «N ⌄» at the end of the line, the spread list of tasks (tilespread.js). */
 .conv-taskrow .task-check { position: relative; width: 24px; height: 24px; margin: 0; }
-.conv-taskrow .task-check::after { content: ''; position: absolute; inset: -8px -4px; } /* a finger-sized touch zone */
+.conv-taskrow .task-check::after { content: ''; position: absolute; inset: -7px -4px; }
 .conv-add { position: relative; flex: none; display: grid; place-items: center; width: 24px; height: 24px; padding: 0; border: 0; border-radius: 6px; background: none; color: var(--link); cursor: pointer; }
-.conv-add::after { content: ''; position: absolute; inset: -9px -4px; }
+.conv-add::after { content: ''; position: absolute; inset: -7px -4px; }
 .conv-add:hover, .conv-add:focus-visible { background: var(--chip); }
 .conv-add-icon { width: 17px; height: 17px; }
 .conv-count { position: relative; flex: none; display: inline-flex; align-items: center; gap: 1px; height: 22px; padding: 0 4px 0 8px; border: 0; border-radius: 11px; background: var(--chip); color: var(--muted); font: inherit; font-size: var(--fs-xs); font-variant-numeric: tabular-nums; cursor: pointer; }
-.conv-count::after { content: ''; position: absolute; inset: -9px -4px; }
+.conv-count::after { content: ''; position: absolute; inset: -8px -4px; }
 .conv-count[aria-expanded="true"] { color: var(--link); }
 .conv-count-icon { width: 15px; height: 15px; transition: transform .15s ease-out; }
 .conv-count[aria-expanded="true"] .conv-count-icon { transform: rotate(180deg); }
+.chat-tasks .conv-tasks { max-height: 40vh; overflow-y: auto; }
 .conv-tasks { display: grid; gap: 0; padding-top: 4px; border-top: 1px solid var(--line); }
 .conv-trow { display: flex; align-items: center; gap: 4px; min-width: 0; }
 .conv-trow .task-check { width: 40px; height: 40px; margin: 0; }
-.conv-trow.closing .task-check-ring { border-color: var(--ok); background: var(--ok); }
 .conv-ttext { flex: 1 1 auto; min-width: 0; padding: 8px 0; border: 0; background: none; color: var(--bar-text); font: inherit; font-size: var(--fs-md); text-align: left; overflow-wrap: anywhere; cursor: pointer; }
 .conv-tunlink { flex: none; display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 8px; background: none; color: var(--muted); cursor: pointer; }
 .conv-tunlink:hover, .conv-tunlink:focus-visible { background: var(--chip); color: var(--danger); }
 .conv-tunlink-icon { width: 17px; height: 17px; }
 .conv-tasks .conv-newtask { margin: 2px 0 2px 4px; }
+/* The task line of a tile (tilespread.js): only to see and to open — one task with a mark that does not react, or
+   «Активных задач: N ⌄» and their titles. */
+.conv-taskone, .conv-many { position: relative; display: flex; align-items: center; gap: 6px; justify-self: start; max-width: 100%; min-width: 0; padding: 2px 0; border: 0; background: none; color: var(--link); font: inherit; font-size: var(--fs-md); text-align: left; cursor: pointer; }
+.conv-taskone::after, .conv-many::after { content: ''; position: absolute; inset: -4px; } /* a finger-sized touch zone */
+.conv-mark { flex: none; width: 14px; height: 14px; border: 2px solid var(--muted); border-radius: 4px; }
+.conv-many-icon { width: 15px; height: 15px; transition: transform .15s ease-out; }
+.conv-many[aria-expanded="true"] .conv-many-icon { transform: rotate(180deg); }
+.conv-titem { min-width: 0; min-height: 40px; padding: 8px 4px; border: 0; background: none; color: var(--bar-text); font: inherit; font-size: var(--fs-md); text-align: left; overflow-wrap: anywhere; cursor: pointer; }
+.conv-titem + .conv-titem { border-top: 1px solid var(--line); }
 .tasklink-sheet { display: flex; flex-direction: column; gap: 8px; }
 .tasklink-search { width: 100%; box-sizing: border-box; padding: 9px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); color: inherit; font: inherit; }
 .tasklink-filters { display: flex; flex-wrap: wrap; gap: 6px; }
@@ -277,7 +290,7 @@ body.picking #feed-list .burst > .bubble { box-shadow: inset 0 0 0 2px color-mix
 /* A left swipe on a queue tile (snoozetiles.js): choices in the tile's place. */
 .conv-tile.choosing { grid-template-columns: minmax(0, 1fr); align-content: center; }
 .conv-tile.choosing > :not(.conv-choices) { display: none; }
-.conv-choices { display: grid; grid-template-columns: minmax(0, 1fr) repeat(3, auto); align-items: stretch; gap: 4px; }
+.conv-choices { display: grid; grid-template-columns: minmax(0, 1fr) repeat(2, auto); align-items: stretch; gap: 4px; }
 .dials { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; min-width: 0; touch-action: none; user-select: none;
   -webkit-user-select: none; -webkit-touch-callout: none; }
 .dial[hidden] { display: none; }

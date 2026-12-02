@@ -6,13 +6,14 @@ import { headParts, seriesHeads } from '../web/chathead.js';
 
 const task = (id: string, data: Record<string, unknown> = {}) => ({ id, title: `Задача ${id}`, ...data });
 
-test('under the name: the task (+N), else how long it waits, else nothing; a row only for a decision', () => {
-  assert.deepEqual(headParts({ topic: { state: 'task', tasks: [task('a'), task('b')] } }), { sub: { text: 'Задача a +1', taskId: 'a' }, row: false });
-  assert.deepEqual(headParts({ topic: { state: 'empty', tasks: [] }, facts: { state: 'ждёт 2 ч' } }), { sub: { text: 'ждёт 2 ч', taskId: null }, row: false });
-  assert.deepEqual(headParts({ topic: { state: 'empty', tasks: [] }, snoozed: true }), { sub: { text: 'отложена', taskId: null }, row: false });
+test('under the name: how long it waits, else nothing; a topic row only for a decision', () => {
+  // Confirmed tasks have a line of their own (chattasks.js): the line under the name only says how long it waits.
+  assert.deepEqual(headParts({ topic: { state: 'task', tasks: [task('a'), task('b')] } }), { sub: null, row: false });
+  assert.deepEqual(headParts({ topic: { state: 'empty', tasks: [] }, facts: { state: 'ждёт 2 ч' } }), { sub: 'ждёт 2 ч', row: false });
+  assert.deepEqual(headParts({ topic: { state: 'empty', tasks: [] }, snoozed: true }), { sub: 'отложена', row: false });
   assert.deepEqual(headParts({ topic: { state: 'empty', tasks: [] } }), { sub: null, row: false });
   assert.equal(headParts({ topic: { state: 'unconfirmed', tasks: [task('c', { unconfirmed: true })] } }).row, true);
-  assert.deepEqual(headParts({ topic: { state: 'task', tasks: [task('a'), task('c', { unconfirmed: true })] } }), { sub: { text: 'Задача a', taskId: 'a' }, row: true });
+  assert.deepEqual(headParts({ topic: { state: 'task', tasks: [task('a'), task('c', { unconfirmed: true })] }, facts: { state: 'ждёт 5 мин' } }), { sub: 'ждёт 5 мин', row: true });
   assert.equal(headParts({ topic: null, questions: [{ id: 'q' }] }).row, true);
 });
 

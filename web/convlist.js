@@ -1,6 +1,6 @@
 // A tile of the «Беседы» list (CONCEPT.md §5, docs/plans/2026-11-20-queue-and-task-screen-design.md; reworked
-// 2026-12-02): on the left — the channel's icon with its short caption («BY», «PL»), the contact; the conversation's
-// task (with «?» when the AI chose it) or, when it has none, a field «+ задача…»; two lines of the last message; a small
+// 2026-12-02): on the left — the channel's icon with its short caption («BY», «PL»), the contact; the conversation's one
+// active task (with «?» when the AI chose it) or «Активных задач: N ⌄» (tilespread.js); two lines of the last message; a small
 // line — «❓ …» (the AI's newest waiting question, v21) or what holds it, the counterparty, a tag or two. On the right,
 // top down: the time, a round badge with the number of unread messages (like Telegram's), an hourglass with how long it
 // waits — minutes, hours or days, nothing else. A tile of a conversation that waits for nothing (`archived`) says when it
@@ -10,7 +10,7 @@ import { isOpen, dueState } from './taskfold.js';
 import { conversationQuestions, shortAsk } from './askline.js';
 import { setIcon, icon } from './icons.js';
 import { channelInfo, channelBadge } from './channels.js';
-import { taskTail } from './tilespread.js';
+import { tileTaskLine } from './tilespread.js';
 
 const time = new Intl.DateTimeFormat('ru', { hour: '2-digit', minute: '2-digit' });
 const date = new Intl.DateTimeFormat('ru', { day: 'numeric', month: 'short' });
@@ -125,17 +125,6 @@ export function tileFacts(conversation, { now = new Date(), hotHours = 2, counte
   };
 }
 
-// The round-cornered «Готово» box of the tile's task line: closes the task, the tile redraws without it.
-function doneBox(task, done) {
-  const box = element('button', 'task-check conv-done');
-  box.type = 'button';
-  box.setAttribute('aria-label', `Готово: ${task.title}`);
-  box.append(element('span', 'task-check-ring'));
-  box.onclick = (event) => { event.stopPropagation(); box.classList.add('checked'); done(task); };
-  box.onkeydown = (event) => event.stopPropagation();
-  return box;
-}
-
 function element(tag, className, text) {
   const node = document.createElement(tag);
   if (className) node.className = className;
@@ -143,10 +132,10 @@ function element(tag, className, text) {
   return node;
 }
 
-// The tile: a tap anywhere opens the conversation. `on` — { open(key), newTask(conversation, title), chooseLink(conversation),
-// unlink(conversation), and for the spread list of tasks (tilespread.js) done(task), openTask(id), unlinkTask(conversation, task) }; `decorate` adds the
-// swipes; `archived` — a conversation that waits for nothing; `looks` — how the owner set the channels to look.
-export function convRow(conversation, { now = new Date(), hotHours, counterparties, questions, on, decorate, archived = false, taskTools = true, looks = {} }) {
+// The tile: a tap anywhere opens the conversation, on its task line — the task. `on` — { open(key), openTask(id),
+// remind(row, conversation) }; `decorate` adds the swipes; `archived` — a conversation that waits for nothing; `looks` —
+// how the owner set the channels to look.
+export function convRow(conversation, { now = new Date(), hotHours, counterparties, questions, on, decorate, archived = false, looks = {} }) {
   const facts = tileFacts(conversation, { now, hotHours, counterparties, questions });
   const row = element('div', `conv-tile${archived ? ' archived' : facts.hot && facts.section !== 'read' ? ' hot' : ''}${!archived && facts.count > 0 ? ' unread' : ''}`);
   row.dataset.conversation = conversation.key;
@@ -160,67 +149,10 @@ export function convRow(conversation, { now = new Date(), hotHours, counterparti
   head.append(channelBadge(facts.channelInfo, looks, 18));
   if (facts.kind === 'group') head.append(setIcon(element('span', 'conv-kind'), KIND_ICONS.group));
   head.append(element('span', 'conv-title', facts.title));
-  // Line 2: the conversation's task — text, not a button: the whole tile opens the conversation card; the task opens from
-  // its head or by a swipe. With no task, a field «+ задача…» (owner, 2026-12-02): Enter makes one with what waits.
-  let taskLine = null;
-  if (facts.task) taskLine = element('div', `conv-task${facts.task.guessed ? ' guessed' : ''}`, `${on.done && taskTools ? '' : '▸ '}${facts.task.title}${facts.task.guessed ? ' ?' : ''}`);
-  else if (on.newTask && conversation.key !== 'me') {
-    const input = element('input', 'conv-newtask');
-    input.placeholder = '+ задача…';
-    input.maxLength = 120;
-    input.enterKeyHint = 'done';
-    input.setAttribute('aria-label', `Новая задача по беседе «${facts.title}»: название`);
-    input.onclick = (event) => event.stopPropagation();
-    input.onkeydown = (event) => {
-      event.stopPropagation();
-      if (event.key !== 'Enter' || !input.value.trim()) return;
-      event.preventDefault();
-      const title = input.value.trim().slice(0, 120);
-      input.value = '';
-      input.blur();
-      on.newTask(conversation, title);
-    };
-    taskLine = input;
-  }
-  // The link icon to the left of the task line (owner, 2026-12-02): a tap links the conversation to a task or changes the
-  // link (tasklink.js), a long press — or a right click — takes the link off.
-  if (taskLine && on.chooseLink) {
-    const linked = Boolean(facts.task);
-    const button = element('button', `conv-link${linked ? ' linked' : ''}`);
-    button.type = 'button';
-    button.setAttribute('aria-label', linked ? `Связь с задачей «${facts.task.title}»: изменить (долгое нажатие — убрать)` : 'Связать с задачей');
-    button.append(icon('link', 'conv-link-icon'));
-    let timer = null;
-    let held = false;
-    const clear = () => { clearTimeout(timer); timer = null; };
-    button.onpointerdown = (event) => {
-      if (event.pointerType === 'mouse' || !linked) return;
-      held = false;
-      timer = setTimeout(() => { timer = null; held = true; navigator.vibrate?.(10); on.unlink?.(conversation); }, 450);
-    };
-    for (const name of ['pointerup', 'pointercancel', 'pointerleave']) button.addEventListener(name, clear);
-    button.onclick = (event) => { event.stopPropagation(); if (held) { held = false; return; } on.chooseLink(conversation); };
-    button.oncontextmenu = (event) => { event.preventDefault(); event.stopPropagation(); clear(); if (linked) on.unlink?.(conversation); };
-    button.onkeydown = (event) => event.stopPropagation();
-    const line = element('div', 'conv-taskrow');
-    line.append(button, taskLine);
-    taskLine = line;
-  }
-  // Left of the task's title, even when it is the only one: the done box (owner, 2026-12-02). At the end of the line: «+»
-  // (a new task) and the pill «N ⌄» that spreads the tile with all the tasks (tilespread.js).
-  // Not in the «Архив» group (owner, 2026-12-02: «все кроме архивных»): there the line stays as it was. A faded tile of another
-  // group (handled, waits for nothing) has them.
-  const tail = taskTools && taskLine && facts.task && on.openTask ? taskTail(row, conversation, tileTasks(conversation, now), on, { canAdd: conversation.key !== 'me' }) : null;
-  const check = taskTools && taskLine && facts.task && on.done ? doneBox(conversation.tasks.find((task) => task.id === facts.task.id) ?? facts.task, on.done) : null;
-  if (check || tail?.nodes.length) {
-    if (!taskLine.classList?.contains('conv-taskrow')) {
-      const line = element('div', 'conv-taskrow');
-      line.append(taskLine);
-      taskLine = line;
-    }
-    if (check) taskLine.querySelector('.conv-task').before(check);
-    if (tail) taskLine.append(...tail.nodes);
-  }
+  // Line 2: the conversation's active tasks, only to see and to open (tilespread.js); linking, closing and adding are in
+  // the head of the open conversation (owner, 2026-12-02).
+  const tasks = on.openTask ? tileTaskLine(row, conversation, tileTasks(conversation, now), { openTask: on.openTask, guessed: Boolean(facts.task?.guessed) }) : null;
+  const taskLine = tasks?.line ?? (facts.task && !on.openTask ? element('div', 'conv-task', facts.task.title) : null);
   const text = element('div', 'conv-snippet', `${facts.mine ? 'Вы: ' : ''}${facts.snippet}`);
   const metaText = [archived ? state : facts.reason, facts.counterparty ?? '', ...facts.tags].filter(Boolean).join(' · ');
   const meta = metaText ? element('div', `conv-meta${facts.ask && !archived ? ' asks' : ''}`, metaText) : null;
@@ -257,7 +189,7 @@ export function convRow(conversation, { now = new Date(), hotHours, counterparti
   // No buttons (owner, 2026-11-22): a swipe — or the mouse at an edge — puts it off, to the end of the queue or to the
   // archive (convquick.js, snoozetiles.js); the conversation's head has ⏱ ↧ 🗄 too.
   row.append(body);
-  tail?.mount(); // a tile spread before the redraw is spread again
+  tasks?.mount(); // a tile spread before the redraw is spread again
   decorate?.(row, conversation); // swipes: to the archive and the task (convquick.js)
   return row;
 }

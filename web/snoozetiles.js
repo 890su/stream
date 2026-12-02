@@ -7,7 +7,8 @@
 // round while the finger moves and stays where it is let go. The dials are built once and only change their text and
 // width — a phone keeps a touch on the element it started on, and a redrawn dial lost the drag; the row also blocks
 // scrolling and the long-press menu under the finger. Then «🗄» puts the conversation away until the dialled time, or with nothing dialled
-// into the archive until the task day or a new message; «↧» to the end of the queue; «✕» gives the tile back (a tap
+// into the archive until the task day or a new message; «✕» gives the tile back («↧» to the end of the queue was taken off,
+// owner, 2026-12-02) (a tap
 // outside or Escape too). Live redraws of the centre wait while it is open (holdrender.js).
 import { swipeChoices, timeSlots, turnIndex, turnDay } from './snooze.js';
 import { holding } from './holdrender.js';
@@ -63,7 +64,7 @@ function dialNode(wheel) {
   return box;
 }
 
-// `on` — { snooze(until), archive(), requeue() }.
+// `on` — { snooze(until), archive() }.
 export function snoozeTiles(row, { now = new Date(), config, on }) {
   if (row.querySelector('.conv-choices')) return;
   document.querySelectorAll('.conv-choices').forEach((open) => open.closeChoices?.());
@@ -79,10 +80,9 @@ export function snoozeTiles(row, { now = new Date(), config, on }) {
   const nodes = { minutes: dialNode('minutes'), part: dialNode('part'), day: dialNode('day') };
   dials.append(nodes.minutes, nodes.part, nodes.day);
   const archiveButton = element('button', 'choice-act choice-archive');
-  const endButton = element('button', 'choice-act choice-end');
   const closeButton = element('button', 'choice-act choice-close');
-  for (const node of [archiveButton, endButton, closeButton]) node.type = 'button';
-  box.append(dials, archiveButton, endButton, closeButton);
+  for (const node of [archiveButton, closeButton]) node.type = 'button';
+  box.append(dials, archiveButton, closeButton);
 
   const until = () => (minute >= 0 ? new Date(now.getTime() + choices.minutes[minute] * 60_000).toISOString() : slot >= 0 ? slots[slot].until : null);
   const close = () => {
@@ -137,12 +137,9 @@ export function snoozeTiles(row, { now = new Date(), config, on }) {
     archiveButton.setAttribute('aria-label', time ? `В архив до ${when}` : 'В архив');
   }
   archiveButton.append(setIcon(element('span', 'choice-icon'), 'archive'), element('span', 'choice-hint', 'архив'));
-  endButton.append(element('span', 'choice-icon', '↧'), element('span', 'choice-hint', 'в конец'));
-  endButton.setAttribute('aria-label', 'В конец очереди');
   closeButton.append(element('span', 'choice-icon', '✕'));
   closeButton.setAttribute('aria-label', 'Отмена');
   archiveButton.onclick = (event) => { event.stopPropagation(); const time = until(); close(); if (time) on.snooze(time); else on.archive(); };
-  endButton.onclick = (event) => { event.stopPropagation(); close(); on.requeue(); };
   closeButton.onclick = (event) => { event.stopPropagation(); close(); };
 
   // The finger: the row of dials holds it (setPointerCapture), so the dials can be redrawn under it. A press and a

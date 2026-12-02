@@ -41,15 +41,10 @@ export function createQueueHome({ scroller, list, render, active, hasOlder, load
     // A conversation that waits for nothing is drawn as a handled one («разобрана …», «отложена до …»).
     const tile = (item) => {
       const archived = !item.queue?.waiting;
-      return convRow(item, { now, hotHours, counterparties, questions, archived, taskTools: filter !== 'archive', looks: limits.channel_looks ?? {}, decorate: archived ? convQuick?.decorateArchived : convQuick?.decorate, on: {
+      return convRow(item, { now, hotHours, counterparties, questions, archived, looks: limits.channel_looks ?? {}, decorate: archived ? convQuick?.decorateArchived : convQuick?.decorate, on: {
         open: (key) => open(key),
-        newTask: convQuick?.newTask ? (conversation, title) => convQuick.newTask(conversation, title) : null,
-        chooseLink: convQuick?.chooseLink ? (conversation) => convQuick.chooseLink(conversation) : null,
-        remind: convQuick?.remind ? (row, conversation) => convQuick.remind(row, conversation) : null,
-        unlink: convQuick?.unlink ? (conversation) => convQuick.unlink(conversation) : null,
         openTask: convQuick?.openTask ? (id) => convQuick.openTask(id) : null,
-        done: convQuick?.done ? (task) => convQuick.done(task) : null,
-        unlinkTask: convQuick?.unlinkTask ? (conversation, task) => convQuick.unlinkTask(conversation, task) : null,
+        remind: convQuick?.remind ? (row, conversation) => convQuick.remind(row, conversation) : null,
       } });
     };
     const items = filterConversations(shown, filter);

@@ -1,12 +1,12 @@
 // Actions on a «Беседы» queue tile (CONCEPT.md §5, docs/plans/2026-11-20-queue-and-task-screen-design.md):
 // swipe right-to-left — to the archive at once (`answered` on the latest message: a new message or the task day
 // brings it back), unless the AI waits for a decision there — then «Перед архивом — решить» first (owner, 2026-12-01);
-// a long press (or a right click) — tiles in its place to put it off, to the end of the queue or to the archive
-// (snoozetiles.js); swipe
+// a long press, a right click or the bell — tiles in its place to put it off or to the archive (snoozetiles.js); swipe
 // left-to-right — the task: confirms the one the AI chose for what waits (the owner's link takes it out of the queue),
-// opens the owner's own, or makes one from what waits; «⏱» — `snooze`, «↧» — `requeue`, «+ задача…» — a new task
-// of mine with everything that waits. An archive tile swiped either way comes back to the end of the queue (`requeue`,
-// queue.js; owner, 2026-11-22). Each with «Вернуть» in the toast where it can be undone. swipePlan and the
+// opens the owner's own, or makes one from what waits. An archive tile swiped either way comes back to the end of the
+// queue (`requeue`, queue.js; owner, 2026-11-22). The acts of the open conversation's head — ⏱ `snooze`, «В конец
+// очереди» `requeue`, and its task line (chattasks.js): `newTask`, `link`, `unlink`, `unlinkTask`, `done` — are here too.
+// Each with «Вернуть» in the toast where it can be undone. swipePlan and the
 // message choices are pure.
 import { swipe, hold } from './swipe.js';
 import { makeCorrection, makeTaskChange, ownTask } from './shared.js';
@@ -147,11 +147,11 @@ export function createConvQuick({ queue, notify, openTask, done = () => {}, conf
 
   // The tiles in place of the swiped one.
   const choose = (row, conversation) => snoozeTiles(row, { config: config(), on: {
-    snooze: (until) => snooze(conversation, until), requeue: () => requeue(conversation), archive: () => archive(conversation) } });
+    snooze: (until) => snooze(conversation, until), archive: () => archive(conversation) } });
 
   // Adds both swipes and the long press to a tile; the tiles that replace it do neither.
   const decorate = (row, conversation) => {
-    const choosing = (event) => Boolean(event.target.closest?.('.conv-choices, .conv-newtask, .conv-link, .conv-remind, .conv-add, .conv-count, .conv-tasks, .conv-done') || row.classList.contains('choosing'));
+    const choosing = (event) => Boolean(event.target.closest?.('.conv-choices, .conv-remind, .conv-tasks') || row.classList.contains('choosing'));
     swipe(row, { right: 'task', left: 'archive', skip: choosing,
       labels: { right: { icon: 'task', text: 'Задача' }, left: { icon: 'archive', text: 'В архив' } }, onRight: () => task(conversation), onLeft: () => archive(conversation) });
     hold(row, () => choose(row, conversation), { skip: choosing });
@@ -160,7 +160,7 @@ export function createConvQuick({ queue, notify, openTask, done = () => {}, conf
   // An archive tile: either swipe brings it back to the queue.
   const back = { icon: '↩', text: 'В очередь' };
   const decorateArchived = (row, conversation) => swipe(row, { right: 'back', left: 'back', labels: { right: back, left: back },
-    skip: (event) => Boolean(event.target.closest?.('.conv-newtask, .conv-link, .conv-add, .conv-count, .conv-tasks, .conv-done')),
+    skip: (event) => Boolean(event.target.closest?.('.conv-tasks')),
     onRight: () => reopen(conversation), onLeft: () => reopen(conversation) });
 
   // The acts of the AI's open decisions (archivesheet.js), for «Ждут решения ИИ» in Задачи too.

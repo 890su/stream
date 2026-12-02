@@ -10,7 +10,8 @@ import { answerable } from './participants.js';
 import { snoozeMenu } from './snooze.js';
 import { topicOf } from './topic.js';
 import { topicLine } from './cardhead.js';
-import { tileFacts } from './convlist.js';
+import { tileFacts, tileTask, tileTasks } from './convlist.js';
+import { chatTaskLine } from './chattasks.js';
 import { answerEvents, conversationQuestions } from './askline.js';
 import { pendingDraft, draftLine } from './taskdraft.js';
 import { readMark } from './convquick.js';
@@ -20,8 +21,8 @@ import { headParts } from './chathead.js';
 const $ = (selector) => document.querySelector(selector);
 
 // One conversation (CONCEPT.md §2.5, §5): the head of its card on top (design 2026-11-21) — who and which channel
-// (a tap — the person's card), the topic line (cardhead.js: «+ задача…», the AI's offer with ✓ ✕, the task, the
-// «задача» switch), how long it waits with ⏱ ↧ 🗄, «≡» unfolds every cut, the folded details. In Беседы it is the
+// (a tap — the person's card), how long it waits with ⏱ ↧ 🗄, the task line (chattasks.js: link, done, open, add, the list
+// of active tasks), the AI's decisions (cardhead.js: questions, its offer with ✓ ✕), the folded details. In Беседы it is the
 // conversation screen («назад» or the system back); in Задачи and Лента it is the contact filter (× removes it).
 // The composer's recipient is the chat chosen in the line of interlocutors over the input (peoplerow.js): by default
 // the chat of the latest incoming message. With none chosen (switched off, a phone number, a chat with only my
@@ -105,6 +106,26 @@ export function setupChatView({ feed, composer, correct, notify, openTask = () =
     },
   };
 
+  // The task line of the head (chattasks.js). A title being typed in its field survives live updates.
+  const showTasks = (conversation) => {
+    const box = $('#chat-tasks');
+    box.hidden = !conversation;
+    if (!conversation) { box.replaceChildren(); delete box.dataset.conversation; return; }
+    const active = document.activeElement;
+    if (box.dataset.conversation === conversation.key && box.contains(active) && active.tagName === 'INPUT') return;
+    box.dataset.conversation = conversation.key;
+    // The conversation as it is at the tap, not as it was drawn.
+    const act = (run) => (...args) => { const current = feed.conversation(); if (current && convQuick) run(current, ...args); };
+    box.replaceChildren(chatTaskLine({ conversation, tasks: tileTasks(conversation), guessed: Boolean(tileTask(conversation)?.guessed), on: {
+      openTask,
+      done: (task) => convQuick?.done(task),
+      create: act((current, title) => convQuick.newTask(current, title)),
+      chooseLink: act((current) => convQuick.chooseLink(current)),
+      unlink: act((current) => convQuick.unlink(current)),
+      unlinkTask: act((current, task) => convQuick.unlinkTask(current, task)),
+    } }));
+  };
+
   // The composer follows the conversation: its reply chat once known (unless another recipient was chosen), else
   // a continuation of its last message. The details panel's task topic wins while it is open. A participant switched
   // off in the conversation (its task's `muted`) is not the recipient by default.
@@ -153,14 +174,12 @@ export function setupChatView({ feed, composer, correct, notify, openTask = () =
     const head = headParts({ topic: topicNow, questions, facts, snoozed: Boolean(conversation?.queue?.snoozedUntil) });
     const sub = $('#chat-sub');
     sub.hidden = !head.sub;
-    sub.textContent = head.sub ? `${head.sub.taskId ? '▸ ' : ''}${head.sub.text}` : '';
-    sub.classList.toggle('task', Boolean(head.sub?.taskId));
-    sub.onclick = head.sub?.taskId ? () => openTask(head.sub.taskId) : () => $('#chat-more').click();
-    sub.setAttribute('aria-label', head.sub?.taskId ? `Задача: ${head.sub.text}` : head.sub?.text ?? '');
+    sub.textContent = head.sub ?? '';
+    sub.onclick = () => $('#chat-more').click();
+    showTasks(topical ? conversation : null);
     // The topic line keeps its own row only for a decision: the AI's question or its task with ✓ ✕.
     if (!typing) $('#chat-topic').replaceChildren(...(head.row ? [topicLine({ topic: topicNow, on: topicActs, questions, tasksById })] : []));
     $('#chat-topic').hidden = !head.row;
-    $('#chat-facts').textContent = facts && head.sub?.taskId ? facts.state : '';
     $('#chat-task').hidden = !topical || Boolean(topicNow?.tasks.length);
     const unfolded = detailsOpen.has(key);
     $('#chat-details').hidden = !unfolded;
@@ -221,6 +240,7 @@ export function setupChatView({ feed, composer, correct, notify, openTask = () =
     composer.chat(null);
     dropFilled();
     $('#chat-draft').hidden = true;
+    showTasks(null);
     $('#note-instead').hidden = true;
     document.body.classList.remove('in-chat');
     composer.hint('Сообщение');
