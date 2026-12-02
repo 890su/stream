@@ -229,6 +229,12 @@ request and the job given to a partner).
   into it) or, when it already has a task, moves the messages it holds there; «Убрать связь» or a long press (right
   click) on the icon takes them out. «Вернуть» undoes each. The line under the name keeps only how long the conversation
   waits; the AI's questions and unconfirmed offers stay in their own row.
+  **The line of interlocutors with one task** (owner, 2026-12-02): when the open conversation has exactly one active task,
+  the line over the input shows everybody linked to it — the conversation's own chats, then one tile per other person of
+  the task (its roles and the authors of its messages, as in the task card) who can be answered. A tap on such a tile
+  opens their conversation with that chat chosen; the line keeps that task's people while one moves between them. A swipe
+  **up** on the line (or a tap on its grip, shown with two tiles and more) spreads it — one tile per row; a swipe **down**
+  on that field, or choosing a tile, folds it. In the spread field a tap only chooses, it never switches the reply off.
   On a desktop the tile does not slide out when the mouse nears its edges (owner, 2026-12-02); swipes are for touch, a
   right click gives the tile's actions.
   **Read** (owner, 2026-11-25): opening a conversation (its card, or a task card with that person in full-chat mode)

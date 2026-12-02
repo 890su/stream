@@ -6,6 +6,8 @@ import { personOf } from './contacts.js';
 import { personFromConversation } from './personcard.js';
 import { reveal, conceal } from './motion.js';
 import { setupPeopleRow, conversationTask, viewsOfChat } from './peoplerow.js';
+import { taskPeople } from './taskpeople.js';
+import { isOpen } from './taskfold.js';
 import { answerable } from './participants.js';
 import { snoozeMenu } from './snooze.js';
 import { topicOf } from './topic.js';
@@ -28,7 +30,7 @@ const $ = (selector) => document.querySelector(selector);
 // the chat of the latest incoming message. With none chosen (switched off, a phone number, a chat with only my
 // messages) the composer continues the conversation's last message, so the note stays in it; own notes («Я») are
 // plain notes. «Не отслеживать» for Telegram conversations.
-export function setupChatView({ feed, composer, correct, notify, openTask = () => {}, openPerson = () => {}, openCounterparty = () => {}, convQuick = null, queueConfig = null, onLeave = () => {} }) {
+export function setupChatView({ feed, composer, correct, notify, openTask = () => {}, openPerson = () => {}, openCounterparty = () => {}, convQuick = null, queueConfig = null, onLeave = () => {}, goTo = () => {} }) {
   const bar = $('#chat-bar');
   let key = null;
   let applied = null; // the reply chat this view put into the composer
@@ -40,8 +42,23 @@ export function setupChatView({ feed, composer, correct, notify, openTask = () =
     if (picked.has(conversation.key)) return picked.get(conversation.key);
     return conversation.reply && answerable(conversation, conversationTask(conversation)?.muted ?? []) ? conversation.reply : null;
   };
+  // The task whose people the line shows: the one I came by (a tap on another person of it), else the only active one.
+  let via = null; // { key — the conversation opened from the line, taskId }
+  const rowTask = (conversation) => {
+    if (!conversation) return null;
+    const came = via?.key === conversation.key ? feed.task(via.taskId) : null;
+    if (came && isOpen(came) && !came.filed) return came;
+    const tasks = tileTasks(conversation);
+    return tasks.length === 1 ? feed.task(tasks[0].id) ?? tasks[0] : null;
+  };
   // Interlocutors over the tags (peoplerow.js): a tap chooses whom the reply goes to.
-  const people = setupPeopleRow({ chosen, onPick: (chat) => {
+  const people = setupPeopleRow({ chosen, onAway: (other) => {
+    const task = rowTask(feed.conversation());
+    if (!task) return;
+    via = { key: other.key, taskId: task.id };
+    picked.set(other.key, other.chat);
+    goTo(other.key);
+  }, onPick: (chat) => {
     const conversation = feed.conversation();
     if (!conversation) return;
     picked.set(conversation.key, chat);
@@ -194,7 +211,7 @@ export function setupChatView({ feed, composer, correct, notify, openTask = () =
     $('#chat-person').hidden = !personFromConversation(conversation ?? { key });
     // «+» → «Заметка»: the reply switched off, the next message is a note in the conversation (the line shows again).
     $('#note-instead').hidden = !chosen(conversation);
-    people.render(conversation);
+    people.render(conversation, taskPeople(rowTask(conversation), conversation, feed.conversations()));
     steer();
     showDraft(conversation);
     markRead(conversation, inList);
@@ -224,6 +241,7 @@ export function setupChatView({ feed, composer, correct, notify, openTask = () =
     // One history entry per stay in conversations: the system back returns to the list.
     if (!history.state?.conversation) history.pushState({ conversation: true }, '');
     if (next !== key) { applied = null; composer.chat(null); dropFilled(); }
+    if (via && via.key !== next) via = null;
     key = next;
     document.body.classList.add('in-chat'); // a phone shows the conversation's own row instead of the app's (CSS)
     await feed.openConversation(next);
@@ -235,6 +253,7 @@ export function setupChatView({ feed, composer, correct, notify, openTask = () =
     if (!key) return;
     key = null;
     applied = null;
+    via = null;
     conceal(bar, 'translateY(-8px)');
     people.render(null);
     composer.chat(null);

@@ -3,12 +3,15 @@
 // no roles, no «Я», no «Система».
 // As in the task card, the chosen one stands leftmost with 📣 and gets the reply; a tap on another chooses it, a tap
 // on the chosen one switches it off — the next message is then a note in the conversation. Roles stay in the task
-// card. Pure helpers are tested in node.
+// card. With one active task the line adds everybody else of it (taskpeople.js): a tap opens their conversation. A swipe
+// up spreads the line, one tile per row (peoplespread.js, owner 2026-12-02); a swipe down or a tap on a tile folds it.
+// Pure helpers are tested in node.
 import { callChatOf, chatOf } from './projection.js';
 import { partyOfEvent } from './parties.js';
 import { accountTitle } from './tgbubble.js';
 import { accountInfo, channelBadge } from './channels.js';
 import { setIcon } from './icons.js';
+import { bindSpreadSwipe } from './peoplespread.js';
 
 // The task of a conversation: the one it is named after (`task:<id>`), else its latest changed open task.
 export function conversationTask(conversation) {
@@ -77,12 +80,46 @@ function element(tag, className, text) {
   return node;
 }
 
-// `chosen(conversation)` — the chosen chat or null; `onPick(chat | null)` — a tap chose one or switched it off.
-export function setupPeopleRow({ chosen, onPick }) {
+// `chosen(conversation)` — the chosen chat or null; `onPick(chat | null)` — a tap chose one or switched it off;
+// `onAway({ key, chat })` — a tap on a person of the task who talks in another conversation.
+export function setupPeopleRow({ chosen, onPick, onAway = () => {} }) {
   const row = document.querySelector('#people-row');
-  function render(conversation) {
-    const chats = conversation && conversation.key !== 'me' ? replyChats(conversation) : [];
-    if (!chats.length) { row.hidden = true; row.replaceChildren(); return; }
+  let spread = false;
+  let shown = null; // [conversation, others] as drawn
+  const list = () => row.querySelector('.people-cloud');
+  const set = (open) => {
+    if (!shown || (open && row.querySelectorAll('.person-tile').length < 2)) return;
+    spread = open;
+    render(...shown);
+  };
+  bindSpreadSwipe(row, { isOpen: () => spread, atTop: () => (list()?.scrollTop ?? 0) <= 0, set });
+
+  function tileOf(chat, { on, label, onTap }) {
+    const tile = element('span', `person-tile${on ? ' selected' : ''}`);
+    const body = element('button', 'person-tile-body');
+    body.type = 'button';
+    body.setAttribute('aria-pressed', String(on));
+    body.setAttribute('aria-label', `${chat.title}, ${accountTitle(chat.account)}: ${label}`);
+    const icon = element('span', 'person-tile-icon');
+    icon.innerHTML = chat.group ? GROUP : PERSON;
+    body.append(icon, element('span', 'person-tile-caption', chat.title), channelMark(chat.account));
+    body.onclick = onTap;
+    tile.append(body);
+    if (on) tile.append(setIcon(element('span', 'person-tile-speaker'), 'speaker'));
+    return tile;
+  }
+
+  // `others` — the rest of the task's people (taskPeople).
+  function render(conversation, others = []) {
+    if (conversation?.key !== shown?.[0]?.key) spread = false;
+    shown = conversation ? [conversation, others] : null;
+    const talking = conversation && conversation.key !== 'me';
+    const chats = talking ? replyChats(conversation) : [];
+    const away = talking ? others.filter((other) => !chats.some((chat) => chat.key === other.chat.key)) : [];
+    const count = chats.length + away.length;
+    if (!count) { spread = false; row.hidden = true; row.replaceChildren(); return; }
+    if (count < 2) spread = false;
+    const scrolled = spread ? list()?.scrollTop ?? 0 : 0;
     const current = chosen(conversation);
     const box = element('div', 'card-people strip');
     const line = element('div', 'people-row');
@@ -90,26 +127,38 @@ export function setupPeopleRow({ chosen, onPick }) {
     const inner = element('div', 'people-cloud-inner');
     for (const chat of rowOrder(chats, current?.key)) {
       const on = chat.key === current?.key;
-      const tile = element('span', `person-tile${on ? ' selected' : ''}`);
-      const body = element('button', 'person-tile-body');
-      body.type = 'button';
-      body.setAttribute('aria-pressed', String(on));
-      body.setAttribute('aria-label', `${chat.title}, ${accountTitle(chat.account)}: ${on ? 'ответ уходит сюда, выключить' : 'отвечать сюда'}`);
-      const icon = element('span', 'person-tile-icon');
-      icon.innerHTML = chat.group ? GROUP : PERSON;
-      body.append(icon, element('span', 'person-tile-caption', chat.title), channelMark(chat.account));
-      body.onclick = () => onPick(on ? null : chat);
-      tile.append(body);
-      if (on) tile.append(setIcon(element('span', 'person-tile-speaker'), 'speaker'));
+      // Spread, a tap chooses (it never switches off): the field folds with that one.
+      inner.append(tileOf(chat, { on, label: on && !spread ? 'ответ уходит сюда, выключить' : 'отвечать сюда', onTap: () => {
+        const next = on && !spread ? null : chat;
+        spread = false;
+        onPick(next);
+      } }));
+    }
+    for (const other of away) {
+      const tile = tileOf(other.chat, { on: false, label: 'участник задачи: открыть беседу', onTap: () => { spread = false; onAway(other); } });
+      tile.classList.add('away');
       inner.append(tile);
     }
     cloud.append(inner);
     line.append(cloud);
     box.append(line);
-    row.replaceChildren(box);
+    const parts = [box];
+    if (count > 1) {
+      // The grip shows that the line can be pulled up; a tap on it does the same as the swipe.
+      const grip = element('button', 'people-grip');
+      grip.type = 'button';
+      grip.setAttribute('aria-expanded', String(spread));
+      grip.setAttribute('aria-label', spread ? 'Свернуть собеседников' : `Все собеседники: ${count}`);
+      grip.onclick = () => set(!spread);
+      parts.unshift(grip);
+    }
+    row.classList.toggle('spread', spread);
+    row.replaceChildren(...parts);
     // Always shown, one chat too: a tap on the tile is how the reply is switched off (owner, 2026-12-01 — the review
     // had hidden a lone chosen tile, and a number conversation had no way to stop replying by SMS).
     row.hidden = false;
+    if (spread) cloud.scrollTop = scrolled;
+    row.classList.toggle('scrolls', spread && cloud.scrollHeight > cloud.clientHeight + 1);
   }
   return { render };
 }
