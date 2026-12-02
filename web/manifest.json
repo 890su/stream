@@ -24,16 +24,25 @@
   ],
   "shortcuts": [
     {
+      "name": "Новая задача",
+      "short_name": "Задача",
+      "url": "/?add=1"
+    },
+    {
+      "name": "Сегодня",
+      "url": "/?list=today"
+    },
+    {
       "name": "Голос",
       "url": "/?mode=voice"
     },
     {
-      "name": "Текст",
-      "url": "/?mode=text"
-    },
-    {
       "name": "Фото",
       "url": "/?mode=photo"
+    },
+    {
+      "name": "Текст",
+      "url": "/?mode=text"
     }
   ],
   "share_target": {

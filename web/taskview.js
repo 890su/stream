@@ -23,7 +23,7 @@ function element(tag, className, text) {
 export function taskViewNodes(ctx) {
   const { viewsOf, now, quick } = ctx;
   const view = ctx.view ?? DEFAULT_VIEW;
-  const data = { now, projects: ctx.projects ?? [], people: ctx.people ?? [] };
+  const data = { now, projects: ctx.projects ?? [], people: ctx.people ?? [], contexts: ctx.contexts ?? [] };
   const tasks = ctx.tasks.filter(ctx.matches ?? (() => true));
   const nodes = [];
   // The rows of each group as shown — a drag lands among them (taskdrag.js, owner 2026-11-30).

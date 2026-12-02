@@ -97,6 +97,7 @@ function whoseMatch(task, whose) {
 function whereMatch(task, where, { projects = [], people = [] }) {
   if (where.project && !projectScope(projects, where.project).has(task.project)) return false;
   if (where.counterparty && task.counterparty !== where.counterparty) return false;
+  if (where.context && task.context !== where.context) return false;
   if (where.person) {
     const points = new Set(people.find((person) => person.id === where.person)?.points ?? []);
     if (!Object.values(task.roles ?? {}).flat().some((party) => points.has(party))) return false;
@@ -129,18 +130,20 @@ export function countsFor(tasks, view, axis, ctx = {}) {
 export const isDefaultView = (view) => !view.box && view.when === DEFAULT_VIEW.when && view.whose === DEFAULT_VIEW.whose && !Object.values(view.where ?? {}).some(Boolean);
 
 // The view in words: «Все открытые · Слежу · ▸ Проект · ◆ Контрагент · Человек».
-export function viewTitle(view, { projects = [], counterparties = [], people = [] } = {}) {
+export function viewTitle(view, { projects = [], counterparties = [], people = [], contexts = [] } = {}) {
   const where = view.where ?? {};
+  const context = where.context ? `@${contexts.find((item) => item.id === where.context)?.title ?? 'контекст'}` : '';
   if (view.box) return [boxTitle(view.box), where.project ? `▸ ${projects.find((item) => item.id === where.project)?.title ?? 'проект'}` : '',
-    where.counterparty ? `◆ ${counterparties.find((item) => item.id === where.counterparty)?.title ?? 'контрагент'}` : '',
+    where.counterparty ? `◆ ${counterparties.find((item) => item.id === where.counterparty)?.title ?? 'контрагент'}` : '', context,
     where.person ? people.find((item) => item.id === where.person)?.name ?? 'человек' : ''].filter(Boolean).join(' · ');
+  if (context && view.when === 'all' && !where.project && !where.counterparty && !where.person) return context; // «@Компьютер» — a context's list
   const panel = !Object.values(where).some(Boolean) && [...MORE_LISTS, ...PANEL_FILTERS].find((item) => item.view.when === view.when && item.view.whose === view.whose);
   if (panel) return panel.title;
   return [
     WHEN.find((item) => item.id === view.when)?.title,
     view.whose !== 'all' ? WHOSE.find((item) => item.id === view.whose)?.title : '',
     where.project ? `▸ ${projects.find((item) => item.id === where.project)?.title ?? 'проект'}` : '',
-    where.counterparty ? `◆ ${counterparties.find((item) => item.id === where.counterparty)?.title ?? 'контрагент'}` : '',
+    where.counterparty ? `◆ ${counterparties.find((item) => item.id === where.counterparty)?.title ?? 'контрагент'}` : '', context,
     where.person ? people.find((item) => item.id === where.person)?.name ?? 'человек' : '',
   ].filter(Boolean).join(' · ');
 }

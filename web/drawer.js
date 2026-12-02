@@ -163,7 +163,7 @@ export function setupDrawer({ feed, onContact, onTask = () => {}, onPerson = () 
   const chipRow = (chips) => { const row = element('div', 'chips'); row.append(...chips); return row; };
   function renderTaskFilters() {
     modeBox.replaceChildren(viewPanel({
-      store: viewStore, tasks: feed.tasks().filter(feed.taskMatches()), projects: feed.projects(), counterparties: feed.counterparties(), people: feed.people(),
+      store: viewStore, tasks: feed.tasks().filter(feed.taskMatches()), projects: feed.projects(), counterparties: feed.counterparties(), people: feed.people(), contexts: feed.contexts(),
       expanded, onCreateProject, inTasks: feed.mode() === 'tasks', showApply: !isWide() || feed.mode() !== 'tasks',
       now: { on: feed.mode() === 'now', count: feed.pulseCount(), open: () => leaveFor(() => onNow()) },
       done() { leaveFor(() => onTasks()); },

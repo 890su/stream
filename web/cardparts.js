@@ -6,6 +6,7 @@ import { boxOf, boxTitle, startDay, localDay, addDays } from './boxes.js';
 import { isOpen } from './taskfold.js';
 import { workedMinutes } from './focus.js';
 import { icon } from './icons.js';
+import { pomodoros, POMODORO_MIN } from './tasklist.js';
 
 // The drawn icons are the app's one set (icons.js).
 export { icon };
@@ -123,6 +124,13 @@ export function cardFoot(task, { save, quick, now = new Date() }) {
   const label = element('label', 'card-estimate-label');
   label.append(element('span', 'card-foot-title', 'Оценка'), hours, element('span', '', 'ч'), minutes, element('span', '', 'мин'));
   foot.append(label);
+  // The same estimate in Doit's «помидорах» of 25 minutes (owner, 2026-12-02): − and + step it, the badge is the row's.
+  const pomo = element('span', 'card-pomo');
+  const step = (delta) => { const next = Math.max(0, (estimate > 0 ? pomodoros(estimate) : 0) * POMODORO_MIN + delta); save({ op: 'update', estimate_min: next || null }); };
+  const badge = element('span', 'task-est', String(pomodoros(estimate)));
+  badge.title = estimate ? `Оценка: ${estimate} мин` : 'Нет оценки';
+  pomo.append(button('card-pomo-step', '−', () => step(-POMODORO_MIN), 'Меньше на помидор (25 мин)'), badge, button('card-pomo-step', '+', () => step(POMODORO_MIN), 'Больше на помидор (25 мин)'));
+  foot.append(pomo);
   const worked = workedMinutes(task, now);
   if (worked) {
     const spent = element('span', 'card-worked');

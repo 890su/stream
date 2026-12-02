@@ -127,3 +127,14 @@ test('the list menu: the groupings with a check on the current one, then the tag
   assert.deepEqual(items.map((item: any) => item.label).slice(0, 8), ['По срокам', 'По времени дня', 'По приоритету', 'По контексту', 'По проекту', 'По меткам', 'По людям', 'Без групп']);
   assert.deepEqual(items.slice(8).map((item: any) => item.label), ['Метка &работа', 'Метка &дом', 'Снять фильтр по меткам']);
 });
+
+// @ts-expect-error — a browser module without types
+import { boxMenuItems } from '../web/boxmenu.js';
+
+test('the column of boxes over the «Задачи» tab: Сегодня first, the current one marked', () => {
+  const boxes = ['inbox', 'today', 'next', 'tomorrow', 'scheduled', 'someday', 'waiting'].map((id, count) => ({ id, title: id, icon: 'star', count, view: { box: id } }));
+  const items = boxMenuItems(boxes, 'next');
+  assert.deepEqual(items.map((item: any) => item.id), ['today', 'inbox', 'next', 'tomorrow', 'scheduled', 'someday', 'waiting']);
+  assert.deepEqual(items.filter((item: any) => item.current).map((item: any) => item.id), ['next']);
+  assert.deepEqual(boxMenuItems(boxes.slice(0, 2), null).map((item: any) => item.id), ['today', 'inbox'], 'a missing box is left out');
+});

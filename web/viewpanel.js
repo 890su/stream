@@ -1,5 +1,6 @@
 // The left panel of «Задачи» (review step 4, 2026-12-01): ⚡ Сейчас · Собрать · Фокус (the boxes) · Проекты ·
 // Мои виды · Ещё (all mine, delegated, closed, and «Свой фильтр» to make and save a view). One answer to «где задача».
+import { contextList, contextCounts } from './contexts.js';
 import { MORE_LISTS, WHEN, WHOSE, applyView, countsFor, viewTitle, isDefaultView } from './viewstate.js';
 import { projectTreeBlock } from './projectpanel.js';
 import { BOXES } from './boxes.js';
@@ -84,6 +85,14 @@ export function viewPanel(ctx) {
   const tree = projectTreeBlock({ projects, tasks, current: project, onCreate: ctx.onCreateProject,
     onOpen: (id) => open({ when: 'all', whose: 'all', where: { project: id } }) });
   box.append(section('projects', 'Проекты', expanded, Boolean(project), tree));
+  // Контексты (Doit.im's «Contexts», 2026-12-02): where or with what a task is done; a tap shows my open tasks of it.
+  const contexts = contextList(ctx.contexts ?? []);
+  if (contexts.length) {
+    const counts = contextCounts(tasks, contexts);
+    const current = view.where?.context;
+    box.append(section('contexts', 'Контексты', expanded, Boolean(current), ...contexts.map((item) => row(`@${item.title}`, counts.get(item.id), ctx.inTasks && !ctx.now?.on && current === item.id,
+      () => open({ when: 'all', whose: 'mine', where: { context: item.id } }), 'pin'))));
+  }
   const saved = savedViews(ctx, view, data, open);
   if (saved.length) box.append(element('h3', 'drawer-section', 'Мои виды'), ...saved);
 

@@ -319,3 +319,12 @@ body.tasks-view #feed-list { flex: 1 0 auto; padding-bottom: 68px; } /* a short 
 .task-add-parsed { margin: 0; color: var(--link); }
 .task-add-done { margin: 0; min-height: 1.2em; color: var(--ok, #3aa86b); font-size: var(--fs-sm); }
 .task-add-boxes .chip:disabled { opacity: .45; }
+
+/* The column of boxes over the «Задачи» tab (boxmenu.js, owner 2026-12-02, after Doit.im's long press on the tab). */
+.box-menu { position: fixed; z-index: 60; display: grid; gap: 6px; padding: 6px 0; }
+.box-menu-item { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 0 16px 0 6px; border-radius: 24px; background: var(--panel); color: inherit; box-shadow: var(--shadow); font-size: var(--fs-md); }
+.box-menu-item.current { color: var(--link); font-weight: 600; }
+.box-menu-icon { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: var(--chip); }
+.box-menu-icon svg { width: 20px; height: 20px; }
+.box-menu-title { flex: 1; text-align: left; }
+.box-menu-count { min-width: 22px; text-align: right; color: var(--muted); font-variant-numeric: tabular-nums; }

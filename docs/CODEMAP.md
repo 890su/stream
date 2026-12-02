@@ -159,6 +159,7 @@ the device (`web/projection.js`, `web/taskfold.js`, `web/conversations.js`) — 
 | `popmenu.js` | a small menu under a button (`popMenu(anchor, items)`: icon, label, quiet hint; 48-px rows; outside tap, Escape and the system back close it) — the top bar's ⋮ |
 | `taskadd.js` | «+ Задача» / a pull of the list down: the sheet with the line of signs, the five-sign toolbar with helper chips, boxes, «Добавить» (stays open) and «Готово»; `addFields(title, box, { parsed })`, `signChoices`, `pullToAdd` |
 | `quickparse.js` | the quick add's signs: `#проект` `@контекст` `&метка` `!`–`!!!` `^дата` `до дата` `~` and Russian dates without the AI (`parseQuick`, `readDate`, `parsedWords`, `projectByName`) |
+| `boxmenu.js` | a long press on the «Задачи» tab lifts the column of boxes (Сегодня · Входящие · Следующие · Завтра · Запланировано · Когда-нибудь · Жду) with counts (`boxMenuItems`, `openBoxMenu`) |
 | `contexts.js` | contexts: `foldContexts` (the defaults of registry/contexts.json + `context_change`), `markContexts` (`task.contextTitle`), `contextCounts`, `contextByName` (`@телефон` in the quick add) |
 | `listmenu.js` | the «···» menu of a task list: the grouping to choose (due, time of day, priority, context, project, tags, people, none) and the tag filter (`listMenuItems`, `openListMenu`) |
 | `swipe.js` | a horizontal swipe on a list item (task rows, plaques, conversation rows), only from the middle column: follow, arm, act; not a tap; with a mouse (`peek`) the pointer at an edge shows that side's action and a press runs it (`peekSide`) |

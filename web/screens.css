@@ -607,3 +607,8 @@ dialog.screen { padding-bottom: max(env(safe-area-inset-bottom), env(keyboard-in
 /* The «···» of a list's head replaces the grouping switch (listmenu.js). */
 .task-list-head .task-list-menu { margin-left: auto; flex: none; }
 .task-list-head .task-list-title { flex: 1 1 auto; min-width: 0; }
+
+/* The estimate stepper in the card's «Поля» (cardparts.js): − 🍅N + in steps of 25 minutes. */
+.card-pomo { display: inline-flex; align-items: center; gap: 4px; margin-left: auto; }
+.card-pomo-step { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; color: var(--link); font-size: 22px; line-height: 1; }
+.card-pomo .task-est { margin-right: 0; }

@@ -20,17 +20,34 @@ export function navActive({ mode, drawerOpen = false, drawerMode = null, planner
 }
 
 // deps: { state() → { mode, drawerOpen, drawerMode, planner }, waiting() → the queue's count, go(view), openDrawer(mode),
-//   closeDrawer(), openPlanner(), closePlanner() }
+//   closeDrawer(), openPlanner(), closePlanner(), boxMenu(anchor) — the long press on «Задачи» }
 export function setupBottomNav(deps) {
   const nav = document.querySelector('#bottom-nav');
   const buttons = new Map();
+  // A long press on «Задачи» (450 ms) lifts the column of boxes (boxmenu.js); the tap that ends it does nothing else.
+  let held = false;
+  function holdTab(button) {
+    let timer = null;
+    let at = null;
+    const cancel = () => { clearTimeout(timer); timer = null; };
+    button.addEventListener('pointerdown', (event) => {
+      held = false;
+      at = { x: event.clientX, y: event.clientY };
+      timer = setTimeout(() => { timer = null; held = true; navigator.vibrate?.(10); deps.boxMenu(button); }, 450);
+    });
+    button.addEventListener('pointermove', (event) => { if (timer && (Math.abs(event.clientX - at.x) > 10 || Math.abs(event.clientY - at.y) > 10)) cancel(); });
+    button.addEventListener('pointerup', cancel);
+    button.addEventListener('pointercancel', cancel);
+    button.addEventListener('contextmenu', (event) => { event.preventDefault(); cancel(); if (!held) { held = true; deps.boxMenu(button); } });
+  }
   for (const item of NAV) {
     const button = document.createElement('button');
     button.type = 'button';
     button.className = 'nav-item';
     button.dataset.nav = item.id;
     button.innerHTML = `<span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true">${item.icon}</svg><span class="nav-badge" hidden></span></span><span class="nav-label">${item.title}</span>`;
-    button.onclick = () => pick(item.id);
+    button.onclick = () => { if (held) { held = false; return; } pick(item.id); };
+    if (item.id === 'tasks' && deps.boxMenu) holdTab(button);
     nav.append(button);
     buttons.set(item.id, button);
   }

@@ -22,7 +22,7 @@ test('every offline shell asset and manifest entry is served with the expected c
     }
     const manifest = await (await fetch(f.base + '/manifest.json')).json();
     assert.equal(manifest.display, 'standalone');
-    assert.deepEqual(manifest.shortcuts.map((item: { url: string }) => item.url), ['/?mode=voice', '/?mode=text', '/?mode=photo']);
+    assert.deepEqual(manifest.shortcuts.map((item: { url: string }) => item.url), ['/?add=1', '/?list=today', '/?mode=voice', '/?mode=photo', '/?mode=text']);
     assert.equal(manifest.share_target.method, 'POST');
     assert.equal(manifest.share_target.action, '/share-target');
     for (const size of [192, 512]) {

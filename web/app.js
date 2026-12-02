@@ -37,6 +37,9 @@ import { topicOf } from './topic.js';
 import { visibleTasks } from './filters.js';
 import { inWork } from './focus.js';
 import { setupBottomNav } from './bottomnav.js';
+import { openBoxMenu, boxMenuItems } from './boxmenu.js';
+import { boxShortcuts } from './viewpanel.js';
+import { BOXES } from './boxes.js';
 import { setupTaskAdd, pullToAdd } from './taskadd.js';
 import { viewStore } from './viewstore.js';
 
@@ -293,6 +296,9 @@ async function main() {
     closeDrawer: () => drawer?.close(),
     openPlanner: () => details?.openPlanner(),
     closePlanner: () => details?.close(),
+    // A long press on «Задачи»: the column of boxes; a pick puts that list in front (boxmenu.js).
+    boxMenu: (anchor) => openBoxMenu(anchor, { items: boxMenuItems(boxShortcuts(feed.tasks().filter(feed.taskMatches()), { now: new Date(), projects: feed.projects(), people: feed.people() }), viewStore.get().box),
+      onPick: async (item) => { viewStore.replace(item.view); await goView?.('tasks'); } }),
   });
   const navWatch = new MutationObserver(() => nav.update());
   for (const node of [$('#drawer'), $('#details')]) navWatch.observe(node, { attributes: true, attributeFilter: ['hidden', 'class'] });
@@ -397,6 +403,12 @@ async function main() {
   if (new URL(location.href).searchParams.has('shared')) feed.scrollToBottom();
   if (mode === 'voice') await composer.record();
   if (mode === 'text') composer.focus();
+  // The icon's shortcuts «Новая задача» and «Сегодня» (manifest.json; Doit.im's 3D touch): the sheet of the quick add, or a box.
+  const params = new URL(location.href).searchParams;
+  const list = params.get('list');
+  if (list && BOXES.some((box) => box.id === list)) { viewStore.replace({ when: 'all', whose: 'all', where: {}, box: list }); await goView?.('tasks'); }
+  if (params.get('add') === '1') { await goView?.('tasks'); taskAdd.open(); }
+  if (params.has('add') || params.has('list')) { const clean = new URL(location.href); clean.searchParams.delete('add'); clean.searchParams.delete('list'); history.replaceState(history.state, '', clean); }
   if (mode === 'photo') { composer.openAttach(); notify('Выберите «Камера» или «Галерея»'); }
   navigator.storage?.persist?.().catch(() => {});
 }

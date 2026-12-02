@@ -650,6 +650,11 @@ Doit.im — `^` when (`^завтра 10:00`, `^пт`, `^через 3 дня`, `^
 without them (`#сайтклиента`). A toolbar of the five signs offers the choices; a line under the input says what will be
 set; «Добавить» keeps the sheet open for the next task («Добавлено: Входящие»), «Готово» closes it. A start or `~`
 decides the box itself. Dates are read without the AI (`web/quickparse.js`, 45 cases in `test/quickparse.test.ts`).
+**Switching lists on a phone** (same day): a long press on the «Задачи» tab lifts a column of the boxes (Сегодня ·
+Входящие · Следующие · Завтра · Запланировано · Когда-нибудь · Жду, each with its count); one tap puts that list in front
+without the left panel. The panel's «Контексты» section lists the contexts with counts; a tap shows my open tasks of it
+(the list is named «@Контекст»). The icon's shortcuts: «Новая задача» (`/?add=1`) opens the quick add, «Сегодня»
+(`/?list=today`) the box. The card's estimate also has «− 🍅N +» in steps of 25 minutes.
 
 **Ready for sync, not syncing yet:** later any project, goal, context or own filter may be mirrored both ways to
 another service (a CRM, a personal task manager, a Google Sheet) through a connector (§2.3, rule 6). So all four get
