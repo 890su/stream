@@ -2,8 +2,10 @@
 // its sections, and next actions — open tasks in the «next» section of an active project with a goal, which «Сегодня»
 // shows. A task lives in exactly one project (task.project) or in «Входящие». Pure: no DOM — tested in node.
 import { isOpen } from './taskfold.js';
+import { localDay } from './boxes.js';
 
-export const KINDS = { stream: 'Поток', goal: 'Проект с целью' };
+// «goal» — a project with a plan and a next step; the word «цель» is taken by the goals above projects (goals.js), so it reads «проект с результатом».
+export const KINDS = { stream: 'Поток', goal: 'Проект с результатом' };
 // Sources a project may take by default (CONCEPT.md §2.11); Telegram accounts come from the registry.
 export const SOURCE_TITLES = { me: 'Мои заметки', phone: 'Телефон' };
 
@@ -26,10 +28,10 @@ export function foldProjects(events) {
     let project = projects.get(id);
     if (!project) {
       if (change.op !== 'create') continue;
-      project = { id, title: change.title, parent: null, kind: 'stream', status: 'active', sections: [], sources: [], scope: '', createdAt: event.ts, updatedAt: event.ts };
+      project = { id, title: change.title, parent: null, kind: 'stream', status: 'active', sections: [], sources: [], scope: '', goal: null, start: null, due: null, someday: false, context: null, createdAt: event.ts, updatedAt: event.ts };
       projects.set(id, project);
     }
-    for (const key of ['title', 'parent', 'kind', 'status', 'sections', 'sources', 'scope']) if (change[key] !== undefined) project[key] = change[key];
+    for (const key of ['title', 'parent', 'kind', 'status', 'sections', 'sources', 'scope', 'goal', 'start', 'due', 'someday', 'context']) if (change[key] !== undefined) project[key] = change[key];
     project.updatedAt = event.ts;
   }
   // A parent that does not exist (or a loop) puts the project at the top.
@@ -42,18 +44,22 @@ export function foldProjects(events) {
   return [...projects.values()];
 }
 
+// A project that has not begun (Doit.im): someday, or its start is ahead — not active yet and its tasks are no next
+// actions. Paused, done and archived projects have their own status. `today` is a local day, YYYY-MM-DD.
+export const isInactive = (project, today) => project.status === 'active' && (Boolean(project.someday) || Boolean(project.start && project.start > today));
+
 // The project of a task, only if it exists (a deleted or unknown project means «Входящие»).
 export const projectOf = (task, byId) => (task.project && byId.get(task.project)) || null;
 
 // Marks open tasks that are next actions: in an active goal project, in its «next» section. In place; returns tasks.
-export function markNext(tasks, projects) {
+export function markNext(tasks, projects, today = localDay(new Date())) {
   const byId = new Map(projects.map((project) => [project.id, project]));
   for (const task of tasks) {
     const project = projectOf(task, byId);
     const section = project?.sections.find((item) => item.id === task.section);
     task.projectTitle = project?.title ?? null;
     task.idea = Boolean(project && section?.role === 'ideas'); // the backlog stays out of «Сегодня»
-    task.next = Boolean(project && project.kind === 'goal' && project.status === 'active' && section?.role === 'next' && isOpen(task));
+    task.next = Boolean(project && project.kind === 'goal' && project.status === 'active' && !isInactive(project, today) && section?.role === 'next' && isOpen(task));
   }
   return tasks;
 }

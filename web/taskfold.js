@@ -67,7 +67,7 @@ export function foldTasks(events, { filedTemplates = [] } = {}) {
       task = { id, title: change.title, status: 'todo', assignee: 'me', roles: emptyRoles(), filed: false, messages: [], items: [], ownerTitled: false, history: [], createdBy: event.author, createdAt: event.ts, updatedAt: event.ts };
       tasks.set(id, task);
     }
-    for (const key of ['title', 'status', 'assignee', 'person', 'template', 'due', 'confidence', 'processor', 'note', 'proposed', 'report', 'plan', 'promise', 'project', 'section', 'project_options', 'counterparty', 'counterparty_options', 'counterparty_hint', 'muted', 'repeat', 'repeat_of', 'draft', 'start', 'someday', 'order', 'estimate_min', 'priority', 'context']) {
+    for (const key of ['title', 'status', 'assignee', 'person', 'template', 'due', 'confidence', 'processor', 'note', 'proposed', 'report', 'plan', 'promise', 'project', 'section', 'project_options', 'counterparty', 'counterparty_options', 'counterparty_hint', 'muted', 'repeat', 'repeat_of', 'draft', 'start', 'someday', 'order', 'estimate_min', 'priority', 'context', 'goal']) {
       if (change[key] !== undefined) task[key] = change[key];
     }
     if (change.waiting_for !== undefined) task.waitingFor = change.waiting_for;
@@ -127,6 +127,7 @@ export function describeChange(change) {
   if (change.estimate_min !== undefined) parts.push(change.estimate_min ? `оценка: ${change.estimate_min} мин` : 'без оценки');
   if (change.priority !== undefined) parts.push(change.priority ? `приоритет: ${PRIORITIES[change.priority].toLowerCase()}` : 'без приоритета');
   if (change.context !== undefined) parts.push(change.context ? 'контекст задан' : 'без контекста');
+  if (change.goal !== undefined) parts.push(change.goal ? 'цель задана' : 'без цели');
   if (change.tags_add?.length || change.tags_remove?.length) parts.push('метки изменены');
   if (change.someday !== undefined) parts.push(change.someday ? 'когда-нибудь' : 'не «когда-нибудь»');
   if (change.repeat !== undefined) parts.push(change.repeat ? 'повтор настроен' : 'повтор отключён');
