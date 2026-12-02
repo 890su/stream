@@ -23,6 +23,8 @@ install -d -m 755 "$ROOT"
 install -d -m 700 -o stream -g stream "$ROOT/data" "$ROOT/backups"
 
 # Code: public repository, owned by root, read-only for the service.
+# The code this update replaces (kept across the re-exec below): the agent desktop is touched only if its files changed.
+if [ "${STREAM_INSTALL_REEXEC:-}" != 1 ]; then export STREAM_INSTALL_PREV="$(git -C "$APP" rev-parse HEAD 2>/dev/null || true)"; fi
 if [ -d "$APP/.git" ]; then
   git -C "$APP" fetch --quiet origin
 else
@@ -93,8 +95,14 @@ curl -fsS "http://127.0.0.1:$PORT/healthz" >/dev/null || { docker compose logs -
 
 # Agent desktop (deploy/DESKTOP.md): updated with the code once it exists — created by hand the first time, since
 # it needs the owner's QR login. Only STREAM_VIBER_TOKEN is passed to it; nothing changes if the image did not.
+# Recreating it restarts Viber and its bridge (a minute offline, a re-sync): not on every deploy of the Stream code
+# (owner, 2026-12-02: the lists changed after each deploy) — only when something under deploy/desktop changed.
 if docker ps -a --format '{{.Names}}' | grep -q '^agent-desktop$'; then
-  docker compose -f "$APP/deploy/desktop/compose.yml" --env-file "$ENV_FILE" up -d --build --quiet-pull 2>&1 | tail -1
+  if [ -z "${STREAM_INSTALL_PREV:-}" ] || ! git -C "$APP" diff --quiet "$STREAM_INSTALL_PREV" HEAD -- deploy/desktop 2>/dev/null; then
+    docker compose -f "$APP/deploy/desktop/compose.yml" --env-file "$ENV_FILE" up -d --build --quiet-pull 2>&1 | tail -1
+  else
+    echo "Agent desktop: unchanged, not restarted"
+  fi
 fi
 
 # Public HTTPS: add one ingress rule to the existing locally managed tunnel (backup kept, validated first).
