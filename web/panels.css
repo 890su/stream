@@ -328,3 +328,5 @@ body.tasks-view #feed-list { flex: 1 0 auto; padding-bottom: 68px; } /* a short 
 .box-menu-icon svg { width: 20px; height: 20px; }
 .box-menu-title { flex: 1; text-align: left; }
 .box-menu-count { min-width: 22px; text-align: right; color: var(--muted); font-variant-numeric: tabular-nums; }
+.task-add-batch { width: 100%; box-sizing: border-box; min-height: 120px; resize: vertical; }
+.task-add-pack { margin-right: auto; }

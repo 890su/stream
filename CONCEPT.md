@@ -649,7 +649,8 @@ Doit.im — `^` when (`^завтра 10:00`, `^пт`, `^через 3 дня`, `^
 `&` tag, `!` `!!` `!!!` priority, `до пятницы` due (only when a date follows), `~` someday; names with spaces are typed
 without them (`#сайтклиента`). A toolbar of the five signs offers the choices; a line under the input says what will be
 set; «Добавить» keeps the sheet open for the next task («Добавлено: Входящие»), «Готово» closes it. A start or `~`
-decides the box itself. Dates are read without the AI (`web/quickparse.js`, 45 cases in `test/quickparse.test.ts`).
+decides the box itself. «Пакет» turns the line into a box of many: every line is a task with its own signs, a line
+with an indent or a dash is an item of the checklist of the task above. Dates are read without the AI (`web/quickparse.js`, 45 cases in `test/quickparse.test.ts`).
 **Switching lists on a phone** (same day): a long press on the «Задачи» tab lifts a column of the boxes (Сегодня ·
 Входящие · Следующие · Завтра · Запланировано · Когда-нибудь · Жду, each with its count); one tap puts that list in front
 without the left panel. The panel's «Контексты» section lists the contexts with counts; a tap shows my open tasks of it

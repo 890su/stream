@@ -129,3 +129,18 @@ export function parsedWords(parsed, { contexts = [], projects = [], now = new Da
   for (const tag of parsed.tags) words.push(`&${tag}`);
   return words;
 }
+
+// The batch («Пакет», Doit.im): every line is a task with its own signs; a line that begins with a space, a tab or a dash
+// is an item of the checklist of the task above it. → [{ line, items: [text] }]; empty lines and a lone dash are dropped.
+export function parseBatch(text) {
+  const entries = [];
+  for (const raw of String(text ?? '').split(/\r?\n/)) {
+    if (!raw.trim()) continue;
+    const nested = /^(\s+|[-–•]\s+)/.test(raw);
+    const line = raw.replace(/^(\s+|[-–•]\s+)/, '').trim();
+    if (!line || line === '-') continue;
+    if (nested && entries.length) entries.at(-1).items.push(line);
+    else entries.push({ line, items: [] });
+  }
+  return entries;
+}

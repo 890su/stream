@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 // @ts-expect-error — a browser module without types
-import { parseQuick, readDate, parsedWords, projectByName } from '../web/quickparse.js';
+import { parseQuick, readDate, parsedWords, projectByName, parseBatch } from '../web/quickparse.js';
 
 // The quick add's signs (stage 2, 2026-12-02). «Today» is Wednesday 2026-12-02. Fictional names only.
 const now = new Date(2026, 11, 2, 10, 0);
@@ -73,4 +73,13 @@ test('the words of a parse for the sheet; a project by its name', () => {
   assert.equal(projectByName(projects, 'сайт')?.id, 'p-site');
   assert.equal(projectByName(projects, 'нет'), null);
   assert.equal(readDate(['завтра'], 0, now)?.used, 1);
+});
+
+test('the batch: a line is a task, an indented or dashed line is an item of the task above; empty lines go', () => {
+  const text = ['Купить продукты ^завтра', '  молоко', '- хлеб', '', 'Позвонить маме @телефон', '-', '   ', 'Оплатить хостинг'].join('\n');
+  assert.deepEqual(parseBatch(text), [
+    { line: 'Купить продукты ^завтра', items: ['молоко', 'хлеб'] }, { line: 'Позвонить маме @телефон', items: [] }, { line: 'Оплатить хостинг', items: [] }]);
+  assert.deepEqual(parseBatch('  сначала отступ'), [{ line: 'сначала отступ', items: [] }], 'a nested line with nothing above is a task');
+  assert.deepEqual(parseBatch(''), []);
+  assert.deepEqual(parseBatch(['Раз', 'Два'].join('\r\n')), [{ line: 'Раз', items: [] }, { line: 'Два', items: [] }]);
 });

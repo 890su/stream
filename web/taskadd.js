@@ -6,7 +6,7 @@
 // task, «Готово» closes it. The task is mine (author, responsible, executor). `addFields` is pure — tested in node.
 import { boxChange } from './boxes.js';
 import { icon } from './icons.js';
-import { parseQuick, parsedWords } from './quickparse.js';
+import { parseQuick, parsedWords, parseBatch } from './quickparse.js';
 import { contextList } from './contexts.js';
 
 export const ADD_BOXES = [
@@ -82,6 +82,11 @@ export function setupTaskAdd(deps) {
   input.setAttribute('aria-label', 'Название задачи со знаками');
   input.enterKeyHint = 'done';
   input.autocomplete = 'off';
+  const batch = element('textarea', 'details-input task-add-batch');
+  batch.rows = 5;
+  batch.hidden = true;
+  batch.placeholder = 'Каждая строка — задача. Строка с отступом или «-» — пункт списка задачи выше.';
+  batch.setAttribute('aria-label', 'Пакет задач');
   const toolbar = element('div', 'task-add-signs');
   toolbar.setAttribute('role', 'toolbar');
   toolbar.setAttribute('aria-label', 'Знаки быстрого добавления');
@@ -96,10 +101,13 @@ export function setupTaskAdd(deps) {
   const actions = element('div', 'dialog-actions');
   const close = element('button', 'link-button', 'Готово');
   close.type = 'button';
+  const packButton = element('button', 'link-button task-add-pack', 'Пакет');
+  packButton.type = 'button';
+  packButton.setAttribute('aria-pressed', 'false');
   const create = element('button', 'primary', 'Добавить');
   create.type = 'submit';
-  actions.append(close, create);
-  form.append(heading, input, toolbar, helper, parsedLine, boxes, where, done, actions);
+  actions.append(packButton, close, create);
+  form.append(heading, input, batch, toolbar, helper, parsedLine, boxes, where, done, actions);
   dialog.append(form);
   document.body.append(dialog);
 
@@ -170,6 +178,8 @@ export function setupTaskAdd(deps) {
     where.textContent = project ? `В проект «${project.title}»` : '';
     where.hidden = !project;
     input.value = '';
+    batch.value = '';
+    pack(false);
     done.textContent = '';
     sign = null;
     for (const other of toolbar.children) other.setAttribute('aria-pressed', 'false');
@@ -178,12 +188,25 @@ export function setupTaskAdd(deps) {
     if (!dialog.open) dialog.showModal();
     input.focus();
   };
+  // «Пакет»: many lines at once, each a task (a nested line is its checklist item); the signs work in every line.
+  let packed = false;
+  const pack = (on) => {
+    packed = on;
+    input.hidden = on;
+    batch.hidden = !on;
+    packButton.setAttribute('aria-pressed', String(on));
+    packButton.textContent = on ? 'Одна' : 'Пакет';
+    create.textContent = on ? 'Добавить все' : 'Добавить';
+    (on ? batch : input).focus();
+  };
+  packButton.onclick = () => pack(!packed);
   fab.onclick = open;
   close.onclick = () => dialog.close();
   input.addEventListener('input', refresh);
   let timer = null;
   form.onsubmit = async (event) => {
     event.preventDefault();
+    if (packed) { await addBatch(); return; }
     const parsed = parsedNow();
     const title = parsed.title.replace(/\s+/g, ' ').trim() || input.value.trim().replace(/\s+/g, ' ');
     if (!title) { input.focus(); return; }
@@ -200,6 +223,31 @@ export function setupTaskAdd(deps) {
     } catch (error) { input.value = line; refresh(); deps.notify(error.message); }
     input.focus();
   };
+  async function addBatch() {
+    const entries = parseBatch(batch.value);
+    if (!entries.length) { batch.focus(); return; }
+    const project = deps.project();
+    let count = 0;
+    try {
+      for (const entry of entries) {
+        const parsed = parseQuick(entry.line, lookup());
+        const title = parsed.title.replace(/\s+/g, ' ').trim() || entry.line;
+        const fields = addFields(title, chosen, { project: project?.id ?? null, parsed });
+        if (entry.items.length) fields.items_add = entry.items.map((text) => ({ id: crypto.randomUUID(), text }));
+        await deps.save(fields);
+        count += 1;
+      }
+      batch.value = '';
+      done.textContent = `Добавлено задач: ${count}`;
+      clearTimeout(timer);
+      timer = setTimeout(() => { done.textContent = ''; }, 2500);
+    } catch (error) {
+      // What was not saved goes back into the box, as it was typed.
+      batch.value = entries.slice(count).map((entry) => [entry.line, ...entry.items.map((item) => `  ${item}`)].join('\n')).join('\n');
+      deps.notify(`${error.message}. Добавлено: ${count}`);
+    }
+    batch.focus();
+  }
   return { open };
 }
 
