@@ -1,9 +1,11 @@
 // The centre of the screen (CONCEPT.md §5): the conversation queue (home, queuehome.js), one conversation (its task
 // plaques on top, its messages in a row), the dashboard («Сейчас», dashboard.js, from «Задачи» in the left panel),
+// «Заметки» (notesview.js),
 // Задачи (a task list by the panel's filter) and Лента (all messages in a row: bursts, chains, day pills); filters,
 // paging and live updates. A redraw keeps the row the reader looks at where it was; back from a conversation the
 // queue shows the tile it was opened from.
 import { isNote, showNotes } from './notes.js';
+import { createNotesList } from './notesview.js';
 import { listEntries, cachedEvents, cacheEvents } from './db.js';
 import { createMediaLoader, createPager } from './feedpage.js';
 import { createBubble, bubbleSignature } from './bubble.js';
@@ -38,12 +40,12 @@ import { grow, shrink, reduced, play } from './motion.js';
 
 const NEAR_BOTTOM = 120;
 const NEAR_TOP = 160;
-const MODES = ['home', 'now', 'conversations', 'tasks', 'feed']; // home — the queue (queuehome.js), now — the dashboard
+const MODES = ['home', 'now', 'conversations', 'tasks', 'notes', 'feed']; // home — the queue (queuehome.js), now — the dashboard
 const OLD_MODES = { cases: 'conversations', messages: 'feed' }; // views saved by earlier versions
 const DEFAULT_CONVERSATIONS = { queue: { since: '2026-11-13T00:00:00Z', snooze: { minutes: [15, 60, 180], noon: { hour: 12, until_hour: 11 }, evening: { hour: 18, until_hour: 17 },
   tomorrow_day: { hour: 13, from_hour: 17 }, morning: { hour: 9 } } } };
 
-export function setupFeed({ notify, onQueue, limits, onRender = () => {}, onOpenTask = () => {}, onOpenConversation = () => {}, taskCard = () => null, quick = null, convQuick = null, onMoreLists = () => {}, projectActions = null, goalActions = null, filterActions = null, onEdit = null }) {
+export function setupFeed({ notify, onQueue, limits, onRender = () => {}, onOpenTask = () => {}, onOpenConversation = () => {}, taskCard = () => null, quick = null, convQuick = null, onMoreLists = () => {}, projectActions = null, goalActions = null, filterActions = null, noteActions = null, onEdit = null }) {
   const scroller = document.querySelector('#messages');
   const list = document.querySelector('#feed-list');
   const historyState = document.querySelector('#history-state');
@@ -99,7 +101,7 @@ export function setupFeed({ notify, onQueue, limits, onRender = () => {}, onOpen
   const clearTaskTags = () => { taskTags.clear(); return render({ top: true, quiet: true }); };
   // Lists and the dashboard read from the top (the most important on top); a conversation and the Лента read from the
   // bottom, like a chat.
-  const readsDown = () => mode === 'tasks' || mode === 'home' || mode === 'now' || (mode === 'conversations' && !conversationKey);
+  const readsDown = () => ['tasks', 'notes', 'home', 'now'].includes(mode) || (mode === 'conversations' && !conversationKey);
   const atQueue = () => mode === 'home' || (mode === 'conversations' && !conversationKey);
   let queuePin = null; // the queue's row on screen when a conversation or another view took the screen
   // The queue settings (registry/conversations.json); a cached registry of an older version has none.
@@ -110,6 +112,7 @@ export function setupFeed({ notify, onQueue, limits, onRender = () => {}, onOpen
   const pinRow = (node) => rowOnScreen(scroller, list, node);
   const home = createQueueHome({ scroller, list, render: (options) => draw(options), active: atQueue, hasOlder, loadOlder, convQuick, limits,
     open: (key) => onOpenConversation(key) });
+  const notesList = createNotesList({ redraw: () => render({ quiet: true }), actions: noteActions, queueConfig: () => queueConfig(), hasOlder, loadOlder });
 
   // `keep` — { key, top }: the header that was tapped stays where it was; `quiet` — no animation of new rows;
   // `top` — a list goes to the top (true) or to a remembered position (a number); `pin` — rowOnScreen(): that row stays
@@ -227,6 +230,10 @@ export function setupFeed({ notify, onQueue, limits, onRender = () => {}, onOpen
       // The dashboard: in work on top, paused and next under it (dashboard.js).
       const viewsOf = (task) => task.messages.map((id) => views.get(id)).filter(Boolean);
       children.push(...dashboardNodes({ tasks: taskList, projects: projectList, viewsOf, now, quick, config: limits.pulse ?? PULSE_DEFAULTS, onOpen: onOpenTask }));
+    } else if (mode === 'notes') {
+      // Every note with what it is linked to and its reminder (notesview.js, CONCEPT.md §2.13).
+      children.push(...notesList.nodes({ views: projected, tags: [...tagFilter], now, node,
+        context: { keys: convKeys, tasksById, conversations: convList, people: peopleList, counterparties: counterpartyList } }));
     } else if (mode === 'tasks') {
       // A saved list, or one project by its sections (taskview.js, CONCEPT.md §5, §2.11).
       const viewsOf = (task) => task.messages.map((id) => views.get(id)).filter(Boolean);
@@ -372,7 +379,7 @@ export function setupFeed({ notify, onQueue, limits, onRender = () => {}, onOpen
   // The view switch on «Беседы» counts tasks for today.
   const pulseTotal = () => pulseCount(pulseBlocks({ tasks: taskList, now: new Date(), config: limits.pulse ?? PULSE_DEFAULTS }));
 
-  return { listHead: () => (mode === 'tasks' ? taskHead : null), pulseCount: pulseTotal, refresh, loadOlder, hasOlder, render: draw, receive, jump, setShowArchive, setTagFilter, tagFilter: () => [...tagFilter], setMode, mode: () => mode, taskViews, setTaskFilter, taskFilter, taskFilters: () => taskFilters, taskMatches,
+  return { listHead: () => (mode === 'tasks' ? taskHead : mode === 'notes' ? notesList.head() : null), noteFilter: notesList.show, keyOf: (id) => convKeys.get(id), pulseCount: pulseTotal, refresh, loadOlder, hasOlder, render: draw, receive, jump, setShowArchive, setTagFilter, tagFilter: () => [...tagFilter], setMode, mode: () => mode, taskViews, setTaskFilter, taskFilter, taskFilters: () => taskFilters, taskMatches,
     task: (id) => taskList.find((task) => task.id === id),
     openConversation, noteMode: () => noteMode, setNoteMode, setChatScope: (fn) => { chatScope = fn; }, conversation: () => current, queueConfig, conversationKey: () => conversationKey, conversations: () => convList,
     questions: () => asked, proposals: () => proposalList, rechecks: (taskId) => rechecks.get(taskId) ?? [], waitingCount: () => waitingCount(convList),

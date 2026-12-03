@@ -28,3 +28,15 @@
 .note-mode svg { width: 20px; height: 20px; }
 .note-mode.active { background: var(--note-bg); color: var(--note-meta); box-shadow: 0 0 0 1px var(--note-line); }
 .note-mode-icon { display: inline-grid; place-items: center; }
+
+/* The list «Заметки» (notesview.js): filters on top, each note as its bubble with the links and the reminder under it. */
+.note-filters, .note-tags { margin: 8px 12px 0; }
+.note-filters .chip, .note-tags .chip, .note-links .chip, .note-more { min-height: 40px; }
+.note-card { display: flex; flex-direction: column; gap: 6px; margin: 0 0 12px; }
+.note-card > .bubble { align-self: stretch; max-width: none; margin-left: 8px; margin-right: 8px; }
+.note-links { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 12px; }
+.note-links .chip { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; }
+.note-chip-icon { display: inline-grid; place-items: center; flex: none; }
+.note-chip-icon svg { width: 16px; height: 16px; }
+.note-links .note-chip-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.note-more { align-self: center; margin: 4px auto 12px; }

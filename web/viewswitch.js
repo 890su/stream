@@ -5,7 +5,7 @@
 // (owner, 2026-12-03: no heading repeats the mode's name). backTarget, toHome and viewHead are pure.
 import { CONV_FILTERS, convFilter } from './convfilter.js';
 
-const TITLES = { now: 'Сейчас', feed: 'Лента' };
+const TITLES = { now: 'Сейчас', notes: 'Заметки', feed: 'Лента' };
 const SECTIONS = { contacts: 'Контакты', plan: 'План' }; // a phone's panels over the whole width (bottomnav.js)
 
 // Where the system back goes when it lands on `state` in view `mode`: the view under it (a conversation opened over
@@ -27,6 +27,7 @@ export function viewHead(mode, { section = null, group = null, list = null } = {
   if (SECTIONS[section]) return { title: SECTIONS[section] };
   if (mode === 'home') return { title: CONV_FILTERS.find((item) => item.id === (group ?? 'all'))?.title ?? 'Все' };
   if (mode === 'tasks') return list ?? { title: 'Задачи' };
+  if (mode === 'notes') return list ?? { title: TITLES.notes };
   return { title: TITLES[mode] ?? '' };
 }
 

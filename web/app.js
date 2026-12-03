@@ -15,6 +15,7 @@ import { makeCorrection, makeProjectChange, makeTaskChange, makePersonChange, ma
 import { goalList } from './goals.js';
 import { contextList } from './contexts.js';
 import { openQuickTask } from './msgtask.js';
+import { createNoteActions } from './notesview.js';
 import { setupPicker } from './picker.js';
 import { setupBulk } from './bulk.js';
 import { setupStatus, setupSettings, registerWorker } from './settings.js';
@@ -92,6 +93,7 @@ function setupViews(feed) {
   });
   // `key` — a conversation to open; Задачи and the Лента keep an open conversation as a filter.
   async function go(next, key = null) {
+    if (next === 'conversations' && key === 'me') return go('notes'); // my notes are not a chat (CONCEPT.md §2.13)
     // The card gives the screen to the view: its entry is popped first, so no dead entry stays behind.
     if (details?.taskOpen()) await details.leaveTask();
     if (next === 'conversations') {
@@ -104,6 +106,8 @@ function setupViews(feed) {
     }
     // Home from a view or a conversation: pop its entry; the popstate above comes back with the queue.
     if (next === 'home') { if (toHome(history.state) === 'back') history.back(); else await show('home'); return; }
+    // «Заметки» shows every note: an open chat closes, its history entry becomes the list's.
+    if (next === 'notes' && chatView?.key()) { await chatView.close(); if (history.state?.conversation) history.replaceState({ view: next }, ''); }
     if (next !== feed.mode()) enter(next);
     await feed.setMode(next);
     after();
@@ -186,12 +190,13 @@ function setupMessageActions(feed, composer, config) {
     onPerson: (id) => details.openPerson(id),
     onTasks: () => goView?.('tasks'),
     onNow: () => goView?.('now'),
+    onNotes: () => goView?.('notes'),
     // A group of «Беседы» in the panel: the queue shows it from its top.
     onGroups: async () => { await goView?.('home'); await feed.render({ top: true, quiet: true }); },
     pinned: () => composer.pinned(),
     onFilterChange: updateFilter,
     // ▯ on a phone opens what fits the section: the task filters in Задачи, the conversations elsewhere.
-    defaultMode: () => (['tasks', 'now'].includes(feed.mode()) ? 'tasks' : 'conversations'),
+    defaultMode: () => (['tasks', 'now', 'notes'].includes(feed.mode()) ? 'tasks' : 'conversations'),
   });
   // «☑+» under a message (msgtask.js): a task with this message, its interlocutor and their counterparty.
   const quickTask = (view) => {
@@ -218,7 +223,7 @@ function setupMessageActions(feed, composer, config) {
         await correct(view, view.split ? 'unsplit' : 'split');
         notify(view.split ? 'Сообщение возвращено в чат' : 'Сообщение — отдельным чатом', { label: 'Отменить', run: () => correct(view, back) });
       }
-      else if (op === 'chat-open') chatView.open(conversationOf(view.event));
+      else if (op === 'chat-open') { const key = feed.keyOf(view.id) ?? conversationOf(view.event); if (key === 'me') goView?.('notes'); else chatView.open(key); }
       else if (op === 'system') system.open();
       else if (op === 'retry') { if (view.delivery?.action) system.retry(view.delivery.action); }
       else if (op === 'edit') composer.edit(view);
@@ -277,6 +282,7 @@ async function main() {
   const filterActions = { patch: (...args) => filterTools?.patch(...args), edit: (filter) => filterTools?.edit(filter) };
   const feed = setupFeed({ notify, onQueue, filterActions, limits: config, onOpenTask: (id) => details.openTask(id), onOpenConversation: (key) => goView?.('conversations', key),
     quick: quickRef, convQuick: convQuickRef, onMoreLists: () => drawer?.open('tasks'), onEdit: () => taskMoves?.enter(),
+    noteActions: createNoteActions({ queue: (entry) => composerRef.queue(entry), notify, goTo: (key) => goView?.('conversations', key), details: () => details }),
     // The open project (CONCEPT.md §2.11): its changes and a task added to one of its sections.
     projectActions: {
       saveProject: (change) => { const project = feedRef.project(); if (project) composerRef.queue(makeProjectChange(project.id, { op: 'update', ...change })).catch((error) => notify(error.message)); },
@@ -293,6 +299,8 @@ async function main() {
     taskCard: (task) => (details?.current()?.id === task.id ? null : doneCards?.card(task)), onRender: () => { details?.render(); bulk?.repaint(); drawer?.render(); chatView?.sync(); composerRef?.refreshTags(); viewSwitch?.update(); } });
   feedRef = feed;
   const composer = setupComposer(config, { notify, onSent: () => feed.render({ bottom: true }), getViews: () => feed.views(),
+    // A note that went nowhere: the list «Заметки» shows it on top; elsewhere (but the Лента) say where it is.
+    onNote: () => { if (feed.mode() === 'notes') feed.render({ top: true }); else if (feed.mode() !== 'feed') notify('Заметка сохранена', { label: 'Открыть', run: () => goView?.('notes') }); },
     recipientList: () => (details?.taskOpen() ? details.recipientsOfCard() : null), // the long press on «Отправить»
     // The link window's sections: conversations and tasks as the feed sees them, and what is open now.
     linkContext: () => {
@@ -328,7 +336,8 @@ async function main() {
       onPick: async (item) => { viewStore.replace(item.view); await goView?.('tasks'); } }),
   });
   const titleUpdate = viewSwitch.update;
-  viewSwitch.update = () => { nav.update(); titleUpdate(nav.section()); }; // the top bar names the panel in front too
+  const notesButton = $('#notes-button'); // «Заметки» in the top bar; a second press goes back to «Чат»
+  viewSwitch.update = () => { nav.update(); titleUpdate(nav.section()); notesButton.setAttribute('aria-pressed', String(feed.mode() === 'notes')); }; // the top bar names the panel in front too
   const navWatch = new MutationObserver(() => viewSwitch.update());
   for (const node of [$('#drawer'), $('#details')]) navWatch.observe(node, { attributes: true, attributeFilter: ['hidden', 'class'] });
   viewSwitch.update();
@@ -358,6 +367,7 @@ async function main() {
       notify(`Напишите сообщение — уйдёт: ${chat.title} · ${accountTitle(chat.account) || 'SMS'}`);
     } });
   setupPlusMenu({ run: (id) => (id === 'task' ? taskAdd.open() : sheets[id]()) });
+  notesButton.onclick = async () => { const shown = feed.mode() === 'notes'; await clearPanels(); await goView?.(shown ? 'home' : 'notes'); };
   setupQuestions({ getView: (id) => feed.view(id), getTask: (id) => feed.task(id), queue: composer.queue, notify });
   setupLinkMarks({ getTask: (id) => feed.task(id), queue: composer.queue, notify }); // «↩» under a message (linkmark.js)
   setupMessageActions(feed, composer, config);
@@ -436,7 +446,7 @@ async function main() {
   // Fallback only: while the live stream is up, new messages arrive without polling.
   setInterval(() => { if (!document.hidden && !live.connected()) feed.refresh(); }, config.feed_refresh_ms);
   // The pulse counts time (waiting hours, minutes in work, midnight): redraw it each minute while it is on screen.
-  setInterval(() => { if (!document.hidden && (feed.mode() === 'home' || feed.mode() === 'now')) feed.render(); }, 60_000);
+  setInterval(() => { if (!document.hidden && ['home', 'now', 'notes'].includes(feed.mode())) feed.render(); }, 60_000);
 
   // Back from Google's sign-in (googlebox.js): say how it went, then drop the mark from the address.
   const googleResult = googleNotice(location.search);

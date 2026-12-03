@@ -87,6 +87,7 @@ const waitedLabel = (ms) => {
 export function tileFacts(conversation, { now = new Date(), hotHours = 2, counterparties = [], questions = new Map() } = {}) {
   const live = conversation.views.filter((view) => !view.deleted);
   const last = live.at(-1);
+  const spoken = live.findLast((view) => !isNote(view)) ?? last; // a note says nothing about the chat's channel (§2.13)
   const pending = conversation.queue?.pending ?? [];
   const at = new Date(conversation.last);
   const chosen = tileTask(conversation, now);
@@ -95,9 +96,9 @@ export function tileFacts(conversation, { now = new Date(), hotHours = 2, counte
   const ask = question ? shortAsk(question.text) : null;
   const counterparty = chosen?.task.counterparty ? counterparties.find((item) => item.id === chosen.task.counterparty)?.title ?? null : null;
   return {
-    kind: conversation.key === 'me' || conversation.key.startsWith('task:') ? 'me' : conversation.group ? 'group' : conversation.key.startsWith('tel:') && ['call', 'sms'].includes(last?.event.kind) ? 'phone' : 'chat',
-    channel: channelOf((pending.at(-1) ?? last)?.event),
-    channelInfo: channelInfo((pending.at(-1) ?? last)?.event),
+    kind: conversation.key === 'me' || conversation.key.startsWith('task:') ? 'me' : conversation.group ? 'group' : conversation.key.startsWith('tel:') && ['call', 'sms'].includes(spoken?.event.kind) ? 'phone' : 'chat',
+    channel: channelOf((pending.at(-1) ?? spoken)?.event),
+    channelInfo: channelInfo((pending.at(-1) ?? spoken)?.event),
     title: conversation.title,
     task: chosen ? { id: chosen.task.id, title: chosen.task.title, guessed: chosen.guessed } : null,
     snippet: last ? `${isNote(last) ? 'Заметка: ' : ''}${snippet(last)}` : '',

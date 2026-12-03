@@ -26,6 +26,21 @@ export function noteLinks(view, { keys = new Map(), tasksById = new Map() } = {}
 
 export const isLinked = (links) => Boolean(links.chat || links.tasks.length || links.people.length || links.counterparties.length);
 
+// The links by name, for chips: [{ kind: 'chat' | 'person' | 'counterparty' | 'task', id, title }]. `context` — what
+// noteLinks takes plus the conversations and the directory; a link to what is gone is left out.
+export function linkItems(view, { keys, tasksById = new Map(), conversations = [], people = [], counterparties = [] } = {}) {
+  const links = noteLinks(view, { keys, tasksById });
+  const named = (kind, ids, list, name) => ids.map((id) => list.find((item) => item.id === id)).filter((item) => item && item.status !== 'deleted')
+    .map((item) => ({ kind, id: item.id, title: name(item) }));
+  const chat = links.chat ? conversations.find((item) => item.key === links.chat) : null;
+  return [
+    ...(chat ? [{ kind: 'chat', id: chat.key, title: chat.title }] : []),
+    ...named('person', links.people, people, (item) => item.name),
+    ...named('counterparty', links.counterparties, counterparties, (item) => item.title),
+    ...links.tasks.map((id) => ({ kind: 'task', id, title: tasksById.get(id).title })),
+  ];
+}
+
 // 'fired' — its time has come, 'later' — it will, null — no reminder.
 export const reminderOf = (view, now = new Date()) => (!view.remind ? null : Date.parse(view.remind.until) <= now.getTime() ? 'fired' : 'later');
 

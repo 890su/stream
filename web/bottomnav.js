@@ -15,7 +15,7 @@ export const NAV = [
 export function navActive({ mode, drawerOpen = false, drawerMode = null, planner = false }) {
   if (drawerOpen && drawerMode === 'contacts') return 'contacts';
   if (planner) return 'plan';
-  if (mode === 'tasks' || mode === 'now') return 'tasks';
+  if (mode === 'tasks' || mode === 'now' || mode === 'notes') return 'tasks';
   return 'home';
 }
 

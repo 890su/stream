@@ -21,7 +21,7 @@ const SEND_HOLD_MS = 500; // holding «Отправить» this long opens the 
 const $ = (selector) => document.querySelector(selector);
 
 // `recipientList()` — while a task card is open, the people to choose from by a long press on «Отправить» (details.js).
-export function setupComposer(config, { notify, onSent, getViews, linkContext, recipientList = () => null }) {
+export function setupComposer(config, { notify, onSent, onNote = () => {}, getViews, linkContext, recipientList = () => null }) {
   const form = $('#composer');
   const text = $('#message');
   const action = $('#action-button');
@@ -53,6 +53,8 @@ export function setupComposer(config, { notify, onSent, getViews, linkContext, r
     const ids = idsForTask([entry].flat().map((item) => item.event.id), continued);
     if (topic?.task && ids.length) await queue(makeTaskChange(topic.task, { op: 'update', add: ids }));
   }
+  // A note that went nowhere — not into a chat, a task or a reply (CONCEPT.md §2.13).
+  const freeNote = (entry, continued) => { if (!continued && !entry.event.reply_to && !topic?.task) onNote(entry.event); };
   let linkWindow = null;
   const rowChanged = () => { tagRow.render(); updateAction(); linkWindow?.refresh(); paintPlaceholder(); };
   const tagRow = createTagRow({
@@ -204,6 +206,7 @@ export function setupComposer(config, { notify, onSent, getViews, linkContext, r
       text.value = ''; draftFiles.clear();
       if (mode) setMode(null);
       await sent(entry, continued);
+      freeNote(entry, continued);
       autosize(); resetTags(); closePanels();
     } catch (error) { notify(`Сообщение не сохранено. ${error.message}`); }
     finally { busy = false; updateAction(); }
@@ -218,6 +221,7 @@ export function setupComposer(config, { notify, onSent, getViews, linkContext, r
       await queue(entry);
       pendingVoice = undefined;
       await sent(entry, continued);
+      freeNote(entry, continued);
       if (mode?.type === 'reply' || mode?.type === 'continue') setMode(null);
       resetTags();
     } catch (error) { notify(`Голосовое ждёт сохранения, нажмите «Отправить» ещё раз. ${error.message}`); }

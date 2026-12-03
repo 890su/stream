@@ -1,4 +1,4 @@
-// The left panel of «Задачи» (review step 4, 2026-12-01): ⚡ Сейчас · Собрать · Фокус (the boxes) · Проекты ·
+// The left panel of «Задачи» (review step 4, 2026-12-01): ⚡ Сейчас · Заметки · Собрать · Фокус (the boxes) · Проекты ·
 // Мои виды · Ещё (all mine, delegated, closed, and «Свой фильтр» to make and save a view). One answer to «где задача».
 import { contextList, contextCounts } from './contexts.js';
 import { MORE_LISTS, WHEN, WHOSE, applyView, countsFor, viewTitle, isDefaultView } from './viewstate.js';
@@ -64,6 +64,8 @@ export function viewPanel(ctx) {
 
   // «Сейчас» — the dashboard (in work, paused, next; dashboard.js), since the queue took the main screen (2026-11-22).
   if (ctx.now) box.append(row('Сейчас', ctx.now.count, ctx.now.on, ctx.now.open, 'bolt'));
+  // «Заметки» (CONCEPT.md §2.13): not tasks, a list of their own here.
+  if (ctx.notes) box.append(row('Заметки', ctx.notes.count, ctx.notes.on, ctx.notes.open, 'note'));
   const located = Object.values(view.where ?? {}).some(Boolean);
   // The boxes: «Собрать» (Входящие), «Фокус» (the rest); a box with a person or a project narrowed shows in words.
   for (const item of boxShortcuts(tasks, data)) {

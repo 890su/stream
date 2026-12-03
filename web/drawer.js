@@ -12,6 +12,7 @@ import { holdRender } from './holdrender.js';
 import { contactsNodes } from './contactspanel.js';
 import { favourites, searchConversations } from './favourites.js';
 import { convGroupNodes } from './convgroups.js';
+import { liveNotes } from './notes.js';
 import { convFilter } from './convfilter.js';
 
 const MODES = ['conversations', 'tasks', 'contacts'];
@@ -37,7 +38,7 @@ function element(tag, className, text) {
 
 // `onContact(key)` — open a conversation; `onPerson(id)` — a person's card on the right; `onTasks()` — show the list
 // of the chosen filter; `onNow()` — the dashboard; `onGroups()` — show the chosen group of conversations (the queue).
-export function setupDrawer({ feed, onContact, onTask = () => {}, onPerson = () => {}, onTasks = () => {}, onNow = () => {}, onGroups = () => {},
+export function setupDrawer({ feed, onContact, onTask = () => {}, onPerson = () => {}, onTasks = () => {}, onNow = () => {}, onNotes = () => {}, onGroups = () => {},
   pinned = () => [], onFilterChange, onCreateProject = () => {}, onCreateGoal = () => {}, filterTools = null, defaultMode = () => null }) {
   const drawer = document.querySelector('#drawer');
   const backdrop = document.querySelector('#drawer-backdrop');
@@ -152,7 +153,7 @@ export function setupDrawer({ feed, onContact, onTask = () => {}, onPerson = () 
   window.addEventListener('pointercancel', () => { if (drag?.external) return; if (drag?.horizontal) show(drag.opening ? false : true); drag = null; });
 
   // Sources (CONCEPT.md §8.2): my notes, each messenger account, the phone, the system. One at a time.
-  const SOURCE_TITLES = { me: 'Мои', phone: 'Телефон', viber: 'Viber', whatsapp: 'WhatsApp', system: 'Система' };
+  const SOURCE_TITLES = { me: 'Заметки', phone: 'Телефон', viber: 'Viber', whatsapp: 'WhatsApp', system: 'Система' };
   const sourceTitle = (key) => SOURCE_TITLES[key] ?? (key.startsWith('telegram:') ? accountTitle(key.slice(9)) : key);
   function renderSources() {
     const counts = new Map();
@@ -185,6 +186,7 @@ export function setupDrawer({ feed, onContact, onTask = () => {}, onPerson = () 
       onNewFilter: () => filterTools?.edit(null), onEditFilter: (filter) => filterTools?.edit(filter), onSaveFilter: (title, view) => filterTools?.saveView(title, view), onMigrateFilters: () => filterTools?.migrate(),
       expanded, onCreateProject, onCreateGoal, inTasks: feed.mode() === 'tasks', showApply: !isWide() || feed.mode() !== 'tasks',
       now: { on: feed.mode() === 'now', count: feed.pulseCount(), open: () => leaveFor(() => onNow()) },
+      notes: { on: feed.mode() === 'notes', count: liveNotes(feed.views()).length, open: () => leaveFor(() => onNotes()) },
       done() { leaveFor(() => onTasks()); },
     }));
   }

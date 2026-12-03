@@ -11,6 +11,7 @@ test('four sections; a panel over the centre wins, then the view', () => {
   assert.equal(navActive({ mode: 'feed' }), 'home');
   assert.equal(navActive({ mode: 'tasks' }), 'tasks');
   assert.equal(navActive({ mode: 'now' }), 'tasks');
+  assert.equal(navActive({ mode: 'notes' }), 'tasks'); // «Заметки» is a list of the Задачи section
   assert.equal(navActive({ mode: 'tasks', planner: true }), 'plan');
   assert.equal(navActive({ mode: 'home', drawerOpen: true, drawerMode: 'contacts', planner: true }), 'contacts');
   assert.equal(navActive({ mode: 'tasks', drawerOpen: true, drawerMode: 'tasks' }), 'tasks'); // the filters belong to Задачи

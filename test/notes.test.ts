@@ -6,7 +6,9 @@ import { conversationKeys, conversations, isArchived } from '../web/conversation
 // @ts-expect-error Browser modules are deliberately buildless JavaScript.
 import { filterConversations, filterCounts } from '../web/convfilter.js';
 // @ts-expect-error Browser modules are deliberately buildless JavaScript.
-import { draftOf, filterNotes, firedNotes, isNote, noteCount, noteEntries, noteLinks, reminderOf, showNotes } from '../web/notes.js';
+import { draftOf, filterNotes, firedNotes, isNote, linkItems, noteCount, noteEntries, noteLinks, reminderOf, showNotes } from '../web/notes.js';
+// @ts-expect-error Browser modules are deliberately buildless JavaScript.
+import { createNoteActions } from '../web/notesview.js';
 // @ts-expect-error Browser modules are deliberately buildless JavaScript.
 import { bursts, chains, project } from '../web/projection.js';
 // @ts-expect-error Browser modules are deliberately buildless JavaScript.
@@ -58,6 +60,7 @@ test('a note in a chat is its comment: shown there, apart from the bubble, not m
   assert.equal(state.keys.get(comment.id), 'tg:7');
   assert.equal(chat.queue.section, 'new');
   assert.deepEqual([tileFacts(chat, { now }).snippet, tileFacts(chat, { now }).mine], ['Заметка: взять лестницу', false]);
+  assert.equal(tileFacts(chat, { now }).channel, 'TG BY'); // the chat's channel, not the note's
   assert.equal(chains(chat.views, isNote).size, 0); // a comment is not a topic with the message
   assert.equal(bursts(chat.views, isNote).length, 2);
   assert.equal(noteCount(chat.views), 1);
@@ -81,6 +84,30 @@ test('links: people and counterparties by refs, the chat by link and unlink, tas
   assert.deepEqual([links.chat, links.people, links.counterparties], ['tg:7', ['p1'], ['c1']]);
   const out = fold([...events, correction(item.id, 'unlink', '2026-12-03T09:14:00')]);
   assert.equal(noteLinks(out.view(item), out).chat, null);
+});
+
+test('a note’s links by name: the chat, the people and counterparties that still exist, the tasks', () => {
+  const incoming = tg('2026-12-03T09:00:00', 'a');
+  const item = onChat('2026-12-03T09:10:00', 'b', incoming.id);
+  const state = fold([incoming, item, correction(item.id, 'refs', '2026-12-03T09:12:00', { people: ['p1', 'gone'], counterparties: ['c1'] })]);
+  const links = linkItems(state.view(item), { ...state, conversations: state.list,
+    people: [{ id: 'p1', name: 'Борис' }], counterparties: [{ id: 'c1', title: 'Фирма' }] });
+  assert.deepEqual(links.map((link: any) => [link.kind, link.title]), [['chat', 'Анна'], ['person', 'Борис'], ['counterparty', 'Фирма']]);
+});
+
+test('«Готово» and «Отложить» on the list: a mark in the journal, with the way back', async () => {
+  const queued: any[] = [];
+  const notices: any[] = [];
+  const opened: string[] = [];
+  const actions = createNoteActions({ queue: async (entry: any) => { queued.push(entry.event); }, notify: (...args: any[]) => notices.push(args),
+    goTo: (key: string) => opened.push(key), details: () => ({ openTask: (id: string) => opened.push(`task ${id}`), openPerson: (id: string) => opened.push(`person ${id}`), openCounterparty: (id: string) => opened.push(`firm ${id}`) }) });
+  const view = { id: id(), remind: { until: '2026-12-03T11:00:00.000Z' } };
+  await actions.remind(view, null);
+  await notices[0][1].run();
+  assert.deepEqual(queued.map((event) => [event.payload.data.op, event.payload.data.until]), [['unremind', undefined], ['remind', view.remind.until]]);
+  for (const event of queued) checkCorrectionShape(event);
+  for (const kind of ['chat', 'task', 'person', 'counterparty']) actions.open(kind, 'x');
+  assert.deepEqual(opened, ['x', 'task x', 'person x', 'firm x']);
 });
 
 test('reminders: fired notes stand apart, «unremind» clears one', () => {

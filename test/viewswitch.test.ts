@@ -78,6 +78,8 @@ test('the top bar names the group of «Чат», the open list, a phone panel; n
   assert.equal(viewHead('tasks').title, 'Задачи', 'before the list is drawn');
   assert.equal(viewHead('now', { list }).title, 'Сейчас');
   assert.equal(viewHead('feed').title, 'Лента');
+  assert.equal(viewHead('notes').title, 'Заметки');
+  assert.equal(viewHead('notes', { list }), list, 'the notes list brings its count');
   assert.equal(viewHead('conversations').title, '', 'the conversation has a head of its own');
   assert.deepEqual(viewHead('tasks', { list, section: 'contacts' }), { title: 'Контакты' });
   assert.deepEqual(viewHead('home', { section: 'plan' }), { title: 'План' });

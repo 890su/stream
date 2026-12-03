@@ -43,7 +43,7 @@ body.selecting .composer-area > :not(#select-bar):not(#tag-row), body.selecting 
 
 /* Top bar: drawer, filter reset, archive toggle */
 .topbar { padding-left: max(2px, env(safe-area-inset-left)); }
-#archive-toggle[aria-pressed="true"] { color: var(--link); background: color-mix(in srgb, var(--link) 12%, transparent); }
+#archive-toggle[aria-pressed="true"], #notes-button[aria-pressed="true"] { color: var(--link); background: color-mix(in srgb, var(--link) 12%, transparent); }
 .filter-reset { display: inline-flex; align-items: center; gap: 2px; height: 32px; padding: 0 10px 0 6px; border-radius: 16px; background: var(--accent-strong); color: #fff; font-size: var(--fs-md); font-weight: 600; flex: none; }
 .filter-reset svg { width: 18px; height: 18px; }
 
@@ -153,7 +153,6 @@ body.plan-screen #details-body { padding-top: 8px; }
 .ask-option { max-width: 100%; white-space: normal; text-align: left; }
 .ask-input { flex: 1 1 100%; }
 .ask-line.answered { opacity: .55; } /* answered: locked until the redraw drops it */
-.contacts-me .drawer-title { font-weight: 600; }
 .bubble.system { align-self: center; max-width: 92%; background: var(--panel); color: var(--muted); font-size: var(--fs-md); box-shadow: none; border-radius: 12px; cursor: pointer; }
 .bubble.system .link-row, .bubble.system .more { display: none; }
 /* «Беседы» on top of the left panel (drawer.js): back to the queue, the main screen. */
