@@ -8,7 +8,9 @@ import { filterConversations, filterCounts } from '../web/convfilter.js';
 // @ts-expect-error Browser modules are deliberately buildless JavaScript.
 import { draftOf, filterNotes, firedNotes, isNote, noteCount, noteEntries, noteLinks, reminderOf, showNotes } from '../web/notes.js';
 // @ts-expect-error Browser modules are deliberately buildless JavaScript.
-import { bursts, project } from '../web/projection.js';
+import { bursts, chains, project } from '../web/projection.js';
+// @ts-expect-error Browser modules are deliberately buildless JavaScript.
+import { tileFacts } from '../web/convlist.js';
 // @ts-expect-error Browser modules are deliberately buildless JavaScript.
 import { makeCorrection } from '../web/shared.js';
 // @ts-expect-error Browser modules are deliberately buildless JavaScript.
@@ -55,6 +57,8 @@ test('a note in a chat is its comment: shown there, apart from the bubble, not m
   const chat = state.list.find((item: any) => item.key === 'tg:7');
   assert.equal(state.keys.get(comment.id), 'tg:7');
   assert.equal(chat.queue.section, 'new');
+  assert.deepEqual([tileFacts(chat, { now }).snippet, tileFacts(chat, { now }).mine], ['Заметка: взять лестницу', false]);
+  assert.equal(chains(chat.views, isNote).size, 0); // a comment is not a topic with the message
   assert.equal(bursts(chat.views, isNote).length, 2);
   assert.equal(noteCount(chat.views), 1);
   assert.deepEqual(showNotes(chat.views, 'only').map((view: any) => view.id), [comment.id]);

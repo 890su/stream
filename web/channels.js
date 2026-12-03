@@ -23,7 +23,7 @@ export const CHANNELS = [
   { key: 'whatsapp_pl', title: 'WhatsApp PL', glyph: 'whatsapp', color: '#25d366', label: 'PL' },
   { key: 'viber', title: 'Viber', glyph: 'viber', color: '#7360f2', label: '' },
   { key: 'phone', title: 'Телефон и SMS', glyph: 'call', color: '#f59e0b', label: '' },
-  { key: 'me', title: 'Мои записи', glyph: 'note', color: '#8a8f98', label: '' },
+  { key: 'me', title: 'Заметки', glyph: 'note', color: '#8a8f98', label: '' },
 ];
 const FAMILY_COLOR = { telegram: '#229ed9', whatsapp: '#25d366' };
 
@@ -37,6 +37,7 @@ export function channelInfo(event) {
   if (connector.startsWith('telegram_')) return { key: connector, glyph: 'telegram' };
   if (connector.startsWith('whatsapp_')) return { key: connector, glyph: 'whatsapp' };
   if (connector === 'viber') return { key: 'viber', glyph: 'viber' };
+  if (connector === 'sms') return { key: 'phone', glyph: 'sms' };
   if (event?.kind === 'sms') return { key: 'phone', glyph: 'sms' };
   if (event?.kind === 'call') return { key: 'phone', glyph: 'call' };
   return { key: 'me', glyph: 'note' };

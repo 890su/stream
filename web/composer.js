@@ -54,7 +54,7 @@ export function setupComposer(config, { notify, onSent, getViews, linkContext, r
     if (topic?.task && ids.length) await queue(makeTaskChange(topic.task, { op: 'update', add: ids }));
   }
   let linkWindow = null;
-  const rowChanged = () => { tagRow.render(); updateAction(); linkWindow?.refresh(); };
+  const rowChanged = () => { tagRow.render(); updateAction(); linkWindow?.refresh(); paintPlaceholder(); };
   const tagRow = createTagRow({
     dictionary: config.tagging, getViews, lead,
     override: () => selection && { click: (tag) => selection.toggleTag(tag), stateOf: (tag) => selection.stateOf(tag) },
@@ -76,6 +76,13 @@ export function setupComposer(config, { notify, onSent, getViews, linkContext, r
   // While one messenger chat is shown (chat bar), that chat is the default recipient (CONCEPT.md §8.2).
   let chatDefault = null;
   let many = []; // several chats chosen on a task card: «Отправить» sends one entry to each (outsend.js)
+  // What the input says: whom the reply goes to (`hint`), the chat or task it is a comment of (`enterTopic`), else
+  // «Сообщение» for a recipient and «Заметка» when what is typed stays with me (CONCEPT.md §2.13).
+  let topicText = null;
+  let hintText = null;
+  function paintPlaceholder() {
+    text.placeholder = hintText ?? topicText ?? (recipients.selected() || many.length > 1 || mode?.type === 'reply' ? 'Сообщение' : 'Заметка');
+  }
 
   const hasDraft = () => Boolean(text.value.trim() || draftFiles.list().length);
 
@@ -139,6 +146,7 @@ export function setupComposer(config, { notify, onSent, getViews, linkContext, r
     autosize(); draftFiles.render();
     if (mode) text.focus();
     updateAction();
+    paintPlaceholder();
   }
 
   // Sending to a recipient is the confirmation (class C, CONCEPT.md §8.2); the checks and entries — outsend.js.
@@ -319,6 +327,7 @@ export function setupComposer(config, { notify, onSent, getViews, linkContext, r
   });
 
   resetTags();
+  paintPlaceholder();
   return {
     refreshTags: () => tagRow.update(text.value),
     selectionTags: (state) => { selection = state; tagRow.update(selection ? '' : text.value); },
@@ -331,7 +340,7 @@ export function setupComposer(config, { notify, onSent, getViews, linkContext, r
     reply: (view) => { setMode({ type: 'reply', view }); const chat = chatOf(view.event); if (chat) recipients.choose(chat); },
     chat: (chat) => { chatDefault = chat; recipients.reset(chat); },
     // Two or more chats: one message to each as a broadcast; none or one — back to the single recipient.
-    chooseMany: (chats) => { many = chats.length > 1 ? [...chats] : []; updateAction(); },
+    chooseMany: (chats) => { many = chats.length > 1 ? [...chats] : []; updateAction(); paintPlaceholder(); },
     // The card moved to several people: a quote of one person's message does not go to all of them.
     dropReply: () => { if (mode?.type === 'reply') setMode(null); },
     // The card no longer gives a default recipient; the one the owner picked stays until sent or taken back.
@@ -352,9 +361,9 @@ export function setupComposer(config, { notify, onSent, getViews, linkContext, r
     topic: () => topic,
     proceed: (view) => setMode({ type: 'continue', view }),
     edit: (view) => setMode({ type: 'edit', view }),
-    enterTopic: (state, placeholder = 'Сообщение в тему') => { topic = state; resetTags(tagRow.active()); text.placeholder = placeholder; },
-    leaveTopic: () => { topic = null; resetTags(tagRow.active()); text.placeholder = 'Сообщение'; },
-    hint: (value) => { text.placeholder = value; },
+    enterTopic: (state, placeholder = 'Сообщение в тему') => { topic = state; topicText = placeholder; hintText = null; resetTags(tagRow.active()); paintPlaceholder(); },
+    leaveTopic: () => { topic = null; topicText = null; hintText = null; resetTags(tagRow.active()); paintPlaceholder(); },
+    hint: (value) => { hintText = value; paintPlaceholder(); },
     queue,
     attach: (next) => link.attach(next),
     record: () => { locked = true; return startRecording(); },

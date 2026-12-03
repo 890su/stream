@@ -222,9 +222,10 @@ export function bursts(views, apart = () => false) {
 // For every message in a chain of two or more (replies and continuations): the chain, its title and the message's position in it.
 // One pass, the same chains as related() gives for each message: every view's root is found once and views are
 // grouped by it (related() per view rebuilt the index and walked all views — quadratic, seconds on a phone).
-export function chains(views) {
+export function chains(views, apart = () => false) {
   const byId = new Map(views.map((view) => [view.id, view]));
-  const parentOf = (view) => [view.event.reply_to, view.continues].find((target) => target && byId.has(target) && target !== view.id);
+  // A note hung on a message is its comment, not a topic with it (`apart`, as in bursts).
+  const parentOf = (view) => [view.event.reply_to, view.continues].find((target) => target && byId.has(target) && target !== view.id && apart(view) === apart(byId.get(target)));
   const rootOf = (view) => {
     const seen = new Set();
     let parent;

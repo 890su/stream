@@ -1,0 +1,30 @@
+/* Notes (CONCEPT.md §2.13): the pale yellow bubble of a note wherever messages stand, the «Заметки N» filter. Loaded
+ * after screens.css. */
+:root { --note-bg: #fbf1c4; --note-line: #ecdb8f; --note-meta: #75601a; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --note-bg: #332d18; --note-line: #54481f; --note-meta: #d8c279; }
+}
+:root[data-theme="dark"] { --note-bg: #332d18; --note-line: #54481f; --note-meta: #d8c279; }
+
+.bubble.note { background: var(--note-bg); color: var(--bubble-text); }
+.bubble.note:not(.selected, .picked) { box-shadow: 0 0 0 1px var(--note-line); }
+.bubble.note .meta, .bubble.note .tags, .bubble.note.has-photo .tags { color: var(--note-meta); }
+.bubble.note.selected { background: var(--note-bg); }
+.burst:has(> .bubble.note) { background: var(--note-bg); box-shadow: 0 0 0 1px var(--note-line); }
+.burst > .bubble.note:not(.selected, .picked) { background: none; box-shadow: none; }
+.burst > .bubble.note + .bubble.note { border-top-color: var(--note-line); }
+.details-message.task-linked > .bubble.note { box-shadow: 0 0 0 1.5px var(--note-line); }
+
+.note-head { display: flex; align-items: center; flex-wrap: wrap; gap: 2px 8px; margin-bottom: 1px; font-size: var(--fs-xs); font-weight: 600; color: var(--note-meta); }
+.note-head > span { display: inline-flex; align-items: center; gap: 4px; }
+.note-head svg { width: 14px; height: 14px; }
+.note-head .note-remind.fired { color: var(--warn); }
+
+/* «Заметки N» — at the right end of the line under a chat's name, and in a task card's talk head. */
+.chat-line { display: flex; align-items: flex-start; gap: 4px; min-width: 0; }
+.chat-line > .chat-tasks { flex: 1; min-width: 0; }
+.chat-line > .note-mode { margin: 0 8px 4px auto; }
+.note-mode { flex: none; display: inline-flex; align-items: center; justify-content: center; gap: 2px; min-width: 40px; min-height: 36px; padding: 0 8px; border-radius: 18px; color: var(--muted); font-size: var(--fs-sm); font-variant-numeric: tabular-nums; }
+.note-mode svg { width: 20px; height: 20px; }
+.note-mode.active { background: var(--note-bg); color: var(--note-meta); box-shadow: 0 0 0 1px var(--note-line); }
+.note-mode-icon { display: inline-grid; place-items: center; }

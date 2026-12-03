@@ -5,6 +5,7 @@
 // top down: the time, a round badge with the number of unread messages (like Telegram's), an hourglass with how long it
 // waits — minutes, hours or days, nothing else. A tile of a conversation that waits for nothing (`archived`) says when it
 // was handled or until when it is snoozed. tileTask, pickTask and tileFacts are pure (tested in node); convRow builds the DOM.
+import { isNote } from './notes.js';
 import { snippet } from './projection.js';
 import { isOpen, dueState } from './taskfold.js';
 import { conversationQuestions, shortAsk } from './askline.js';
@@ -99,8 +100,8 @@ export function tileFacts(conversation, { now = new Date(), hotHours = 2, counte
     channelInfo: channelInfo((pending.at(-1) ?? last)?.event),
     title: conversation.title,
     task: chosen ? { id: chosen.task.id, title: chosen.task.title, guessed: chosen.guessed } : null,
-    snippet: last ? snippet(last) : '',
-    mine: last?.event.author === 'me' && !['call', 'sms'].includes(last.event.kind),
+    snippet: last ? `${isNote(last) ? 'Заметка: ' : ''}${snippet(last)}` : '',
+    mine: last?.event.author === 'me' && !isNote(last) && !['call', 'sms'].includes(last.event.kind),
     when: at.toDateString() === now.toDateString() ? time.format(at) : date.format(at),
     waited: waitedLabel(waitedMs),
     // Unfinished (queue.js): what the other side still waits for; the state line says it instead of «ждёт».

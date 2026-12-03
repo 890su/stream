@@ -3,6 +3,8 @@ import { questionBlock } from './question.js';
 import { linkMarkBlock } from './linkmark.js';
 import { play } from './motion.js';
 import { snippet } from './projection.js';
+import { isNote, reminderOf } from './notes.js';
+import { icon } from './icons.js';
 import { phoneBlock, isPhoneEvent } from './phonebubble.js';
 import { messengerBlock, deliveryLine, isMessenger } from './tgbubble.js';
 
@@ -22,6 +24,7 @@ const ICONS = {
   file: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8l-5-5Z"/><path d="M14 3v5h5"/></svg>',
 };
 const clock = new Intl.DateTimeFormat('ru', { hour: '2-digit', minute: '2-digit' });
+const remindAt = new Intl.DateTimeFormat('ru', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 let playing; // the one audio element playing right now
 
 function element(tag, className, text) {
@@ -38,9 +41,24 @@ function sizeLabel(bytes) {
 
 export function bubbleSignature(view, queued, chain) {
   const reply = view.replyTo && [view.replyTo.id, snippet(view.replyTo)];
-  return JSON.stringify([view.event.payload.media, view.event.ts, view.text, view.tags, view.edited, view.archived, view.pending, view.replies, reply, view.delivery, view.remoteDeleted, view.taskIds, view.question, view.links,
+  return JSON.stringify([view.event.payload.media, view.event.ts, view.text, view.tags, view.edited, view.archived, view.pending, view.replies, reply, view.delivery, view.remoteDeleted, view.taskIds, view.question, view.links, view.remind, reminderOf(view),
     chain && [chain.index, chain.ids.length, chain.title],
     queued ? queued.error || 'queued' : 'accepted']);
+}
+
+// «Заметка» over a note's text, with its reminder (CONCEPT.md §2.13): the colour is not the only sign.
+function noteHead(view) {
+  const head = element('div', 'note-head');
+  const name = element('span');
+  name.append(icon('note'), 'Заметка');
+  head.append(name);
+  const reminder = reminderOf(view);
+  if (reminder) {
+    const mark = element('span', `note-remind ${reminder}`);
+    mark.append(icon('bell'), `${reminder === 'fired' ? 'напоминание' : 'напомнить'} ${remindAt.format(new Date(view.remind.until))}`);
+    head.append(mark);
+  }
+  return head;
 }
 
 function meta(view, queued, extraClass = '', hasHistory = false) {
@@ -223,6 +241,8 @@ export function createBubble(view, queued, { load, notify, jump, chain, limits, 
   // State changes of sources and connectors (System screen) are notes, not messages; a tap opens the screen.
   bubble.classList.toggle('system', event.kind === 'system');
   if (event.kind === 'system') bubble.dataset.systemOpen = '';
+  const note = isNote(view);
+  bubble.classList.toggle('note', note);
 
   // Mouse users: a "more" button next to the bubble; touch users long-press (actions.js).
   const more = element('button', 'more');
@@ -232,6 +252,7 @@ export function createBubble(view, queued, { load, notify, jump, chain, limits, 
   more.dataset.actions = '';
   bubble.append(more);
 
+  if (note) bubble.append(noteHead(view));
   if (chain) bubble.append(topicLine(chain, jump));
   if (view.replyTo) {
     const quote = element('button', 'quote');

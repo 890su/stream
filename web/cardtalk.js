@@ -1,5 +1,7 @@
 // Resolves task conversations and renders their messages and activity.
 
+import { noteCount, showNotes } from './notes.js';
+import { paintNoteButton } from './notemode.js';
 import { isParty, partyOfEvent, PARTY_LABELS } from './parties.js';
 import { chatOf } from './projection.js';
 import { viewsOfChat } from './peoplerow.js';
@@ -166,8 +168,9 @@ function broadcastTicks(deliveries, onRetry) {
   return line;
 }
 
-// Message ids whose «контекст» is unfolded in «По задаче», for this session.
+// Message ids whose «контекст» is unfolded in «По задаче», for this session; «Заметки N» of a task's card.
 const openContext = new Set();
+const noteModes = new Map(); // task id -> all · only · none
 
 // One conversation of the task. ctx: { task, party (null — the task's comments; in «По задаче» — nobody chosen, the
 // thread still shows), conversation (or null), taskViews,
@@ -182,9 +185,13 @@ export function talkPane({ task, party, conversation, chat = null, taskViews, bu
   const box = element('div', 'card-talk');
   const comments = party === null && scope !== 'task';
   const internal = comments || (party !== null && Object.hasOwn(PARTY_LABELS, party));
-  const views = comments ? commentViews(taskViews) : party === 'me' ? taskViews : internal ? taskViews.filter((view) => partyOfEvent(view.event) === party)
+  const every = comments ? commentViews(taskViews) : party === 'me' ? taskViews : internal ? taskViews.filter((view) => partyOfEvent(view.event) === party)
     : viewsOfChat((conversation?.views ?? []).filter((view) => !view.deleted), chat, conversation);
   const byTask = !internal && scope === 'task';
+  const noteMode = noteModes.get(task.id) ?? 'all';
+  const notes = noteCount(byTask ? thread.map((item) => item.view) : every);
+  const views = showNotes(every, noteMode);
+  const entries = noteMode === 'all' ? thread : thread.filter((item) => showNotes([item.view], noteMode).length);
   const head = element('div', 'card-talk-head');
   if (byTask) head.append(element('span', 'card-talk-title', 'Лента задачи'));
   else if (internal || !conversation) head.append(element('span', 'card-talk-title', comments ? 'Комментарии задачи' : internal ? (party === 'me' ? 'Лента задачи' : name) : `${name}: переписки нет`));
@@ -194,6 +201,11 @@ export function talkPane({ task, party, conversation, chat = null, taskViews, bu
     box.setAttribute('aria-label', byTask ? 'Лента задачи' : `Переписка: ${name}`);
     if (byTask && conversation) head.append(scopeButton(`Вся переписка с ${name}`, () => onScope('chat')));
     if (!byTask) head.append(scopeButton('Лента задачи', () => onScope('task')));
+  }
+  if (notes || noteMode !== 'all') {
+    const filter = element('button', 'note-mode');
+    filter.type = 'button';
+    head.append(paintNoteButton(filter, { count: notes, mode: noteMode, onPick: (next) => { noteModes.set(task.id, next); onMode(); } }));
   }
   box.append(head);
   const list = element('div', 'details-talk');
@@ -219,7 +231,7 @@ export function talkPane({ task, party, conversation, chat = null, taskViews, bu
     return item;
   };
   if (internal) {
-    const activity = comments || party === 'me' ? log : log.filter((item) => item.party === party);
+    const activity = noteMode === 'only' ? [] : comments || party === 'me' ? log : log.filter((item) => item.party === party);
     for (const item of withLog(views, activity)) {
       if (item.kind === 'message') list.append(message(item.view));
       else {
@@ -235,7 +247,7 @@ export function talkPane({ task, party, conversation, chat = null, taskViews, bu
     return box;
   }
   if (byTask) {
-    for (const { view, before, after, label, deliveries, views: members, comment } of thread) {
+    for (const { view, before, after, label, deliveries, views: members, comment } of entries) {
       const around = before.length + after.length;
       const open = openContext.has(view.id);
       if (around) {
@@ -249,7 +261,7 @@ export function talkPane({ task, party, conversation, chat = null, taskViews, bu
       list.append(message(view, { label, group: deliveries ? { deliveries, views: members } : null, comment }));
       if (open) for (const near of after) list.append(contextItem(message(near)));
     }
-    if (!thread.length) list.append(element('p', 'drawer-empty', 'В задаче пока нет сообщений: напишите ниже — без выбранных собеседников это комментарий'));
+    if (!entries.length) list.append(element('p', 'drawer-empty', 'В задаче пока нет сообщений: напишите ниже — без выбранных собеседников это комментарий'));
   } else {
     for (const view of views) list.append(message(view));
     if (!views.length) list.append(element('p', 'drawer-empty', 'Сообщений с этим участником пока нет'));

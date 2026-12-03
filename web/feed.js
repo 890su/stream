@@ -3,6 +3,7 @@
 // Задачи (a task list by the panel's filter) and Лента (all messages in a row: bursts, chains, day pills); filters,
 // paging and live updates. A redraw keeps the row the reader looks at where it was; back from a conversation the
 // queue shows the tile it was opened from.
+import { isNote, showNotes } from './notes.js';
 import { listEntries, cachedEvents, cacheEvents } from './db.js';
 import { createMediaLoader, createPager } from './feedpage.js';
 import { createBubble, bubbleSignature } from './bubble.js';
@@ -55,6 +56,7 @@ export function setupFeed({ notify, onQueue, limits, onRender = () => {}, onOpen
   let tagFilter = new Set(); // messages carrying every selected tag (drawer.js)
   let sourceFilter = null; // 'me' | 'telegram:by' | 'phone' | 'system'… (drawer.js)
   let chatScope = (list) => list; // the open conversation's messages of the chosen chat only (chatview.js)
+  let noteMode = 'all'; // «Заметки N» of the open conversation: all · only · none (notes.js)
   let conversationKey = null; // the open conversation (Чат) or the contact filter (Задачи, Лента) — chatview.js
   let taskHead = null; // the name, count and menu of the open list of Задачи, for the top bar (viewswitch.js)
   let current = null; // that conversation as of the last render
@@ -149,7 +151,7 @@ export function setupFeed({ notify, onQueue, limits, onRender = () => {}, onOpen
     viewList = projected;
     // Archived topics hide all their messages, like archived messages, until "show archived" is on.
     const live = projected.filter((view) => !view.deleted);
-    const allChains = chains(live);
+    const allChains = chains(live, isNote);
     const inArchivedTopic = (view) => allChains.get(view.id)?.archived;
     const kept = live.filter((view) => showArchive || (!view.archived && !inArchivedTopic(view)));
     const tagged = (view) => [...tagFilter].every((tag) => view.tags.includes(tag));
@@ -163,7 +165,7 @@ export function setupFeed({ notify, onQueue, limits, onRender = () => {}, onOpen
     convList = conversations(forQueue, taskList, { now, config: { ...queueConfig(), ai_off: aiOff }, keys: convKeys, questions: asked, proposals });
     current = conversationKey ? convList.find((item) => item.key === conversationKey) ?? null : null;
     const inside = mode === 'conversations' && Boolean(conversationKey);
-    const visible = inside ? chatScope(kept.filter(inConversation), current)
+    const visible = inside ? showNotes(chatScope(kept.filter(inConversation), current), noteMode)
       : kept.filter((view) => tagged(view) && inSource(view) && inConversation(view) && (showDone || !finished(view)));
     visibleList = visible;
     onQueue({ total: queued.length, failed: queued.filter((entry) => entry.error).length });
@@ -172,7 +174,7 @@ export function setupFeed({ notify, onQueue, limits, onRender = () => {}, onOpen
     const children = [];
     const newcomers = [];
     groupNodes = new Map();
-    const chainOf = chains(visible);
+    const chainOf = chains(visible, isNote);
     const nextOf = new Map();
     for (const view of visible) if (view.continues && !nextOf.has(view.continues)) nextOf.set(view.continues, view.id);
     // The topic line goes once per bubble: on its first part.
@@ -239,10 +241,10 @@ export function setupFeed({ notify, onQueue, limits, onRender = () => {}, onOpen
         aiWaiting: convQuick?.acts ? { decisions: aiDecisionsList(asked, proposalList, new Map(taskList.map((task) => [task.id, task]))), acts: convQuick.acts, keyOf: (id) => convKeys.get(id), open: (key) => onOpenConversation(key), tasksById: new Map(taskList.map((task) => [task.id, task])) } : null }));
     } else {
       // One conversation and the Лента: the messages in a row, nothing folded by task (owner, 2026-11-24).
-      for (const group of bursts(visible)) renderGroup(group);
+      for (const group of bursts(visible, isNote)) renderGroup(group);
       // «Задача выполнена?» — after the conversation's messages (CONCEPT.md §2.9).
       if (inside && current) for (const task of current.tasks) { const card = taskCard(task); if (card) children.push(card); }
-      if (!visible.length) empty(inside ? 'В этом чате нет сообщений.' : filtered ? 'Под фильтр ничего не подходит.'
+      if (!visible.length) empty(inside ? (noteMode === 'only' ? 'В этом чате нет заметок.' : 'В этом чате нет сообщений.') : filtered ? 'Под фильтр ничего не подходит.'
         : showArchive || !projected.length ? 'Здесь появятся ваши записи. Напишите, наговорите голосом или приложите фото.'
         : 'Все сообщения в архиве. Показать их: ⋮ → «Показывать архив».');
       // The channel line «Telegram PL · Анна» once per series, not on every bubble (chathead.js, review 2026-12-01).
@@ -326,6 +328,7 @@ export function setupFeed({ notify, onQueue, limits, onRender = () => {}, onOpen
     if (leaving) mode = 'home';
     if (entering && atQueue()) queuePin = pinRow();
     conversationKey = next;
+    noteMode = 'all';
     stick = Boolean(next) && mode !== 'tasks';
     const pin = leaving ? queuePin : null;
     await render({ bottom: true, top: true, quiet: true, pin });
@@ -333,6 +336,7 @@ export function setupFeed({ notify, onQueue, limits, onRender = () => {}, onOpen
   }
 
   function setShowArchive(value) { showArchive = value; return render(); }
+  function setNoteMode(value) { noteMode = value; return render({ bottom: true, quiet: true }); }
   function setTagFilter(tags) { tagFilter = new Set(tags); return render({ bottom: true, top: true }); }
   function setShowDone(value) { showDone = value; return render(); }
   function setSourceFilter(key) { sourceFilter = key || null; return render({ bottom: true, top: true }); }
@@ -370,7 +374,7 @@ export function setupFeed({ notify, onQueue, limits, onRender = () => {}, onOpen
 
   return { listHead: () => (mode === 'tasks' ? taskHead : null), pulseCount: pulseTotal, refresh, loadOlder, hasOlder, render: draw, receive, jump, setShowArchive, setTagFilter, tagFilter: () => [...tagFilter], setMode, mode: () => mode, taskViews, setTaskFilter, taskFilter, taskFilters: () => taskFilters, taskMatches,
     task: (id) => taskList.find((task) => task.id === id),
-    openConversation, setChatScope: (fn) => { chatScope = fn; }, conversation: () => current, queueConfig, conversationKey: () => conversationKey, conversations: () => convList,
+    openConversation, noteMode: () => noteMode, setNoteMode, setChatScope: (fn) => { chatScope = fn; }, conversation: () => current, queueConfig, conversationKey: () => conversationKey, conversations: () => convList,
     questions: () => asked, proposals: () => proposalList, rechecks: (taskId) => rechecks.get(taskId) ?? [], waitingCount: () => waitingCount(convList),
     setSourceFilter, sourceFilter: () => sourceFilter, tasks: () => taskList,
     projects: () => projectList, project: currentProject, setProject, people: () => peopleList, counterparties: () => counterpartyList, contexts: () => contextsAll, goals: () => goalsAll, filters: () => filtersAll, goal: currentGoal, knownTags: () => [...new Set(taskList.flatMap((task) => task.tags ?? []))].sort((a, b) => a.localeCompare(b, 'ru')),

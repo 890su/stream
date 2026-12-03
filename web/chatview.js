@@ -1,3 +1,5 @@
+import { noteCount } from './notes.js';
+import { paintNoteButton } from './notemode.js';
 import { accountTitle } from './tgbubble.js';
 import { accountInfo, channelBadge } from './channels.js';
 import { chatOf, snippet } from './projection.js';
@@ -201,6 +203,7 @@ export function setupChatView({ feed, composer, correct, notify, openTask = () =
     sub.textContent = head.sub ?? '';
     sub.onclick = () => $('#chat-more').click();
     showTasks(topical ? conversation : null);
+    paintNoteButton($('#chat-notes'), { count: noteCount(conversation?.views ?? []), mode: feed.noteMode(), onPick: async (next) => { await feed.setNoteMode(next); sync(); } });
     // The topic line keeps its own row only for a decision: the AI's question or its task with ✓ ✕.
     if (!typing) $('#chat-topic').replaceChildren(...(head.row ? [topicLine({ topic: topicNow, on: topicActs, questions, tasksById })] : []));
     $('#chat-topic').hidden = !head.row;
@@ -270,7 +273,7 @@ export function setupChatView({ feed, composer, correct, notify, openTask = () =
     showTasks(null);
     $('#note-instead').hidden = true;
     document.body.classList.remove('in-chat');
-    composer.hint('Сообщение');
+    composer.hint(null);
     if (composer.topic() === topic) composer.leaveTopic();
     await feed.openConversation(null);
     onLeave();
