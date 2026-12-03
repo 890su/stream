@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 // @ts-expect-error Browser modules are deliberately buildless JavaScript.
-import { backTarget, viewTitle } from '../web/viewswitch.js';
+import { backTarget, viewHead } from '../web/viewswitch.js';
 // @ts-expect-error Browser modules are deliberately buildless JavaScript.
 import { likelyConversations, likelyTasks } from '../web/linkwindow.js';
 
@@ -69,8 +69,16 @@ test('back from a task card stays where the card was opened: its entry is the ca
   assert.equal(backTarget('tasks', { task: true }), null);
 });
 
-test('the title of the queue says how many wait for a decision', () => {
-  assert.equal(viewTitle('home', 3), 'Ждут решения: 3');
-  assert.equal(viewTitle('home', 0), 'Беседы', 'empty — the screen says «Всё распределено ✓»');
-  assert.equal(viewTitle('tasks', 3), 'Задачи');
+// One heading per screen (owner, 2026-12-03): the top bar says what stands in front and never the mode's name.
+test('the top bar names the group of «Чат», the open list, a phone panel; nothing over a conversation', () => {
+  assert.equal(viewHead('home').title, 'Все');
+  assert.equal(viewHead('home', { group: 'archive' }).title, 'Архив');
+  const list = { title: 'Сегодня', count: 18, onMenu: () => {} };
+  assert.equal(viewHead('tasks', { list }), list, 'the list brings its count and menu');
+  assert.equal(viewHead('tasks').title, 'Задачи', 'before the list is drawn');
+  assert.equal(viewHead('now', { list }).title, 'Сейчас');
+  assert.equal(viewHead('feed').title, 'Лента');
+  assert.equal(viewHead('conversations').title, '', 'the conversation has a head of its own');
+  assert.deepEqual(viewHead('tasks', { list, section: 'contacts' }), { title: 'Контакты' });
+  assert.deepEqual(viewHead('home', { section: 'plan' }), { title: 'План' });
 });

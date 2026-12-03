@@ -46,8 +46,8 @@ export function setupActions({ list, getView, onAction }) {
     // A chat message can go into a conversation of its own and back; own notes split by their tasks.
     const splitButton = panel.querySelector('[data-op="split"]');
     splitButton.hidden = !inChat(view);
-    splitButton.querySelector('span').textContent = view.split ? 'В беседу' : 'Отдельно';
-    splitButton.setAttribute('aria-label', view.split ? 'Вернуть в беседу' : 'Отдельной беседой');
+    splitButton.querySelector('span').textContent = view.split ? 'В чат' : 'Отдельно';
+    splitButton.setAttribute('aria-label', view.split ? 'Вернуть в чат' : 'Отдельным чатом');
     // What the row under each message used to hold (review 2026-12-01): continue, a quick task, unlink the next one.
     panel.querySelector('[data-op="unlink-next"]').hidden = bubble.dataset.next === undefined;
     panel.querySelector('[data-op="continue"]').hidden = view.event.kind === 'system';

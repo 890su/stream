@@ -187,7 +187,7 @@ request and the job given to a partner).
   In «Новые» and «Ждут решения» a new message and opening do not move the conversation: a later incoming does not
   change their moment. No urgency order for now (owner, 2026-11-20).
   **Groups instead of sections** (owner, 2026-12-02, supersedes the section screen and the folded archive above): the
-  left panel under «Беседы» lists groups, not conversations — **Все · Непрочитанные · Ждут решения · С задачами ·
+  left panel under «Чат» lists groups, not conversations — **Все · Непрочитанные · Ждут решения · С задачами ·
   Прочитанные · Архив**, each with a count; the centre shows the chosen group (kept on the device, «Все» by default) as one
   flat list, the **newest message on top**. The sections and their rules (what is new, what waits for a decision, what is
   read or archived) are unchanged — they now decide which group a conversation is in. **«Все» is everything but «Архив»**
@@ -293,7 +293,7 @@ request and the job given to a partner).
   covers it; an unread incoming makes it «Новые». My reply removes only the unread (it goes to «Прочитанные»); ⏱ hides
   until the due time; 🗄 removes all after the «Перед архивом — решить» sheet (what stays undecided waits in the records
   and the AI log, in «Ждут решения ИИ», and does not hold the conversation). A done-work record never holds it. An empty queue shows «Всё распределено ✓»
-  with the count sorted today; otherwise the head says «Ждут решения: N». My free input without an addressee is the
+  with the count sorted today (the head «Ждут решения: N» is gone since 2026-12-03, §5 «One heading per screen»). My free input without an addressee is the
   conversation «Я»: a tile «Я · мои записи» in the queue while it has a message with an unconfirmed record, and
   always the first row of «Контакты».
 - **Over the input of an open conversation** (owner, 2026-11-21): a line of interlocutors only — one tile per chat
@@ -1055,19 +1055,31 @@ before: four rows over the messages, three under them, a row of icons under ever
   («→ Анна Тестова · TG PL») · ✨ · send or voice. The tile of the interlocutor shows only when there is a choice
   (two chats or more) or the reply is switched off («+» → «Заметка»); the tag row only when it carries chips.
 
-**Sections at the bottom of a phone** (owner, 2026-12-01, review step 2): a navigation bar **Беседы · Задачи · План ·
-Контакты** under the input — any section in one tap. Беседы — the queue (the count of conversations waiting for a
+**Sections at the bottom of a phone** (owner, 2026-12-01, review step 2): a navigation bar **Чат · Задачи · План ·
+Контакты** under the input — any section in one tap. Чат — the queue (the count of conversations waiting for a
 decision on its icon); Задачи — the list of the chosen view, a tap on it again opens the filters (the left panel holds
 only them now: boxes, projects, saved views, tags); План — the days over the whole width; Контакты — the directory over
 the whole width. The bar hides in a conversation, a task card, a selection and while typing; ▯ in the top row opens
 what fits the section (filters in Задачи, conversations elsewhere); 📅 is gone from the top row on a phone. A wide
 screen keeps its columns.
 
-**One «+» in every section** (owner, 2026-12-02, as in Doit.im): a round button at the bottom right of Беседы, Задачи,
-План, Контакты and the Лента. A tap lifts a list — Задача · Проект · Контакт · Беседа. «Задача» is the quick add (in a
+**«Чат» and one heading per screen** (owner, 2026-12-03): the mode and section «Беседы» are called **«Чат»**, and the
+interface says «чат» where it said «беседа» (this document keeps *conversation*; older paragraphs may quote the old
+name). A screen is named **once**. The top bar says what stands in front: the group of «Чат» («Все», «Архив»…), the
+open list of «Задачи» with its count and the list menu beside the name, «Проект» or «Цель» over a page that names
+itself, «Сейчас», «Лента», on a phone «План» and «Контакты»; over a conversation — nothing (it has its own head).
+The left panel has no heading: the pressed button of its switch (a phone — the bottom navigation) names it. Gone:
+the head row of a task list, «Ждут решения: N» in the top bar (the count stays on the navigation badge and the
+group's row), the line repeating the view inside the panel; a person's or counterparty's card is headed «Контакт» /
+«Контрагент», its first field names them. **The switch at the foot of the left panel** (wide screen): a press shows
+that mode in the panel; **one more on the pressed button opens the mode's default in the centre** — «Чат»: the group
+«Все»; «Задачи»: the box «Сегодня»; «Контакты» has no screen of its own — its search takes the cursor.
+
+**One «+» in every section** (owner, 2026-12-02, as in Doit.im): a round button at the bottom right of Чат, Задачи,
+План, Контакты and the Лента. A tap lifts a list — Задача · Проект · Контакт · Чат. «Задача» is the quick add (in a
 task list it starts from that list, elsewhere from «Входящие»); «Проект» asks a name and a kind and opens the new
 project; «Контакт» asks a name and a phone and opens the card (a number already in the directory opens that person);
-«Беседа» offers the existing conversations by latest message and a search by name or number — a typed number can be
+«Чат» offers the existing conversations by latest message and a search by name or number — a typed number can be
 written first (SMS; with a country code also WhatsApp and Viber): it becomes the recipient of the next message, nothing
 is sent by itself. The button hides inside a conversation and a task card, over a side panel that is not a section,
 while selecting and typing. The pull of a task list down no longer adds a task (it fired on an ordinary swipe).
@@ -1079,7 +1091,7 @@ list's box chosen; in a project's list the task goes into the project. An empty 
 «Когда?», «Свой фильтр»); a reply not sent is red with a mark and «Повторить».
 
 **⋮ is a menu** (review step 4, 2026-12-01): Настройки · Система · Лента. «Настройки» is a screen on a phone (a card on a
-wide one): «Беседы» — quiet days before a read conversation is archived; «Доступ» — the outbox state and the owner token.
+wide one): «Чат» — quiet days before a read conversation is archived; «Доступ» — the outbox state and the owner token.
 **AI triage off by default** (owner, 2026-12-01: «отключить обработку чатов ИИ»): the switch «Разбор задач (ИИ)» on
 «Система» is off until switched on; while off nothing of the AI is shown — no proposals, questions, unconfirmed AI tasks,
 nor «Ждут решения» for the AI; only a day of my task brings a conversation back to the queue.

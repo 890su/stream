@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import { navActive, NAV } from '../web/bottomnav.js';
 
 test('four sections; a panel over the centre wins, then the view', () => {
-  assert.deepEqual(NAV.map((item: any) => item.title), ['Беседы', 'Задачи', 'План', 'Контакты']);
+  assert.deepEqual(NAV.map((item: any) => item.title), ['Чат', 'Задачи', 'План', 'Контакты']);
   assert.equal(navActive({ mode: 'home' }), 'home');
   assert.equal(navActive({ mode: 'conversations' }), 'home');
   assert.equal(navActive({ mode: 'feed' }), 'home');

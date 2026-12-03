@@ -75,7 +75,7 @@ export function snoozeTiles(row, { now = new Date(), config, on }) {
   let timeDial = 'part'; // which of 🌗 / 📅 shows the time wheel when it is dialled — the one turned last
   const box = element('div', 'conv-choices');
   box.setAttribute('role', 'group');
-  box.setAttribute('aria-label', 'Отложить беседу');
+  box.setAttribute('aria-label', 'Отложить чат');
   const dials = element('div', 'dials');
   const nodes = { minutes: dialNode('minutes'), part: dialNode('part'), day: dialNode('day') };
   dials.append(nodes.minutes, nodes.part, nodes.day);

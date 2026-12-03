@@ -12,11 +12,11 @@ import { PULSE_DEFAULTS } from './pulse.js';
 import { filterConversations } from './convfilter.js';
 
 const EMPTY = {
-  all: 'Бесед вне архива нет.',
+  all: 'Чатов вне архива нет.',
   decide: 'Ничего не ждёт вашего решения.',
-  tasks: 'Нет бесед с открытыми задачами.',
-  read: 'Прочитанных бесед нет.',
-  archive: 'Разобранных бесед пока нет.',
+  tasks: 'Нет чатов с открытыми задачами.',
+  read: 'Прочитанных чатов нет.',
+  archive: 'Разобранных чатов пока нет.',
 };
 
 function element(tag, className, text) {

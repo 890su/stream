@@ -12,7 +12,7 @@ const PAGE = 3; // rows per page
 const PAGES = 5; // pages in a section of the overview
 const TAGS = 40; // tags in the overview strip
 const STAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3.6 2.6 5.3 5.8.8-4.2 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.2-4.1 5.8-.8Z"/></svg>';
-const TITLES = { tags: 'Метки', contacts: 'Контакты', conversations: 'Беседы', tasks: 'Задачи' };
+const TITLES = { tags: 'Метки', contacts: 'Контакты', conversations: 'Чаты', tasks: 'Задачи' };
 
 function element(tag, className, text) {
   const node = document.createElement(tag);
@@ -87,7 +87,7 @@ export function setupLinkWindow({ tagRow, recipients, context, attached, attach,
     return line;
   }
 
-  const empty = (id) => element('p', 'link-empty', { tags: 'Меток пока нет: наберите #слово', contacts: 'Пока некому писать: адресаты — чаты Telegram и группы с ботом', conversations: 'Бесед пока нет', tasks: 'Открытых задач нет' }[id]);
+  const empty = (id) => element('p', 'link-empty', { tags: 'Меток пока нет: наберите #слово', contacts: 'Пока некому писать: адресаты — чаты Telegram и группы с ботом', conversations: 'Чатов пока нет', tasks: 'Открытых задач нет' }[id]);
 
   // A strip that keeps its horizontal position when the window redraws.
   function strip(id, className, children) {

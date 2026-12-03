@@ -60,7 +60,7 @@ export function aiStatsLines(decisions) {
   if (made.auto + made.undone) lines.push(`Создал задач: ${made.auto + made.undone}, из них отменено или разобрано иначе ${made.undone}`);
   const filed = sum(decisions.filed);
   const kept = sum(decisions.conversation_only);
-  if (filed || kept) lines.push(`Подшил без дела: ${filed}; оставил в беседе: ${kept}`);
+  if (filed || kept) lines.push(`Подшил без дела: ${filed}; оставил в чате: ${kept}`);
   return lines.length ? lines : ['За 7 дней решений ИИ не было'];
 }
 

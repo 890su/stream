@@ -113,7 +113,7 @@ export function setupSwipeZones(deps) {
       return;
     }
     const action = swipeAction({ surface: 'main', zone: gesture.zone, dir, tab: deps.tabs.index(), tabs: deps.tabs.count() });
-    if (action === 'right') { if (!deps.openRight()) deps.notify?.('Справа пока пусто: откройте задачу или беседу'); }
+    if (action === 'right') { if (!deps.openRight()) deps.notify?.('Справа пока пусто: откройте задачу или чат'); }
     else if (action === 'drawer') deps.drawer.open();
     else if (action?.tab !== undefined) deps.tabs.go(action.tab, dir);
   };

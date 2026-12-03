@@ -65,6 +65,14 @@ body.selecting .composer-area > :not(#select-bar):not(#tag-row), body.selecting 
 .drawer-head { display: flex; align-items: center; justify-content: space-between; padding: 6px 4px 4px 16px; }
 .drawer-head h2 { margin: 0; font-size: var(--fs-lg); }
 .drawer-body { flex: 1; overflow-y: auto; overscroll-behavior: contain; padding: 0 8px 12px; }
+.drawer .drawer-body { padding-top: 8px; } /* the left panel has no heading: its switch names it */
+/* One heading per screen (owner, 2026-12-03): the top bar names what stands in front; the list menu stands by the name. */
+.topbar:has(#list-menu:not([hidden])) .title { flex: 0 1 auto; }
+#list-menu { margin-right: auto; }
+body:has(#task-screen:not([hidden])) #list-menu { visibility: hidden; } /* a card covers the list: its menu waits */
+.view-title .task-list-count { display: inline-block; vertical-align: 2px; font-weight: 600; }
+body.plan-screen #details .drawer-head { display: none; } /* a phone's «План»: the top bar names it */
+body.plan-screen #details-body { padding-top: 8px; }
 /* Contact row: the chat's name, then account, number of messages and age (drawer.js). */
 .drawer-contact { display: block; width: 100%; text-align: left; padding: 8px; border-radius: 10px; border-bottom: 1px solid var(--line); }
 .drawer-contact:active, .drawer-contact:hover { background: var(--press); }
@@ -206,7 +214,7 @@ body.selecting .composer-area > :not(#select-bar):not(#tag-row), body.selecting 
 .task-mark { min-width: 32px; min-height: 32px; display: inline-grid; place-items: center; }
 
 /* The sections at the bottom of a phone (bottomnav.js, review 2026-12-01 step 2): Material 3 navigation bar — the
-   active section's icon in a pill, a count on Беседы. Hidden inside a conversation, a task card, a selection and
+   active section's icon in a pill, a count on Чат. Hidden inside a conversation, a task card, a selection and
    while typing; on a wide screen the columns do this job. Panels opened from it take the whole width. */
 .bottom-nav { display: none; }
 @media (max-width: 1099px) {

@@ -160,7 +160,7 @@ export function setupChatView({ feed, composer, correct, notify, openTask = () =
     const ours = !composer.recipient() || composer.recipient().key === applied?.key;
     if (ours && (reply?.key ?? null) !== (applied?.key ?? null)) { composer.chat(reply); applied = reply; }
     const wanted = Boolean(key && key !== 'me' && !reply && conversation);
-    if (wanted && !composer.topic()) composer.enterTopic(topic, 'Заметка в беседу');
+    if (wanted && !composer.topic()) composer.enterTopic(topic, 'Заметка в чат');
     else if (!wanted && composer.topic() === topic) composer.leaveTopic();
     // Whom the reply goes to, in the input itself (the tile over it is gone when there is no choice).
     if (key && reply && ours) composer.hint(`→ ${reply.title} · ${accountTitle(reply.account).replace(/^Telegram\s*/, 'TG ')}`);
@@ -178,12 +178,12 @@ export function setupChatView({ feed, composer, correct, notify, openTask = () =
     // One row (review 2026-12-01): the name, the channel quiet beside it; under it the task or how long it waits.
     const name = document.createElement('span');
     name.className = 'chat-name';
-    name.textContent = conversation?.title ?? 'Беседа';
+    name.textContent = conversation?.title ?? 'Чат';
     const channel = document.createElement('span');
     channel.className = 'chat-channel';
     channel.append(...(conversation?.channels ?? []).filter((item) => item === 'by' || item === 'pl').map((item) => channelBadge(accountInfo(item), undefined, 14)));
     $('#chat-title').replaceChildren(name, ...(channel.childNodes.length ? [channel] : []));
-    $('#chat-title').setAttribute('aria-label', `${conversation?.title ?? 'Беседа'}${channels.length ? `, ${channels.join(', ')}` : ''}: карточка собеседника`);
+    $('#chat-title').setAttribute('aria-label', `${conversation?.title ?? 'Чат'}${channels.length ? `, ${channels.join(', ')}` : ''}: карточка собеседника`);
     // The topic line and the facts: own notes and task notes have no topic of their own; the AI's questions show in
     // any conversation, «Я» included.
     const topical = conversation && key !== 'me' && !key.startsWith('task:');
@@ -297,7 +297,7 @@ export function setupChatView({ feed, composer, correct, notify, openTask = () =
     composer.chat(null);
     applied = null;
     sync();
-    notify('Следующее сообщение — заметка в беседе, никуда не уйдёт');
+    notify('Следующее сообщение — заметка в чате, никуда не уйдёт');
   };
   $('#chat-archive').onclick = () => { const conversation = feed.conversation(); if (conversation && convQuick) convQuick.archive(conversation).then((archived) => { if (archived) leave(); }); };
   // «Контакт»: the person of this conversation from the directory, or a new one from the chat or the number.
@@ -308,7 +308,7 @@ export function setupChatView({ feed, composer, correct, notify, openTask = () =
     if (creatingPerson) return;
     const conversation = feed.conversation();
     const draft = personFromConversation(conversation);
-    if (!draft) { notify('Это не беседа с человеком'); return; }
+    if (!draft) { notify('Это не чат с человеком'); return; }
     const party = conversation.key.startsWith('tel:') ? conversation.key : `tg:${draft.telegram[0]}`;
     const known = personOf(party, feed.people());
     if (known) { openPerson(known.id); return; }

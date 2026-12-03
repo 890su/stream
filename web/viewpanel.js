@@ -77,7 +77,6 @@ export function viewPanel(ctx) {
   }
   const shortcuts = taskShortcuts(tasks, data);
   const simple = !view.box && !located && shortcuts.some(({ view: next }) => next.when === view.when && next.whose === view.whose);
-  if (!view.filter && (view.box ? located : !simple)) box.append(element('div', 'view-scope', viewTitle(view, ctx)));
   const filterRows = shortcuts.map((item) => {
     const on = ctx.inTasks && !ctx.now?.on && simple && item.view.when === view.when && item.view.whose === view.whose;
     return row(item.title, item.count, on, () => open(item.view), item.icon);

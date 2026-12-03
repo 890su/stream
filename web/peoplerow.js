@@ -140,7 +140,7 @@ export function setupPeopleRow({ chosen, onPick, onAway = () => {} }) {
       } }));
     }
     for (const other of away) {
-      const tile = tileOf(other.chat, { on: false, label: 'участник задачи: открыть беседу', onTap: () => { spread = false; onAway(other); } });
+      const tile = tileOf(other.chat, { on: false, label: 'участник задачи: открыть чат', onTap: () => { spread = false; onAway(other); } });
       tile.classList.add('away');
       inner.append(tile);
     }

@@ -216,7 +216,7 @@ export function participantsBlock(task, ctx) {
     const label = roleLabel(roles);
     const node = tile({ role: ctx.compactRoles ? '' : label, name, off: muted, selected, selectable: Boolean(ctx.select), channel: ctx.select?.channelOf?.(party) ?? null,
       iconLabel: label ? `${name}: ${label}. Изменить роли` : `${name}: изменить роли`, onIcon: () => (openMenu === key ? show(null) : show(key, rolesMenu(party, roles))),
-      nameLabel: ctx.select ? `${Object.hasOwn(PARTY_LABELS, party) ? 'Лента' : 'Беседа'}: ${name}` : muted ? `${name}: отключён, включить` : `${name}: включён, отключить`,
+      nameLabel: ctx.select ? `${Object.hasOwn(PARTY_LABELS, party) ? 'Лента' : 'Чат'}: ${name}` : muted ? `${name}: отключён, включить` : `${name}: включён, отключить`,
       onName: ctx.select ? () => { show(null); ctx.select.onSelect(party); } : () => save({ op: 'update', muted: toggleMuted(task, party) }),
       removeLabel: `Убрать ${name}`, onRemove: () => save({ op: 'update', roles: removeParticipant(task.roles, party), ...(muted ? { muted: toggleMuted(task, party) } : {}) }) });
     if (ctx.select) node.dataset.party = party;

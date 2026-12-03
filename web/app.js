@@ -216,7 +216,7 @@ function setupMessageActions(feed, composer, config) {
       else if (op === 'split') {
         const back = view.split ? 'split' : 'unsplit';
         await correct(view, view.split ? 'unsplit' : 'split');
-        notify(view.split ? 'Сообщение возвращено в беседу' : 'Сообщение — отдельной беседой', { label: 'Отменить', run: () => correct(view, back) });
+        notify(view.split ? 'Сообщение возвращено в чат' : 'Сообщение — отдельным чатом', { label: 'Отменить', run: () => correct(view, back) });
       }
       else if (op === 'chat-open') chatView.open(conversationOf(view.event));
       else if (op === 'system') system.open();
@@ -327,11 +327,11 @@ async function main() {
     boxMenu: (anchor) => openBoxMenu(anchor, { items: boxMenuItems(boxShortcuts(feed.tasks().filter(feed.taskMatches()), { now: new Date(), projects: feed.projects(), people: feed.people() }), viewStore.get().box),
       onPick: async (item) => { viewStore.replace(item.view); await goView?.('tasks'); } }),
   });
-  const navWatch = new MutationObserver(() => nav.update());
-  for (const node of [$('#drawer'), $('#details')]) navWatch.observe(node, { attributes: true, attributeFilter: ['hidden', 'class'] });
   const titleUpdate = viewSwitch.update;
-  viewSwitch.update = () => { titleUpdate(); nav.update(); };
-  nav.update();
+  viewSwitch.update = () => { nav.update(); titleUpdate(nav.section()); }; // the top bar names the panel in front too
+  const navWatch = new MutationObserver(() => viewSwitch.update());
+  for (const node of [$('#drawer'), $('#details')]) navWatch.observe(node, { attributes: true, attributeFilter: ['hidden', 'class'] });
+  viewSwitch.update();
   // The quick add of a task (taskadd.js): in a task list it starts from that list.
   const taskAdd = setupTaskAdd({ view: () => (feed.mode() === 'tasks' ? viewStore.get() : null), project: () => (feed.mode() === 'tasks' ? feed.project() : null), notify,
     contexts: () => feed.contexts(), projects: () => feed.projects().filter((project) => project.status === 'active' || project.status === 'paused'), tags: () => feed.knownTags(),
@@ -399,7 +399,7 @@ async function main() {
       again: async () => {
         const ids = (feed.conversation()?.views ?? []).filter((view) => !view.pending).map((view) => view.id);
         if (!ids.length) return;
-        notify('Разбираю беседу заново…');
+        notify('Разбираю чат заново…');
         try {
           const response = await fetch('/api/triage/again', { method: 'POST', body: JSON.stringify({ ids }),
             headers: { Authorization: `Bearer ${await getSetting('ownerToken')}`, 'Content-Type': 'application/json' } });

@@ -1,6 +1,7 @@
-// The left panel switches between the groups of conversations, tasks and contacts.
-// The choice is kept on this device. On a phone
-// the panel slides in over the centre (the top-bar icon or a swipe from the left); on a wide screen it is a column.
+// The left panel switches between the groups of «Чат», the lists of «Задачи» and the contacts. The choice is kept on
+// this device. On a phone the panel slides in over the centre (the top-bar icon or a swipe from the left); on a wide
+// screen it is a column with the switch at its foot: a press shows the mode in the panel, one more on the same button
+// opens the mode's default in the centre (owner, 2026-12-03). The panel has no heading — the switch names it.
 import { placeEdges } from './edges.js';
 import { sourceKey } from './projection.js';
 import { viewPanel } from './viewpanel.js';
@@ -15,10 +16,17 @@ import { convFilter } from './convfilter.js';
 
 const MODES = ['conversations', 'tasks', 'contacts'];
 const MODE_KEY = 'stream.panelMode';
-const TITLES = { conversations: 'Беседы', contacts: 'Контакты', tasks: 'Задачи' };
+const TITLES = { conversations: 'Чат', contacts: 'Контакты', tasks: 'Задачи' }; // the panel's accessible name
 
 // The stored mode, or «Задачи».
 export const panelMode = (stored) => (MODES.includes(stored) ? stored : 'tasks');
+
+// What a press on a button of the switch does: 'show' the mode's content in the panel, or — the button is the one
+// already pressed on a wide screen — open its 'default' in the centre.
+export const modePress = (shown, pressed, wide) => (wide && shown === pressed ? 'default' : 'show');
+
+// The default of «Задачи»: the box «Сегодня» (the default of «Чат» is the group «Все»).
+export const TODAY_VIEW = Object.freeze({ when: 'all', whose: 'all', where: {}, box: 'today' });
 
 function element(tag, className, text) {
   const node = document.createElement(tag);
@@ -91,7 +99,18 @@ export function setupDrawer({ feed, onContact, onTask = () => {}, onPerson = () 
     try { localStorage.setItem(MODE_KEY, mode); } catch { /* storage may be blocked */ }
     if (draw) render();
   }
-  for (const button of drawer.querySelectorAll('.panel-modes [data-panel]')) button.onclick = () => setMode(button.dataset.panel);
+  // The same as picking the default row in the panel; «Контакты» has nothing to show in the centre — its search is next.
+  const openDefault = {
+    conversations: () => { convFilter.set('all'); render(); onGroups(); },
+    tasks: () => { viewStore.replace(TODAY_VIEW); onTasks(); },
+    contacts: () => bodies.contacts.querySelector('.contacts-search')?.focus(),
+  };
+  for (const button of drawer.querySelectorAll('.panel-modes [data-panel]')) {
+    button.onclick = () => {
+      const next = button.dataset.panel;
+      if (modePress(mode, next, isWide()) === 'default') openDefault[next](); else setMode(next);
+    };
+  }
 
   // The screen swipe from the left (swipezones.js: an edge, or before the first tab) opens the drawer; right to left
   // on the drawer or backdrop closes it. The panel follows the finger; past a third of its width it closes.
@@ -197,7 +216,7 @@ export function setupDrawer({ feed, onContact, onTask = () => {}, onPerson = () 
     for (const [key, node] of Object.entries(bodies)) node.hidden = key !== mode;
     for (const button of drawer.querySelectorAll('.panel-modes [data-panel]')) button.setAttribute('aria-pressed', String(button.dataset.panel === mode));
     const inFeed = feed.mode() === 'feed';
-    document.querySelector('#drawer-title').textContent = mode === 'tasks' && inFeed ? 'Фильтры ленты' : TITLES[mode];
+    drawer.setAttribute('aria-label', mode === 'tasks' && inFeed ? 'Фильтры ленты' : TITLES[mode]);
     if (drawer.hidden) return; // drawn when it opens
     if (mode === 'conversations') {
       bodies.conversations.replaceChildren(...convGroupNodes({ conversations: feed.conversations(), tags: feed.tagFilter(), active: convFilter.get(),
@@ -220,7 +239,6 @@ export function setupDrawer({ feed, onContact, onTask = () => {}, onPerson = () 
     onFilterChange();
   });
   document.querySelector('#drawer-button').onclick = () => (isOpen() ? close() : open(defaultMode()));
-  document.querySelector('#drawer-close').onclick = close;
   backdrop.onclick = close;
   window.addEventListener('popstate', () => { if (isOpen() && !history.state?.drawer) show(false); });
   const dock = (wide) => {

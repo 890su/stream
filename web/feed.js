@@ -55,7 +55,8 @@ export function setupFeed({ notify, onQueue, limits, onRender = () => {}, onOpen
   let tagFilter = new Set(); // messages carrying every selected tag (drawer.js)
   let sourceFilter = null; // 'me' | 'telegram:by' | 'phone' | 'system'… (drawer.js)
   let chatScope = (list) => list; // the open conversation's messages of the chosen chat only (chatview.js)
-  let conversationKey = null; // the open conversation (Беседы) or the contact filter (Задачи, Лента) — chatview.js
+  let conversationKey = null; // the open conversation (Чат) or the contact filter (Задачи, Лента) — chatview.js
+  let taskHead = null; // the name, count and menu of the open list of Задачи, for the top bar (viewswitch.js)
   let current = null; // that conversation as of the last render
   let convList = []; // all conversations, each with its place in the queue (queue.js)
   let proposalList = new Map(); // the AI's waiting proposals by message (proposals.js)
@@ -227,7 +228,8 @@ export function setupFeed({ notify, onQueue, limits, onRender = () => {}, onOpen
     } else if (mode === 'tasks') {
       // A saved list, or one project by its sections (taskview.js, CONCEPT.md §5, §2.11).
       const viewsOf = (task) => task.messages.map((id) => views.get(id)).filter(Boolean);
-      children.push(...taskViewNodes({ tasks: taskList, viewsOf, now, filters: taskFilters, filter: taskFilter(), matches: taskMatches(), grouping, onGroup: setGrouping, sort, onSort: setSort, userFilters: filtersAll, filterActions, taskTags, onTaskTag: toggleTaskTag, onClearTaskTags: clearTaskTags,
+      taskHead = null;
+      children.push(...taskViewNodes({ onHead: (head) => { taskHead = head; }, tasks: taskList, viewsOf, now, filters: taskFilters, filter: taskFilter(), matches: taskMatches(), grouping, onGroup: setGrouping, sort, onSort: setSort, userFilters: filtersAll, filterActions, taskTags, onTaskTag: toggleTaskTag, onClearTaskTags: clearTaskTags,
         onPick: (id) => setTaskFilter(id), onMore: onMoreLists, onOpen: onOpenTask, quick, showDone, notify,
         isOpenSection: (key) => openSections.has(key), toggle: (key, open) => toggleGroup(key, open, () => { if (open) openSections.delete(key); else openSections.add(key); }),
         flip: (key, hiding) => toggleGroup(key, hiding, () => { if (openSections.has(key)) openSections.delete(key); else openSections.add(key); }),
@@ -240,7 +242,7 @@ export function setupFeed({ notify, onQueue, limits, onRender = () => {}, onOpen
       for (const group of bursts(visible)) renderGroup(group);
       // «Задача выполнена?» — after the conversation's messages (CONCEPT.md §2.9).
       if (inside && current) for (const task of current.tasks) { const card = taskCard(task); if (card) children.push(card); }
-      if (!visible.length) empty(inside ? 'В этой беседе нет сообщений.' : filtered ? 'Под фильтр ничего не подходит.'
+      if (!visible.length) empty(inside ? 'В этом чате нет сообщений.' : filtered ? 'Под фильтр ничего не подходит.'
         : showArchive || !projected.length ? 'Здесь появятся ваши записи. Напишите, наговорите голосом или приложите фото.'
         : 'Все сообщения в архиве. Показать их: ⋮ → «Показывать архив».');
       // The channel line «Telegram PL · Анна» once per series, not on every bubble (chathead.js, review 2026-12-01).
@@ -366,7 +368,7 @@ export function setupFeed({ notify, onQueue, limits, onRender = () => {}, onOpen
   // The view switch on «Беседы» counts tasks for today.
   const pulseTotal = () => pulseCount(pulseBlocks({ tasks: taskList, now: new Date(), config: limits.pulse ?? PULSE_DEFAULTS }));
 
-  return { pulseCount: pulseTotal, refresh, loadOlder, hasOlder, render: draw, receive, jump, setShowArchive, setTagFilter, tagFilter: () => [...tagFilter], setMode, mode: () => mode, taskViews, setTaskFilter, taskFilter, taskFilters: () => taskFilters, taskMatches,
+  return { listHead: () => (mode === 'tasks' ? taskHead : null), pulseCount: pulseTotal, refresh, loadOlder, hasOlder, render: draw, receive, jump, setShowArchive, setTagFilter, tagFilter: () => [...tagFilter], setMode, mode: () => mode, taskViews, setTaskFilter, taskFilter, taskFilters: () => taskFilters, taskMatches,
     task: (id) => taskList.find((task) => task.id === id),
     openConversation, setChatScope: (fn) => { chatScope = fn; }, conversation: () => current, queueConfig, conversationKey: () => conversationKey, conversations: () => convList,
     questions: () => asked, proposals: () => proposalList, rechecks: (taskId) => rechecks.get(taskId) ?? [], waitingCount: () => waitingCount(convList),

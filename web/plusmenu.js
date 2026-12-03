@@ -10,7 +10,7 @@ export const PLUS_ITEMS = [
   { id: 'task', title: 'Задача', icon: 'task' },
   { id: 'project', title: 'Проект', icon: 'folder' },
   { id: 'contact', title: 'Контакт', icon: 'person' },
-  { id: 'chat', title: 'Беседа', icon: 'chat' },
+  { id: 'chat', title: 'Чат', icon: 'chat' },
 ];
 
 // Resolves once a history step has landed (a closing window gives its entry back), or shortly after.

@@ -1,4 +1,4 @@
-// The «Задачи» view in the centre (CONCEPT.md §5, 2026-11-19): the chips of the main lists on top, sections of a
+// The «Задачи» view in the centre (CONCEPT.md §5, 2026-11-19): sections of a
 // list («Просрочено · Сегодня · …», data in registry/filters.json), one row per task with its own actions — the
 // «Готово» mark, swipes (taskquick.js) and the due date on the right. A tap on the row opens the task's details.
 import { STATUSES, dueState, itemsProgress, isOpen } from './taskfold.js';
@@ -8,7 +8,6 @@ import { matchesFilter } from './filters.js';
 import { startDay } from './boxes.js';
 import { shownDate } from './taskorder.js';
 import { closedDays } from './grouping.js';
-import { icon as drawIcon } from './icons.js';
 
 const day = new Intl.DateTimeFormat('ru', { day: 'numeric', month: 'short' });
 const weekday = new Intl.DateTimeFormat('ru', { weekday: 'short' });
@@ -180,31 +179,6 @@ export function groupsOf(tasks, by, viewsOf) {
   return [...groups.entries()]
     .sort(([a, x], [b, y]) => Number(!a) - Number(!b) || (bySize ? y.length - x.length : 0) || a.localeCompare(b, 'ru'))
     .map(([key, list]) => ({ id: `${by}:${key}`, title: key ? (by === 'context' ? `@${key}` : by === 'project' ? `#${key}` : by === 'goal' ? `◎ ${key}` : key) : rest, tasks: list, folded: false }));
-}
-
-// The head of a list opened from the left panel: the list's name and count, and «···» — the list menu (listmenu.js:
-// grouping, tag filter). The pulse is the dashboard (task manager spec §5); the grouping switch became the menu.
-export function listHead(filter, count, { onBack, onMenu }) {
-  const bar = element('div', 'task-list-head');
-  if (onBack) {
-    const back = element('button', 'link-button task-list-back', '← Пульт');
-    back.type = 'button';
-    back.onclick = onBack;
-    bar.append(back);
-  }
-  const title = element('span', 'task-list-title', filter.title);
-  if (count) title.append(element('span', 'task-list-count', String(count)));
-  bar.append(title);
-  if (onMenu) {
-    const more = element('button', 'icon-button task-list-menu');
-    more.type = 'button';
-    more.setAttribute('aria-label', 'Меню списка: группировка, фильтр по меткам');
-    more.setAttribute('aria-haspopup', 'menu');
-    more.append(drawIcon('more'));
-    more.onclick = () => onMenu(more);
-    bar.append(more);
-  }
-  return bar;
 }
 
 export function emptyTasks(filter) {

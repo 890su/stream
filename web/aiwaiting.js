@@ -37,7 +37,7 @@ export function aiWaitingNodes({ decisions, acts, keyOf, open, tasksById }) {
       buttons.append(button('chip suggest', '✓ Оставить', run(acts.keep)), button('chip suggest muted', '✕ Отказаться', run(acts.reject)));
       row.append(buttons);
     }
-    if (key) row.append(button('chip suggest muted ai-waiting-open', '→ беседа', () => open(key)));
+    if (key) row.append(button('chip suggest muted ai-waiting-open', '→ чат', () => open(key)));
     nodes.push(row);
   }
   return nodes;

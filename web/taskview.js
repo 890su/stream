@@ -1,7 +1,7 @@
 // The «Задачи» centre (task view panel, 2026-11-19): what the left panel's view (viewstate.js) asks for — one project
-// by its sections (the view's project with «Все открытые»), or a list by dates (or by tags / people) under a head with
-// the view in words. Returns the nodes; feed.js places them. The pulse became the dashboard (dashboard.js, 2026-11-21).
-import { taskRow, sectionHeader, listHead, groupsOf } from './tasklist.js';
+// by its sections (the view's project with «Все открытые»), or a list by dates (or by tags / people). Its name, count and
+// list menu go to the top bar (ctx.onHead, viewswitch.js). Returns the nodes; feed.js places them. The pulse became the dashboard (dashboard.js, 2026-11-21).
+import { taskRow, sectionHeader, groupsOf } from './tasklist.js';
 import { projectHead, projectSectionHead, projectSections } from './projectview.js';
 import { aiWaitingNodes } from './aiwaiting.js';
 import { applyView, dueGroups, viewTitle, DEFAULT_VIEW } from './viewstate.js';
@@ -22,7 +22,7 @@ function element(tag, className, text) {
 
 // ctx: { tasks, viewsOf(task), now, matches (tags / a conversation), view, projects, people, counterparties, grouping,
 //   onGroup, onResetView, onOpen, quick, isOpenSection(key), toggle(key, open), keepRows(key, rows), project,
-//   projectActions, showDone, pulseConfig, onOpenProject(id), aiWaiting }
+//   projectActions, showDone, pulseConfig, onOpenProject(id), aiWaiting, onHead({ title, count?, onMenu? }) }
 // `aiWaiting` — { decisions, acts, keyOf, open, tasksById }: «Ждут решения ИИ» above the «Неподтверждённые» list.
 export function taskViewNodes(ctx) {
   const { viewsOf, now, quick } = ctx;
@@ -61,6 +61,7 @@ export function taskViewNodes(ctx) {
   if (ctx.project) {
     // One project: its header, then every section (empty ones too: the plan stays visible), loose tasks first.
     const shown = applyView(tasks, { ...view, when: 'any' }, data).filter((task) => task.status !== 'cancelled' && (task.status !== 'done' || ctx.showDone));
+    ctx.onHead?.({ title: 'Проект' }); // the project's own head names it
     nodes.push(projectHead(ctx.project, shown, ctx.projectActions));
     for (const section of projectSections(ctx.project, shown)) {
       if (section.title) nodes.push(projectSectionHead(section, ctx.project, ctx.projectActions));
@@ -78,10 +79,12 @@ export function taskViewNodes(ctx) {
   const usedTags = [...new Set(inView.flatMap((task) => task.tags ?? []))].sort((a, b) => a.localeCompare(b, 'ru'));
   const chosen = new Set([...(ctx.taskTags ?? [])].filter((tag) => usedTags.includes(tag)));
   const shown = chosen.size ? inView.filter((task) => [...chosen].every((tag) => task.tags?.includes(tag))) : inView;
-  nodes.push(listHead({ title: viewTitle(view, { ...ctx, filters: data.filters }) }, shown.length, { onMenu: (anchor) => openListMenu(anchor, { current: grouping, sort, tags: usedTags, active: chosen,
+  // A goal's page is named by its own head, any other list by the top bar.
+  const title = ctx.goal ? 'Цель' : viewTitle(view, { ...ctx, filters: data.filters });
+  ctx.onHead?.({ title, count: ctx.goal ? 0 : shown.length, onMenu: (anchor) => openListMenu(anchor, { current: grouping, sort, tags: usedTags, active: chosen,
     onGroup: own ? (by) => ctx.filterActions?.patch(own.id, { group: by === 'due' ? null : by }) : ctx.onGroup,
     onSort: own ? (by) => ctx.filterActions?.patch(own.id, { order: by === 'manual' ? null : by }) : ctx.onSort,
-    onTag: ctx.onTaskTag, onClearTags: ctx.onClearTaskTags, onEdit: ctx.onEdit, onEditFilter: own ? () => ctx.filterActions?.edit(own) : null }) }));
+    onTag: ctx.onTaskTag, onClearTags: ctx.onClearTaskTags, onEdit: ctx.onEdit, onEditFilter: own ? () => ctx.filterActions?.edit(own) : null }) });
   if (view.when === 'trash' && shown.length) {
     const empty = element('button', 'link-button trash-empty', `Очистить корзину · ${shown.length}`);
     empty.type = 'button';

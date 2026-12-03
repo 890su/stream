@@ -149,7 +149,7 @@ export function setupPlusSheets(deps) {
   }
 
   function chat() {
-    const { form, show, close } = sheet('Новая беседа');
+    const { form, show, close } = sheet('Новый чат');
     const search = field('Имя или номер', { type: 'search', max: 60 });
     const rows = element('div', 'plus-chats');
     const cancel = element('div', 'dialog-actions');

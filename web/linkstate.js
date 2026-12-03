@@ -39,7 +39,7 @@ export function createLinkState({ conversation, recipients, queue, onChange }) {
     node.type = 'button';
     node.className = `chip on linked ${link.type}`;
     node.textContent = `${link.type === 'task' ? '☑' : '↳'} ${link.title}`;
-    node.setAttribute('aria-label', `${link.type === 'task' ? 'В задачу' : 'В беседу'} «${link.title}». Убрать`);
+    node.setAttribute('aria-label', `${link.type === 'task' ? 'В задачу' : 'В чат'} «${link.title}». Убрать`);
     node.onclick = () => attach(null);
     return node;
   }

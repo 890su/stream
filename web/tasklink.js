@@ -8,7 +8,7 @@ import { backStack } from './backclose.js';
 
 export const LINK_FILTERS = [
   { id: 'recent', title: 'Недавние' },
-  { id: 'conversation', title: 'Этой беседы' },
+  { id: 'conversation', title: 'Этого чата' },
   { id: 'today', title: 'Сегодня' },
   { id: 'inbox', title: 'Входящие' },
 ];
@@ -45,7 +45,7 @@ export function openTaskLink({ conversation, tasks, current = null, pick, unlink
   const sheet = element('div', 'recipient-sheet tasklink-sheet');
   sheet.setAttribute('role', 'dialog');
   sheet.setAttribute('aria-label', 'Связь с задачей');
-  sheet.append(element('p', 'recipient-sheet-title', current ? `Связь беседы «${conversation.title}»: «${current.title}»` : `Связать беседу «${conversation.title}» с задачей`));
+  sheet.append(element('p', 'recipient-sheet-title', current ? `Связь чата «${conversation.title}»: «${current.title}»` : `Связать чат «${conversation.title}» с задачей`));
 
   let filter = 'recent';
   const search = Object.assign(element('input', 'tasklink-search'), { type: 'search', placeholder: 'Найти задачу', autocomplete: 'off', enterKeyHint: 'search' });

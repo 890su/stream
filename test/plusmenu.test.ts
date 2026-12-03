@@ -18,7 +18,7 @@ const people = [
 ];
 
 test('«+» offers a task, a project, a contact and a conversation', () => {
-  assert.deepEqual(PLUS_ITEMS.map((item: any) => item.title), ['Задача', 'Проект', 'Контакт', 'Беседа']);
+  assert.deepEqual(PLUS_ITEMS.map((item: any) => item.title), ['Задача', 'Проект', 'Контакт', 'Чат']);
 });
 
 test('a contact needs a name; the phone may stay empty', () => {
@@ -36,7 +36,7 @@ test('a typed number can be written to first; with a country code — in more ch
   assert.deepEqual(numberAccounts('+48600100300'), ['sms', 'whatsapp_pl', 'viber']);
 });
 
-test('«Беседа»: existing conversations the latest first, never «Я» or a task’s own', () => {
+test('«Чат»: existing conversations the latest first, never «Я» or a task’s own', () => {
   const choices = chatChoices('', { conversations, people });
   assert.deepEqual(choices.chats.map((item: any) => item.key), ['tel:+48600100211', 'tg:501']);
   assert.deepEqual(choices.people, []);

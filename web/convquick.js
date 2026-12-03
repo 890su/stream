@@ -106,7 +106,7 @@ export function createConvQuick({ queue, notify, openTask, done = () => {}, conf
     const id = crypto.randomUUID();
     try { await queue(makeTaskChange(id, { ...ownTask(snippet(plan.source).slice(0, 120), plan.source.id), add: plan.add })); } catch (error) { fail(error); return; }
     openTask(id);
-    notify(`Задача из беседы «${conversation.title}»`, { label: 'Вернуть', run: () => queue(makeTaskChange(id, { op: 'update', status: 'cancelled', remove: plan.add })).catch(fail) });
+    notify(`Задача из чата «${conversation.title}»`, { label: 'Вернуть', run: () => queue(makeTaskChange(id, { op: 'update', status: 'cancelled', remove: plan.add })).catch(fail) });
   }
 
   // The link icon of a tile (tasklink.js): a pick links the conversation to that task, moving the link from the task it has
@@ -135,7 +135,7 @@ export function createConvQuick({ queue, notify, openTask, done = () => {}, conf
   // One task of the spread tile (tilespread.js): take the conversation's messages out of it, with «Вернуть».
   async function unlinkTask(conversation, target) {
     const ids = unlinkIds(conversation, target);
-    if (!ids.length) { notify(`В «${target.title}» нет сообщений этой беседы`); return; }
+    if (!ids.length) { notify(`В «${target.title}» нет сообщений этого чата`); return; }
     try { await queue(makeTaskChange(target.id, { op: 'update', remove: ids })); } catch (error) { fail(error); return; }
     notify(`Связь с задачей «${target.title}» снята`, { label: 'Вернуть', run: () => queue(makeTaskChange(target.id, { op: 'update', add: ids })).catch(fail) });
   }

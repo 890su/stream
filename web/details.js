@@ -324,7 +324,7 @@ export function setupDetails({ feed, composer, notify, doneCards, config, quick,
       const item = (current.kind === 'person' ? dir.people : dir.counterparties).find((entry) => entry.id === current.id);
       // Just created: the feed folds it on its next render, which redraws this panel.
       if (!item) { heading.textContent = 'Сохраняется…'; body.replaceChildren(); return; }
-      heading.textContent = current.kind === 'person' ? item.name : item.title;
+      heading.textContent = current.kind === 'person' ? 'Контакт' : 'Контрагент'; // the card's first field names them
       body.replaceChildren(current.kind === 'person' ? personCard(item, cardCtx) : counterpartyCard(item, cardCtx));
     } else {
       const view = feed.view(current.id);

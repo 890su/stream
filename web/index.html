@@ -21,9 +21,13 @@
 <body>
   <header class="topbar">
     <div class="title">
-      <h1 id="view-title" class="view-title">Беседы</h1>
+      <h1 id="view-title" class="view-title">Все</h1>
       <p id="network" role="status">подключение…</p>
     </div>
+    <!-- The menu of the list named beside it (listmenu.js): grouping, order, tags. -->
+    <button id="list-menu" type="button" class="icon-button" hidden aria-label="Меню списка: группировка, фильтр по меткам" aria-haspopup="menu">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M18 7h2M4 17h2M11 17h9"/><circle cx="15.5" cy="7" r="2.5"/><circle cx="8.5" cy="17" r="2.5"/></svg>
+    </button>
     <button id="filter-reset" type="button" class="filter-reset" hidden aria-label="Сбросить фильтр">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17"/></svg>
       <span id="filter-count"></span>
@@ -31,7 +35,7 @@
     <button id="planner-button" type="button" class="icon-button" aria-label="План: задачи по дням" aria-controls="details">
       <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 9.5h17M8 3v4M16 3v4M7.5 13h3M13.5 13h3M7.5 16.5h3"/></svg>
     </button>
-    <button id="drawer-button" type="button" class="icon-button" aria-label="Беседы, контакты, задачи" aria-controls="drawer">
+    <button id="drawer-button" type="button" class="icon-button" aria-label="Чат, контакты, задачи" aria-controls="drawer">
       <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="M9 4.5v15M5.5 8.5h1.5M5.5 11.5h1.5"/></svg>
     </button>
     <button id="archive-toggle" type="button" class="icon-button" aria-pressed="false" aria-label="Показывать архив">
@@ -59,10 +63,10 @@
       <button id="chat-archive" type="button" class="icon-button chat-queue" aria-label="В архив" title="В архив">
         <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="4.5" rx="1"/><path d="M5 9v9.5a1.5 1.5 0 0 0 1.5 1.5h11a1.5 1.5 0 0 0 1.5-1.5V9M10 13h4"/></svg>
       </button>
-      <button id="chat-close" type="button" class="icon-button" aria-label="Снять фильтр по беседе">
+      <button id="chat-close" type="button" class="icon-button" aria-label="Снять фильтр по чату">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
       </button>
-      <button id="chat-more" type="button" class="icon-button card-more" aria-expanded="false" aria-controls="chat-details" aria-label="Ещё действия с беседой">
+      <button id="chat-more" type="button" class="icon-button card-more" aria-expanded="false" aria-controls="chat-details" aria-label="Ещё действия с чатом">
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="12" cy="19" r="1.8"/></svg>
       </button>
     </div>
@@ -79,17 +83,11 @@
   </div>
 
   <div id="drawer-backdrop" class="drawer-backdrop" hidden></div>
-  <!-- The left panel (drawer.js, design 2026-11-21): conversations, contacts or task filters, switched by the icons
-       at its foot. -->
-  <aside id="drawer" class="drawer" hidden aria-label="Беседы, контакты, задачи">
-    <header class="drawer-head">
-      <h2 id="drawer-title">Задачи</h2>
-      <button id="drawer-close" type="button" class="icon-button" aria-label="Закрыть панель">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
-      </button>
-    </header>
+  <!-- The left panel (drawer.js, design 2026-11-21): the groups of «Чат», task filters or contacts, switched by the
+       buttons at its foot (on a phone — by the bottom navigation). It has no heading of its own: the switch names it. -->
+  <aside id="drawer" class="drawer" hidden aria-label="Задачи">
     <div class="drawer-body">
-      <section id="panel-conversations" class="panel-body" aria-label="Беседы" hidden></section>
+      <section id="panel-conversations" class="panel-body" aria-label="Чат" hidden></section>
       <section id="panel-tasks" class="panel-body" aria-label="Задачи">
         <div id="drawer-mode"></div>
         <details id="drawer-tag-section" class="drawer-disclosure">
@@ -100,8 +98,8 @@
       <section id="panel-contacts" class="panel-body" aria-label="Контакты" hidden></section>
     </div>
     <nav class="panel-modes" aria-label="Что показывать в панели">
-      <button type="button" data-panel="conversations" aria-label="Беседы" aria-controls="panel-conversations">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14a3 3 0 0 1-3 3h-6l-5 3v-3a3 3 0 0 1-2-3V7a3 3 0 0 1 3-3h10a3 3 0 0 1 3 3zM8 9h8m-8 4h5"/></svg><span>Беседы</span></button>
+      <button type="button" data-panel="conversations" aria-label="Чат" aria-controls="panel-conversations">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14a3 3 0 0 1-3 3h-6l-5 3v-3a3 3 0 0 1-2-3V7a3 3 0 0 1 3-3h10a3 3 0 0 1 3 3zM8 9h8m-8 4h5"/></svg><span>Чат</span></button>
       <button type="button" data-panel="tasks" aria-label="Задачи" aria-controls="panel-tasks">
         <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4.5" y="4.5" width="15" height="15" rx="2.5"/><path d="m8.5 12 2.5 2.5 4.5-5"/></svg><span>Задачи</span></button>
       <button type="button" data-panel="contacts" aria-label="Контакты" aria-controls="panel-contacts">
@@ -120,7 +118,7 @@
     <div id="details-body" class="drawer-body"></div>
   </aside>
 
-  <main id="messages" aria-label="Беседы, задачи и лента" tabindex="-1">
+  <main id="messages" aria-label="Чаты, задачи и лента" tabindex="-1">
     <div id="history-state" class="service-pill" hidden></div>
     <div id="feed-list" role="log" aria-live="polite"></div>
   </main>
@@ -182,7 +180,7 @@
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4v8a4 4 0 0 0 4 4h9"/><path d="m15 12 4 4-4 4"/></svg><span>Продолжить</span></button>
     <button type="button" role="menuitem" data-op="quick-task" aria-label="Новая задача из сообщения">
       <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="m8 12.5 2.8 2.8L16.5 9"/></svg><span>Задача</span></button>
-    <button type="button" role="menuitem" data-op="split" aria-label="Отдельной беседой">
+    <button type="button" role="menuitem" data-op="split" aria-label="Отдельным чатом">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6h9M5 11h6"/><rect x="12" y="13" width="8" height="6" rx="2"/><path d="M8 11v4a2 2 0 0 0 2 2h2"/></svg><span>Отдельно</span></button>
     <button type="button" role="menuitem" data-op="copy" aria-label="Копировать текст">
       <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8.5" y="8.5" width="11" height="11" rx="2"/><path d="M15.5 8.5V6.5a2 2 0 0 0-2-2h-7a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h2"/></svg><span>Копировать</span></button>
@@ -197,7 +195,7 @@
   </div>
 
   <footer class="composer-area">
-    <div id="link-panel" class="panel link-panel" hidden role="dialog" aria-label="Связь: метки, контакты, беседы, задачи">
+    <div id="link-panel" class="panel link-panel" hidden role="dialog" aria-label="Связь: метки, контакты, чаты, задачи">
       <div id="link-head" class="link-head" hidden>
         <button id="link-back" type="button" class="icon-button" aria-label="Назад ко всем разделам">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
@@ -207,10 +205,10 @@
       <div id="link-body" class="link-body"></div>
     </div>
     <div id="attach-menu" class="panel attach-menu" hidden aria-label="Прикрепить, связать">
-      <button id="link-button" type="button" aria-label="Связь: метки, контакты, беседы, задачи" aria-haspopup="dialog"><span class="round">
+      <button id="link-button" type="button" aria-label="Связь: метки, контакты, чаты, задачи" aria-haspopup="dialog"><span class="round">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg>
       </span>Связь</button>
-      <button id="note-instead" type="button" hidden aria-label="Заметка в беседу вместо ответа"><span class="round">
+      <button id="note-instead" type="button" hidden aria-label="Заметка в чат вместо ответа"><span class="round">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h10l4 4v12H5Z"/><path d="M15 4v4h4M8.5 12h7M8.5 15.5h5"/></svg>
       </span>Заметка</button>
       <button type="button" data-attach="camera"><span class="round">
@@ -235,9 +233,9 @@
     <div id="draft" class="draft" hidden>
       <div id="draft-files" class="draft-files"></div>
     </div>
-    <div id="people-row" class="people-strip" hidden aria-label="Участники беседы"></div>
+    <div id="people-row" class="people-strip" hidden aria-label="Участники чата"></div>
     <div id="tag-row" class="tag-row">
-      <div id="tag-chips" class="row-chips" role="group" aria-label="С чем уйдёт сообщение: беседа или задача, адресат, метки"></div>
+      <div id="tag-chips" class="row-chips" role="group" aria-label="С чем уйдёт сообщение: чат или задача, адресат, метки"></div>
     </div>
     <form id="composer" class="composer" autocomplete="off">
       <div id="recording-bar" class="recording-bar" hidden>
@@ -275,7 +273,7 @@
     <input id="gallery-input" type="file" accept="image/*" multiple hidden>
     <input id="file-input" type="file" multiple hidden>
   </footer>
-  <!-- The sections at the bottom of a phone (bottomnav.js): Беседы · Задачи · План · Контакты. -->
+  <!-- The sections at the bottom of a phone (bottomnav.js): Чат · Задачи · План · Контакты. -->
   <nav id="bottom-nav" class="bottom-nav" aria-label="Разделы"></nav>
 
   <dialog id="viewer" class="viewer" aria-label="Фото">
@@ -287,7 +285,7 @@
 
 
 
-  <!-- ⋮ → «Настройки» (review step 4, 2026-12-01): a screen on a phone, sections «Беседы» and «Доступ». -->
+  <!-- ⋮ → «Настройки» (review step 4, 2026-12-01): a screen on a phone, sections «Вид», «Чат», «Каналы», «Доступ». -->
   <dialog id="settings" class="screen" aria-labelledby="settings-title">
     <header class="sheet-head">
       <button id="settings-close" type="button" class="icon-button" aria-label="Назад">
@@ -302,14 +300,14 @@
         <button type="button" class="chip" data-theme-mode="light">Светлая</button>
         <button type="button" class="chip" data-theme-mode="dark">Тёмная</button>
       </div>
-      <h3 class="settings-section">Беседы</h3>
+      <h3 class="settings-section">Чат</h3>
       <p class="days-field">
-        <label for="archive-read-days">Прочитанные беседы — в архив через</label>
+        <label for="archive-read-days">Прочитанные чаты — в архив через</label>
         <input id="archive-read-days" type="number" min="0" max="30" step="1" inputmode="numeric" value="3">
         <span>дн. (0 — никогда)</span>
       </p>
       <h3 class="settings-section">Каналы</h3>
-      <p class="hint">Значок, подпись справа от него (можно оставить пустой) и цвет в списке бесед. Телефон и SMS — один значок и один цвет. Свой значок — любая картинка.</p>
+      <p class="hint">Значок, подпись справа от него (можно оставить пустой) и цвет в списке чатов. Телефон и SMS — один значок и один цвет. Свой значок — любая картинка.</p>
       <div id="channel-looks" class="channel-looks"></div>
       <h3 class="settings-section">Доступ</h3>
       <p id="queue-count" class="hint" role="status"></p>

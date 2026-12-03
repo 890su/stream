@@ -53,7 +53,7 @@ export function setupQuestions({ getView, getTask, queue, notify }) {
   async function answer(view, target) {
     const { proposal, chosen, change, messageIds } = view.question;
     try {
-      if (target === 'none') { await queue(makeCorrection(view.id, 'reject_proposal', { proposal })); notify('Предложение отклонено: сообщение остаётся в беседе'); return; }
+      if (target === 'none') { await queue(makeCorrection(view.id, 'reject_proposal', { proposal })); notify('Предложение отклонено: сообщение остаётся в чате'); return; }
       if (target === chosen) { for (const entry of acceptEvents({ id: proposal, task: chosen, change })) await queue(entry); notify('Добавлено в задачу'); return; }
       if (target === 'new') { await save(crypto.randomUUID(), { ...ownTask(snippet(view).slice(0, 120), view.id), add: messageIds, proposal }); notify('Сообщение — новое дело'); return; }
       const task = getTask(target);

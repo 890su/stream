@@ -34,7 +34,7 @@ test('the AI triage card says what became of its proposals and tasks over the we
   assert.deepEqual(aiStatsLines({ link: { pending: 2, accepted: 5, redirected: 1, rejected: 3 }, create: { auto: 7, undone: 1 }, filed: { auto: 4 }, conversation_only: { auto: 6 } }), [
     'Предложил связать с задачей: 11 — принято 5, в другую задачу 1, отклонено 3, ждут ответа 2',
     'Создал задач: 8, из них отменено или разобрано иначе 1',
-    'Подшил без дела: 4; оставил в беседе: 6',
+    'Подшил без дела: 4; оставил в чате: 6',
   ]);
   assert.deepEqual(aiStatsLines({ link: { auto: 5, undone: 1 }, update: { pending: 1, accepted: 2 }, question: { pending: 2, accepted: 1 } }), [
     'Связал с записями: 6, из них снято мной 1',

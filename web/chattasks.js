@@ -39,7 +39,7 @@ function newField(conversation, create) {
   input.placeholder = '+ задача…';
   input.maxLength = 120;
   input.enterKeyHint = 'done';
-  input.setAttribute('aria-label', `Новая задача по беседе «${conversation.title}»: название`);
+  input.setAttribute('aria-label', `Новая задача по чату «${conversation.title}»: название`);
   input.onkeydown = (event) => {
     if (event.key !== 'Enter' || !input.value.trim()) return;
     event.preventDefault();
