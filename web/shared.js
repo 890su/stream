@@ -100,13 +100,14 @@ export function ownTask(title, messageId) {
 }
 
 // An owner action on a message: edit, archive, unarchive, delete, restore (CONCEPT.md §2.4). An answer to the AI's
-// question (`answer_question`, askline.js): `question` and an `option` index or the words in `answer`.
-export function makeCorrection(targetId, op, { text, tags = [], target, title, until, proposal, question, option, answer, id = crypto.randomUUID(), ts = new Date().toISOString() } = {}) {
+// question (`answer_question`, askline.js): `question` and an `option` index or the words in `answer`. A note's links
+// (`refs`): the full `people` and `counterparties` (notes.js).
+export function makeCorrection(targetId, op, { text, tags = [], target, title, until, proposal, question, option, answer, people, counterparties, id = crypto.randomUUID(), ts = new Date().toISOString() } = {}) {
   return {
     event: {
       id, schema_version: 1, source: 'app', author: 'me', ts, kind: 'correction',
       payload: { ref: { type: 'event', id: targetId }, data: { op, ...(target ? { target } : {}), ...(title ? { title } : {}), ...(until ? { until } : {}), ...(proposal ? { proposal } : {}),
-        ...(question ? { question } : {}), ...(option !== undefined ? { option } : {}), ...(answer ? { text: answer } : {}) }, ...(op === 'edit' ? { text: text ?? '', ...(tags.length ? { tags } : {}) } : {}) },
+        ...(question ? { question } : {}), ...(option !== undefined ? { option } : {}), ...(answer ? { text: answer } : {}), ...(people ? { people } : {}), ...(counterparties ? { counterparties } : {}) }, ...(op === 'edit' ? { text: text ?? '', ...(tags.length ? { tags } : {}) } : {}) },
     },
     files: [],
   };

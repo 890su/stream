@@ -2,7 +2,7 @@ import { HttpError } from '../server/errors.ts';
 import type { JournalEvent } from './validate.ts';
 
 // Owner actions on a message are new journal events (CONCEPT.md §2.4); the original never changes.
-export const CORRECTION_OPS = ['edit', 'archive', 'unarchive', 'delete', 'restore', 'link', 'unlink', 'topic', 'topic_archive', 'topic_unarchive', 'untrack', 'track', 'remote_delete', 'pin', 'unpin', 'answered', 'unanswered', 'split', 'unsplit', 'snooze', 'unsnooze', 'requeue', 'unrequeue', 'read', 'reject_proposal', 'answer_question'] as const;
+export const CORRECTION_OPS = ['edit', 'archive', 'unarchive', 'delete', 'restore', 'link', 'unlink', 'topic', 'topic_archive', 'topic_unarchive', 'untrack', 'track', 'remote_delete', 'pin', 'unpin', 'answered', 'unanswered', 'split', 'unsplit', 'snooze', 'unsnooze', 'requeue', 'unrequeue', 'read', 'reject_proposal', 'answer_question', 'refs', 'remind', 'unremind'] as const;
 
 // Shape rules that need no database. `target` is checked separately, inside the write transaction.
 export function checkCorrectionShape(event: JournalEvent): void {
@@ -23,6 +23,20 @@ export function checkCorrectionShape(event: JournalEvent): void {
   if (op === 'snooze') {
     const until = event.payload.data?.until;
     if (typeof until !== 'string' || Number.isNaN(Date.parse(until))) throw new HttpError(400, 'Отложить можно только до даты и времени (until)');
+  }
+  // A note's people and counterparties (CONCEPT.md §2.13): the full sets, the latest correction wins.
+  if (op === 'refs') {
+    for (const field of ['people', 'counterparties'] as const) {
+      const list = event.payload.data?.[field];
+      if (!Array.isArray(list) || list.length > 50 || !list.every((id) => typeof id === 'string' && id.length >= 1 && id.length <= 100)) {
+        throw new HttpError(400, `Связи заметки: ${field} — список из не более 50 id`);
+      }
+    }
+  }
+  // When a note comes back (CONCEPT.md §2.13); `unremind` clears it.
+  if (op === 'remind') {
+    const until = event.payload.data?.until;
+    if (typeof until !== 'string' || Number.isNaN(Date.parse(until))) throw new HttpError(400, 'Напоминанию нужны дата и время (until)');
   }
   // «✕» under an AI proposal (docs/plans/2026-11-21-ai-proposals-design.md): which proposal is rejected.
   if (op === 'reject_proposal') {

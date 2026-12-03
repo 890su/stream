@@ -55,7 +55,7 @@ const phoneName = (event) => {
 };
 
 const titleOf = (view, key, taskById = new Map(), views = []) => {
-  if (key === 'me') return 'Я · мои записи';
+  if (key === 'me') return 'Заметки';
   if (key.startsWith('task:')) return taskById.get(key.slice(5))?.title ?? 'Заметка';
   if (key.startsWith('split:')) {
     const anchor = views.find((item) => item.id === key.slice(6)) ?? view;
@@ -88,24 +88,27 @@ const incomingChat = (view) => isIncoming(view) && (view.event.payload?.data?.te
 // The latest message with the archive mark (`answered`, CONCEPT.md §2.5), or null.
 const archiveMark = (views) => views.filter((view) => view.answered).reduce((a, b) => (!a || b.event.ts >= a.event.ts ? b : a), null);
 
-// In the archive: marked, and nothing came after the mark (a new message, theirs or mine, brings it back).
+// In the archive: marked, and nothing came after the mark (a new message, theirs or mine, brings it back; a note of
+// mine is a comment and does not).
 export function isArchived(conversation) {
   const views = conversation.views.filter((view) => !view.deleted);
   const mark = archiveMark(views);
-  return Boolean(mark) && !views.some((view) => view.event.ts > mark.event.ts);
+  return Boolean(mark) && !views.some((view) => view.event.ts > mark.event.ts && conversationOf(view.event) !== 'me');
 }
 
 // message id -> conversation key. An own note that continues or answers a message joins that message's
 // conversation (a call description, a reply written without a recipient), through chains of such notes.
 // A message split off its chat (and what continues or answers it) is its own conversation `split:<id>`; an own
 // note in a task that is not filed away is the conversation of that task `task:<id>` (task manager spec, 2026-11-19).
-// `tasksById` — folded tasks by id; without it notes stay in «Я · мои записи» (`me`).
+// `tasksById` — folded tasks by id; without it notes stay free (`me`, notes.js).
 export function conversationKeys(views, { tasksById = new Map() } = {}) {
+  // The message this one hangs on; `unlink` takes it off its reply too (a note taken out of a chat, §2.13).
+  const parentId = (view) => view.continues ?? (view.unlinked ? null : view.event.reply_to);
   const byId = new Map(views.map((view) => [view.id, view]));
   const keys = new Map();
   const splitOf = (view) => {
     const seen = new Set();
-    for (let current = view; current && !seen.has(current.id); current = byId.get(current.continues ?? current.event.reply_to)) {
+    for (let current = view; current && !seen.has(current.id); current = byId.get(parentId(current))) {
       if (current.split) return `split:${current.id}`;
       seen.add(current.id);
     }
@@ -120,7 +123,7 @@ export function conversationKeys(views, { tasksById = new Map() } = {}) {
     let key = conversationOf(current.event);
     while (key === 'me' && !seen.has(current.id)) {
       seen.add(current.id);
-      const parent = byId.get(current.continues ?? current.event.reply_to);
+      const parent = byId.get(parentId(current));
       if (!parent) break;
       const parentKey = keys.get(parent.id) ?? conversationOf(parent.event);
       if (parentKey && parentKey !== 'me') { key = parentKey; break; }

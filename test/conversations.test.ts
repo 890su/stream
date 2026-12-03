@@ -186,7 +186,7 @@ test('an own note in a task of its own is a conversation named by the task; file
   assert.equal(byKey.get('task:t-cable').title, 'Купить кабель и коннекторы');
   assert.deepEqual(byKey.get('task:t-order').views.map((view: any) => view.id), [c.id]);
   assert.deepEqual(byKey.get('me').views.map((view: any) => view.id), [mood.id, loose.id]);
-  assert.equal(byKey.get('me').title, 'Я · мои записи');
+  assert.equal(byKey.get('me').title, 'Заметки');
 });
 
 test('a message split off its chat is a conversation of its own, with what continues it; the chat keeps the rest', () => {

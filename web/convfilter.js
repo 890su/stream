@@ -18,10 +18,10 @@ export const CONV_FILTERS = [
 export const convFilterId = (id) => (CONV_FILTERS.some((item) => item.id === id) ? id : 'all');
 
 const time = (ts) => Date.parse(ts);
-const real = (item) => !item.key.startsWith('task:'); // a task's own notes are not a conversation with anyone
+const real = (item) => item.key !== 'me' && !item.key.startsWith('task:'); // notes are not conversations (§2.13)
 const hasTask = (item) => item.tasks.some((task) => isOpen(task) && !task.filed && !task.unconfirmed);
 const IN_GROUP = {
-  all: (item) => Boolean(item.queue?.waiting) || item.key === 'me', // my own notes are never in the archive group
+  all: (item) => Boolean(item.queue?.waiting),
   new: (item) => item.queue?.section === 'new',
   decide: (item) => item.queue?.section === 'decide',
   tasks: hasTask,

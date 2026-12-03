@@ -101,7 +101,7 @@ export function project(events, pendingIds = new Set()) {
     }
     views.set(event.id, {
       id: event.id, event, text: event.payload?.text ?? '', tags: event.payload?.tags ?? [],
-      edited: false, archived: false, deleted: false, read: false, history: [], snoozes: [], requeues: [], pending: pendingIds.has(event.id), replyTo: null, replies: 0,
+      edited: false, archived: false, deleted: false, read: false, history: [], snoozes: [], requeues: [], refs: null, remind: null, pending: pendingIds.has(event.id), replyTo: null, replies: 0,
       // The message this one continues (CONCEPT.md §2.5): the owner's choice at capture, changed later by link/unlink.
       continues: event.payload?.data?.continuation?.on ? event.payload.data.continuation.target : null,
     });
@@ -121,8 +121,8 @@ export function project(events, pendingIds = new Set()) {
       case 'unarchive': view.archived = false; break;
       case 'delete': view.deleted = true; break;
       case 'restore': view.deleted = false; break;
-      case 'link': view.continues = correction.payload.data.target; break;
-      case 'unlink': view.continues = null; break;
+      case 'link': view.continues = correction.payload.data.target; view.unlinked = false; break;
+      case 'unlink': view.continues = null; view.unlinked = true; break;
       case 'topic': view.topicTitle = correction.payload.data.title.trim(); break;
       // A topic is archived on its first message; the whole chain follows it (feed.js, drawer.js).
       case 'topic_archive': view.topicArchived = true; break;
@@ -140,6 +140,10 @@ export function project(events, pendingIds = new Set()) {
       case 'unsnooze': view.snoozes.pop(); break;
       case 'requeue': view.requeues.push(correction.ts); break;
       case 'unrequeue': view.requeues.pop(); break;
+      // A note's people and counterparties, and when it comes back (CONCEPT.md §2.13, notes.js).
+      case 'refs': view.refs = { people: correction.payload.data.people ?? [], counterparties: correction.payload.data.counterparties ?? [] }; break;
+      case 'remind': view.remind = { until: correction.payload.data.until }; break;
+      case 'unremind': view.remind = null; break;
       // «Прочитано» (CONCEPT.md §2.5): the owner has seen incoming up to this message.
       case 'read': view.read = true; view.readAt = correction.ts; break;
       // My answer to the AI's question (askline.js) names its latest message: it and what came before are dealt with.
@@ -203,12 +207,13 @@ export function versions(view) {
 }
 
 // One bubble = a message and the messages that continue it right after it. Time alone never joins messages:
-// several unrelated things are often written within a minute (decisions.md, 2026-11-14).
-export function bursts(views) {
+// several unrelated things are often written within a minute (decisions.md, 2026-11-14). `apart(view)` — a side that
+// never shares a bubble with the other one (a note and a message, notes.js).
+export function bursts(views, apart = () => false) {
   const groups = [];
   let previous;
   for (const view of views) {
-    if (previous && view.continues === previous.id && !view.replyTo) groups.at(-1).push(view); else groups.push([view]);
+    if (previous && view.continues === previous.id && !view.replyTo && apart(view) === apart(previous)) groups.at(-1).push(view); else groups.push([view]);
     previous = view;
   }
   return groups;

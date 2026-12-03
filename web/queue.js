@@ -3,7 +3,8 @@
 // a task of mine, or N quiet days (`queue.archive_read_days`, default 3, 0 = never). A reply without a task goes to
 // «Прочитанные». A new incoming brings an archived conversation back to «Новые»; a message of mine brings it back to
 // «Прочитанные». Unread is incoming after the later of my handling and the message time of the latest `read` mark
-// (the correction's own time is activity for the quiet-days clock only). «Я» waits only for the AI. Pure — no DOM.
+// (the correction's own time is activity for the quiet-days clock only). Notes («me», a task's notes) are not
+// conversations and wait for nothing (§2.13). Pure — no DOM.
 import { conversationOf, directionOf } from './conversations.js';
 import { involvesMe, isOpen } from './taskfold.js';
 import { whenOf } from './dayplan.js';
@@ -54,8 +55,7 @@ export function ownerLinked(tasks) {
 // of all tasks; `questions` / `proposals` — the AI's waiting questions and proposals by message (questions.js,
 // proposals.js); `tasksById` — all tasks: a proposal on a record closed or cancelled since holds nothing.
 export function queueOf(conversation, { now = new Date(), config, owner = new Set(), questions = new Map(), proposals = new Map(), tasksById = new Map() }) {
-  if (conversation.key.startsWith('task:')) return NONE;
-  const own = conversation.key === 'me'; // my notes: nobody to answer, only the AI may wait for me
+  if (conversation.key === 'me' || conversation.key.startsWith('task:')) return NONE;
   const all = conversation.views;
   const seenUpTo = readWatermark(all);
   const views = all.filter((view) => !view.deleted).sort((a, b) => time(a.event.ts) - time(b.event.ts));
@@ -86,7 +86,7 @@ export function queueOf(conversation, { now = new Date(), config, owner = new Se
   // Messages from before the queue started (`queue.since`) wait for nobody: the history imported with the channels.
   const start = time(config.queue.since);
   const seen = Math.max(handled, seenUpTo);
-  const pending = own ? [] : views.filter((view) => time(view.event.ts) > seen && time(view.event.ts) >= start && directionOf(view.event) === 'in'
+  const pending = views.filter((view) => time(view.event.ts) > seen && time(view.event.ts) >= start && directionOf(view.event) === 'in'
     && !answeredCall(view) && !note(view) && meaningful(view) && matters(view));
   const unread = pending.length;
   const requeue = views.flatMap((view) => view.requeues ?? []).filter((ts) => time(ts) > handled).sort((a, b) => time(a) - time(b)).at(-1);
@@ -94,8 +94,8 @@ export function queueOf(conversation, { now = new Date(), config, owner = new Se
   const back = requeue && time(requeue) > cleared ? requeue : null;
   const ai = { questions, proposals, tasksById };
   // With the AI triage off nothing of the AI holds a conversation: only a day of my task does (owner, 2026-12-01).
-  const reason = unread ? null : config.ai_off ? (own ? null : taskDayOf(conversation, Math.max(clearedAt(conversation, views), handled), now))
-    : own ? aiWaitOf(conversation, views, ai, undefined, true) : unfinishedOf(conversation, views, start, handled, now, ai);
+  const reason = unread ? null : config.ai_off ? taskDayOf(conversation, Math.max(clearedAt(conversation, views), handled), now)
+    : unfinishedOf(conversation, views, start, handled, now, ai);
 
   let section = null;
   let moment = null;
@@ -108,8 +108,9 @@ export function queueOf(conversation, { now = new Date(), config, owner = new Se
     section = 'decide';
     moment = reason.moment;
     since = moment;
-  } else if (!own) {
-    const last = views.at(-1)?.event.ts ?? null;
+  } else {
+    // A note is a comment, not talk: it does not bring an archived conversation back (§2.13).
+    const last = (views.filter((view) => !note(view)).at(-1) ?? views.at(-1))?.event.ts ?? null;
     const activity = lastActivity(conversation, all, now, back);
     const days = config.queue.archive_read_days ?? 3;
     const quiet = days !== 0 && activity && now.getTime() - time(activity) >= days * DAY;
@@ -290,7 +291,7 @@ function myActs(conversation) {
 
 // The archive above the queue (owner, 2026-11-21): the conversations that wait for nothing (read, answered, archived,
 // snoozed), each with `handledAt`, the last handled first — the screen shows it nearest the «Архив» divider. Own
-// notes («Я · мои записи», a task's notes) are not conversations with anyone and stay out.
+// notes (`me`, a task's notes) are not conversations with anyone and stay out.
 export function archiveList(list) {
   return list.filter((item) => !item.queue?.waiting && item.key !== 'me' && !item.key.startsWith('task:'))
     .map((item) => ({ ...item, handledAt: handledAt(item) }))

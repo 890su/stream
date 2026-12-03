@@ -162,9 +162,8 @@ request and the job given to a partner).
 
 **Conversation** — a projection of the journal with no events of its own.
 - Key — the channel: a personal chat or group in Telegram (per account), a phone number (calls and SMS), the
-  task-bot chat, the owner's own «Я» (notes, AI commands). **Own notes by task** (2026-11-19): a note in a task that is
-  not filed away is the conversation of that task, named by it; filed notes and notes the triage put in no record stay
-  in «Заметки» (v21: a note with nothing to record is just a note, there is no «untriaged» record).
+  task-bot chat. My own records without an addressee are not a conversation but **notes** (§2.13, 2026-12-03; before
+  that — a conversation «Я», 2026-11-19). A note of a task that is not filed away is shown with that task.
   **Split** (2026-11-19): «Отдельно» on a chat message (correction `split`, back — `unsplit`) makes it and what
   continues or answers it a conversation of its own, named by its task (else by its text); answers still go to the
   chat. «В задачу» on a chat message splits it off at once; «+ Задача» in the conversation bar makes a task for the
@@ -192,7 +191,7 @@ request and the job given to a partner).
   flat list, the **newest message on top**. The sections and their rules (what is new, what waits for a decision, what is
   read or archived) are unchanged — they now decide which group a conversation is in. **«Все» is everything but «Архив»**
   (owner, 2026-12-02): reading or answering only changes a tile's style (bold for unread) and never moves it; an archived
-  or put-off conversation leaves «Все» until it comes back; my own notes («Я») stay. «С
+  or put-off conversation leaves «Все» until it comes back; notes are not conversations (§2.13). «С
   задачами» — an open task of mine's, confirmed and not filed, in the conversation; the archive keeps its own order, the
   last handled first. The queue moment (`moment`) still decides the waiting time shown on a tile, no longer the place.
   **The tile** (owner, 2026-12-02): left — a channel icon (a coloured round standard mark: Telegram, WhatsApp, Viber, a
@@ -293,9 +292,8 @@ request and the job given to a partner).
   covers it; an unread incoming makes it «Новые». My reply removes only the unread (it goes to «Прочитанные»); ⏱ hides
   until the due time; 🗄 removes all after the «Перед архивом — решить» sheet (what stays undecided waits in the records
   and the AI log, in «Ждут решения ИИ», and does not hold the conversation). A done-work record never holds it. An empty queue shows «Всё распределено ✓»
-  with the count sorted today (the head «Ждут решения: N» is gone since 2026-12-03, §5 «One heading per screen»). My free input without an addressee is the
-  conversation «Я»: a tile «Я · мои записи» in the queue while it has a message with an unconfirmed record, and
-  always the first row of «Контакты».
+  with the count sorted today (the head «Ждут решения: N» is gone since 2026-12-03, §5 «One heading per screen»).
+  My free input without an addressee is a note (§2.13).
 - **Over the input of an open conversation** (owner, 2026-11-21): a line of interlocutors only — one tile per chat
   that can be answered (a person in Telegram BY or PL, Viber, WhatsApp; a group), no roles, no «Я», no «Система».
   As in the task card, the chosen one stands leftmost with 📣 and gets the reply; by default — the chat of the latest
@@ -753,6 +751,53 @@ Closed lists (done, cancelled, the bin) read by the day they were closed — «�
 another service (a CRM, a personal task manager, a Google Sheet) through a connector (§2.3, rule 6). So all four get
 stable ids in the journal and one condition language; the journal's order is the change cursor.
 
+### 2.13 Notes (2026-12-03)
+
+**A note is an entity of its own** (owner, 2026-12-03: «заметки — это не отдельный чат со мной в чатах; скорее как
+задачи, только без признака выполнения»). It is my record with no addressee and nothing to be done. Notes are not a
+conversation: «Я · мои записи» is gone from the queue, from «Контакты» and from the badges.
+
+**Which message is a note** — derived, no new event kind and nothing migrated: a journal message of mine that went
+nowhere (written in the app or shared; text, voice, photo, file, link; a call description from the phone). So everything
+written to myself before is a note already.
+
+**Where it is born.** In an open chat with the reply switched off (or with nobody to answer) — a note linked to that
+chat. In a task card with nobody chosen — a note of that task. On any general screen (the queue, a task list, «Сейчас»,
+the Лента, «Заметки») — the input makes a **free note**. The input says so («Заметка», «Заметка в чат», «Сообщение в
+задачу»).
+
+**Links** — as everything else, any number, changed at any time:
+
+| With | How |
+|---|---|
+| a chat | the note continues or is linked to a message of it (`continuation`, `link` / `unlink`) |
+| tasks | the task holds the note among its messages (`task_change` add / remove) |
+| people and counterparties | a correction `refs` on the note: the full sets `people` and `counterparties`, the latest wins |
+| tags | the message's own tags (`edit`) |
+
+**In a chat and in a task** a note is the **comment**: shown in the feed in order of time, in pale yellow (the AI's and
+the system's records are not yellow). The head of a chat and of a task card carries «Заметки N» when there is any: «Всё» ·
+«Только заметки» · «Без заметок». A note never counts as my reply and nothing waits for it.
+
+**A reminder** (`remind` `{until}`, cleared by `unremind`) — a time when a note comes back. Notes whose time has come
+stand in «Чат» as **one tile of their own, «Напоминания · заметки»**, with their number (in «Все», «Непрочитанные» and
+the badge). It opens those notes; «Готово» clears a reminder, «Отложить» sets a new time; the tile leaves with the last
+one. No push yet.
+
+**The list «Заметки»**: a button in the top bar and a row in the «Задачи» panel, with the count. Newest on top; filters
+«Все» · «Без связей» · «С напоминанием» and the tag filter; every note shows what it is linked to (a tap opens it) and its
+reminder. Archived and deleted notes leave the list. The AI triage still reads my notes as before: what it proposes on a
+note is shown under it and in «Задачи» (Неподтверждённые, «Ждут решения ИИ»).
+
+**The note window** («+» → «Заметка», the input's «+» → «Заметка», «Заметка» in a note's actions): the text, the tags,
+the links (chats, people, counterparties, open tasks; × removes), the reminder (the «Отложить» times or a date).
+«Сохранить» writes the events; «Отмена» writes nothing. Opened from an open chat or task it starts linked to it.
+
+**What is typed goes along** (owner, 2026-12-03): with text in the input, «+» → «Заметка» opens the window with it;
+«+» → «Задача» opens the quick add with the first line as the title (the whole text — the description, when it has more
+lines); «+ задача…» in a chat head starts with it; «+» → «Чат» keeps it in the input while the interlocutor is chosen.
+The input is cleared only when the note or the task is saved.
+
 ## 3. Pipeline
 
 A message is saved first and processed after: if AI is down or wrong, nothing is lost.
@@ -1051,9 +1096,9 @@ before: four rows over the messages, three under them, a row of icons under ever
   the time and the task mark;
 - the channel line «Telegram PL · Анна» once per series (in a conversation — when the channel changes, the side tells
   who wrote; elsewhere — when the author or the channel does);
-- **one row at the bottom**: «+» (Связь, Заметка, Камера, Галерея, Файл) · the input saying whom the reply goes to
+- **one row at the bottom**: «+» (Связь, Заметка — the note window, §2.13; Камера, Галерея, Файл) · the input saying whom the reply goes to
   («→ Анна Тестова · TG PL») · ✨ · send or voice. The tile of the interlocutor shows only when there is a choice
-  (two chats or more) or the reply is switched off («+» → «Заметка»); the tag row only when it carries chips.
+  (two chats or more) or the reply is switched off (a tap on the chosen tile); the tag row only when it carries chips.
 
 **Sections at the bottom of a phone** (owner, 2026-12-01, review step 2): a navigation bar **Чат · Задачи · План ·
 Контакты** under the input — any section in one tap. Чат — the queue (the count of conversations waiting for a
@@ -1076,13 +1121,14 @@ that mode in the panel; **one more on the pressed button opens the mode's defaul
 «Все»; «Задачи»: the box «Сегодня»; «Контакты» has no screen of its own — its search takes the cursor.
 
 **One «+» in every section** (owner, 2026-12-02, as in Doit.im): a round button at the bottom right of Чат, Задачи,
-План, Контакты and the Лента. A tap lifts a list — Задача · Проект · Контакт · Чат. «Задача» is the quick add (in a
+План, Контакты and the Лента. A tap lifts a list — Задача · Заметка · Проект · Контакт · Чат («Заметка» — 2026-12-03, §2.13). «Задача» is the quick add (in a
 task list it starts from that list, elsewhere from «Входящие»); «Проект» asks a name and a kind and opens the new
 project; «Контакт» asks a name and a phone and opens the card (a number already in the directory opens that person);
 «Чат» offers the existing conversations by latest message and a search by name or number — a typed number can be
 written first (SMS; with a country code also WhatsApp and Viber): it becomes the recipient of the next message, nothing
 is sent by itself. The button hides inside a conversation and a task card, over a side panel that is not a section,
-while selecting and typing. The pull of a task list down no longer adds a task (it fired on an ordinary swipe).
+while selecting and while typing into an empty input — with a text in the input it stays, so the text can go into a
+task, a note or a chat (2026-12-03). The pull of a task list down no longer adds a task (it fired on an ordinary swipe).
 
 **Touch, «+ Задача», empty lists** (review step 5, 2026-12-01; the button and the pull were replaced by «+» above): on a phone every control takes a finger — rows at least
 48 px, small icons keep their look with an invisible zone around them. On «Задачи» an extended button «+ Задача» at the

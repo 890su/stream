@@ -341,23 +341,14 @@ test('🗄 takes it out; the question stays in aiQuestionsByMessage', () => {
   assert.equal(queueOf([ask, question, archived, later]).open, 'ИИ спрашивает', 'a new question after 🗄 holds it again');
 });
 
-test('the «Я» conversation waits while an AI record or question from it waits, else not', () => {
+test('my notes never wait in the queue, whatever the AI asks about them (§2.13)', () => {
   const note = (ts: string, text: string) => ({ id: `q${++n}`, schema_version: 1, source: 'app', author: 'me', ts, kind: 'text', payload: { text, data: {} } });
-  const idea = note('2026-11-18T08:00:00', 'идея: рассылка');
   const parcel = note('2026-11-18T09:00:00', 'отправить посылку');
-  assert.equal(queueIn([idea, parcel], 'me').waiting, false, 'no incoming waits in my own notes');
   const made = change('tm1', '2026-11-18T09:05:00', { op: 'create', title: 'Отправить посылку', status: 'todo', unconfirmed: true, processor: 'triage-ai-v21', add: [parcel.id] });
-  const queue = queueIn([idea, parcel, made], 'me');
-  assert.deepEqual([queue.waiting, queue.open], [true, 'ИИ предлагает задачу'], 'the note stays in «Я» while the record waits');
-  assert.equal(queueIn([idea, parcel, made, change('tm1', '2026-11-18T09:20:00', { unconfirmed: false }, 'me')], 'me').waiting, false, '✓');
+  assert.equal(queueIn([parcel, made], 'me').waiting, false);
+  assert.equal(queueIn([parcel, asking('qq4', [parcel.id], '2026-11-18T09:05:00')], 'me').waiting, false);
   const legacy = change('tm2', '2026-11-18T09:05:00', { op: 'create', title: 'Посылка', status: 'todo', unconfirmed: true, processor: 'triage-ai-v20', add: [parcel.id] });
-  assert.equal(queueIn([idea, parcel, legacy], 'me').waiting, false, 'an older unconfirmed record keeps its note in its task, «Я» does not wait');
-  assert.equal(run([idea, parcel, legacy]).some((c: any) => c.key === 'task:tm2'), true);
-  const question = asking('qq4', [parcel.id], '2026-11-18T09:05:00');
-  const asked = queueIn([idea, parcel, question], 'me');
-  assert.deepEqual([asked.waiting, asked.open], [true, 'ИИ спрашивает']);
-  assert.equal(queueIn([idea, parcel, question, mark(parcel.id, '2026-11-18T09:20:00', 'answer_question', { question: 'qq4', text: 'ничего' })], 'me').waiting, false);
-  assert.equal(queueIn([idea, parcel, question, mark(parcel.id, '2026-11-18T09:20:00', 'answered')], 'me').waiting, false, '🗄');
+  assert.equal(run([parcel, legacy]).some((c: any) => c.key === 'task:tm2'), true);
 });
 
 test('answering a question handles its incoming messages: no reply needed after «Ничего» or words', () => {
