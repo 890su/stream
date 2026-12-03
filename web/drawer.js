@@ -229,7 +229,7 @@ export function setupDrawer({ feed, onContact, onTask = () => {}, onPerson = () 
         pinned: favourites(pinned()).map((item) => ({ ...item, last: known.get(item.key)?.last ?? null })),
         search: (query) => searchConversations(feed.conversations(), query),
         onConversation: (key) => leaveFor(() => onContact(key)),
-        onOpen: (contact) => leaveFor(() => { if (contact.key) onContact(contact.key); onPerson(contact.id); }) }));
+        onOpen: (contact) => leaveFor(() => { if (contact.key) onContact(contact.key); if (contact.id) onPerson(contact.id); }) }));
     } else {
       if (inFeed) renderSources(); else renderTaskFilters();
       renderTags();

@@ -55,3 +55,9 @@ test('the card starts with the work, a call and a message per number, and the ch
   nodes.find((node) => node.textContent === 'Открыть чат: Тестовый 001').onclick();
   assert.deepEqual(opened, ['tel:+375290000001']);
 });
+
+test('without a Google address book the list says so; once it is read — not', () => {
+  const said = (people: any[]) => texts([(contactsNodes({ people, conversations: [], state: { query: '' }, onOpen: () => {} }) as any[])[2]]).filter((text) => text.startsWith('Адресная книга Google не загружена'));
+  assert.equal(said([{ ...person(1), google: undefined }]).length, 1);
+  assert.equal(said([person(1)]).length, 0);
+});
