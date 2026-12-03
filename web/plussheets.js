@@ -6,7 +6,8 @@ import { KINDS, defaultSections } from './projects.js';
 import { contactList, conversationRow } from './contactspanel.js';
 import { personOf } from './contacts.js';
 import { phoneNumber } from './parties.js';
-import { CHANNELS, accountInfo, channelBadge } from './channels.js';
+import { accountInfo, channelBadge } from './channels.js';
+import { numberAccounts } from './contactacts.js';
 import { accountTitle } from './tgbubble.js';
 
 const SHOWN = 12; // conversations offered before anything is typed
@@ -29,8 +30,7 @@ export function typedNumber(query) {
   return /^\+?\d{7,15}$/.test(number) ? number : null;
 }
 
-// The accounts a number can be written to first: SMS (the phone), and with a country code — Viber and WhatsApp.
-export const numberAccounts = (number) => ['sms', ...(number.startsWith('+') ? [...CHANNELS.map((item) => item.key).filter((key) => key.startsWith('whatsapp_')), 'viber'] : [])];
+export { numberAccounts };
 
 // { chats — existing conversations, the latest first; people — contacts with a number and no conversation yet;
 //   fresh — chats to begin with the typed number }.

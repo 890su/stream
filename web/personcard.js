@@ -1,10 +1,12 @@
-// The person card in the right panel (contacts design §6): name, phones, e-mail, Telegram, addresses, a note — each
+// The person card in the right panel (contacts design §6): on top the company, a call and a message per number and the
+// contact's chats (contactacts.js); then name, phones, e-mail, Telegram, addresses, a note — each
 // edited in place and saved as a `contact_change` with the changed field; job titles at counterparties (a tap opens
 // the counterparty); open tasks through the person's points. Pure helpers are tested in node.
 import { ROLE_KEYS } from './parties.js';
 import { isOpen } from './taskfold.js';
 import { holding } from './holdrender.js';
 import { pointsOf } from './contacts.js';
+import { contactActions } from './contactacts.js';
 
 function element(tag, className, text) {
   const node = document.createElement(tag);
@@ -50,7 +52,8 @@ export function personTasks(person, tasks) {
 
 const FIELDS = [['phones', 'Телефоны'], ['emails', 'Почта'], ['telegram', 'Telegram (id)'], ['addresses', 'Адреса']];
 
-// ctx: { counterparties, tasks, savePerson(id, change), onOpenCounterparty(id), onOpenTask(id) }
+// ctx: { counterparties, tasks, savePerson(id, change), onOpenCounterparty(id), onOpenTask(id), conversations,
+//   openChat(key), writeTo(chat) }
 export function personCard(person, ctx) {
   const box = element('div', 'details-card');
   const save = (change) => ctx.savePerson(person.id, { op: 'update', ...change });
@@ -73,6 +76,7 @@ export function personCard(person, ctx) {
     show();
     return row;
   };
+  if (person.status !== 'deleted') box.append(...contactActions(person, ctx));
   box.append(field('Имя', person.name, (name) => { if (name) save({ name: name.slice(0, 120) }); }));
   for (const [key, label] of FIELDS) box.append(field(label, person[key].join(', '), (text) => save({ [key]: splitList(text) }), { multiline: key === 'addresses' }));
   box.append(field('Заметка', person.note, (note) => save({ note: note.slice(0, 1000) }), { multiline: true }));

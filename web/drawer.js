@@ -225,7 +225,7 @@ export function setupDrawer({ feed, onContact, onTask = () => {}, onPerson = () 
         onPick: (id) => { convFilter.set(id); render(); leaveFor(() => onGroups()); } }));
     } else if (mode === 'contacts') {
       const known = new Map(feed.conversations().map((item) => [item.key, item]));
-      bodies.contacts.replaceChildren(...contactsNodes({ people: feed.people(), conversations: feed.conversations(), state: contactsState,
+      bodies.contacts.replaceChildren(...contactsNodes({ people: feed.people(), conversations: feed.conversations(), counterparties: feed.counterparties(), state: contactsState,
         pinned: favourites(pinned()).map((item) => ({ ...item, last: known.get(item.key)?.last ?? null })),
         search: (query) => searchConversations(feed.conversations(), query),
         onConversation: (key) => leaveFor(() => onContact(key)),

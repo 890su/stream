@@ -67,6 +67,7 @@ let viewSwitch; // the view's name in the top bar (viewswitch.js)
 let goView; // switches the view and opens a conversation (setupViews)
 let openFeed = () => {}; // ⋮ → «Лента» (setupViews)
 let convActions; // convquick.js: the queue marks on a conversation (snooze, requeue, archive)
+let contactReach; // { openConversation(key), writeTo(chat) } — of the «+» sheets and the person card
 
 // The views (docs/plans/2026-11-21-workspace-redesign-design.md): the conversation queue is the root (2026-11-22) —
 // the app always starts there and the system back ends there (backTarget, viewswitch.js); a list of Задачи and the Лента (⋮ → «Лента
@@ -178,6 +179,7 @@ function setupMessageActions(feed, composer, config, openNote) {
   chatView = setupChatView({ feed, composer, correct, notify, goTo: (key) => goView?.('conversations', key), addToTask: (id, button, options) => details.addToTask(id, button, options), openTask: (id) => details.openTask(id), openPerson: (id) => details.openPerson(id), openCounterparty: (id) => details.openCounterparty(id),
     convQuick: convActions, queueConfig: () => feed.queueConfig() });
   details = setupDetails({ feed, composer, notify, doneCards, config, quick: taskQuick, onRender: () => viewSwitch?.update(), openConversation: (key) => goView?.('conversations', key),
+    reach: { openChat: (key) => contactReach.openConversation(key), writeTo: (chat) => contactReach.writeTo(chat) },
     retry: (id) => system?.retry(id) }); // «Повторить» for one recipient of a broadcast in the card
   system = setupSystem({ notify, onTrack: (messageId) => composer.queue(makeCorrection(messageId, 'track')).catch((error) => notify(error.message)) });
   onCancelSend((view) => system.cancelSend(view, (text) => composer.prefill(text))); // an SMS in its minute (tgbubble.js)
@@ -355,11 +357,7 @@ async function main() {
     if (drawer?.isOpen()) { const wait = settled(); drawer.close(); await wait; }
     if (!$('#details').hidden && details?.current()) { const wait = settled(); details.close(); await wait; }
   };
-  const sheets = setupPlusSheets({ conversations: () => feed.conversations(), people: () => feed.people(), notify,
-    createProject: (id, change) => composer.queue(makeProjectChange(id, change)),
-    openProject: async (id) => { await clearPanels(); viewStore.replace({ when: 'all', whose: 'all', where: { project: id } }); await goView?.('tasks'); },
-    createPerson: (id, change) => composer.queue(makePersonChange(id, change)),
-    openPerson: (id) => details.openPerson(id),
+  contactReach = {
     openConversation: async (key) => { await clearPanels(); await goView?.('conversations', key); },
     // A chat begun with a number: it is the recipient of the next message typed on the queue.
     writeTo: async (chat) => {
@@ -368,7 +366,14 @@ async function main() {
       composer.choose(chat);
       composer.focus();
       notify(`Напишите сообщение — уйдёт: ${chat.title} · ${accountTitle(chat.account) || 'SMS'}`);
-    } });
+    },
+  };
+  const sheets = setupPlusSheets({ conversations: () => feed.conversations(), people: () => feed.people(), notify,
+    createProject: (id, change) => composer.queue(makeProjectChange(id, change)),
+    openProject: async (id) => { await clearPanels(); viewStore.replace({ when: 'all', whose: 'all', where: { project: id } }); await goView?.('tasks'); },
+    createPerson: (id, change) => composer.queue(makePersonChange(id, change)),
+    openPerson: (id) => details.openPerson(id),
+    ...contactReach });
   // «Задача» and «Заметка» take the typed words along (CONCEPT.md §2.13); the input empties once they are saved.
   const openNote = createNoteOpener({ feed, composer, notify, goTo: () => goView?.('notes') });
   const noteFromInput = () => {

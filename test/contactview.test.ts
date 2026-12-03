@@ -1,0 +1,57 @@
+// Draws the address book list and the top of the person card over a minimal stand-in for the DOM.
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+// @ts-expect-error Browser modules are deliberately buildless JavaScript.
+import { contactsNodes } from '../web/contactspanel.js';
+// @ts-expect-error Browser modules are deliberately buildless JavaScript.
+import { personCard } from '../web/personcard.js';
+
+class Node {
+  children: any[] = []; dataset: Record<string, string> = {}; attributes: Record<string, string> = {};
+  textContent = ''; className = ''; onclick?: () => void; oninput?: () => void; value = ''; hidden = false; href = '';
+  tag: string;
+  constructor(tag: string) { this.tag = tag; }
+  append(...items: any[]) { this.children.push(...items); }
+  replaceChildren(...items: any[]) { this.children = items; }
+  setAttribute(name: string, value: string) { this.attributes[name] = value; }
+  addEventListener() {}
+}
+(globalThis as any).document = { createElement: (tag: string) => new Node(tag), createElementNS: (_: string, tag: string) => new Node(tag) };
+
+const all = (node: any): any[] => (node instanceof Node ? [node, ...node.children.flatMap(all)] : []);
+const texts = (nodes: any[]) => nodes.flatMap(all).map((node) => node.textContent).filter(Boolean);
+// People and numbers are made up.
+const person = (n: number) => ({ id: `p${n}`, name: `Тестовый ${String(n).padStart(3, '0')}`, phones: [], emails: [], addresses: [], telegram: [], note: '', roles: [], status: 'active',
+  points: [`tel:+3752900${String(n).padStart(5, '0')}`], google: [{ account: 'x@example.com', identity: `c${n}`, deleted: false, organizations: [{ name: 'ВАСИЛЁК', title: 'директор' }] }] });
+
+test('the list shows the company and a page of people, «Ещё» adds the rest, a search starts over', () => {
+  const state: any = { query: '' };
+  const nodes = contactsNodes({ people: Array.from({ length: 70 }, (_, i) => person(i + 1)), conversations: [], state, onOpen: () => {} });
+  const [, search, rows] = nodes as any[];
+  assert.equal(rows.children.length, 61);
+  assert.ok(texts([rows.children[0]]).includes('ВАСИЛЁК — директор'));
+  assert.equal(rows.children[60].textContent, 'Ещё 10');
+  rows.children[60].onclick();
+  assert.equal(rows.children.length, 70);
+  search.value = 'василек';
+  search.oninput();
+  assert.equal(rows.children.length, 61);
+});
+
+test('the card starts with the work, a call and a message per number, and the chats', () => {
+  const written: string[] = [];
+  const opened: string[] = [];
+  const box: any = personCard(person(1), { counterparties: [], tasks: [], people: [], savePerson: () => {},
+    conversations: [{ key: 'tel:+375290000001', title: 'Тестовый 001', last: '2026-11-21T10:00:00Z' }],
+    writeTo: (chat: any) => written.push(chat.key), openChat: (key: string) => opened.push(key) });
+  const nodes = all(box);
+  assert.equal(nodes[1].textContent, 'ВАСИЛЁК — директор');
+  const call = nodes.find((node) => node.tag === 'a');
+  assert.equal(call.href, 'tel:+375290000001');
+  const labelled = (label: string) => nodes.find((node) => node.attributes['aria-label'] === label);
+  labelled('Написать +375290000001: SMS').onclick();
+  labelled('Написать +375290000001: Viber').onclick();
+  assert.deepEqual(written, ['sms|+375290000001', 'viber|+375290000001']);
+  nodes.find((node) => node.textContent === 'Открыть чат: Тестовый 001').onclick();
+  assert.deepEqual(opened, ['tel:+375290000001']);
+});

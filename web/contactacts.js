@@ -1,0 +1,83 @@
+// A contact as the address book shows it and the ways to reach them: the company and job (Google copies and
+// counterparties — the owner keeps names bare, the company in «Компания»), a call and a first message per number, and
+// the chats the contact already has. `contactName`, `contactWork`, `reachOptions` and `numberAccounts` are pure.
+import { CHANNELS, accountInfo, channelBadge } from './channels.js';
+import { accountTitle } from './tgbubble.js';
+import { conversationParty } from './cardtalk.js';
+
+const jobs = (person, counterparties) => {
+  const byId = new Map(counterparties.map((item) => [item.id, item.title]));
+  return [
+    ...(person.google ?? []).filter((copy) => !copy.deleted).flatMap((copy) => copy.organizations ?? []).map(({ name, title }) => ({ company: name ?? '', title: title ?? '' })),
+    ...(person.roles ?? []).filter((role) => byId.has(role.counterparty)).map((role) => ({ company: byId.get(role.counterparty), title: role.title ?? '' })),
+  ];
+};
+
+// The name to show: a contact Google knows only by a company arrived named by its number — the company names it.
+export function contactName(person, counterparties = []) {
+  const unnamed = person.name === 'Без имени' || [...(person.phones ?? []), ...(person.emails ?? [])].includes(person.name);
+  return (unnamed && jobs(person, counterparties).find((job) => job.company)?.company) || person.name;
+}
+
+// «Компания — должность», comma between several; the company already used as the name is not repeated.
+export function contactWork(person, counterparties = []) {
+  const name = contactName(person, counterparties);
+  const lines = jobs(person, counterparties).map(({ company, title }) => [company === name ? '' : company, title].filter(Boolean).join(' — '));
+  return [...new Set(lines.filter(Boolean))].join(', ');
+}
+
+// The accounts a number can be written to first: SMS (the phone), and with a country code — Viber and WhatsApp.
+export const numberAccounts = (number) => ['sms', ...(number.startsWith('+') ? [...CHANNELS.map((item) => item.key).filter((key) => key.startsWith('whatsapp_')), 'viber'] : [])];
+
+// { numbers: [{ number, chats — to write to first }], conversations — the contact's existing ones, the newest first }.
+export function reachOptions(person, conversations, counterparties = []) {
+  const title = contactName(person, counterparties);
+  const numbers = person.points.filter((point) => point.startsWith('tel:')).map((point) => point.slice(4))
+    .map((number) => ({ number, chats: numberAccounts(number).map((account) => ({ key: `${account}|${number}`, account, chat_id: number, title, group: false })) }));
+  const points = new Set(person.points);
+  const known = conversations.filter((item) => points.has(conversationParty(item) ?? item.key))
+    .sort((a, b) => String(b.last ?? '').localeCompare(String(a.last ?? '')));
+  return { numbers, conversations: known };
+}
+
+function element(tag, className, text) {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (text !== undefined) node.textContent = text;
+  return node;
+}
+
+function chip(tag, info, text, label) {
+  const node = element(tag, 'chip reach-chip');
+  node.append(channelBadge(info, undefined, 18), element('span', '', text));
+  node.setAttribute('aria-label', label);
+  return node;
+}
+
+// The block on top of the person card. ctx: { conversations, counterparties, openChat(key), writeTo(chat) }.
+export function contactActions(person, ctx) {
+  const reach = reachOptions(person, ctx.conversations ?? [], ctx.counterparties);
+  const nodes = [];
+  const work = contactWork(person, ctx.counterparties);
+  if (work) nodes.push(element('p', 'reach-work', work));
+  for (const { number, chats } of reach.numbers) {
+    const chips = element('div', 'chips reach-chips');
+    const call = chip('a', { key: 'phone', glyph: 'call' }, 'Позвонить', `Позвонить ${number}`);
+    call.href = `tel:${number}`;
+    chips.append(call, ...chats.map((item) => {
+      const name = accountTitle(item.account);
+      const node = chip('button', accountInfo(item.account), name, `Написать ${number}: ${name}`);
+      node.type = 'button';
+      node.onclick = () => ctx.writeTo?.(item);
+      return node;
+    }));
+    nodes.push(element('p', 'picker-section', number), chips);
+  }
+  for (const item of reach.conversations) {
+    const open = element('button', 'link-button card-link', `Открыть чат: ${item.title}`);
+    open.type = 'button';
+    open.onclick = () => ctx.openChat?.(item.key);
+    nodes.push(open);
+  }
+  return nodes;
+}

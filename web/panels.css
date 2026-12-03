@@ -347,3 +347,10 @@ dialog.plus-menu::backdrop { background: rgb(0 0 0 / 55%); }
 .box-menu-count { min-width: 22px; text-align: right; color: var(--muted); font-variant-numeric: tabular-nums; }
 .task-add-batch { width: 100%; box-sizing: border-box; min-height: 120px; resize: vertical; }
 .task-add-pack { margin-right: auto; }
+
+/* The address book: the company under a name; on the card — a call and a first message per number. */
+.contact-work { display: block; font-size: var(--fs-sm); overflow-wrap: anywhere; }
+.contacts-more { display: block; width: 100%; min-height: 48px; }
+.reach-work { margin: 0; overflow-wrap: anywhere; }
+.reach-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.reach-chip { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; text-decoration: none; }
