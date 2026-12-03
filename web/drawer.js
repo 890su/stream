@@ -221,7 +221,7 @@ export function setupDrawer({ feed, onContact, onTask = () => {}, onPerson = () 
     drawer.setAttribute('aria-label', mode === 'tasks' && inFeed ? 'Фильтры ленты' : TITLES[mode]);
     if (drawer.hidden) return; // drawn when it opens
     if (mode === 'conversations') {
-      bodies.conversations.replaceChildren(...convGroupNodes({ conversations: feed.conversations(), tags: feed.tagFilter(), active: convFilter.get(),
+      bodies.conversations.replaceChildren(...convGroupNodes({ conversations: feed.conversations(), views: feed.views(), tags: feed.tagFilter(), active: convFilter.get(),
         onPick: (id) => { convFilter.set(id); render(); leaveFor(() => onGroups()); } }));
     } else if (mode === 'contacts') {
       const known = new Map(feed.conversations().map((item) => [item.key, item]));

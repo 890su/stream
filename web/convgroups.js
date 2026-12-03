@@ -2,12 +2,13 @@
 // решения · С задачами · Прочитанные · Архив — each with its count; a tap shows the group in the centre (convfilter.js).
 import { CONV_FILTERS, filterCounts } from './convfilter.js';
 import { icon } from './icons.js';
+import { dueReminders } from './notes.js';
 
-// `conversations` — all of them (conversations.js), narrowed by the tag filter like the centre; `active` — the chosen
-// group; `onPick(id)`.
-export function convGroupNodes({ conversations, tags = [], active, onPick }) {
+// `conversations` — all of them (conversations.js), narrowed by the tag filter like the centre; `views` — all messages,
+// for the tile of fired reminders; `active` — the chosen group; `onPick(id)`.
+export function convGroupNodes({ conversations, views = [], tags = [], active, onPick }) {
   const tagged = (view) => tags.every((tag) => view.tags.includes(tag));
-  const counts = filterCounts(conversations.filter((item) => item.views.some(tagged)));
+  const counts = filterCounts(conversations.filter((item) => item.views.some(tagged)), { reminders: Boolean(dueReminders(views, { tags })) });
   const box = document.createElement('div');
   box.className = 'view-panel conv-groups';
   for (const { id, title, icon: iconName } of CONV_FILTERS) {

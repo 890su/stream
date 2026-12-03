@@ -10,6 +10,7 @@ import { handledToday } from './queue.js';
 import { createArchive } from './convarchive.js';
 import { PULSE_DEFAULTS } from './pulse.js';
 import { filterConversations } from './convfilter.js';
+import { reminderTile } from './notesview.js';
 
 const EMPTY = {
   all: 'Чатов вне архива нет.',
@@ -28,13 +29,14 @@ function element(tag, className, text) {
 
 // `scroller`, `list` — the centre; `render(options)` — the centre's redraw (pin, reveal); `active()` — the queue is on
 // screen; `open(key)` — a tap on a tile opens that conversation.
-export function createQueueHome({ scroller, list, render, active, hasOlder, loadOlder, convQuick, limits, open }) {
+export function createQueueHome({ scroller, list, render, active, hasOlder, loadOlder, convQuick, limits, open, openReminders }) {
   const pages = createArchive({ scroller, list, active, hasOlder, loadOlder,
     render: ({ pin = null } = {}) => render({ quiet: true, pin }) });
 
   // `conversations` — all of them with their queue (conversations.js); `filter` — the group; `tags` — the tag filter;
-  // `questions` — the AI's waiting questions by message (questions.js), «❓ …» on a tile.
-  function nodes({ conversations, filter = 'all', tags, counterparties, questions = new Map(), now = new Date() }) {
+  // `questions` — the AI's waiting questions by message (questions.js), «❓ …» on a tile; `reminders` — the notes whose
+  // time has come (notes.js dueReminders), one tile on top of «Все» and «Непрочитанные».
+  function nodes({ conversations, filter = 'all', tags, counterparties, questions = new Map(), reminders = null, now = new Date() }) {
     const tagged = (view) => tags.every((tag) => view.tags.includes(tag));
     const shown = conversations.filter((item) => item.views.some(tagged));
     const hotHours = (limits.pulse ?? PULSE_DEFAULTS).hot_wait_hours;
@@ -48,7 +50,9 @@ export function createQueueHome({ scroller, list, render, active, hasOlder, load
       } });
     };
     const items = filterConversations(shown, filter);
+    const top = reminders && (filter === 'all' || filter === 'new') ? [reminderTile(reminders, { now, onOpen: openReminders })] : [];
     if (!items.length) {
+      if (top.length) return top;
       if (tags.length) return [element('div', 'empty', 'Под фильтр ничего не подходит.')];
       if (filter === 'new') {
         const done = element('div', 'empty queue-done');
@@ -58,7 +62,7 @@ export function createQueueHome({ scroller, list, render, active, hasOlder, load
       return [element('div', 'empty', EMPTY[filter] ?? EMPTY.all)];
     }
     // Only the archive grows from older journal pages: what waits is loaded at once (feedpage.js, `fillSince`).
-    return pages.nodes(items, tile, filter, filter === 'archive');
+    return [...top, ...pages.nodes(items, tile, filter, filter === 'archive')];
   }
 
   return { nodes };

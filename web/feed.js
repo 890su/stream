@@ -4,7 +4,7 @@
 // Задачи (a task list by the panel's filter) and Лента (all messages in a row: bursts, chains, day pills); filters,
 // paging and live updates. A redraw keeps the row the reader looks at where it was; back from a conversation the
 // queue shows the tile it was opened from.
-import { isNote, showNotes } from './notes.js';
+import { dueReminders, isNote, showNotes } from './notes.js';
 import { createNotesList } from './notesview.js';
 import { listEntries, cachedEvents, cacheEvents } from './db.js';
 import { createMediaLoader, createPager } from './feedpage.js';
@@ -45,7 +45,7 @@ const OLD_MODES = { cases: 'conversations', messages: 'feed' }; // views saved b
 const DEFAULT_CONVERSATIONS = { queue: { since: '2026-11-13T00:00:00Z', snooze: { minutes: [15, 60, 180], noon: { hour: 12, until_hour: 11 }, evening: { hour: 18, until_hour: 17 },
   tomorrow_day: { hour: 13, from_hour: 17 }, morning: { hour: 9 } } } };
 
-export function setupFeed({ notify, onQueue, limits, onRender = () => {}, onOpenTask = () => {}, onOpenConversation = () => {}, taskCard = () => null, quick = null, convQuick = null, onMoreLists = () => {}, projectActions = null, goalActions = null, filterActions = null, noteActions = null, onEdit = null }) {
+export function setupFeed({ notify, onQueue, limits, onRender = () => {}, onOpenTask = () => {}, onOpenConversation = () => {}, taskCard = () => null, quick = null, convQuick = null, onMoreLists = () => {}, projectActions = null, goalActions = null, filterActions = null, noteActions = null, onOpenNotes = () => {}, onEdit = null }) {
   const scroller = document.querySelector('#messages');
   const list = document.querySelector('#feed-list');
   const historyState = document.querySelector('#history-state');
@@ -111,7 +111,7 @@ export function setupFeed({ notify, onQueue, limits, onRender = () => {}, onOpen
 
   const pinRow = (node) => rowOnScreen(scroller, list, node);
   const home = createQueueHome({ scroller, list, render: (options) => draw(options), active: atQueue, hasOlder, loadOlder, convQuick, limits,
-    open: (key) => onOpenConversation(key) });
+    open: (key) => onOpenConversation(key), openReminders: () => { notesList.show('fired'); onOpenNotes(); } });
   const notesList = createNotesList({ redraw: () => render({ quiet: true }), actions: noteActions, queueConfig: () => queueConfig(), hasOlder, loadOlder });
 
   // `keep` — { key, top }: the header that was tapped stays where it was; `quiet` — no animation of new rows;
@@ -225,7 +225,8 @@ export function setupFeed({ notify, onQueue, limits, onRender = () => {}, onOpen
     const filtered = Boolean((mode === 'feed' && sourceFilter) || tagFilter.size || conversationKey);
     if (atQueue()) {
       // The conversations of the group chosen in the left panel, the newest on top (queuehome.js, convfilter.js).
-      children.push(...home.nodes({ conversations: convList, filter: convFilter.get(), tags: [...tagFilter], counterparties: counterpartyList, questions: asked, now }));
+      children.push(...home.nodes({ conversations: convList, filter: convFilter.get(), tags: [...tagFilter], counterparties: counterpartyList, questions: asked,
+        reminders: dueReminders(projected, { tags: [...tagFilter], now }), now }));
     } else if (mode === 'now') {
       // The dashboard: in work on top, paused and next under it (dashboard.js).
       const viewsOf = (task) => task.messages.map((id) => views.get(id)).filter(Boolean);
@@ -382,7 +383,7 @@ export function setupFeed({ notify, onQueue, limits, onRender = () => {}, onOpen
   return { listHead: () => (mode === 'tasks' ? taskHead : mode === 'notes' ? notesList.head() : null), noteFilter: notesList.show, keyOf: (id) => convKeys.get(id), pulseCount: pulseTotal, refresh, loadOlder, hasOlder, render: draw, receive, jump, setShowArchive, setTagFilter, tagFilter: () => [...tagFilter], setMode, mode: () => mode, taskViews, setTaskFilter, taskFilter, taskFilters: () => taskFilters, taskMatches,
     task: (id) => taskList.find((task) => task.id === id),
     openConversation, noteMode: () => noteMode, setNoteMode, setChatScope: (fn) => { chatScope = fn; }, conversation: () => current, queueConfig, conversationKey: () => conversationKey, conversations: () => convList,
-    questions: () => asked, proposals: () => proposalList, rechecks: (taskId) => rechecks.get(taskId) ?? [], waitingCount: () => waitingCount(convList),
+    questions: () => asked, proposals: () => proposalList, rechecks: (taskId) => rechecks.get(taskId) ?? [], waitingCount: () => waitingCount(convList) + (dueReminders(viewList) ? 1 : 0),
     setSourceFilter, sourceFilter: () => sourceFilter, tasks: () => taskList,
     projects: () => projectList, project: currentProject, setProject, people: () => peopleList, counterparties: () => counterpartyList, contexts: () => contextsAll, goals: () => goalsAll, filters: () => filtersAll, goal: currentGoal, knownTags: () => [...new Set(taskList.flatMap((task) => task.tags ?? []))].sort((a, b) => a.localeCompare(b, 'ru')),
     setShowDone, showDone: () => showDone,

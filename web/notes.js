@@ -48,6 +48,13 @@ export const reminderOf = (view, now = new Date()) => (!view.remind ? null : Dat
 export const firedNotes = (views, now = new Date()) => liveNotes(views).filter((view) => reminderOf(view, now) === 'fired')
   .sort((a, b) => Date.parse(b.remind.until) - Date.parse(a.remind.until));
 
+// What the tile «Напоминания · заметки» of «Чат» says: how many fired reminders carry every chosen tag, and the latest
+// of them; null — no tile.
+export function dueReminders(views, { tags = [], now = new Date() } = {}) {
+  const fired = firedNotes(views, now).filter((view) => tags.every((tag) => view.tags.includes(tag)));
+  return fired.length ? { count: fired.length, latest: fired[0] } : null;
+}
+
 export const NOTE_FILTERS = [
   { id: 'all', title: 'Все' },
   { id: 'free', title: 'Без связей' },

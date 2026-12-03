@@ -6,7 +6,7 @@ import { conversationKeys, conversations, isArchived } from '../web/conversation
 // @ts-expect-error Browser modules are deliberately buildless JavaScript.
 import { filterConversations, filterCounts } from '../web/convfilter.js';
 // @ts-expect-error Browser modules are deliberately buildless JavaScript.
-import { draftOf, filterNotes, firedNotes, isNote, linkItems, noteCount, noteEntries, noteLinks, reminderOf, showNotes } from '../web/notes.js';
+import { draftOf, dueReminders, filterNotes, firedNotes, isNote, linkItems, noteCount, noteEntries, noteLinks, reminderOf, showNotes } from '../web/notes.js';
 // @ts-expect-error Browser modules are deliberately buildless JavaScript.
 import { createNoteActions } from '../web/notesview.js';
 // @ts-expect-error Browser modules are deliberately buildless JavaScript.
@@ -152,4 +152,17 @@ test('the server refuses broken note corrections', () => {
   assert.throws(() => checkCorrectionShape(correction(target, 'refs', '2026-12-03T09:00:00') as any));
   assert.throws(() => checkCorrectionShape(correction(target, 'remind', '2026-12-03T09:00:00') as any));
   checkCorrectionShape(correction(target, 'unremind', '2026-12-03T09:00:00') as any);
+});
+
+test('fired reminders make one tile of «Чат», counted in «Все» and «Непрочитанные»', () => {
+  const first = note('2026-12-01T09:00:00', 'позвонить', { payload: { tags: ['#дом'] } });
+  const second = note('2026-12-01T09:01:00', 'оплатить');
+  const state = fold([first, second, correction(first.id, 'remind', '2026-12-01T09:02:00', { until: '2026-12-02T10:00:00' }),
+    correction(second.id, 'remind', '2026-12-01T09:03:00', { until: '2026-12-03T11:00:00' })]);
+  const due = dueReminders(state.views, { now });
+  assert.deepEqual([due.count, due.latest.id], [2, second.id]);
+  assert.equal(dueReminders(state.views, { tags: ['#дом'], now }).count, 1);
+  assert.equal(dueReminders(state.views, { now: new Date('2026-12-01T12:00:00') }), null);
+  const counts = filterCounts(state.list, { reminders: true });
+  assert.deepEqual([counts.all, counts.new, counts.decide, counts.archive], [1, 1, 0, 0]);
 });

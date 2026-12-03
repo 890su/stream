@@ -1,5 +1,5 @@
-// The list «Заметки» (CONCEPT.md §2.13): every note, the newest on top, with what it is linked to (a tap opens it) and
-// its reminder. Filters «Все» · «Без связей» · «С напоминанием» (· «Напомнить сейчас» while one has fired) and tags.
+// The list «Заметки» (CONCEPT.md §2.13) and the tile of fired reminders in «Чат». The list: every note, the newest on
+// top, with what it is linked to (a tap opens it) and its reminder. Filters «Все» · «Без связей» · «С напоминанием» (· «Напомнить сейчас» while one has fired) and tags.
 // feed.js places the nodes and draws each note's bubble; the filter and the tags are kept while the app runs.
 import { dayKey, dayLabel } from './days.js';
 import { setIcon } from './icons.js';
@@ -33,6 +33,32 @@ function chip(className, text, onClick, iconName = null) {
 }
 
 const moment = new Intl.DateTimeFormat('ru', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
+const clock = new Intl.DateTimeFormat('ru', { hour: '2-digit', minute: '2-digit' });
+const shortDay = new Intl.DateTimeFormat('ru', { day: 'numeric', month: 'short' });
+const KIND_WORDS = { voice: 'Голосовое', photo: 'Фото', file: 'Файл', link: 'Ссылка' };
+
+// «Напоминания · заметки» in «Чат»: the notes whose time has come, as one tile of their own. `due` — dueReminders();
+// `onOpen()` shows them in the list «Заметки». No swipes: a reminder is cleared or put off on the note itself.
+export function reminderTile(due, { now = new Date(), onOpen }) {
+  const { count, latest } = due;
+  const at = new Date(latest.remind.until);
+  const words = latest.text.replace(/\s+/g, ' ').trim() || KIND_WORDS[latest.event.kind] || 'Заметка';
+  const row = element('div', 'conv-tile note-due unread');
+  const body = element('button', 'conv-body');
+  body.type = 'button';
+  body.setAttribute('aria-label', `Напоминания, заметки: ${count}. ${words}`);
+  const main = element('div', 'conv-main');
+  const head = element('div', 'conv-head');
+  head.append(setIcon(element('span', 'note-due-icon'), 'bell'), element('span', 'conv-title', 'Напоминания · заметки'));
+  main.append(head, element('div', 'conv-snippet', words));
+  const side = element('div', 'conv-side');
+  side.append(element('span', 'conv-time', at.toDateString() === now.toDateString() ? clock.format(at) : shortDay.format(at)),
+    element('span', 'conv-badge', count > 99 ? '99+' : String(count)));
+  body.append(main, side);
+  body.onclick = () => onOpen();
+  row.append(body);
+  return row;
+}
 
 // What the list does to a note and where its links lead. `details()` — the right panel (details.js), set up after the
 // feed.

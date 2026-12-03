@@ -38,9 +38,11 @@ export function filterConversations(list, id) {
     .sort((a, b) => time(b.last) - time(a.last) || a.key.localeCompare(b.key));
 }
 
-// How many conversations each group holds: { all, new, decide, tasks, read, archive }.
-export function filterCounts(list) {
-  return Object.fromEntries(CONV_FILTERS.map(({ id }) => [id, id === 'archive' ? archiveList(list.filter(real)).length : list.filter((item) => real(item) && IN_GROUP[id](item)).length]));
+// How many conversations each group holds: { all, new, decide, tasks, read, archive }. `reminders` — notes have fired:
+// their one tile counts in «Все» and «Непрочитанные».
+export function filterCounts(list, { reminders = false } = {}) {
+  const tile = (id) => (reminders && (id === 'all' || id === 'new') ? 1 : 0);
+  return Object.fromEntries(CONV_FILTERS.map(({ id }) => [id, id === 'archive' ? archiveList(list.filter(real)).length : list.filter((item) => real(item) && IN_GROUP[id](item)).length + tile(id)]));
 }
 
 const KEY = 'stream.convFilter';

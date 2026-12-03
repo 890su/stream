@@ -57,3 +57,9 @@
 .note-window-footer .chip { min-height: 44px; }
 .note-window-footer .note-erase { margin-right: auto; color: var(--danger); }
 @media (min-width: 700px) { .note-window-layer { align-items: center; } .recipient-sheet.note-window { width: min(520px, 100%); border-radius: 14px; } }
+
+/* «Напоминания · заметки» on top of «Чат»: a tile like a conversation’s, marked pale yellow. */
+.conv-tile.note-due, .conv-tile.note-due.unread { background: var(--note-bg); }
+.conv-tile.note-due .conv-body { width: 100%; border: 0; background: none; text-align: left; font: inherit; color: inherit; }
+.note-due-icon { flex: none; display: inline-grid; place-items: center; width: 18px; height: 18px; color: var(--note-meta); }
+.note-due-icon svg { width: 18px; height: 18px; }

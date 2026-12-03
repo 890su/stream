@@ -284,6 +284,7 @@ async function main() {
   const filterActions = { patch: (...args) => filterTools?.patch(...args), edit: (filter) => filterTools?.edit(filter) };
   const feed = setupFeed({ notify, onQueue, filterActions, limits: config, onOpenTask: (id) => details.openTask(id), onOpenConversation: (key) => goView?.('conversations', key),
     quick: quickRef, convQuick: convQuickRef, onMoreLists: () => drawer?.open('tasks'), onEdit: () => taskMoves?.enter(),
+    onOpenNotes: () => goView?.('notes'),
     noteActions: createNoteActions({ queue: (entry) => composerRef.queue(entry), notify, goTo: (key) => goView?.('conversations', key), details: () => details }),
     // The open project (CONCEPT.md §2.11): its changes and a task added to one of its sections.
     projectActions: {
@@ -457,7 +458,11 @@ async function main() {
   // Fallback only: while the live stream is up, new messages arrive without polling.
   setInterval(() => { if (!document.hidden && !live.connected()) feed.refresh(); }, config.feed_refresh_ms);
   // The pulse counts time (waiting hours, minutes in work, midnight): redraw it each minute while it is on screen.
-  setInterval(() => { if (!document.hidden && ['home', 'now', 'notes'].includes(feed.mode())) feed.render(); }, 60_000);
+  setInterval(() => {
+    if (document.hidden) return;
+    if (['home', 'now', 'notes'].includes(feed.mode())) feed.render();
+    else viewSwitch?.update(); // a note's reminder may have fired: the badge of «Чат»
+  }, 60_000);
 
   // Back from Google's sign-in (googlebox.js): say how it went, then drop the mark from the address.
   const googleResult = googleNotice(location.search);
