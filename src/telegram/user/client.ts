@@ -7,7 +7,7 @@ import { actionChanged, stateChanged } from '../../server/system.ts';
 import { ingest, markDeleted } from '../ingest.ts';
 import { toItem } from './convert.ts';
 import { Directory, fullName } from './directory.ts';
-import { Outcomes, sendText } from './send.ts';
+import { Outcomes, passwordError, sendText } from './send.ts';
 import { rejection, retractCopies, wrongUser, type Peer, type WrongUser } from './identity.ts';
 import { serverId, type TdObject, type TgApi, type TgFactory, type TgFiles } from './types.ts';
 
@@ -100,7 +100,11 @@ export class TelegramUser {
   async submitPassword(password: string): Promise<void> {
     if (!this.#api || !this.#waitingPassword) throw new Error('Пароль сейчас не нужен');
     try { await this.#api.invoke({ _: 'checkAuthenticationPassword', password }); }
-    catch (error) { throw new Error(/PASSWORD_HASH_INVALID/.test(messageOf(error)) ? 'Пароль не принят' : `Telegram: ${messageOf(error)}`); }
+    catch (error) {
+      console.log(`Telegram session ${this.account}: password refused — ${messageOf(error)}`); // Telegram's reason, never the password
+      throw new Error(passwordError(messageOf(error)));
+    }
+    console.log(`Telegram session ${this.account}: password accepted`);
   }
 
   async #connect(): Promise<void> {

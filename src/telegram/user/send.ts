@@ -42,6 +42,14 @@ export function sendError(error: unknown): string {
   return `Telegram: ${text}`.slice(0, 300);
 }
 
+// Why Telegram did not take the account's cloud password.
+export function passwordError(text: string): string {
+  if (/PASSWORD_HASH_INVALID/.test(text)) return 'Пароль не принят — проверьте раскладку и регистр букв';
+  const wait = /(?:retry after |FLOOD_WAIT_)(\d+)/.exec(text)?.[1];
+  if (wait) return `Слишком много попыток: Telegram просит подождать ${Math.ceil(Number(wait) / 60)} мин`;
+  return `Telegram: ${text}`.slice(0, 300);
+}
+
 // The chat must be known to TDLib: a person the bot saw but the session did not is opened by id first.
 async function known(api: TgApi, chatId: number): Promise<void> {
   try { await api.invoke({ _: 'getChat', chat_id: chatId }); }

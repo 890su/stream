@@ -26,6 +26,7 @@ import { setupChatView } from './chatview.js';
 import { setupDetails } from './details.js';
 import { conversationOf } from './conversations.js';
 import { reveal, conceal } from './motion.js';
+import { overWindows } from './toasthost.js';
 import { createDoneCards } from './donecard.js';
 import { createTaskQuick } from './taskquick.js';
 import { createConvQuick } from './convquick.js';
@@ -135,13 +136,14 @@ let noticeTimer;
 
 // A short message at the bottom; `action` adds one button, e.g. undo.
 function notify(message, action) {
-  $('#notice-text').textContent = message;
-  const button = $('#notice-action');
+  notice.querySelector('#notice-text').textContent = message;
+  const button = notice.querySelector('#notice-action');
   button.hidden = !action;
   if (action) {
     button.textContent = action.label;
     button.onclick = () => { conceal(notice); action.run(); };
   }
+  overWindows(notice); // over an open window, or it is drawn under it
   reveal(notice);
   clearTimeout(noticeTimer);
   noticeTimer = setTimeout(() => conceal(notice), action ? 6000 : 4500);
