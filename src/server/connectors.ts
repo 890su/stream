@@ -47,8 +47,9 @@ export function createConnections({ store, live, ownerToken, telegram, telegramU
   // The owner's own session of an account (api_id and api_hash from the System screen or .env); while it can send, the bot leaves the replies to it.
   const apiKeys = () => { const id = Number(secrets?.get('STREAM_TG_API_ID') ?? process.env.STREAM_TG_API_ID); const hash = secrets?.get('STREAM_TG_API_HASH') ?? process.env.STREAM_TG_API_HASH ?? ''; return Number.isInteger(id) && id > 0 && hash ? { id, hash } : null; };
   const tgFactory: TgFactory = telegramUser?.factory ?? (async () => (await import('../telegram/user/tdlib.ts')).createTdlib());
-  const sessions = telegramUser ? Object.keys(telegramConfig.accounts).map((account) => new TelegramUser({ account, store, live, dir: join(telegramUser.root, account),
-    factory: tgFactory, credentials: apiKeys, retryMs: telegramUser.retryMs })) : [];
+  const sessions: TelegramUser[] = telegramUser ?Object.keys(telegramConfig.accounts).map((account) => new TelegramUser({ account, store, live, dir: join(telegramUser.root, account),
+    factory: tgFactory, credentials: apiKeys, retryMs: telegramUser.retryMs,
+    peers: () => sessions.filter((other) => other.account !== account && other.me).map((other) => ({ account: other.account, me: other.me })) })) : [];
   const sessionOf = (account: string) => sessions.find((session) => session.account === account);
   function syncBot(account: string): void {
     const index = bots.findIndex((bot) => bot.account === account);

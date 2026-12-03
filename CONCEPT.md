@@ -1282,6 +1282,13 @@ them, one session per account, like the WhatsApp linked device (§8.3, `deploy/W
 - **Replies:** the same `outbound` event and the same action as before; the session sends them as the owner in any
   chat, **no 24-hour window**. While a session of the account is ready the bot does not take replies; if it is
   not (signing in, lost), a reply falls back to the bot and its window as before. A doubtful send is never repeated.
+- **A session is its account's user (2026-12-03).** The owner has several accounts in one Telegram app, and a QR
+  can be scanned in the wrong one: then every message of that account is written twice and replies addressed to the
+  other leave from it. On sign-in the session's user is checked against the owner of the account's confirmed bot
+  connection (without one — no two sessions share a user). A wrong one reads and sends nothing and is signed out;
+  the card says whose account it was and which one is needed, next to a new QR. What it had written is retracted
+  from the feed by `delete` corrections with `reason: wrong_account` (the same private chat, message number and time
+  as the real account's copy; replies that in fact left from there) — the journal keeps everything.
 - **Not now:** secret chats (a secret chat lives on one device); channels; calls. Mass sending is not done, a
   session sends only the owner's replies (the account's risk with Telegram is the automation, so nothing else is
   automated).

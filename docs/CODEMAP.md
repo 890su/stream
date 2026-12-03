@@ -65,6 +65,7 @@ the device (`web/projection.js`, `web/taskfold.js`, `web/conversations.js`) — 
 | `client.ts` | one account: sign-in by QR and the cloud password (the QR and password state as the channel's state), updates → journal through `ingest.ts`, the owner's replies sent as the owner (the bot's connector, no 24 h window); `ready` makes the bot leave the replies to it | `TelegramUser` |
 | `convert.ts` | TDLib message → the bot's item (same event id: the message number shifted down by 2²⁰), files, forwards, albums, replies | `toItem` |
 | `directory.ts` | chats and people asked from TDLib and kept: a person or a group is read, never a bot, Saved Messages, a channel or a secret chat | `Directory` |
+| `identity.ts` | whose user a session signed in as (the account's bot connection, the other sessions); a wrong one's copies are retracted from the feed by corrections (`reason: wrong_account`) | `wrongUser`, `rejection`, `retractCopies` |
 | `send.ts` | one send: the pending message, the outcome by `updateMessageSendSucceeded` / `Failed`, Russian reasons | `sendText`, `Outcomes`, `sendError` |
 | `tdlib.ts` | the only file importing TDLib (`tdl` + `prebuilt-tdlib`), quiet log | `createTdlib` |
 | `types.ts` | the narrow shapes (`TgApi`, `TgFiles`, `ChatInfo`), message number helpers | types |

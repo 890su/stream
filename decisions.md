@@ -1943,3 +1943,14 @@ Now рядом с одним делом «в работе» (в Stream одно 
 пишет и отправляет владелец.
 **Affected:** `web/plusmenu.js`, `web/plussheets.js`, `web/taskadd.js`, `web/app.js`, `web/bottomnav.js`, `web/edges.js`, `web/panels.css`,
 `web/screens.css`, `web/taskview.js`, `web/sw.js`, `src/server/static.ts`, `test/plusmenu.test.ts`, `test/taskadd.test.ts`.
+
+## 2026-12-03 — Личный вход Telegram проверяет, чей это аккаунт
+**What:** Сессия аккаунта должна быть его пользователем (по подтверждённому подключению бота; без него — две сессии не бывают
+одним пользователем). Не тот аккаунт: ничего не читает и не шлёт, сессия закрывается (`logOut`), карточка пишет, чей это
+аккаунт и какой нужен, и показывает новый QR. Записанное ею убирается из ленты правками `delete` с `reason: wrong_account`.
+**Why:** вход «BY» отсканировали в польском аккаунте: каждое сообщение PL записывалось дважды, ответы «в BY» уходили из PL;
+владелец: «непонятно, откуда я отправляю и куда отправляю».
+**Rejected:** скрывать дубли в интерфейсе по совпадению текста — причина осталась бы, ответы уходили бы не с того номера;
+оставить неверную сессию подключённой и только предупредить; удалить копии из журнала (журнал только дополняется).
+**Affected:** `CONCEPT.md` §8.2.1, `src/telegram/user/identity.ts`, `client.ts`, `src/store/telegram.ts`,
+`src/server/connectors.ts`, `deploy/TELEGRAM.md`, `test/telegram-identity.test.ts`.

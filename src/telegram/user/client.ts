@@ -8,13 +8,15 @@ import { ingest, markDeleted } from '../ingest.ts';
 import { toItem } from './convert.ts';
 import { Directory, fullName } from './directory.ts';
 import { Outcomes, sendText } from './send.ts';
+import { rejection, retractCopies, wrongUser, type Peer, type WrongUser } from './identity.ts';
 import { serverId, type TdObject, type TgApi, type TgFactory, type TgFiles } from './types.ts';
 
 // The owner's own session of one Telegram account, inside the server like the WhatsApp linked device (CONCEPT.md §8.2.1,
 // deploy/TELEGRAM.md): signs in by a QR (and the cloud password, if the account has one), writes the chats' messages to
 // the journal exactly as the bot does (one event per message, whoever read it first) and sends the owner's replies
 // from the feed as the owner — in any chat, without the bot's 24-hour window. It never shows as online and never marks
-// anything read. Nothing that happens in a handler may stop the server; only ids and states reach the log.
+// anything read. A session signed in as another account's user is signed out at once (identity.ts). Nothing that
+// happens in a handler may stop the server; only ids and states reach the log.
 
 type Info = Record<string, unknown>;
 const messageOf = (error: unknown) => (error instanceof Error ? error.message : String(error)).slice(0, 200);
@@ -39,14 +41,18 @@ export class TelegramUser {
   #hint: string | null = null;
   #waitingPassword = false;
   #me = '';
+  #peers: () => Peer[];             // the other accounts' signed-in sessions
+  #rejected: string | null = null;  // why the last sign-in was refused, until the right account signs in
+  #signingOut: TgApi | null = null; // the refused session, while Telegram closes it
   #state: [SourceState, string | null, Info] | null = null;
   #delay: number;
   #timers = new Set<ReturnType<typeof setTimeout>>();
   #wakers = new Set<() => void>();
 
-  constructor({ account, store, live, dir, factory, credentials, retryMs = 5_000 }: {
-    account: string; store: JournalStore; live: LiveFeed; dir: string; factory: TgFactory; credentials: () => { id: number; hash: string } | null; retryMs?: number;
+  constructor({ account, store, live, dir, factory, credentials, peers = () => [], retryMs = 5_000 }: {
+    account: string; store: JournalStore; live: LiveFeed; dir: string; factory: TgFactory; credentials: () => { id: number; hash: string } | null; peers?: () => Peer[]; retryMs?: number;
   }) {
+    this.#peers = peers;
     this.account = account;
     this.connector = telegramConfig.accounts[account]!.user_connector;
     this.replies = telegramConfig.accounts[account]!.connector;
@@ -63,6 +69,8 @@ export class TelegramUser {
   get qr(): string | null { return this.#qr; }
   // True while the session can send: the bot then leaves the replies to it.
   get ready(): boolean { return this.#ready; }
+  // The signed-in Telegram user, or ''.
+  get me(): string { return this.#me; }
 
   start(): void {
     if (this.#running) return;
@@ -79,6 +87,7 @@ export class TelegramUser {
     this.#running = false;
     this.#ready = false;
     this.#qr = null;
+    this.#me = '';
     for (const timer of this.#timers) { clearTimeout(timer); clearInterval(timer); }
     this.#timers.clear();
     for (const wake of [...this.#wakers]) wake();
@@ -128,7 +137,7 @@ export class TelegramUser {
         this.#outcomes.settle(update.old_message_id, { ok: false, error: String(update.error?.message ?? 'error') });
         return;
       case 'updateDeleteMessages':
-        if (update.is_permanent && !update.from_cache) markDeleted(this.account, String(update.chat_id), (update.message_ids as number[]).map(serverId), new Date().toISOString(), this.#store, this.#live);
+        if (this.#ready && update.is_permanent && !update.from_cache) markDeleted(this.account, String(update.chat_id), (update.message_ids as number[]).map(serverId), new Date().toISOString(), this.#store, this.#live);
         return;
       default: return;
     }
@@ -151,7 +160,7 @@ export class TelegramUser {
         return;
       case 'authorizationStateWaitOtherDeviceConfirmation':
         this.#qr = state.link;
-        this.#health('login_required', 'отсканируйте QR на экране «Система»: Telegram → Настройки → Устройства → Подключить устройство', { qr: true, qr_refresh_s: config.qr_refresh_s });
+        this.#health('login_required', this.#rejected ?? 'отсканируйте QR на экране «Система»: Telegram → Настройки → Устройства → Подключить устройство', { qr: true, qr_refresh_s: config.qr_refresh_s });
         return;
       case 'authorizationStateWaitPassword':
         this.#qr = null;
@@ -162,6 +171,9 @@ export class TelegramUser {
       case 'authorizationStateReady': {
         this.#qr = null;
         const me = await api.invoke({ _: 'getMe' });
+        const wrong = wrongUser(this.account, String(me.id), this.#store.connections.list(), this.#peers());
+        if (wrong) return this.#refuse(api, fullName(me), wrong);
+        this.#rejected = null;
         this.#me = String(me.id);
         this.#directory!.setMe(me.id);
         await api.invoke({ _: 'setOption', name: 'online', value: { _: 'optionValueBoolean', value: false } }).catch(() => {});
@@ -185,11 +197,35 @@ export class TelegramUser {
         return;
       case 'authorizationStateClosed':
         this.#ready = false;
+        if (this.#signingOut === api) { this.#signedOut(api); return; }
         if (this.#api === api) { this.#api = null; this.#later(this.#backoff()); this.#health('error', 'связь с Telegram закрыта, подключаюсь снова', { qr: false }); }
         return;
       default:
         this.#health('error', 'Telegram просит вход по номеру и коду — поддерживается только вход по QR', { qr: false });
     }
+  }
+
+  // The wrong account signed in: nothing of it is read or sent, its copies leave the feed, and Telegram is asked to end
+  // this session — a new connection then shows a new QR.
+  async #refuse(api: TgApi, user: string, wrong: WrongUser): Promise<void> {
+    this.#ready = false;
+    this.#qr = null;
+    this.#me = '';
+    this.#rejected = rejection(user, this.account, wrong);
+    const retracted = wrong.real ? retractCopies(this.#store, this.#live, this.account, wrong.real) : 0;
+    console.log(`Telegram session ${this.account}: signed in as ${wrong.real ? `the ${wrong.real} account` : 'another account'} — signing out; ${retracted} copies retracted`);
+    this.#health('login_required', this.#rejected, { qr: false });
+    this.#signingOut = api;
+    try { await api.invoke({ _: 'logOut' }); }
+    catch (error) { console.error(`Telegram session ${this.account}: sign-out failed — ${messageOf(error)}`); this.#signedOut(api); }
+  }
+
+  #signedOut(api: TgApi): void {
+    if (this.#signingOut !== api) return;
+    this.#signingOut = null;
+    if (this.#api !== api) return;
+    this.#drop();
+    this.#later(this.#retryMs);
   }
 
   // Closes the session's TDLib and removes its database; the next connection starts clean.
