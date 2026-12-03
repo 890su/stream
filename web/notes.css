@@ -40,6 +40,13 @@
 .note-chip-icon svg { width: 16px; height: 16px; }
 .note-links .note-chip-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .note-more { align-self: center; margin: 4px auto 12px; }
+.notes-search { margin: 8px 4px; }
+.note-navigation .drawer-summary { display: flex; align-items: center; gap: 8px; min-height: 48px; }
+.note-navigation .drawer-summary .drawer-title { flex: 1; min-width: 0; }
+.note-navigation .row-icon { width: 20px; height: 20px; flex: none; }
+.note-navigation .view-row, .note-clear { min-height: 48px; }
+.note-facet-items { padding-left: 12px; }
+.note-navigation .drawer-summary:focus-visible { outline: 2px solid var(--link); outline-offset: -2px; }
 
 /* The note window (notewindow.js): a sheet over the input like the quick task, over the keyboard on a phone. */
 .recipient-sheet.note-window { margin-bottom: 0; padding: 8px 12px 12px; max-height: min(85vh, calc(100dvh - env(keyboard-inset-height, 0px) - 16px)); }

@@ -1,7 +1,7 @@
 ---
 project_id: stream
 status: active
-updated: 2026-11-24
+updated: 2026-12-04
 ---
 
 # Stream — concept
@@ -21,9 +21,10 @@ updated: 2026-11-24
   answer, tap «Готово» and correct the triage.
 - **Model.** An append-only event journal; recomputable layers over it: normalization → interpretation → tasks
   and actions. Every task leads back to its source message. Edits, archive, delete and status changes are events too.
-- **Screen.** «Беседы» — the queue in three sections (Новые · Ждут решения · Прочитанные, then the archive), the longest waiting on top, handled top-down; a
+- **Screen.** «Чат» is the home screen. Queue states are Новые · Ждут решения · Прочитанные, then the archive;
+  the current flat list shows the latest conversations first, with groups in the left panel (§2.5/§5). A
   conversation is always two: me and a person (or a group chat). «Задачи» — what to do (the pulse, saved lists); a
-  task opens full-screen with its people and the conversation with each (2026-11-20). The message feed is a technical
+  task opens full-screen with its people and the conversation with each. «Заметки» is a separate entity (§2.13). The message feed is a technical
   view from the menu. Input is one row at the bottom.
 - **How it works.** New messages are triaged in batches after a pause (AI now, scripts later), the conversation read
   together with the interlocutor's records: link to a record (by the system), propose a change, make a record, ask,
@@ -175,7 +176,7 @@ request and the job given to a partner).
   whole conversation. One person's conversations merge across channels once
   the contact directory exists (P7); before that — by Telegram user id.
 - Participants have no roles; roles belong to tasks (§2.8).
-- **Always two** (2026-11-20, `docs/plans/2026-11-20-queue-and-task-screen-design.md`): me and a person, or me and
+- **Always two** (2026-11-20, `docs/DOCUMENTATION.md`): me and a person, or me and
   a group chat. A task's people are not merged into one conversation: several people are several conversations of
   one task. From stage 3 of that design the key is the person (a contact of the directory) across all their channels,
   with a main channel (`primary` of the contact); an address without a contact stays its own conversation.
@@ -517,7 +518,7 @@ of others (`others_in_context`) with their last messages, chats and last activit
   чем». ✓ applies the whole proposal; a waiting proposal holds the conversation in the queue. Since v21 the link of
   messages to an existing record (`link`) is applied by the system with «↩» to undo; new tasks are made by the triage
   itself.
-- **Unconfirmed tasks** (owner, 2026-11-21, `triage-ai-v16`, docs/plans/2026-11-21-workspace-redesign-design.md): a
+- **Unconfirmed tasks** (owner, 2026-11-21, `triage-ai-v16`, docs/DOCUMENTATION.md): a
   conversation's record is empty, unconfirmed or real. The System screen chooses how the AI makes new tasks:
   «ИИ предлагает — я подтверждаю» (default: `task_change.unconfirmed: true`) or «ИИ создаёт сразу». An unconfirmed task
   shows only in its conversation («ИИ: «…»» ✓ ✕ with the reason) and under «Неподтверждённые»; the owner's ✓ or any
@@ -764,6 +765,14 @@ stable ids in the journal and one condition language; the journal's order is the
 
 ### 2.13 Notes (2026-12-03)
 
+**Notebook navigation (owner, 2026-12-03).** «Заметки» replaces the standalone «Контакты» navigation button.
+Its left panel contains note filters: «Все», «Без связей», «С напоминанием», due reminders when present,
+then collapsible facets for tags, linked contacts, organizations and tasks. A text search narrows notes.
+Facets refer to explicit note links, not guessed mentions. Picking a filter opens its notes in the centre;
+the latest notes come first except reminders, which follow reminder time. The note filter is independent
+of chat/task filters. Choosing «Все» resets the notebook filter. Counts use the journal currently loaded;
+older pages remain available from the list. This extends the existing note model, without a new event kind.
+
 **A note is an entity of its own** (owner, 2026-12-03: «заметки — это не отдельный чат со мной в чатах; скорее как
 задачи, только без признака выполнения»). It is my record with no addressee and nothing to be done. Notes are not a
 conversation: «Я · мои записи» is gone from the queue, from «Контакты» and from the badges.
@@ -795,7 +804,7 @@ stand in «Чат» as **one tile of their own, «Напоминания · за
 the badge). It opens those notes; «Готово» clears a reminder, «Отложить» sets a new time; the tile leaves with the last
 one. No push yet.
 
-**The list «Заметки»**: a button in the top bar and a row in the «Задачи» panel, with the count. Newest on top; filters
+**The list «Заметки»**: its own navigation section, with the top-bar shortcut retained. Newest on top; filters
 «Все» · «Без связей» · «С напоминанием» and the tag filter; every note shows what it is linked to (a tap opens it) and its
 reminder. Archived and deleted notes leave the list. The AI triage still reads my notes as before: what it proposes on a
 note is shown under it and in «Задачи» (Неподтверждённые, «Ждут решения ИИ»).
@@ -864,17 +873,40 @@ are to be brought to §2.5 / §2.8 with step 3 (new versions).
 
 ## 5. Interface: our own app
 
-Input, feed and tasks live in one app: a PWA installed on Android; later the same code in a native shell for
-notifications and calls (§8). Telegram is not an input channel; it is a source of the two accounts' chats (§8.2).
+**Navigation buttons and chat directory (owner, 2026-12-03).** The panel modes are «Чат · Задачи · Заметки».
+On a docked, visible left column, a first press changes its content; pressing its selected button opens the default
+in the centre («Все» chats, «Сегодня» tasks, all notes). When the left column is not docked, a press opens that
+section's panel; pressing the same button again closes it, and pressing another section changes the open panel
+without closing it or opening a default in the centre. This applies to narrow windows with a mouse too.
+The phone's «План» button remains separate. System back closes an overlay panel once; changing its section
+must not stack extra drawer history entries. Opening a row/filter closes the overlay and opens its content.
 
-**One screen: centre, filters left, details right** (2026-11-18):
+«Контакты» is no longer a top-level mode. After all existing chat group/filter rows, a thin divider precedes
+the switch «Контакты | Организации», initially «Контакты». Contacts keep their latest-message order and search.
+Organizations expand/collapse to their contacts, ordered by the newest message among those contacts;
+contacts inside a group use the same order. Equal times use the displayed name, missing times go last.
+Use explicit counterparty roles and active Google organization fields; group Google-only company names for display,
+without merging directory records. A contact may appear in several organizations. Keep unassigned contacts under
+«Без организации». Expand/collapse and searching do not open a conversation or mark it read.
+Picking a contact keeps the existing chat/person-card behavior. The old stored `contacts` panel mode migrates to «Чат».
+
+**Reading rule (documentation reconciliation, 2026-12-03):** dated paragraphs below retain the evolution
+of the interface. Later owner decisions override older layouts; do not rebuild an older dashboard,
+input-row view switch or task card from a historical paragraph. The current navigation table below,
+the 2026-12-02/03 refinements and §2.13 are the entry points; open acceptance checks are in `docs/OWNER-CHECKS.md`.
+
+Input, feed and tasks live in one app: a PWA installed on Android, with a separate Kotlin phone companion
+for calls and SMS (§8.1). Telegram is a source of the two accounts' chats; own TDLib sessions and the bot connector
+are distinct transports (§8.2/§8.2.1).
+
+**One screen: centre, filters left, details right** (current navigation, 2026-12-03):
 
 | Where | Question | What |
 |---|---|---|
-| Centre | what am I looking at | «Беседы» or «Задачи» (switch in the input row); the technical «Лента» from the ⋮ menu |
-| Left | how to narrow it | filters per view (the filter icon in the top bar) |
+| Centre | what am I looking at | «Чат», a task list/card, «Заметки», a contact or the plan; technical «Лента» from ⋮ |
+| Left | how to narrow it | «Чат · Задачи · Заметки», conversation groups and directory, task lists and notebook facets |
 | Right | what is this | details of what was tapped: a task, a conversation or a message |
-| Bottom | what to say | the input row, always there; above it the tags and recipients row (§2.9) |
+| Bottom | what to say | input with chosen links/recipients (§2.9); on a phone, section navigation below it; tag suggestions temporarily off (§2.2) |
 
 **Task card as a conversation 2026-11-22** (owner; it overrides the card described below where they differ): a task
 reads like a conversation. On top — the title, the line of dates and the counterparty (when, due, project, repeat)
@@ -960,7 +992,7 @@ day of a task of mine in it (its planned start, due date or reminder) or a new i
 first; with no such task — until a new incoming message. On the task day the tile says «сегодня: <задача>» (or
 «просрочено: …») until I deal with the conversation that day.
 
-**Redesign 2026-11-21** (`docs/plans/2026-11-21-workspace-redesign-design.md`, deploy 1 of 2 shipped; it overrides
+**Redesign 2026-11-21** (`docs/DOCUMENTATION.md`, deploy 1 of 2 shipped; it overrides
 what follows where they differ): the left panel has three bodies switched by flat icons at its foot — «Беседы» (the
 queue with its archive, favourites, search), «Контакты» (the address book) and «Задачи» (filters: current, active,
 control, waiting, future, unconfirmed, done, cancelled; projects, saved views, tags); the mode is kept on the device.
@@ -974,7 +1006,7 @@ task's title folding its run, and «≡» — are gone with the topics). A task 
 them and shows that person's conversation; a swipe moves to the next person, whose tile goes leftmost once typing starts. ✨ at
 the right of the tags row: «Создать задачу», «Завершить задачу»; AI help and translation later.
 
-**Redesign 2026-11-20** (`docs/plans/2026-11-20-queue-and-task-screen-design.md`, stage by stage; what it replaces
+**Redesign 2026-11-20** (`docs/DOCUMENTATION.md`, stage by stage; what it replaces
 below holds until its stage ships): the queue of conversations is the root screen — the system back always ends
 there; the left panel has one layout for «Беседы» and «Задачи», with a queue shortcut, conversation search, task
 filters and pinned conversations. A task opens in the centre with a completion mark, title, editable
@@ -1095,7 +1127,7 @@ the companion send a pulse; a lost pulse or login is a service message in the fe
 exclusions («Не отслеживать») and their return are here too. The pulse is current state in its own table, not the
 journal; only state transitions go to the journal.
 
-**The conversation on a phone** (owner, 2026-12-01, review `docs/reviews/2026-12-01-mobile-ui-review.md` step 1;
+**The conversation on a phone** (owner, 2026-12-01, archived mobile review step 1; archive inventory: `docs/DOCUMENTATION.md`;
 before: four rows over the messages, three under them, a row of icons under every message):
 - **one row on top**: ←, the name with the channel quiet beside it, one line under it — the conversation's task (a tap
   opens it, «+N» for more) or how long it waits; ⏱ and 🗄; ⋮ — «В конец очереди», «+ Задача» (no task yet), «Контакт»,
@@ -1390,6 +1422,7 @@ questions, «Не учтено»), week (forgotten things resurfacing, client pr
 
 ## 11. Open questions
 
-- Contact and counterparty directory (P7): store, Google sync, overlap with iCRM — `decisions.md`.
+- Contact and counterparty directory (P7): the journal directory and read-only Google import exist;
+  owner acceptance, two-way writes, phone contacts and overlap with iCRM remain open — `PLAN.md`.
 - Planfix: a plan with API access for the mirror (P14 stage 7).
 - The naserwis.pl Google profile: is it verified and since when (for reviews).

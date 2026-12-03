@@ -1,6 +1,4 @@
-// The list «Заметки» (CONCEPT.md §2.13) and the tile of fired reminders in «Чат». The list: every note, the newest on
-// top, with what it is linked to (a tap opens it) and its reminder. Filters «Все» · «Без связей» · «С напоминанием» (· «Напомнить сейчас» while one has fired) and tags.
-// feed.js places the nodes and draws each note's bubble; the filter and the tags are kept while the app runs.
+// Renders notebook notes and reminder tiles using independent filters controlled by the notebook's left panel.
 import { dayKey, dayLabel } from './days.js';
 import { setIcon } from './icons.js';
 import { NOTE_FILTERS, filterNotes, linkItems, liveNotes, reminderOf } from './notes.js';
@@ -83,11 +81,16 @@ export function createNoteActions({ queue, notify, goTo, details }) {
 // of «Отложить»; `hasOlder()` / `loadOlder()` — the journal's earlier pages.
 export function createNotesList({ redraw, actions, queueConfig, hasOlder, loadOlder }) {
   let filter = 'all';
-  const chosen = new Set(); // tags picked on the list
+  let selection = { tags: [], facet: null, query: '' }; // independent of chat/task filters
   let shown = PAGE;
   let head = { title: 'Заметки' };
 
-  const pick = (next) => { filter = NOTE_FILTERS.some((item) => item.id === next) ? next : 'all'; shown = PAGE; };
+  const pick = (next) => {
+    const change = typeof next === 'string' ? { filter: next, tags: [], facet: null, query: '' } : next;
+    if (change.filter !== undefined) filter = NOTE_FILTERS.some((item) => item.id === change.filter) ? change.filter : 'all';
+    selection = { ...selection, ...change };
+    shown = PAGE;
+  };
   const again = (change) => { change(); redraw(); };
 
   function card(view, { node, context, now }) {
@@ -109,33 +112,16 @@ export function createNotesList({ redraw, actions, queueConfig, hasOlder, loadOl
 
   // `views` — all messages; `context` — { keys, tasksById, conversations, people, counterparties }; `tags` — the tag
   // filter of the left panel; `node(view)` — the note's bubble.
-  function nodes({ views, context, tags = [], now = new Date(), node }) {
+  function nodes({ views, context, now = new Date(), node }) {
     const all = liveNotes(views);
-    for (const tag of chosen) if (!all.some((view) => view.tags.includes(tag))) chosen.delete(tag);
-    const wanted = [...new Set([...tags, ...chosen])];
-    const count = (id) => filterNotes(all, { filter: id, tags: wanted, ...context, now }).length;
+    const wanted = selection.tags;
+    const count = (id) => filterNotes(all, { ...context, ...selection, filter: id, now }).length;
     if (filter === 'fired' && !count('fired')) filter = 'all';
-    const found = filterNotes(all, { filter, tags: wanted, ...context, now });
-    head = { title: 'Заметки', count: found.length };
+    const found = filterNotes(all, { ...context, ...selection, filter, now });
+    const label = selection.facet?.title || wanted.join(', ') || (filter === 'all' ? '' : NOTE_FILTERS.find((item) => item.id === filter)?.title);
+    head = { title: label ? `Заметки · ${label}` : 'Заметки', count: found.length };
 
-    const filters = element('div', 'chips note-filters');
-    for (const { id, title } of NOTE_FILTERS) {
-      const total = count(id);
-      if (id === 'fired' && !total) continue;
-      const item = chip(filter === id ? 'on' : 'suggest', `${title}${total ? ` ${total}` : ''}`, () => again(() => pick(id)));
-      item.setAttribute('aria-pressed', String(filter === id));
-      filters.append(item);
-    }
-    const uses = new Map();
-    for (const view of all) for (const tag of view.tags) uses.set(tag, (uses.get(tag) ?? 0) + 1);
-    const tagRow = element('div', 'chips note-tags');
-    for (const [tag] of [...uses].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'ru'))) {
-      const on = chosen.has(tag);
-      const item = chip(on ? 'on' : 'suggest', tag,() => again(() => { if (on) chosen.delete(tag); else chosen.add(tag); shown = PAGE; }));
-      item.setAttribute('aria-pressed', String(on));
-      tagRow.append(item);
-    }
-    const out = [filters, ...(uses.size ? [tagRow] : [])];
+    const out = [];
 
     let day;
     for (const view of found.slice(0, shown)) {
@@ -144,11 +130,11 @@ export function createNotesList({ redraw, actions, queueConfig, hasOlder, loadOl
       if ((filter === 'all' || filter === 'free') && dayKey(date) !== day) { day = dayKey(date); out.push(element('div', 'date-pill', dayLabel(date))); }
       out.push(card(view, { node, context, now }));
     }
-    if (!found.length) out.push(element('div', 'empty', wanted.length ? 'С такими метками заметок нет.' : EMPTY[filter]));
+    if (!found.length) out.push(element('div', 'empty', wanted.length || selection.facet || selection.query ? 'По этим фильтрам заметок нет.' : EMPTY[filter]));
     if (found.length > shown) out.push(chip('suggest note-more', `Показать ещё · ${found.length - shown}`, () => again(() => { shown += PAGE; })));
     else if (hasOlder()) out.push(chip('suggest note-more', 'Загрузить раньше', () => loadOlder()));
     return out;
   }
 
-  return { nodes, show: pick, head: () => head };
+  return { nodes, show: pick, selection: () => ({ ...selection, filter, tags: [...selection.tags] }), head: () => head };
 }

@@ -6,7 +6,7 @@
 import { CONV_FILTERS, convFilter } from './convfilter.js';
 
 const TITLES = { now: 'Сейчас', notes: 'Заметки', feed: 'Лента' };
-const SECTIONS = { contacts: 'Контакты', plan: 'План' }; // a phone's panels over the whole width (bottomnav.js)
+const SECTIONS = { conversations: 'Чат', tasks: 'Задачи', notes: 'Заметки', plan: 'План' };
 
 // Where the system back goes when it lands on `state` in view `mode`: the view under it (a conversation opened over
 // a list), else the queue; null — nothing to do here (an entry of a panel, a card or the view itself, or home).

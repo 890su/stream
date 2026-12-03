@@ -1,3 +1,6 @@
+<!-- Preserves dated review findings; current tasks are maintained in PLAN.md. -->
+> Состояние 2026-12-03: это обзор на 19 ноября, не текущая версия. Замечания перед применением перепроверять; открытые темы — PLAN.md и docs/OWNER-CHECKS.md.
+
 # Разбор проекта новыми навыками — 2026-11-19
 
 Навыки: `process-mapper` (процессы как есть и как надо), `business-rule-extractor` (правила),

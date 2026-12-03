@@ -2,17 +2,37 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 // @ts-expect-error Browser modules are deliberately buildless JavaScript.
-import { navActive, NAV } from '../web/bottomnav.js';
+import { navActive, NAV, setupBottomNav } from '../web/bottomnav.js';
 
 test('four sections; a panel over the centre wins, then the view', () => {
-  assert.deepEqual(NAV.map((item: any) => item.title), ['Чат', 'Задачи', 'План', 'Контакты']);
+  assert.deepEqual(NAV.map((item: any) => item.title), ['Чат', 'Задачи', 'План', 'Заметки']);
   assert.equal(navActive({ mode: 'home' }), 'home');
   assert.equal(navActive({ mode: 'conversations' }), 'home');
   assert.equal(navActive({ mode: 'feed' }), 'home');
   assert.equal(navActive({ mode: 'tasks' }), 'tasks');
   assert.equal(navActive({ mode: 'now' }), 'tasks');
-  assert.equal(navActive({ mode: 'notes' }), 'tasks'); // «Заметки» is a list of the Задачи section
+  assert.equal(navActive({ mode: 'notes' }), 'notes');
   assert.equal(navActive({ mode: 'tasks', planner: true }), 'plan');
-  assert.equal(navActive({ mode: 'home', drawerOpen: true, drawerMode: 'contacts', planner: true }), 'contacts');
+  assert.equal(navActive({ mode: 'home', drawerOpen: true, drawerMode: 'notes', planner: true }), 'notes');
+  assert.equal(navActive({ mode: 'tasks', drawerOpen: true, drawerMode: 'conversations' }), 'home');
   assert.equal(navActive({ mode: 'tasks', drawerOpen: true, drawerMode: 'tasks' }), 'tasks'); // the filters belong to Задачи
+});
+
+test('switching an open overlay updates its section title callback without navigating the centre', () => {
+  class Node {
+    children: any[] = []; dataset: any = {}; hidden = false; textContent = '';
+    classList = { toggle() {}, contains: () => false };
+    append(node: any) { this.children.push(node); }
+    setAttribute() {} removeAttribute() {}
+    querySelector() { return new Node(); }
+  }
+  const host = new Node();
+  (globalThis as any).document = { createElement: () => new Node(), querySelector: (selector: string) => selector === '#bottom-nav' ? host : null, body: new Node() };
+  const state = { mode: 'tasks', drawerOpen: true, drawerMode: 'tasks' };
+  let title = ''; let centreChanges = 0;
+  const nav = setupBottomNav({ state: () => state, waiting: () => 0, go: () => centreChanges++,
+    pressDrawer: (mode: string) => { state.drawerMode = mode; }, onChange: () => { title = nav.section(); } });
+  host.children.find((button) => button.dataset.nav === 'notes').onclick();
+  assert.equal(title, 'notes');
+  assert.equal(centreChanges, 0);
 });

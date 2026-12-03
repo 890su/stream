@@ -233,7 +233,7 @@ export function setupFeed({ notify, onQueue, limits, onRender = () => {}, onOpen
       children.push(...dashboardNodes({ tasks: taskList, projects: projectList, viewsOf, now, quick, config: limits.pulse ?? PULSE_DEFAULTS, onOpen: onOpenTask }));
     } else if (mode === 'notes') {
       // Every note with what it is linked to and its reminder (notesview.js, CONCEPT.md §2.13).
-      children.push(...notesList.nodes({ views: projected, tags: [...tagFilter], now, node,
+      children.push(...notesList.nodes({ views: projected, now, node,
         context: { keys: convKeys, tasksById, conversations: convList, people: peopleList, counterparties: counterpartyList } }));
     } else if (mode === 'tasks') {
       // A saved list, or one project by its sections (taskview.js, CONCEPT.md §5, §2.11).
@@ -380,7 +380,7 @@ export function setupFeed({ notify, onQueue, limits, onRender = () => {}, onOpen
   // The view switch on «Беседы» counts tasks for today.
   const pulseTotal = () => pulseCount(pulseBlocks({ tasks: taskList, now: new Date(), config: limits.pulse ?? PULSE_DEFAULTS }));
 
-  return { listHead: () => (mode === 'tasks' ? taskHead : mode === 'notes' ? notesList.head() : null), noteFilter: notesList.show, keyOf: (id) => convKeys.get(id), pulseCount: pulseTotal, refresh, loadOlder, hasOlder, render: draw, receive, jump, setShowArchive, setTagFilter, tagFilter: () => [...tagFilter], setMode, mode: () => mode, taskViews, setTaskFilter, taskFilter, taskFilters: () => taskFilters, taskMatches,
+  return { listHead: () => (mode === 'tasks' ? taskHead : mode === 'notes' ? notesList.head() : null), noteFilter: notesList.show, noteSelection: notesList.selection, keyOf: (id) => convKeys.get(id), pulseCount: pulseTotal, refresh, loadOlder, hasOlder, render: draw, receive, jump, setShowArchive, setTagFilter, tagFilter: () => [...tagFilter], setMode, mode: () => mode, taskViews, setTaskFilter, taskFilter, taskFilters: () => taskFilters, taskMatches,
     task: (id) => taskList.find((task) => task.id === id),
     openConversation, noteMode: () => noteMode, setNoteMode, setChatScope: (fn) => { chatScope = fn; }, conversation: () => current, queueConfig, conversationKey: () => conversationKey, conversations: () => convList,
     questions: () => asked, proposals: () => proposalList, rechecks: (taskId) => rechecks.get(taskId) ?? [], waitingCount: () => waitingCount(convList) + (dueReminders(viewList) ? 1 : 0),

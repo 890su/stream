@@ -18,5 +18,11 @@
   "burst_gap_min": 5,
   "collapse_chars": 600,
   "collapse_lines": 12,
-  "sms_delay_s": 60
+  "sms_delay_s": 60,
+  "notes_navigation": [
+    { "field": "tags", "title": "Метки", "icon": "tag" },
+    { "field": "people", "kind": "person", "title": "Контакты", "icon": "person" },
+    { "field": "counterparties", "kind": "counterparty", "title": "Организации", "icon": "group" },
+    { "field": "tasks", "kind": "task", "title": "Задачи", "icon": "task" }
+  ]
 }

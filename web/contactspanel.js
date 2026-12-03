@@ -62,6 +62,18 @@ function age(ts) {
   return days <= 0 ? 'сегодня' : `${days} дн. назад`;
 }
 
+// Reused inside organizations: opening a row keeps the existing chat/person-card behavior.
+export function contactRow(contact, onOpen) {
+  const row = element('button', 'drawer-contact contact-row');
+  row.type = 'button';
+  row.dataset.contact = contact.id ?? contact.key;
+  row.append(element('span', 'drawer-title', contact.name),
+    ...(contact.work ? [element('span', 'contact-work', contact.work)] : []),
+    element('span', 'drawer-count', [contact.phone === contact.name ? null : contact.phone, age(contact.last)].filter(Boolean).join(' · ')));
+  row.onclick = () => onOpen(contact);
+  return row;
+}
+
 // The next page comes by itself when «Ещё» scrolls into view; a tap on it does the same.
 function watchEnd(more) {
   if (typeof IntersectionObserver !== 'function') return;
@@ -101,15 +113,7 @@ export function contactsNodes({ people, conversations, counterparties = [], stat
     const listed = new Set(list.map((contact) => contact.key));
     const chats = query ? findConversations(query).filter((item) => !listed.has(item.key)) : [];
     const shown = state.shown ?? PAGE;
-    const contacts = list.slice(0, shown).map((contact) => {
-      const row = element('button', 'drawer-contact contact-row');
-      row.type = 'button';
-      row.append(element('span', 'drawer-title', contact.name),
-        ...(contact.work ? [element('span', 'contact-work', contact.work)] : []),
-        element('span', 'drawer-count', [contact.phone === contact.name ? null : contact.phone, age(contact.last)].filter(Boolean).join(' · ')));
-      row.onclick = () => onOpen(contact);
-      return row;
-    });
+    const contacts = list.slice(0, shown).map((contact) => contactRow(contact, onOpen));
     if (list.length > shown) {
       const more = element('button', 'link-button contacts-more', `Ещё ${list.length - shown}`);
       more.type = 'button';

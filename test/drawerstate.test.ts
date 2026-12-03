@@ -8,7 +8,8 @@ import { boxShortcuts } from '../web/viewpanel.js';
 
 // The left panel's mode, kept on the device (design 2026-11-21).
 test('panel mode: the stored value or tasks', () => {
-  assert.equal(panelMode('contacts'), 'contacts');
+  assert.equal(panelMode('contacts'), 'conversations', 'the old standalone directory moves into Chat');
+  assert.equal(panelMode('notes'), 'notes');
   assert.equal(panelMode('tasks'), 'tasks');
   assert.equal(panelMode(null), 'tasks');
   assert.equal(panelMode('conversations'), 'conversations');
@@ -20,7 +21,18 @@ test('a press on the pressed button of a wide screen opens the default; any othe
   assert.equal(modePress('tasks', 'conversations', true), 'show');
   assert.equal(modePress('conversations', 'conversations', true), 'default');
   assert.equal(modePress('tasks', 'tasks', true), 'default');
-  assert.equal(modePress('tasks', 'tasks', false), 'show', 'a phone has the bottom navigation instead');
+  assert.equal(modePress('tasks', 'tasks', false, false), 'open');
+  assert.equal(modePress('tasks', 'tasks', false, true), 'close');
+  assert.equal(modePress('tasks', 'notes', false, true), 'show');
+  assert.equal(modePress('notes', 'notes', true), 'default');
+});
+
+test('a hidden panel opens its selected section too; switching an overlay never opens a default', () => {
+  for (const shown of ['tasks', 'notes', 'conversations']) for (const pressed of ['tasks', 'notes', 'conversations']) {
+    assert.equal(modePress(shown, pressed, false, false), 'open');
+    assert.equal(modePress(shown, pressed, false, true), shown === pressed ? 'close' : 'show');
+    assert.equal(modePress(shown, pressed, true, true), shown === pressed ? 'default' : 'show');
+  }
 });
 
 test('the default of «Задачи» is the box «Сегодня», the same view as its row in the panel', () => {

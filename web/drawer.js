@@ -1,7 +1,4 @@
-// The left panel switches between the groups of «Чат», the lists of «Задачи» and the contacts. The choice is kept on
-// this device. On a phone the panel slides in over the centre (the top-bar icon or a swipe from the left); on a wide
-// screen it is a column with the switch at its foot: a press shows the mode in the panel, one more on the same button
-// opens the mode's default in the centre (owner, 2026-12-03). The panel has no heading — the switch names it.
+// Shows chat groups and their directory, task lists or notebook filters, with docked and overlay navigation.
 import { placeEdges } from './edges.js';
 import { sourceKey } from './projection.js';
 import { viewPanel } from './viewpanel.js';
@@ -9,22 +6,17 @@ import { viewStore } from './viewstore.js';
 import { accountTitle } from './tgbubble.js';
 import { isWide, onWideChange } from './layout.js';
 import { holdRender } from './holdrender.js';
-import { contactsNodes } from './contactspanel.js';
+import { chatDirectoryNodes } from './chatdirectory.js';
+import { notePanelNodes } from './notepanel.js';
+import { panelMode, modePress } from './panelnav.js';
+export { panelMode, modePress } from './panelnav.js';
 import { favourites, searchConversations } from './favourites.js';
 import { convGroupNodes } from './convgroups.js';
-import { liveNotes } from './notes.js';
 import { convFilter } from './convfilter.js';
 
-const MODES = ['conversations', 'tasks', 'contacts'];
+const MODES = ['conversations', 'tasks', 'notes'];
 const MODE_KEY = 'stream.panelMode';
-const TITLES = { conversations: 'Чат', contacts: 'Контакты', tasks: 'Задачи' }; // the panel's accessible name
-
-// The stored mode, or «Задачи».
-export const panelMode = (stored) => (MODES.includes(stored) ? stored : 'tasks');
-
-// What a press on a button of the switch does: 'show' the mode's content in the panel, or — the button is the one
-// already pressed on a wide screen — open its 'default' in the centre.
-export const modePress = (shown, pressed, wide) => (wide && shown === pressed ? 'default' : 'show');
+const TITLES = { conversations: 'Чат', notes: 'Заметки', tasks: 'Задачи' };
 
 // The default of «Задачи»: the box «Сегодня» (the default of «Чат» is the group «Все»).
 export const TODAY_VIEW = Object.freeze({ when: 'all', whose: 'all', where: {}, box: 'today' });
@@ -39,7 +31,7 @@ function element(tag, className, text) {
 // `onContact(key)` — open a conversation; `onPerson(id)` — a person's card on the right; `onTasks()` — show the list
 // of the chosen filter; `onNow()` — the dashboard; `onGroups()` — show the chosen group of conversations (the queue).
 export function setupDrawer({ feed, onContact, onTask = () => {}, onPerson = () => {}, onTasks = () => {}, onNow = () => {}, onNotes = () => {}, onGroups = () => {},
-  pinned = () => [], onFilterChange, onCreateProject = () => {}, onCreateGoal = () => {}, filterTools = null, defaultMode = () => null }) {
+  pinned = () => [], noteGroups = [], notePageSize, onFilterChange, onCreateProject = () => {}, onCreateGoal = () => {}, filterTools = null, defaultMode = () => null }) {
   const drawer = document.querySelector('#drawer');
   const backdrop = document.querySelector('#drawer-backdrop');
   const bodies = Object.fromEntries(MODES.map((name) => [name, document.querySelector(`#panel-${name}`)]));
@@ -100,17 +92,21 @@ export function setupDrawer({ feed, onContact, onTask = () => {}, onPerson = () 
     try { localStorage.setItem(MODE_KEY, mode); } catch { /* storage may be blocked */ }
     if (draw) render();
   }
-  // The same as picking the default row in the panel; «Контакты» has nothing to show in the centre — its search is next.
+  // The same as picking the default row; opening the notebook resets only its own filters.
   const openDefault = {
     conversations: () => { convFilter.set('all'); render(); onGroups(); },
     tasks: () => { viewStore.replace(TODAY_VIEW); onTasks(); },
-    contacts: () => bodies.contacts.querySelector('.contacts-search')?.focus(),
+    notes: () => { feed.noteFilter('all'); onNotes(); },
   };
+  function press(next) {
+    const action = modePress(mode, next, isWide(), isOpen());
+    if (action === 'default') openDefault[next]();
+    else if (action === 'close') close();
+    else if (action === 'open') open(next);
+    else setMode(next);
+  }
   for (const button of drawer.querySelectorAll('.panel-modes [data-panel]')) {
-    button.onclick = () => {
-      const next = button.dataset.panel;
-      if (modePress(mode, next, isWide()) === 'default') openDefault[next](); else setMode(next);
-    };
+    button.onclick = () => press(button.dataset.panel);
   }
 
   // The screen swipe from the left (swipezones.js: an edge, or before the first tab) opens the drawer; right to left
@@ -186,7 +182,6 @@ export function setupDrawer({ feed, onContact, onTask = () => {}, onPerson = () 
       onNewFilter: () => filterTools?.edit(null), onEditFilter: (filter) => filterTools?.edit(filter), onSaveFilter: (title, view) => filterTools?.saveView(title, view), onMigrateFilters: () => filterTools?.migrate(),
       expanded, onCreateProject, onCreateGoal, inTasks: feed.mode() === 'tasks', showApply: !isWide() || feed.mode() !== 'tasks',
       now: { on: feed.mode() === 'now', count: feed.pulseCount(), open: () => leaveFor(() => onNow()) },
-      notes: { on: feed.mode() === 'notes', count: liveNotes(feed.views()).length, open: () => leaveFor(() => onNotes()) },
       done() { leaveFor(() => onTasks()); },
     }));
   }
@@ -223,13 +218,18 @@ export function setupDrawer({ feed, onContact, onTask = () => {}, onPerson = () 
     if (mode === 'conversations') {
       bodies.conversations.replaceChildren(...convGroupNodes({ conversations: feed.conversations(), views: feed.views(), tags: feed.tagFilter(), active: convFilter.get(),
         onPick: (id) => { convFilter.set(id); render(); leaveFor(() => onGroups()); } }));
-    } else if (mode === 'contacts') {
       const known = new Map(feed.conversations().map((item) => [item.key, item]));
-      bodies.contacts.replaceChildren(...contactsNodes({ people: feed.people(), conversations: feed.conversations(), counterparties: feed.counterparties(), state: contactsState,
+      bodies.conversations.append(...chatDirectoryNodes({ people: feed.people(), conversations: feed.conversations(), counterparties: feed.counterparties(), state: contactsState,
         pinned: favourites(pinned()).map((item) => ({ ...item, last: known.get(item.key)?.last ?? null })),
         search: (query) => searchConversations(feed.conversations(), query),
         onConversation: (key) => leaveFor(() => onContact(key)),
         onOpen: (contact) => leaveFor(() => { if (contact.key) onContact(contact.key); if (contact.id) onPerson(contact.id); }) }));
+    } else if (mode === 'notes') {
+      const context = { keys: new Map(feed.views().map((view) => [view.id, feed.keyOf(view.id)])), tasksById: new Map(feed.tasks().map((task) => [task.id, task])),
+        people: feed.people(), counterparties: feed.counterparties(), conversations: feed.conversations() };
+      bodies.notes.replaceChildren(...notePanelNodes({ views: feed.views(), context, groups: noteGroups, state: feed.noteSelection(), expanded, pageSize: notePageSize,
+        onPick: (selection) => { feed.noteFilter(selection); render(); leaveFor(onNotes); },
+        onSearch: (query) => { feed.noteFilter({ query }); if (feed.mode() === 'notes') feed.render({ quiet: true }); } }));
     } else {
       if (inFeed) renderSources(); else renderTaskFilters();
       renderTags();
@@ -254,5 +254,5 @@ export function setupDrawer({ feed, onContact, onTask = () => {}, onPerson = () 
   const held = holdRender(drawer, () => { if (!drawer.hidden) render(); });
   // The screen swipe from the left (swipezones.js) opens the panel following the finger.
   const swipeDrag = { begin: (point) => begin(point, true, true), move, end };
-  return { render: held, close, open, isOpen, drag: swipeDrag, mode: () => mode };
+  return { render: held, close, open, press, isOpen, drag: swipeDrag, mode: () => mode };
 }

@@ -1,21 +1,18 @@
-// The bottom navigation on a phone (owner, 2026-12-01, review docs/reviews/2026-12-01-mobile-ui-review.md step 2):
-// Чат · Задачи · План · Контакты — any section in one tap. Чат is the queue, Задачи the list of the chosen view
-// (a tap on it again opens the filters on the left), План the days on the right, Контакты the directory on the left;
-// both panels open over the whole width from here. Hidden in a conversation, a task card, while typing and on a wide
-// screen (the columns are there). navActive is pure — tested in node.
+// Routes narrow-screen navigation to toggleable Chat, Tasks and Notes panels and the separate day planner.
 
 export const NAV = [
   { id: 'home', title: 'Чат', icon: '<path d="M20 14a3 3 0 0 1-3 3h-6l-5 3v-3a3 3 0 0 1-2-3V7a3 3 0 0 1 3-3h10a3 3 0 0 1 3 3z"/><path d="M8 9h8m-8 4h5"/>' },
   { id: 'tasks', title: 'Задачи', icon: '<rect x="4.5" y="4.5" width="15" height="15" rx="2.5"/><path d="m8.5 12 2.5 2.5 4.5-5"/>' },
   { id: 'plan', title: 'План', icon: '<rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 9.5h17M8 3v4M16 3v4M7.5 13h3M13.5 13h3M7.5 16.5h3"/>' },
-  { id: 'contacts', title: 'Контакты', icon: '<circle cx="12" cy="8.5" r="3.5"/><path d="M5 19.5c.8-3.6 3.6-5.5 7-5.5s6.2 1.9 7 5.5"/>' },
+  { id: 'notes', title: 'Заметки', icon: '<rect x="5" y="3" width="15" height="18" rx="2"/><path d="M9 3v18M3 7h4m-4 5h4m-4 5h4m5-9h5m-5 4h5"/>' },
 ];
 
 // Which section is in front: a panel opened over the centre wins, then the centre's view.
 export function navActive({ mode, drawerOpen = false, drawerMode = null, planner = false }) {
-  if (drawerOpen && drawerMode === 'contacts') return 'contacts';
+  if (drawerOpen) return { conversations: 'home', tasks: 'tasks', notes: 'notes' }[drawerMode] ?? 'home';
   if (planner) return 'plan';
-  if (mode === 'tasks' || mode === 'now' || mode === 'notes') return 'tasks';
+  if (mode === 'notes') return 'notes';
+  if (mode === 'tasks' || mode === 'now') return 'tasks';
   return 'home';
 }
 
@@ -63,14 +60,13 @@ export function setupBottomNav(deps) {
   async function pick(id) {
     const state = deps.state();
     const active = navActive(state);
-    if (id === active && id !== 'tasks') return;
-    if (id === 'tasks' && active === 'tasks') { deps.openDrawer('tasks'); return; } // again — the filters
-    if (id !== 'contacts' && state.drawerOpen) { deps.closeDrawer(); await settled(); }
+    if (id === 'plan' && active === 'plan') return;
+    if (id === 'plan' && state.drawerOpen) { deps.closeDrawer(); await settled(); }
     if (id !== 'plan' && state.planner) { deps.closePlanner(); await settled(); }
-    if (id === 'home' || id === 'tasks') await deps.go(id);
+    if (id !== 'plan') deps.pressDrawer(id === 'home' ? 'conversations' : id);
     if (id === 'plan') deps.openPlanner();
-    if (id === 'contacts') deps.openDrawer('contacts');
     update();
+    deps.onChange?.(); // switching an open panel changes its top-bar title too
   }
 
   function update() {
@@ -85,9 +81,9 @@ export function setupBottomNav(deps) {
     const badge = buttons.get('home').querySelector('.nav-badge');
     badge.hidden = !waiting;
     badge.textContent = waiting > 99 ? '99+' : String(waiting || '');
-    document.body.classList.toggle('panel-screen', active === 'contacts' || active === 'plan');
+    document.body.classList.toggle('panel-screen', active === 'plan');
     // «+» (plusmenu.js) stands over the sections, not over a side panel that is not one: the task filters, a card.
-    document.body.classList.toggle('plus-covered', Boolean(state.card || (state.drawerOpen && state.drawerMode !== 'contacts')));
+    document.body.classList.toggle('plus-covered', Boolean(state.card || state.drawerOpen));
     // «План» as a section is named by the top bar; over a conversation or a task card the panel keeps its head and ×.
     const covered = document.body.classList.contains('in-chat') || document.querySelector('#task-screen:not([hidden])');
     document.body.classList.toggle('plan-screen', active === 'plan' && !covered);
@@ -95,7 +91,8 @@ export function setupBottomNav(deps) {
 
   // The panel that fills the screen and has no head of its own — the top bar names it (viewswitch.js).
   function section() {
-    if (navActive(deps.state()) === 'contacts') return 'contacts';
+    const state = deps.state();
+    if (state.drawerOpen) return state.drawerMode;
     return document.body.classList.contains('plan-screen') ? 'plan' : null;
   }
 

@@ -185,7 +185,7 @@ function setupMessageActions(feed, composer, config, openNote) {
   onCancelSend((view) => system.cancelSend(view, (text) => composer.prefill(text))); // an SMS in its minute (tgbubble.js)
   filterTools = setupFilters({ feed, queue: composer.queue, notify, store: viewStore, open: (view) => { viewStore.replace(view); goView?.('tasks'); } });
   drawer = setupDrawer({
-    feed, filterTools,
+    feed, filterTools, noteGroups: config.notes_navigation, notePageSize: config.default_page_size,
     onCreateGoal: (title) => composer.queue(makeGoalChange(crypto.randomUUID(), { op: 'create', title, status: 'active' })).catch((error) => notify(error.message)),
     onCreateProject: (project) => composer.queue(makeProjectChange(crypto.randomUUID(), { op: 'create', status: 'active', ...project })).catch((error) => notify(error.message)),
     onContact: (key) => goView?.('conversations', key),
@@ -199,7 +199,7 @@ function setupMessageActions(feed, composer, config, openNote) {
     pinned: () => composer.pinned(),
     onFilterChange: updateFilter,
     // ▯ on a phone opens what fits the section: the task filters in Задачи, the conversations elsewhere.
-    defaultMode: () => (['tasks', 'now', 'notes'].includes(feed.mode()) ? 'tasks' : 'conversations'),
+    defaultMode: () => feed.mode() === 'notes' ? 'notes' : ['tasks', 'now'].includes(feed.mode()) ? 'tasks' : 'conversations',
   });
   // «☑+» under a message (msgtask.js): a task with this message, its interlocutor and their counterparty.
   const quickTask = (view) => {
@@ -333,6 +333,8 @@ async function main() {
     waiting: () => feed.waitingCount?.() ?? 0,
     go: (view) => goView?.(view),
     openDrawer: (mode) => drawer?.open(mode),
+    pressDrawer: (mode) => drawer?.press(mode),
+    onChange: () => viewSwitch?.update(),
     closeDrawer: () => drawer?.close(),
     openPlanner: () => details?.openPlanner(),
     closePlanner: () => details?.close(),

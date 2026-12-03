@@ -63,8 +63,11 @@ export const NOTE_FILTERS = [
 ];
 
 // The list «Заметки»: newest first; «С напоминанием» — the nearest time first; every chosen tag must be on the note.
-export function filterNotes(views, { filter = 'all', tags = [], keys, tasksById, now = new Date() } = {}) {
-  const tagged = liveNotes(views).filter((view) => tags.every((tag) => view.tags.includes(tag)));
+export function filterNotes(views, { filter = 'all', tags = [], facet = null, query = '', keys, tasksById, now = new Date() } = {}) {
+  const words = query.toLowerCase().replaceAll('ё', 'е').trim().split(/\s+/).filter(Boolean);
+  const tagged = liveNotes(views).filter((view) => tags.every((tag) => view.tags.includes(tag)))
+    .filter((view) => !facet || [].concat(noteLinks(view, { keys, tasksById })[facet.field] ?? []).includes(facet.id))
+    .filter((view) => words.every((word) => String(view.text ?? '').toLowerCase().replaceAll('ё', 'е').includes(word)));
   if (filter === 'free') return tagged.filter((view) => !isLinked(noteLinks(view, { keys, tasksById })));
   if (filter === 'remind') return tagged.filter((view) => view.remind).sort((a, b) => Date.parse(a.remind.until) - Date.parse(b.remind.until));
   if (filter === 'fired') return firedNotes(tagged, now);
