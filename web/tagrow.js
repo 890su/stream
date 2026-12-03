@@ -4,11 +4,13 @@ const SPARK = '<svg class="spark" viewBox="0 0 24 24" aria-hidden="true"><path d
 const TAG = /^#[\p{L}0-9_-]+$/u;
 
 // Tags in the row above the composer (CONCEPT.md §2.2, §2.9): suggested (off), switched on by the owner, switched on
-// automatically; `lead()` puts the chosen conversation or task and the recipient before them. The link window
-// (linkwindow.js) shows every tag through `ordered()`. Remembers what the owner did with suggestions, which is saved
-// with the message as payload.data.tagging.
+// automatically; `lead()` puts the chosen conversation or task and the recipient before them. With
+// `dictionary.input_suggestions` off (owner, 2026-12-03: the panel is put away for now) nothing is offered or switched on
+// by itself: the row holds only what the owner chose. The link window (linkwindow.js) shows every tag through
+// `ordered()`. Remembers what the owner did with suggestions, which is saved with the message as payload.data.tagging.
 export function createTagRow({ dictionary, getViews, onChange, lead = () => [], override = () => null }) {
   const row = document.querySelector('#tag-chips');
+  const offers = dictionary.input_suggestions !== false;
   const owner = new Set(); // switched on by the owner (row, full list or new tag)
   const auto = new Set(); // switched on by the suggester and still on
   const off = new Set(); // switched on by the suggester, then switched off by the owner
@@ -31,7 +33,7 @@ export function createTagRow({ dictionary, getViews, onChange, lead = () => [], 
     typed = typedTags(text);
     suggestions = suggestTags({ text, stats: currentStats(), dictionary });
     // An automatic tag follows the text: it goes away when the text no longer supports it.
-    const confident = new Set(suggestions.filter((item) => item.auto).map((item) => item.tag));
+    const confident = new Set(offers ? suggestions.filter((item) => item.auto).map((item) => item.tag) : []);
     for (const tag of [...auto]) if (!confident.has(tag)) auto.delete(tag);
     for (const tag of confident) if (!off.has(tag) && !owner.has(tag) && !typed.includes(tag)) auto.add(tag);
     render();
@@ -65,11 +67,13 @@ export function createTagRow({ dictionary, getViews, onChange, lead = () => [], 
     shown = [...new Set([...off, ...suggestions.map((item) => item.tag)])].filter((tag) => !on.includes(tag));
     const other = override();
     if (other) { // a selection: every frequent tag, lit when all selected messages carry it
-      const all = suggestions.map((item) => item.tag);
+      const all = offers ? suggestions.map((item) => item.tag) : [];
       row.replaceChildren(...lead(), ...all.map((tag) => chip(tag, other.stateOf(tag) ? 'on' : 'suggest')));
       return;
     }
-    row.replaceChildren(...lead(), ...on.map((tag) => chip(tag, autoOn.has(tag) ? 'auto' : 'on')), ...shown.map((tag) => chip(tag, 'suggest')));
+    // Panel put away: a typed hashtag is seen in the text itself, so only the tags picked by hand are shown.
+    const inRow = offers ? on : [...owner];
+    row.replaceChildren(...lead(), ...inRow.map((tag) => chip(tag, autoOn.has(tag) ? 'auto' : 'on')), ...(offers ? shown : []).map((tag) => chip(tag, 'suggest')));
     onChange(on);
   }
 
@@ -101,7 +105,7 @@ export function createTagRow({ dictionary, getViews, onChange, lead = () => [], 
     const on = active();
     const autoList = on.filter((tag) => auto.has(tag));
     const result = {
-      engine: dictionary.engine, suggested: shown.filter((tag) => !on.includes(tag) && !off.has(tag)), auto: autoList,
+      engine: dictionary.engine, suggested: offers ? shown.filter((tag) => !on.includes(tag) && !off.has(tag)) : [], auto: autoList,
       owner_on: on.filter((tag) => !auto.has(tag)), owner_off: [...off].filter((tag) => !on.includes(tag)),
     };
     return Object.values(result).some((value) => Array.isArray(value) && value.length) ? result : undefined;

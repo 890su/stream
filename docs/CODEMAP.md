@@ -212,7 +212,7 @@ the device (`web/projection.js`, `web/taskfold.js`, `web/conversations.js`) — 
 | `composer.js` / `draftfiles.js` | input: text, voice, tags, recipient (`chooseMany` — several chats), modes (reply, edit, continue); attachments of the draft (checks, previews) |
 | `outsend.js` | send to one or several chats: per-chat checks, `broadcastEntries` (one entry per chat, shared `outbound.broadcast`), `sendToChats` |
 | `outbound.js` | pure: reply data for Telegram (24 h window), Viber, WhatsApp and SMS (by phone only, `phoneAnswerable`; an SMS is sent by the phone companion) |
-| `tagrow.js` / `suggest.js` | tags in the row above the input (`ordered()` for the link window); tag suggestions |
+| `tagrow.js` / `suggest.js` | tags in the row above the input (`ordered()` for the link window); with `input_suggestions` off in `registry/tags.json` only what the owner chose is shown; tag suggestions |
 | `linkwindow.js` | the link window of the «связь» button: Метки · Контакты · Беседы · Задачи, likely first (`likelyConversations`, `likelyTasks`), strips and pages, a section on the whole window |
 | `linkstate.js` | the conversation or task the next message goes into: its chip, continuation, recipient, adding to the task once sent |
 | `recipients.js` | recipients: address book, the chosen one's chip, items and pins for the Контакты section |

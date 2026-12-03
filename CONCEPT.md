@@ -89,6 +89,11 @@ automatically switched-on tags (marked; one tap turns them off). Ranking: usage 
 journal, not stored), the typed text and cue words. Above the threshold (`registry/tags.json`, now 0.8) a tag
 switches on by itself. No tag is "default" anywhere.
 
+**Put away for now** (owner, 2026-12-03: «панель с тегами над строкой ввода убери пока. будем думать как ее можно
+доработать»; `registry/tags.json` `input_suggestions: false`): no tag is offered or switched on over the input. A typed
+`#word` and the tags picked in «связь» work as before; the row over the input appears only with what the owner chose
+(chat, task, recipient, a picked tag) and in a selection (link / unlink).
+
 **Feedback is training data.** The event keeps `payload.data.tagging`: what was suggested, switched on
 automatically, switched on by the owner and switched off by the owner, plus the suggester version. A removed
 automatic tag is a classification error, an owner-added one is a miss — examples for step 3 and `golden/`.
@@ -552,7 +557,7 @@ filters, processes and mirrors.
 **The row above the input** (2026-11-19, replaces «#» on the left and «кому» on the right):
 - left — the only button, round «связь»: it opens the **link window** (below);
 - then chips of what the next message carries: the chosen conversation or task, the recipient, switched-on and
-  suggested tags (§2.2); × or a tap removes a chosen item;
+  suggested tags (§2.2; suggested ones are put away for now); × or a tap removes a chosen item;
 - right — the view switch with a counter (§5);
 - replying to a chat message chooses its contact as the recipient; nobody chosen — a note to myself, nothing goes
   out. Each recipient is its own send (class C) with a status under the reply; for now one recipient per message;

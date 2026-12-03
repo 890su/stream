@@ -12,6 +12,7 @@ export const captureConfig = JSON.parse(readFileSync(new URL('../registry/captur
 // Tag dictionary (CONCEPT.md §2.2): suggestion hints, auto-activation threshold, engine version.
 export const tagConfig = JSON.parse(readFileSync(new URL('../registry/tags.json', import.meta.url), 'utf8')) as {
   version: number; engine: string; auto_threshold: number; suggest_limit: number;
+  input_suggestions: boolean; // false — the panel of tags over the input is put away: none offered or switched on there
   tags: Array<{ tag: string; intent?: string; hints: string[]; directive?: boolean }>; // directive — an order to the triage (v21)
 };
 
