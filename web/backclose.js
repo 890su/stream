@@ -1,16 +1,23 @@
 // The system back closes what is open on top — a menu, a panel, a dialog — instead of leaving the app. Each open
 // window pushes a history entry; back pops it and closes the newest window. A window closed by its own button
 // takes its entry back quietly. The drawer, details and an open conversation keep their own entries (drawer.js,
-// details.js, chatview.js); this is for everything else. `createBackStack(win)` is tested with a fake window.
+// details.js, chatview.js); this is for everything else. A window opened while such a quiet back is still on its way
+// (a menu closes and opens the next window) gets its entry once the back has landed — pushed earlier, it would be the
+// one taken back. `createBackStack(win)` is tested with a fake window.
 
 export function createBackStack(win) {
-  const stack = []; // { close, live }
+  const stack = []; // { close, live, pushed }
   const page = Math.random().toString(36).slice(2); // this load of the page: older entries are not ours
   const ours = () => (win.history.state?.page === page ? win.history.state.overlay : 0);
   let quiet = 0; // pops we caused ourselves, not the user's back
 
+  let held = false; // entries wait: our back is on its way, or its popstate is still being heard by others
+  const push = (entry) => { entry.pushed = true; win.history.pushState({ overlay: stack.indexOf(entry) + 1, page }, ''); };
+  const flush = () => { held = false; if (!quiet) for (const entry of stack) if (!entry.pushed) push(entry); };
+
   win.addEventListener('popstate', () => {
-    if (quiet) { quiet -= 1; return; }
+    // Pushed after every listener of this popstate has read the entry it landed on.
+    if (quiet) { quiet -= 1; if (!quiet && stack.some((entry) => !entry.pushed)) { held = true; setTimeout(flush, 0); } return; }
     // Close every window above the entry we landed on (one for a plain back).
     const depth = ours();
     while (stack.length > depth) {
@@ -22,14 +29,14 @@ export function createBackStack(win) {
 
   // Call when a window opens with how to close it; call the returned function when it closes by itself.
   function opened(close) {
-    const entry = { close, live: true };
+    const entry = { close, live: true, pushed: false };
     stack.push(entry);
-    win.history.pushState({ overlay: stack.length, page }, '');
+    if (!quiet && !held) push(entry);
     return () => {
       if (!entry.live) return;
       entry.live = false;
       stack.splice(stack.indexOf(entry), 1);
-      if (ours()) { quiet += 1; win.history.back(); }
+      if (entry.pushed && ours()) { quiet += 1; win.history.back(); }
     };
   }
 

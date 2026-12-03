@@ -1,6 +1,7 @@
 // Message actions: a tap opens the action panel; a long press (or Ctrl/Shift+click) selects messages for bulk
 // actions (select.js). Right click and the menu key also open the panel.
 import { backStack } from './backclose.js';
+import { isNote } from './notes.js';
 
 const LONG_PRESS_MS = 450;
 const MOVE_CANCEL_PX = 10;
@@ -51,6 +52,7 @@ export function setupActions({ list, getView, onAction }) {
     // What the row under each message used to hold (review 2026-12-01): continue, a quick task, unlink the next one.
     panel.querySelector('[data-op="unlink-next"]').hidden = bubble.dataset.next === undefined;
     panel.querySelector('[data-op="continue"]').hidden = view.event.kind === 'system';
+    panel.querySelector('[data-op="note-open"]').hidden = !isNote(view); // a note's window: links, tags, reminder
     const linkButton = panel.querySelector('[data-op="link"]');
     linkButton.querySelector('span').textContent = view.continues ? 'Отделить' : 'Связать';
     linkButton.setAttribute('aria-label', view.continues ? 'Отделить от предыдущего' : 'Связать с предыдущим сообщением');

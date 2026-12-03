@@ -16,6 +16,7 @@ import { goalList } from './goals.js';
 import { contextList } from './contexts.js';
 import { openQuickTask } from './msgtask.js';
 import { createNoteActions } from './notesview.js';
+import { createNoteOpener } from './notewire.js';
 import { setupPicker } from './picker.js';
 import { setupBulk } from './bulk.js';
 import { setupStatus, setupSettings, registerWorker } from './settings.js';
@@ -212,6 +213,7 @@ function setupMessageActions(feed, composer, config) {
         return true;
       } });
   };
+  const openNote = createNoteOpener({ feed, composer, notify, goTo: () => goView?.('notes') });
   setupActions({
     list: document.body, // the centre and the details panel share the same message actions
     getView: (id) => feed.view(id),
@@ -236,6 +238,7 @@ function setupMessageActions(feed, composer, config) {
         notify('Следующее сообщение отвязано', { label: 'Отменить', run: () => link(next, view.id) });
       } else if (op === 'link-from') pickLink(view);
       else if (op === 'quick-task') quickTask(view);
+      else if (op === 'note-open') openNote({ view });
       else if (op === 'pick') picker.take(view);
       else if (op === 'select') bulk.enter(view);
       else if (op === 'toggle') bulk.toggle(view);

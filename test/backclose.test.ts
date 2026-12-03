@@ -55,3 +55,28 @@ test('entries left by an earlier load of the page do not confuse the count', asy
   pressBack(); await settle();
   assert.deepEqual(closed, ['panel']);
 });
+
+test('a window opened while the entry of a closed one is still being taken back keeps its own', async () => {
+  // As in a browser: the back lands later, and takes whatever entry is on top by then.
+  const entries: unknown[] = [null];
+  const listeners: Array<() => void> = [];
+  const win = {
+    history: {
+      get state() { return entries.at(-1); },
+      pushState(state: unknown) { entries.push(state); },
+      back() { queueMicrotask(() => { entries.pop(); listeners.forEach((listener) => listener()); }); },
+    },
+    addEventListener(type: string, listener: () => void) { if (type === 'popstate') listeners.push(listener); },
+  };
+  const stack = createBackStack(win);
+  const closed: string[] = [];
+  const done = stack.opened(() => closed.push('menu'));
+  done();
+  let seen: unknown = 'unheard';
+  win.addEventListener('popstate', () => { seen = win.history.state; }); // the app's own listener
+  stack.opened(() => closed.push('window')); // the pick in the menu opens it at once
+  await settle(); await settle();
+  assert.deepEqual([closed, entries.length, seen], [[], 2, null], 'the app hears the entry under the window');
+  win.history.back(); await settle();
+  assert.deepEqual([closed, entries.length], [['window'], 1]);
+});

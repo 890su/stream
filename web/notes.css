@@ -40,3 +40,20 @@
 .note-chip-icon svg { width: 16px; height: 16px; }
 .note-links .note-chip-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .note-more { align-self: center; margin: 4px auto 12px; }
+
+/* The note window (notewindow.js): a sheet over the input like the quick task, over the keyboard on a phone. */
+.recipient-sheet.note-window { margin-bottom: 0; padding: 8px 12px 12px; max-height: min(85vh, calc(100dvh - env(keyboard-inset-height, 0px) - 16px)); }
+.note-window .details-input { width: 100%; box-sizing: border-box; min-height: 44px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--field); color: inherit; font: inherit; }
+.note-window textarea.note-text { resize: vertical; min-height: 96px; border-color: var(--note-line); background: var(--note-bg); }
+.note-window .chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 6px; }
+.note-window .chips:empty { display: none; }
+.note-window .chip { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; max-width: 100%; }
+.note-window .note-chip-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.note-section { margin: 12px 0 6px; color: var(--muted); font-size: var(--fs-sm); font-weight: 600; }
+.note-found .note-found-row { display: flex; align-items: center; gap: 8px; min-height: 44px; }
+.note-found-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.note-found-kind { color: var(--muted); font-size: var(--fs-xs); }
+.note-window-footer { margin-top: 12px; }
+.note-window-footer .chip { min-height: 44px; }
+.note-window-footer .note-erase { margin-right: auto; color: var(--danger); }
+@media (min-width: 700px) { .note-window-layer { align-items: center; } .recipient-sheet.note-window { width: min(520px, 100%); border-radius: 14px; } }
