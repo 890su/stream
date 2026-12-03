@@ -1,5 +1,5 @@
 // A contact as the address book shows it and the ways to reach them: the company and job (Google copies and
-// counterparties — the owner keeps names bare, the company in «Компания»), a call and a first message per number, and
+// counterparties; a company the name already carries is not repeated), a call and a first message per number, and
 // the chats the contact already has. `contactName`, `contactWork`, `reachOptions` and `numberAccounts` are pure.
 import { CHANNELS, accountInfo, channelBadge } from './channels.js';
 import { accountTitle } from './tgbubble.js';
@@ -19,10 +19,13 @@ export function contactName(person, counterparties = []) {
   return (unnamed && jobs(person, counterparties).find((job) => job.company)?.company) || person.name;
 }
 
-// «Компания — должность», comma between several; the company already used as the name is not repeated.
+const words = (text) => ` ${String(text).toLowerCase().replaceAll('ё', 'е').replace(/[^\p{L}\p{N}]+/gu, ' ').trim()} `;
+
+// «Компания — должность», comma between several. The owner's Google names carry «Организация, Адрес» in the surname
+// (2026-12-03), so a company standing in the name as whole words is left out.
 export function contactWork(person, counterparties = []) {
-  const name = contactName(person, counterparties);
-  const lines = jobs(person, counterparties).map(({ company, title }) => [company === name ? '' : company, title].filter(Boolean).join(' — '));
+  const name = words(contactName(person, counterparties));
+  const lines = jobs(person, counterparties).map(({ company, title }) => [name.includes(words(company)) ? '' : company, title].filter(Boolean).join(' — '));
   return [...new Set(lines.filter(Boolean))].join(', ');
 }
 

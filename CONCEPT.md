@@ -324,7 +324,7 @@ counterparty (`counterparty`); the triage sets it, or asks «Кто контра
 the title starts with it. Cards of a person and a counterparty open on the right; «Контакт» in a conversation bar
 opens or creates its person. The address book (2026-12-03) shows each contact with the company and job and finds
 them by name, company, job, address, e-mail or number; the person card starts with a call and a first message (SMS,
-WhatsApp, Viber) per number and the contact's chats. A contact Google knows only by a company is shown under that
+WhatsApp, Viber) per number and the contact's chats; a company the name already carries is not repeated. A contact Google knows only by a company is shown under that
 name. Next steps: two Google accounts both ways («Где хранится», sides in settings), phone
 contacts, the task card for partners. Until then a "person" from chats is also a minimal record (name, Telegram user
 id, number). Matching by content: one

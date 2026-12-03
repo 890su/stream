@@ -27,6 +27,13 @@ test('the work of a contact: companies of the Google copies and counterparties, 
   assert.equal(contactWork(both, counterparties), 'РОМАШКА — бухгалтер');
 });
 
+test('a company the name already carries is not repeated under it', () => {
+  const named = person('p7', 'Олег Василек, Тестовая 7', { google: [copy([{ name: 'ВАСИЛЁК', title: 'директор' }])] });
+  assert.equal(contactWork(named, counterparties), 'директор');
+  assert.equal(contactWork(person('p8', 'Ян РОМАШКА', { google: [copy([{ name: 'РОМАШКА' }])] }), counterparties), '');
+  assert.equal(contactWork(person('p9', 'Ян Романов', { google: [copy([{ name: 'РОМ' }])] }), counterparties), 'РОМ', 'only a whole word counts');
+});
+
 test('a row says the company; a contact named by its number takes the company for a name', () => {
   const rows = new Map(contactList(people, [], '', counterparties).map((item: any) => [item.id, item]));
   assert.equal((rows.get('p1') as any).work, 'ВАСИЛЁК — директор');
