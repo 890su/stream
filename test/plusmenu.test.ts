@@ -17,8 +17,8 @@ const people = [
   { id: 'p2', name: 'Пётр Пробный', status: 'active', points: ['tel:+48600100999'], createdAt: '2' },
 ];
 
-test('«+» offers a task, a project, a contact and a conversation', () => {
-  assert.deepEqual(PLUS_ITEMS.map((item: any) => item.title), ['Задача', 'Проект', 'Контакт', 'Чат']);
+test('«+» offers a task, a note, a project, a contact and a conversation', () => {
+  assert.deepEqual(PLUS_ITEMS.map((item: any) => item.title), ['Задача', 'Заметка', 'Проект', 'Контакт', 'Чат']);
 });
 
 test('a contact needs a name; the phone may stay empty', () => {

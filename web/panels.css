@@ -268,7 +268,7 @@ dialog.screen .sheet-head { justify-content: flex-start; gap: 6px; padding: 6px 
 .plus-round svg { width: 28px; height: 28px; }
 .plus-round:active { transform: scale(.95); }
 .plus-fab { position: fixed; right: calc(var(--center-right, 0px) + 16px); bottom: calc(var(--drawer-bottom, 130px) + 12px); z-index: 22; }
-body.in-chat .plus-fab, body.selecting .plus-fab, body.picking .plus-fab, body.plus-covered .plus-fab, body:has(#task-screen:not([hidden])) .plus-fab, body:has(#message:focus) .plus-fab { display: none; }
+body.in-chat .plus-fab, body.selecting .plus-fab, body.picking .plus-fab, body.plus-covered .plus-fab, body:has(#task-screen:not([hidden])) .plus-fab, body:has(#message:focus):not(.has-draft) .plus-fab { display: none; }
 body:not(.in-chat) #feed-list { padding-bottom: 80px; } /* the last row scrolls clear of «+» */
 body.panel-screen .drawer-body, body.panel-screen #details-body { padding-bottom: 88px; }
 dialog.plus-menu { position: fixed; inset: 0; width: 100%; max-width: 100%; height: 100%; max-height: 100%; margin: 0; padding: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; overflow: hidden; }
@@ -290,7 +290,7 @@ dialog.plus-menu::backdrop { background: rgb(0 0 0 / 55%); }
 .task-add-boxes { display: flex; flex-wrap: wrap; gap: 6px; }
 .task-add-boxes .chip { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; }
 .task-add-boxes .chip-icon { width: 18px; height: 18px; }
-.task-add-where { margin: 0; }
+.task-add-where, .task-add-carried { margin: 0; }
 
 /* Touch targets (review step 5, A-5): at least 48 px on a phone. Rows grow; small icons keep their look and get an
    invisible zone around them (::before), so a finger that lands a little off still hits. */

@@ -2,8 +2,10 @@
 // tap — link to a task or change the link, a long press or a right click — take it off), the «Готово» box, the task's title
 // (a tap opens its card), «+» and the pill «N ⌄» that spreads the list of the conversation's active tasks — each with its
 // done box, its title and «remove the link», then a field «+ задача…». With no task — the link icon and the field.
-// Whether the list is spread is kept per conversation across redraws.
+// Whether the list is spread is kept per conversation across redraws. A field taken into focus while words are typed in
+// the input starts with them (CONCEPT.md §2.13).
 import { icon } from './icons.js';
+import { carriedTask } from './taskadd.js';
 
 const spreadKeys = new Set(); // conversations whose list is spread
 
@@ -34,19 +36,31 @@ function doneBox(task, done) {
   return box;
 }
 
-function newField(conversation, create) {
+function newField(conversation, create, typed = () => '') {
   const input = element('input', 'conv-newtask');
   input.placeholder = '+ задача…';
   input.maxLength = 120;
   input.enterKeyHint = 'done';
   input.setAttribute('aria-label', `Новая задача по чату «${conversation.title}»: название`);
+  let carried = null; // { text, title, note } taken from the input
+  input.onfocus = () => {
+    const text = typed();
+    if (input.value || !text) return;
+    carried = { text, ...carriedTask(text, 120) };
+    input.value = carried.title;
+    input.setSelectionRange(input.value.length, input.value.length);
+  };
+  input.oninput = () => { if (!input.value.trim()) carried = null; }; // erased: another title, the words stay in the input
+  input.onblur = () => { if (carried && input.value === carried.title) { input.value = ''; carried = null; } }; // left as it came
   input.onkeydown = (event) => {
     if (event.key !== 'Enter' || !input.value.trim()) return;
     event.preventDefault();
     const title = input.value.trim().slice(0, 120);
+    const taken = carried;
+    carried = null;
     input.value = '';
     input.blur();
-    create(title);
+    create(title, taken);
   };
   return input;
 }
@@ -69,7 +83,7 @@ function linkButton(task, { choose, unlink }) {
 }
 
 // `tasks` — the conversation's active tasks, the head's own first (tileTasks, convlist.js); `guessed` — the first is the
-// AI's choice («?»). `on` — { openTask(id), done(task), create(title), chooseLink(), unlink(), unlinkTask(task) }.
+// AI's choice («?»). `on` — { openTask(id), done(task), create(title, carried), typed(), chooseLink(), unlink(), unlinkTask(task) }.
 export function chatTaskLine({ conversation, tasks, guessed = false, on }) {
   const box = element('div', 'chat-tasks-box');
   const key = conversation.key;
@@ -78,7 +92,7 @@ export function chatTaskLine({ conversation, tasks, guessed = false, on }) {
     const row = element('div', 'conv-taskrow');
     row.append(linkButton(first, { choose: on.chooseLink, unlink: on.unlink }));
     let list = null;
-    if (!first) row.append(newField(conversation, on.create));
+    if (!first) row.append(newField(conversation, on.create, on.typed));
     else {
       const title = button(`conv-task${guessed ? ' guessed' : ''}`, () => on.openTask(first.id), `Открыть задачу «${first.title}»`);
       title.textContent = `${first.title}${guessed ? ' ?' : ''}`;
@@ -100,7 +114,7 @@ export function chatTaskLine({ conversation, tasks, guessed = false, on }) {
           line.append(doneBox(task, on.done), text, iconButton('conv-tunlink', 'unlink', `Убрать связь с задачей «${task.title}»`, () => on.unlinkTask(task)));
           list.append(line);
         }
-        list.append(newField(conversation, on.create));
+        list.append(newField(conversation, on.create, on.typed));
       }
     }
     box.replaceChildren(...[row, list].filter(Boolean));

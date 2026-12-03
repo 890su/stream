@@ -87,12 +87,15 @@ export function setupComposer(config, { notify, onSent, onNote = () => {}, getVi
   }
 
   const hasDraft = () => Boolean(text.value.trim() || draftFiles.list().length);
+  // What «Заметка» and «Задача» take with them: the typed words (an edit of a sent message is not a new text).
+  const draftText = () => (mode?.type === 'edit' ? '' : text.value.trim());
 
   function updateAction() {
     const send = hasDraft() || recorder.active() || pendingVoice || mode?.type === 'edit' || Boolean(recipients.selected()) || many.length > 1;
     action.dataset.mode = send ? 'send' : 'voice';
     action.setAttribute('aria-label', recorder.active() ? 'Отправить голосовое' : send ? 'Отправить' : 'Голосовое сообщение');
     action.classList.toggle('recording', recorder.active());
+    document.body.classList.toggle('has-draft', Boolean(draftText())); // «+» stays while there are words to take along
   }
 
   function autosize() {
@@ -360,6 +363,11 @@ export function setupComposer(config, { notify, onSent, onNote = () => {}, getVi
     },
     // ✨ «Подсказать ответ» and «Перевести» (magic.js): what is typed goes to the AI, what comes back replaces it.
     typed: () => text.value,
+    draftText,
+    draftTags: () => tagRow.active(),
+    // The words went into a note or a task: the input empties if it still holds them (files stay).
+    taken: (value) => { if (value && draftText() === value) { text.value = ''; autosize(); resetTags(); updateAction(); } },
+    closePanels,
     replaceText: (value) => { text.value = value; autosize(); tagRow.update(text.value); updateAction(); text.focus(); },
     unfill: (value) => { if (text.value === value) { text.value = ''; autosize(); tagRow.update(''); updateAction(); } },
     topic: () => topic,

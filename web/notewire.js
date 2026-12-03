@@ -9,6 +9,15 @@ export function usedTags(views) {
   return [...uses].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'ru')).map(([tag]) => tag);
 }
 
+// What a note opened from the input starts with: the typed words and tags, linked to the open task card, else to the
+// open chat («Я» is not a chat; a task's own thread is its task).
+export function inputSeed({ text = '', tags = [], openTask = null, conversation = null } = {}) {
+  const thread = conversation?.startsWith('task:') ? conversation.slice(5) : null;
+  const task = openTask ?? thread;
+  const chat = !task && conversation && conversation !== 'me' ? conversation : null;
+  return { text, tags, task, chat };
+}
+
 // → open({ view, seed, onSaved }) — `view` null: a new note seeded with { text, tags, chat, task }; `onSaved()` after
 // «Сохранить» (the input is cleared then). `goTo()` shows the list «Заметки».
 export function createNoteOpener({ feed, composer, notify, goTo }) {

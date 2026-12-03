@@ -1,5 +1,5 @@
 // The one «+» of every section (owner, 2026-12-02, as in Doit.im): a round button over the bottom right of the screen; a
-// tap lifts the list — Задача · Проект · Контакт · Беседа; a pick, «×», a tap outside or the system back folds it. Where
+// tap lifts the list — Задача · Заметка · Проект · Контакт · Чат; a pick, «×», a tap outside or the system back folds it. Where
 // it hides (a conversation, a task card, a selection, typing) is CSS (panels.css). `popup` — a dialog the system back
 // closes, for the menu and its sheets (plussheets.js).
 import { backStack } from './backclose.js';
@@ -8,6 +8,7 @@ import { icon } from './icons.js';
 // The first stands nearest the button.
 export const PLUS_ITEMS = [
   { id: 'task', title: 'Задача', icon: 'task' },
+  { id: 'note', title: 'Заметка', icon: 'note' },
   { id: 'project', title: 'Проект', icon: 'folder' },
   { id: 'contact', title: 'Контакт', icon: 'person' },
   { id: 'chat', title: 'Чат', icon: 'chat' },
@@ -74,6 +75,7 @@ export function setupPlusMenu({ run }) {
   dialog.addEventListener('click', (event) => { if (event.target === dialog) window_.close(); });
   const open = button('plus-round plus-fab', 'Добавить', () => window_.show());
   open.setAttribute('aria-haspopup', 'dialog');
+  open.addEventListener('pointerdown', (event) => event.preventDefault()); // the input keeps its focus until the list opens
   open.append(icon('plus'));
   document.body.append(open, dialog);
 }

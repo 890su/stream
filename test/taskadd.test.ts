@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 // @ts-expect-error — a browser module without types
-import { addFields, defaultBox, ADD_BOXES, signChoices } from '../web/taskadd.js';
+import { addFields, carriedTask, defaultBox, ADD_BOXES, signChoices } from '../web/taskadd.js';
 // @ts-expect-error — a browser module without types
 import { emptyText } from '../web/taskview.js';
 
@@ -50,4 +50,13 @@ test('what a toolbar sign offers', () => {
   assert.deepEqual(signChoices('^').map((choice: any) => choice.text).slice(0, 2), ['^сегодня', '^завтра']);
   assert.deepEqual(signChoices('#', { projects: [{ id: 'p', title: 'Сайт клиента' }] }).map((choice: any) => choice.text), ['#Сайтклиента']);
   assert.deepEqual(signChoices('&', { tags: [] }), [], 'no known tags — the sign itself is typed');
+});
+
+test('typed text becomes a new task: the first line is the title, the whole of a longer text is the description', () => {
+  assert.deepEqual(carriedTask('  купить   кабель '), { title: 'купить кабель', note: '' });
+  assert.deepEqual(carriedTask('Смета\n\n- кабель\n- розетки'), { title: 'Смета', note: 'Смета\n\n- кабель\n- розетки' });
+  const long = 'а'.repeat(250);
+  assert.deepEqual(carriedTask(long), { title: 'а'.repeat(200), note: long });
+  assert.equal(carriedTask(long, 120).title.length, 120);
+  assert.deepEqual(carriedTask(''), { title: '', note: '' });
 });

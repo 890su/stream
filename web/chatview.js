@@ -145,7 +145,8 @@ export function setupChatView({ feed, composer, correct, notify, openTask = () =
     box.replaceChildren(chatTaskLine({ conversation, tasks: tileTasks(conversation), guessed: Boolean(tileTask(conversation)?.guessed), on: {
       openTask,
       done: (task) => convQuick?.done(task),
-      create: act((current, title) => convQuick.newTask(current, title)),
+      create: act(async (current, title, carried) => { if (await convQuick.newTask(current, title, carried?.note) && carried) composer.taken(carried.text); }),
+      typed: () => composer.draftText(),
       chooseLink: act((current) => convQuick.chooseLink(current)),
       unlink: act((current) => convQuick.unlink(current)),
       unlinkTask: act((current, task) => convQuick.unlinkTask(current, task)),
@@ -219,8 +220,6 @@ export function setupChatView({ feed, composer, correct, notify, openTask = () =
     // The queue (CONCEPT.md §2.5): «прочитал, но откладываю» — only for a conversation with someone, only in Беседы.
     for (const id of ['#chat-snooze', '#chat-requeue', '#chat-archive']) $(id).hidden = !inList || key === 'me' || key.startsWith('task:');
     $('#chat-person').hidden = !personFromConversation(conversation ?? { key });
-    // «+» → «Заметка»: the reply switched off, the next message is a note in the conversation (the line shows again).
-    $('#note-instead').hidden = !chosen(conversation);
     const shownTask = rowTask(conversation);
     people.render(conversation, taskPeople(shownTask, conversation, feed.conversations()), addPerson(conversation, shownTask));
     steer();
@@ -271,7 +270,6 @@ export function setupChatView({ feed, composer, correct, notify, openTask = () =
     dropFilled();
     $('#chat-draft').hidden = true;
     showTasks(null);
-    $('#note-instead').hidden = true;
     document.body.classList.remove('in-chat');
     composer.hint(null);
     if (composer.topic() === topic) composer.leaveTopic();
@@ -292,16 +290,6 @@ export function setupChatView({ feed, composer, correct, notify, openTask = () =
   };
   $('#chat-requeue').onclick = () => queued((item) => convQuick.requeue(item));
   $('#chat-task').onclick = () => { detailsOpen.delete(key); topicActs.makeTask(); sync(); };
-  $('#note-instead').onclick = () => {
-    const conversation = feed.conversation();
-    if (!conversation) return;
-    $('#attach-button').click(); // the menu closes
-    picked.set(conversation.key, null);
-    composer.chat(null);
-    applied = null;
-    sync();
-    notify('Следующее сообщение — заметка в чате, никуда не уйдёт');
-  };
   $('#chat-archive').onclick = () => { const conversation = feed.conversation(); if (conversation && convQuick) convQuick.archive(conversation).then((archived) => { if (archived) leave(); }); };
   // «Контакт»: the person of this conversation from the directory, or a new one from the chat or the number.
   let creatingPerson = false; // a double tap must not make two people: the directory updates on the next render

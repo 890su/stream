@@ -34,3 +34,16 @@ test('a swipe right on a queue tile: confirms the task the AI chose, opens the o
   const made = swipePlan({ views: waiting, tasks: [], queue }, now);
   assert.deepEqual([made.type, made.source.id, made.add], ['create', 'm2', ['m1', 'm2']]);
 });
+
+test('«+ задача…» in the head of a chat: the task takes what waits and the description typed in the input', async () => {
+  // @ts-expect-error Browser modules are deliberately buildless JavaScript.
+  const { createConvQuick } = await import('../web/convquick.js');
+  const queued: any[] = [];
+  const acts = createConvQuick({ queue: async (entry: any) => { queued.push(entry.event); }, notify: () => {}, openTask: () => {} });
+  const waiting = [view('00000000-0000-4000-8000-000000000001', 'contact:tg:by:5', '2026-11-19T09:00:00')];
+  const conversation = { key: 'tg:5', title: 'Анна', views: waiting, tasks: [], queue: { waiting: true, moment: '2026-11-19T09:00:00', pending: waiting } };
+  assert.equal(await acts.newTask(conversation, 'Смета', 'Смета\nкабель и розетки'), true);
+  const change = queued[0].payload.data.task;
+  assert.deepEqual([change.op, change.title, change.note, change.add], ['create', 'Смета', 'Смета\nкабель и розетки', [waiting[0]!.id]]);
+  assert.equal(await acts.newTask({ ...conversation, views: [], queue: { waiting: false, pending: [] } }, 'Пусто'), false);
+});

@@ -16,7 +16,7 @@ import { goalList } from './goals.js';
 import { contextList } from './contexts.js';
 import { openQuickTask } from './msgtask.js';
 import { createNoteActions } from './notesview.js';
-import { createNoteOpener } from './notewire.js';
+import { createNoteOpener, inputSeed } from './notewire.js';
 import { setupPicker } from './picker.js';
 import { setupBulk } from './bulk.js';
 import { setupStatus, setupSettings, registerWorker } from './settings.js';
@@ -154,7 +154,7 @@ function notify(message, action) {
   noticeTimer = setTimeout(() => conceal(notice), action ? 6000 : 4500);
 }
 
-function setupMessageActions(feed, composer, config) {
+function setupMessageActions(feed, composer, config, openNote) {
   // Photos are thumbnails in the feed; a tap opens them full size.
   const viewer = $('#viewer');
   $('#viewer-close').onclick = () => viewer.close();
@@ -213,7 +213,6 @@ function setupMessageActions(feed, composer, config) {
         return true;
       } });
   };
-  const openNote = createNoteOpener({ feed, composer, notify, goTo: () => goView?.('notes') });
   setupActions({
     list: document.body, // the centre and the details panel share the same message actions
     getView: (id) => feed.view(id),
@@ -369,11 +368,20 @@ async function main() {
       composer.focus();
       notify(`Напишите сообщение — уйдёт: ${chat.title} · ${accountTitle(chat.account) || 'SMS'}`);
     } });
-  setupPlusMenu({ run: (id) => (id === 'task' ? taskAdd.open() : sheets[id]()) });
+  // «Задача» and «Заметка» take the typed words along (CONCEPT.md §2.13); the input empties once they are saved.
+  const openNote = createNoteOpener({ feed, composer, notify, goTo: () => goView?.('notes') });
+  const noteFromInput = () => {
+    const text = composer.draftText();
+    openNote({ seed: inputSeed({ text, tags: composer.draftTags(), openTask: composer.topic()?.task ?? null,
+      conversation: feed.mode() === 'conversations' ? feed.conversationKey() : null }), onSaved: () => composer.taken(text) });
+  };
+  const taskFromInput = () => { const text = composer.draftText(); taskAdd.open({ text, onSaved: () => composer.taken(text) }); };
+  setupPlusMenu({ run: (id) => ({ task: taskFromInput, note: noteFromInput, ...sheets })[id]() });
+  $('#note-new').onclick = () => { composer.closePanels(); noteFromInput(); };
   notesButton.onclick = async () => { const shown = feed.mode() === 'notes'; await clearPanels(); await goView?.(shown ? 'home' : 'notes'); };
   setupQuestions({ getView: (id) => feed.view(id), getTask: (id) => feed.task(id), queue: composer.queue, notify });
   setupLinkMarks({ getTask: (id) => feed.task(id), queue: composer.queue, notify }); // «↩» under a message (linkmark.js)
-  setupMessageActions(feed, composer, config);
+  setupMessageActions(feed, composer, config, openNote);
   // ✨ in the tags row (magic.js): about the open task card, else the open conversation.
   // What ✨ «Подсказать ответ» / «Перевести» send as the conversation: the open conversation's messages, or in a task
   // card the task's messages.

@@ -2,7 +2,8 @@
 // with signs (`^` when, `@` context, `#` project, `!` priority, `&` tag, `до` due, `~` someday — quickparse.js), a toolbar
 // of the five signs that offers the choices, a box (Входящие · Сегодня · Завтра · Следующие · Когда-нибудь), the box of
 // the open list chosen; in a project's list the task goes into that project. «Добавить» keeps the sheet open for the next
-// task, «Готово» closes it. The task is mine (author, responsible, executor). `addFields` is pure — tested in node.
+// task, «Готово» closes it. The task is mine (author, responsible, executor). Opened over typed text, it starts with the
+// first line as the title and keeps the whole text as the description. `addFields` and `carriedTask` are pure — tested in node.
 import { boxChange } from './boxes.js';
 import { icon } from './icons.js';
 import { parseQuick, parsedWords, parseBatch } from './quickparse.js';
@@ -40,6 +41,15 @@ export function addFields(title, box, { now = new Date(), project = null, parsed
   else if (chosenProject) { const own = projects.find((item) => item.id === chosenProject)?.context; if (own) fields.context = own; } // the project's default context (stage 3)
   if (parsed?.tags?.length) fields.tags_add = parsed.tags;
   return fields;
+}
+
+// The text of the input as a new task: the first line is the title; the whole text is the description when it says more
+// than the title holds.
+export function carriedTask(text, limit = 200) {
+  const full = String(text ?? '').trim();
+  const lines = full.split(/\r?\n/).filter((line) => line.trim());
+  const first = (lines[0] ?? '').replace(/\s+/g, ' ').trim();
+  return { title: first.slice(0, limit), note: lines.length > 1 || first.length > limit ? full : '' };
 }
 
 function element(tag, className, text) {
@@ -87,6 +97,8 @@ export function setupTaskAdd(deps) {
   const helper = element('div', 'chips task-add-helper');
   const parsedLine = element('p', 'hint task-add-parsed');
   const where = element('p', 'hint task-add-where');
+  const carriedLine = element('p', 'hint task-add-carried', 'Весь набранный текст — в описание задачи.');
+  carriedLine.hidden = true;
   const boxes = element('div', 'chips task-add-boxes');
   boxes.setAttribute('role', 'radiogroup');
   boxes.setAttribute('aria-label', 'Куда');
@@ -101,7 +113,7 @@ export function setupTaskAdd(deps) {
   const create = element('button', 'primary', 'Добавить');
   create.type = 'submit';
   actions.append(packButton, close, create);
-  form.append(heading, input, batch, toolbar, helper, parsedLine, boxes, where, done, actions);
+  form.append(heading, input, carriedLine, batch, toolbar, helper, parsedLine, boxes, where, done, actions);
   dialog.append(form);
   document.body.append(dialog);
 
@@ -166,12 +178,18 @@ export function setupTaskAdd(deps) {
     toolbar.append(button);
   }
 
-  const open = () => {
+  // What the sheet was opened over: { text, onSaved } until the first task is saved.
+  let carried = null;
+  const drawNote = () => { carriedLine.hidden = !carried?.note || packed; };
+  // The first task saved takes the typed words: the input they came from empties.
+  const consume = () => { const onSaved = carried?.onSaved; carried = null; drawNote(); onSaved?.(); };
+  const open = ({ text = '', onSaved = null } = {}) => {
+    carried = text ? { ...carriedTask(text), text, onSaved } : null;
     chosen = defaultBox(deps.view());
     const project = deps.project();
     where.textContent = project ? `В проект «${project.title}»` : '';
     where.hidden = !project;
-    input.value = '';
+    input.value = carried?.title ?? '';
     batch.value = '';
     pack(false);
     done.textContent = '';
@@ -191,11 +209,13 @@ export function setupTaskAdd(deps) {
     packButton.setAttribute('aria-pressed', String(on));
     packButton.textContent = on ? 'Одна' : 'Пакет';
     create.textContent = on ? 'Добавить все' : 'Добавить';
+    if (on && carried && !batch.value) batch.value = carried.text; // the typed lines — each a task
+    drawNote();
     (on ? batch : input).focus();
   };
   packButton.onclick = () => pack(!packed);
   close.onclick = () => dialog.close();
-  input.addEventListener('input', refresh);
+  input.addEventListener('input', () => { if (!input.value.trim() && carried) { carried = null; drawNote(); } refresh(); });
   let timer = null;
   form.onsubmit = async (event) => {
     event.preventDefault();
@@ -208,7 +228,10 @@ export function setupTaskAdd(deps) {
     input.value = '';
     refresh();
     try {
-      await deps.save(addFields(title, chosen, { project: project?.id ?? null, projects: lookup().projects, parsed: parsed.title ? parsed : { ...parsed, title } }));
+      const fields = addFields(title, chosen, { project: project?.id ?? null, projects: lookup().projects, parsed: parsed.title ? parsed : { ...parsed, title } });
+      if (carried?.note) fields.note = carried.note;
+      await deps.save(fields);
+      if (carried) consume();
       const where = parsed.start ? 'Запланировано' : parsed.someday ? 'Когда-нибудь' : ADD_BOXES.find((box) => box.id === chosen).title;
       done.textContent = `Добавлено: ${where}`;
       clearTimeout(timer);
@@ -231,6 +254,7 @@ export function setupTaskAdd(deps) {
         count += 1;
       }
       batch.value = '';
+      if (carried) consume();
       done.textContent = `Добавлено задач: ${count}`;
       clearTimeout(timer);
       timer = setTimeout(() => { done.textContent = ''; }, 2500);

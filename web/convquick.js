@@ -83,15 +83,16 @@ export function createConvQuick({ queue, notify, openTask, done = () => {}, conf
   const requeue = (conversation) => mark(conversation, 'requeue', 'unrequeue', `В конце очереди: «${conversation.title}»`);
   const reopen = (conversation) => mark(conversation, 'requeue', 'unrequeue', `Снова в очереди: «${conversation.title}»`);
 
-  // A task of mine titled by the owner, with everything that waits.
-  async function newTask(conversation, title) {
+  // A task of mine titled by the owner, with everything that waits; `note` — its description. → true once queued.
+  async function newTask(conversation, title, note = '') {
     const plan = swipePlan({ ...conversation, tasks: [] });
-    if (!plan.add.length) return;
+    if (!plan.add.length) return false;
     const id = crypto.randomUUID();
-    const change = { ...ownTask(title, plan.add[0]), add: plan.add };
-    try { await queue(makeTaskChange(id, change)); } catch (error) { fail(error); return; }
+    const change = { ...ownTask(title, plan.add[0]), add: plan.add, ...(note ? { note } : {}) };
+    try { await queue(makeTaskChange(id, change)); } catch (error) { fail(error); return false; }
     // «Вернуть» cancels the task and takes the messages out of it: the conversation is back in its place.
     notify(`Задача: «${title}»`, { label: 'Вернуть', run: () => queue(makeTaskChange(id, { op: 'update', status: 'cancelled', remove: plan.add })).catch(fail) });
+    return true;
   }
 
   async function task(conversation) {

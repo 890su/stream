@@ -3,7 +3,7 @@ import { test } from 'node:test';
 // @ts-expect-error Browser modules are deliberately buildless JavaScript.
 import { draftLinks, finished, noteSeed, noteTargets, withoutTarget, withTarget } from '../web/notewindow.js';
 // @ts-expect-error Browser modules are deliberately buildless JavaScript.
-import { usedTags } from '../web/notewire.js';
+import { inputSeed, usedTags } from '../web/notewire.js';
 
 // The note window (CONCEPT.md §2.13). Names are made up.
 const message = (id: string, author: string, source = 'telegram') => ({ id, deleted: false, event: { id, author, source, kind: 'text', payload: { text: id } } });
@@ -44,4 +44,11 @@ test('saved with the tags typed into the text and the one still in the tag field
   assert.deepEqual(finished(draft, 'купить #Кабель', 'срочно').tags, ['#дом', '#кабель', '#срочно']);
   assert.deepEqual(finished(draft, 'x', 'два слова').tags, ['#дом']);
   assert.deepEqual(usedTags([{ tags: ['#б'] }, { tags: ['#а', '#б'] }, { tags: ['#в'], deleted: true }]), ['#б', '#а']);
+});
+
+test('a note from the input: linked to the open task card, else to the open chat; «Я» is no chat', () => {
+  assert.deepEqual(inputSeed({ text: 'взять ключи', tags: ['#дом'], conversation: 'tg:7' }), { text: 'взять ключи', tags: ['#дом'], task: null, chat: 'tg:7' });
+  assert.deepEqual(inputSeed({ openTask: 't1', conversation: 'tg:7' }), { text: '', tags: [], task: 't1', chat: null });
+  assert.deepEqual(inputSeed({ conversation: 'task:t2' }), { text: '', tags: [], task: 't2', chat: null });
+  assert.deepEqual(inputSeed({ conversation: 'me' }), { text: '', tags: [], task: null, chat: null });
 });
