@@ -103,7 +103,7 @@ export function setupSystem({ notify, onTrack }) {
 
   // «Отменить» under an SMS in its minute: the server stops it unless the phone took it; the text returns to the input.
   async function cancelSend(view, refill) {
-    try { await call(`/api/actions/event/${view.id}/cancel`, { method: 'POST' }); refill?.(view.text ?? ''); notify(refill ? 'SMS отменено — текст в поле ввода' : 'SMS отменено'); }
+    try { await call(`/api/actions/event/${view.id}/cancel`, { method: 'POST' }); refill?.(view.text ?? ''); notify(refill ? 'Отправка отменена — текст в поле ввода' : 'Отправка отменена'); }
     catch (error) { notify(error.message); }
   }
 

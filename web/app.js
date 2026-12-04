@@ -1,3 +1,6 @@
+// Wires the Stream workspace, contextual composer, editor and connected sources.
+import { setupExpandedEditor } from './expandededitor.js';
+import { taskFromView } from './composercontext.js';
 // Stream PWA entry point: wires the centre (the conversation queue, a conversation, the dashboard, a list of Задачи,
 // the Лента from ⋮), the
 // left panel (conversations, contacts, task filters), details on the right, the composer, and starts sync and live
@@ -11,7 +14,7 @@ import { setupFeed } from './feed.js';
 import { startSync } from './outbox.js';
 import { startLive } from './live.js';
 import { setupActions } from './actions.js';
-import { makeCorrection, makeProjectChange, makeTaskChange, makePersonChange, makeCounterpartyChange, makeGoalChange } from './shared.js';
+import { makeEntry, makeCorrection, makeProjectChange, makeTaskChange, makePersonChange, makeCounterpartyChange, makeGoalChange } from './shared.js';
 import { goalList } from './goals.js';
 import { contextList } from './contexts.js';
 import { openQuickTask } from './msgtask.js';
@@ -303,7 +306,26 @@ async function main() {
     },
     taskCard: (task) => (details?.current()?.id === task.id ? null : doneCards?.card(task)), onRender: () => { details?.render(); bulk?.repaint(); drawer?.render(); chatView?.sync(); composerRef?.refreshTags(); viewSwitch?.update(); } });
   feedRef = feed;
-  const composer = setupComposer(config, { notify, onSent: () => feed.render({ bottom: true }), getViews: () => feed.views(),
+  const composer = setupComposer(config, {
+    intent: () => feed.mode() === 'tasks' && !details?.taskOpen() ? 'task' : 'note',
+    contextTags: () => feed.mode() === 'notes' ? feed.noteSelection().tags : [],
+    noteTask: () => feed.mode() === 'notes' && feed.noteSelection().facet?.field === 'tasks' ? feed.noteSelection().facet.id : null,
+    noteRefs: () => {
+      if (feed.mode() !== 'notes') return null;
+      const facet = feed.noteSelection().facet;
+      return facet && ['people', 'counterparties'].includes(facet.field) ? { people: facet.field === 'people' ? [facet.id] : [], counterparties: facet.field === 'counterparties' ? [facet.id] : [] } : null;
+    },
+    createTask: async (draft) => {
+      const result = taskFromView(draft.text, { view: viewStore.get(), filters: feed.filters(), projects: feed.projects(), contexts: feed.contexts(), people: feed.people(), config: config.composer });
+      if (result.ambiguous) { notify('У фильтра неоднозначные условия — проверьте новую задачу в форме'); taskFromInput(); return false; }
+      const fields = result.fields;
+      fields.tags_add = [...new Set([...(fields.tags_add ?? []), ...draft.tags])];
+      if (draft.files.length || draft.richText) {
+        const entry = await makeEntry({ kind: draft.files.length ? 'file' : 'text', text: draft.text, files: draft.files, tags: draft.tags, richText: draft.richText });
+        await composer.queue(entry); fields.add = [entry.event.id];
+      }
+      await composer.queue(makeTaskChange(crypto.randomUUID(), fields)); return true;
+    }, notify, onSent: () => feed.render({ bottom: true }), getViews: () => feed.views(),
     // A note that went nowhere: the list «Заметки» shows it on top; elsewhere (but the Лента) say where it is.
     onNote: () => { if (feed.mode() === 'notes') feed.render({ top: true }); else if (feed.mode() !== 'feed') notify('Заметка сохранена', { label: 'Открыть', run: () => goView?.('notes') }); },
     recipientList: () => (details?.taskOpen() ? details.recipientsOfCard() : null), // the long press on «Отправить»
@@ -344,7 +366,7 @@ async function main() {
   });
   const titleUpdate = viewSwitch.update;
   const notesButton = $('#notes-button'); // «Заметки» in the top bar; a second press goes back to «Чат»
-  viewSwitch.update = () => { nav.update(); titleUpdate(nav.section()); notesButton.setAttribute('aria-pressed', String(feed.mode() === 'notes')); }; // the top bar names the panel in front too
+  viewSwitch.update = () => { nav.update(); composer.refreshContext(); titleUpdate(nav.section()); notesButton.setAttribute('aria-pressed', String(feed.mode() === 'notes')); }; // the top bar names the panel in front too
   const navWatch = new MutationObserver(() => viewSwitch.update());
   for (const node of [$('#drawer'), $('#details')]) navWatch.observe(node, { attributes: true, attributeFilter: ['hidden', 'class'] });
   viewSwitch.update();
@@ -384,7 +406,10 @@ async function main() {
       conversation: feed.mode() === 'conversations' ? feed.conversationKey() : null }), onSaved: () => composer.taken(text) });
   };
   const taskFromInput = () => { const text = composer.draftText(); taskAdd.open({ text, onSaved: () => composer.taken(text) }); };
-  setupPlusMenu({ run: (id) => ({ task: taskFromInput, note: noteFromInput, ...sheets })[id]() });
+  const creation = setupPlusMenu({ run: (id) => ({ ai: () => $('#magic-button').click(), schedule: () => composer.schedule(), recipients: () => composer.chooseRecipients(), task: taskFromInput, note: noteFromInput, ...sheets })[id](),
+    extra: () => [...(composer.canSchedule() ? [{ id: 'schedule', title: 'Отложенная отправка', icon: 'clock' }] : []), ...(composer.hasRecipients() ? [{ id: 'recipients', title: 'Кому отправить', icon: 'person' }] : [])] });
+  composer.creationMenu(() => creation.open());
+  setupExpandedEditor({ input: $('#message'), action: $('#action-button'), aiButton: $('#magic-button'), attachButton: $('#attach-button'), rich: composer.rich(), config: config.composer });
   $('#note-new').onclick = () => { composer.closePanels(); noteFromInput(); };
   notesButton.onclick = async () => { const shown = feed.mode() === 'notes'; await clearPanels(); await goView?.(shown ? 'home' : 'notes'); };
   setupQuestions({ getView: (id) => feed.view(id), getTask: (id) => feed.task(id), queue: composer.queue, notify });
@@ -399,7 +424,7 @@ async function main() {
     const conversation = feed.mode() === 'conversations' ? feed.conversation() : null;
     return conversation && conversation.key !== 'me' ? conversation.views.filter((view) => !view.pending).map((view) => view.id) : [];
   };
-  setupMagic({ button: $('#magic-button'),
+  setupMagic({ button: $('#magic-button'), composer, config: config.composer,
     topic: () => {
       const open = details?.taskOpen() ? feed.task(details.current()?.id ?? '') ?? null : null;
       if (open) return { state: open.unconfirmed ? 'unconfirmed' : 'task', tasks: [open] };
@@ -409,6 +434,11 @@ async function main() {
     conversation: () => !details?.taskOpen() && feed.mode() === 'conversations' && Boolean(feed.conversation()),
     talk: () => Boolean(magicTalk().length),
     on: {
+      request: async (mode, options, draft) => {
+        const response = await fetch('/api/ai/draft', { method: 'POST', headers: { Authorization: `Bearer ${await getSetting('ownerToken')}`, 'Content-Type': 'application/json' },
+          body: JSON.stringify({ mode, options, draft, ids: magicTalk() }) });
+        const body = await response.json(); if (!response.ok) throw new Error(body.error ?? 'ИИ не ответил'); return body.text;
+      },
       // «Подсказать ответ» / «Перевести» (src/tasks/draft.ts): the conversation and what is typed; the answer replaces it.
       draft: async (mode) => {
         const typed = composer.typed();

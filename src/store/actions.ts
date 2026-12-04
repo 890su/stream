@@ -28,10 +28,11 @@ export class ActionStore {
 
   // Called inside the event's write transaction: the reply and its action exist together or not at all.
   fromEvent(event: JournalEvent, at: string): void {
-    const outbound = event.payload.data?.outbound as { connector: string; chat_id: string; reply_to_message_id?: number } | undefined;
+    const outbound = event.payload.data?.outbound as { connector: string; chat_id: string; reply_to_message_id?: number; send_at?: string } | undefined;
     if (!outbound) return;
     const params: Record<string, unknown> = { chat_id: outbound.chat_id, text: event.payload.text };
     if (outbound.reply_to_message_id) params.reply_to_message_id = outbound.reply_to_message_id;
+    if (outbound.send_at) params.send_at = new Date(outbound.send_at).toISOString();
     this.#db.prepare(`INSERT OR IGNORE INTO actions (id, connector, operation, params, risk_class, status, idempotency_key, source_event, created_at, updated_at)
       VALUES (?, ?, 'send_message', ?, 'C', 'approved', ?, ?, ?, ?)`)
       .run(nameId(`action|${event.id}`), outbound.connector, JSON.stringify(params), event.id, event.id, at, at);
@@ -51,17 +52,17 @@ export class ActionStore {
 
   // The next approved action becomes running. `createdBefore` — only one that has waited since then (an SMS waits a
   // minute so that «Отменить» can still stop it).
-  take(connector: string, createdBefore?: string): Action | undefined {
+  take(connector: string, createdBefore?: string, now = new Date().toISOString()): Action | undefined {
     const row = (createdBefore
-      ? this.#db.prepare("SELECT id FROM actions WHERE connector = ? AND status = 'approved' AND created_at <= ? ORDER BY created_at LIMIT 1").get(connector, createdBefore)
-      : this.#db.prepare("SELECT id FROM actions WHERE connector = ? AND status = 'approved' ORDER BY created_at LIMIT 1").get(connector)) as { id: string } | undefined;
+      ? this.#db.prepare("SELECT id FROM actions WHERE connector = ? AND status = 'approved' AND created_at <= ? AND (json_extract(params, '$.send_at') IS NULL OR json_extract(params, '$.send_at') <= ?) ORDER BY created_at LIMIT 1").get(connector, createdBefore, now)
+      : this.#db.prepare("SELECT id FROM actions WHERE connector = ? AND status = 'approved' AND (json_extract(params, '$.send_at') IS NULL OR json_extract(params, '$.send_at') <= ?) ORDER BY created_at LIMIT 1").get(connector, now)) as { id: string } | undefined;
     if (!row) return undefined;
     this.#db.prepare("UPDATE actions SET status = 'running', updated_at = ? WHERE id = ?").run(new Date().toISOString(), row.id);
     return this.get(row.id);
   }
 
-  hasWork(connector: string): boolean {
-    return Boolean(this.#db.prepare("SELECT 1 FROM actions WHERE connector = ? AND status = 'approved' LIMIT 1").get(connector));
+  hasWork(connector: string, now = new Date().toISOString()): boolean {
+    return Boolean(this.#db.prepare("SELECT 1 FROM actions WHERE connector = ? AND status = 'approved' AND (json_extract(params, '$.send_at') IS NULL OR json_extract(params, '$.send_at') <= ?) LIMIT 1").get(connector, now));
   }
 
   // Returns the action and whether this call changed it (a repeated result is not a new change).

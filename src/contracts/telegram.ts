@@ -23,6 +23,8 @@ export function checkTelegram(event: JournalEvent): void {
     throw new HttpError(400, 'У сообщения Telegram нет payload.data.telegram');
   }
   if ('outbound' in data) {
+    const scheduled = (data.outbound as { send_at?: string }).send_at;
+    if (scheduled && Date.parse(scheduled) <= Date.parse(event.ts)) throw new HttpError(400, 'Время отправки должно быть позже времени создания сообщения');
     if (event.kind !== 'text' || event.author !== 'me') throw new HttpError(400, 'Ответ наружу — только текст владельца');
     if (!event.payload.text?.trim()) throw new HttpError(400, 'Пустой ответ');
     const connector = (data.outbound as { connector: string }).connector;

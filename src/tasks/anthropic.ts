@@ -4,6 +4,7 @@ import { PLAN_INSTRUCTIONS, PLAN_SCHEMA, restoreNulls, type PlanInput, type Plan
 import { TITLE_RULE, type NameInput, type NameOutput, type Namer } from './namer.ts';
 import { RECHECK_INSTRUCTIONS, RECHECK_SCHEMA, restoreRecheck, type RecheckInput, type Rechecker } from './recheckplan.ts';
 import type { DraftInput, DraftWriter } from './draft.ts';
+import { composerConfig } from '../config.ts';
 
 // The AI planner for the task triage (CONCEPT.md §2.8, §6): one structured-output call per batch.
 // Model, effort and limits — registry/tasks.json; the key — ANTHROPIC_API_KEY in /srv/stream/.env.
@@ -91,8 +92,8 @@ export function anthropicWriter(apiKey: string, baseURL?: string): DraftWriter {
   const client = new Anthropic({ apiKey, ...(baseURL ? { baseURL } : {}) });
   return async (input: DraftInput) => {
     const response = await client.messages.create({
-      model: tasksConfig.ai.model, max_tokens: 1500,
-      system: [{ type: 'text', text: DRAFT_INSTRUCTIONS, cache_control: { type: 'ephemeral' } }],
+      model: tasksConfig.ai.model, max_tokens: composerConfig.ai.max_tokens,
+      system: [{ type: 'text', text: `${DRAFT_INSTRUCTIONS}\n${composerConfig.ai.instructions}`, cache_control: { type: 'ephemeral' } }],
       output_config: { effort: 'low', format: { type: 'json_schema', schema: DRAFT_SCHEMA } },
       messages: [{ role: 'user', content: `Беседа, набранное и режим (JSON):
 ${JSON.stringify(input)}` }],

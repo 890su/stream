@@ -4,6 +4,13 @@
 // `icon(name)` — an <svg> element; `setIcon(node, value)` — a known name draws the icon, anything else is text.
 
 const PATHS = {
+  back: '<path d="m14 5-7 7 7 7M7 12h14"/>',
+  undo: '<path d="M8 5 3 10l5 5M3 10h10a7 7 0 0 1 7 7"/>',
+  redo: '<path d="m16 5 5 5-5 5M21 10H11a7 7 0 0 0-7 7"/>',
+  expand: '<path d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5"/>',
+  emoji: '<circle cx="12" cy="12" r="9"/><path d="M8 15a5 5 0 0 0 8 0M8 8v2m8-2v2"/>',
+  format: '<path d="M4 5h16M12 5v15M8 20h8"/>',
+  table: '<rect x="3" y="4" width="18" height="16" rx="1"/><path d="M3 10h18M3 15h18M9 4v16M15 4v16"/>',
   inbox: '<path d="M4 13l3-8h10l3 8v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1Z"/><path d="M4 13h5l1 2h4l1-2h5"/>',
   star: '<path d="m12 3.8 2.5 5.1 5.6.8-4 4 1 5.5-5.1-2.7-5 2.7.9-5.5-4-4 5.6-.8Z"/>',
   next: '<path d="M5 6l7 6-7 6Z"/><path d="M13 6l7 6-7 6"/>',

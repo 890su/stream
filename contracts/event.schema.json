@@ -145,6 +145,7 @@
         "data": {
           "type": "object",
           "properties": {
+            "rich_text": {"type": "object", "required": ["version", "blocks"], "additionalProperties": false, "properties": {"version": {"const": 1}, "blocks": {"type": "array", "maxItems": 500, "items": {"type": "object", "required": ["type", "runs"], "additionalProperties": false, "properties": {"type": {"enum": ["paragraph", "heading", "bullet", "ordered", "table"]}, "runs": {"type": "array", "maxItems": 500, "items": {"type": "object", "required": ["text"], "additionalProperties": false, "properties": {"text": {"type": "string", "maxLength": 16000}, "marks": {"type": "array", "maxItems": 5, "items": {"enum": ["bold", "italic", "underline", "strike", "code"]}}}}}, "rows": {"type": "array", "maxItems": 50, "items": {"type": "array", "maxItems": 20, "items": {"type": "string", "maxLength": 16000}}}}}}}},
             "question": { "type": "string", "format": "uuid", "description": "On correction answer_question: the AI question (triage_result questions) the owner answers, with `option` or `text`." },
             "option": { "type": "integer", "minimum": 0, "maximum": 2, "description": "On correction answer_question: the chosen option's index; the answer in words goes to `text` instead." },
             "triage": {
@@ -532,6 +533,7 @@
               ],
               "additionalProperties": false,
               "properties": {
+                "send_at": { "type": "string", "format": "date-time", "description": "Approved scheduled send; actions cannot be claimed before this time." },
                 "connector": {
                   "type": "string",
                   "pattern": "^[a-z][a-z0-9_]*$"

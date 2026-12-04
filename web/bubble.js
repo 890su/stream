@@ -1,3 +1,5 @@
+// Renders message bubbles, validated rich documents, media and delivery state.
+import { renderDocument } from './richtext.js';
 import { formatDuration } from './voice.js';
 import { questionBlock } from './question.js';
 import { linkMarkBlock } from './linkmark.js';
@@ -41,7 +43,7 @@ function sizeLabel(bytes) {
 
 export function bubbleSignature(view, queued, chain) {
   const reply = view.replyTo && [view.replyTo.id, snippet(view.replyTo)];
-  return JSON.stringify([view.event.payload.media, view.event.ts, view.text, view.tags, view.edited, view.archived, view.pending, view.replies, reply, view.delivery, view.remoteDeleted, view.taskIds, view.question, view.links, view.remind, reminderOf(view),
+  return JSON.stringify([view.event.payload.media, view.event.ts, view.text, view.richText, view.tags, view.edited, view.archived, view.pending, view.replies, reply, view.delivery, view.remoteDeleted, view.taskIds, view.question, view.links, view.remind, reminderOf(view),
     chain && [chain.index, chain.ids.length, chain.title],
     queued ? queued.error || 'queued' : 'accepted']);
 }
@@ -269,7 +271,7 @@ export function createBubble(view, queued, { load, notify, jump, chain, limits, 
     bubble.append(event.kind === 'voice' || reference.mime.startsWith('audio/') ? voice(reference, load, notify) : file(reference, load, notify));
   }
   if (view.tags.length) bubble.append(element('div', 'tags', view.tags.join(' ')));
-  if (view.text) bubble.append(textBlock(view.text, limits));
+  if (view.text) { const rich = view.richText ?? (!view.edited ? payload.data?.rich_text : null); const content = rich ? renderDocument(rich) : textBlock(view.text, limits); if (rich) content.className = 'rich-document'; bubble.append(content); }
   if (payload.url) {
     try {
       const parsed = new URL(payload.url);

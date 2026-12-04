@@ -14,16 +14,20 @@ import { createLinkState } from './linkstate.js';
 import { setupLinkWindow } from './linkwindow.js';
 import { backStack } from './backclose.js';
 import { conceal, toggleHidden } from './motion.js';
-
-const HOLD_MS = 350; // holding the mic longer than this and releasing sends the recording
-const SEND_HOLD_MS = 500; // holding «Отправить» this long opens the list of recipients (an open task card)
+import { setupRichInput } from './richinput.js';
+import { setupSendControl, askSendTime } from './composeractions.js';
 
 const $ = (selector) => document.querySelector(selector);
 
 // `recipientList()` — while a task card is open, the people to choose from by a long press on «Отправить» (details.js).
-export function setupComposer(config, { notify, onSent, onNote = () => {}, getViews, linkContext, recipientList = () => null }) {
+export function setupComposer(config, { notify, onSent, onNote = () => {}, getViews, linkContext, recipientList = () => null, intent = () => 'note', createTask = async () => false, noteRefs = () => null, contextTags = () => [], noteTask = () => null }) {
   const form = $('#composer');
+  // Keep the mobile keyboard/layout stable until a toolbar click opens its target.
+  for (const button of form.querySelectorAll('button')) button.addEventListener('pointerdown', (event) => event.preventDefault());
   const text = $('#message');
+  const rich = setupRichInput(text, config.composer);
+  let createMenu = () => {};
+  let sendAt = null;
   const action = $('#action-button');
   const linkButton = $('#link-button');
   const attachButton = $('#attach-button');
@@ -71,7 +75,6 @@ export function setupComposer(config, { notify, onSent, onNote = () => {}, getVi
   linkWindow = setupLinkWindow({ tagRow, recipients: picking, context: linkContext, attached: link.attached, attach: link.attach, notify, close: () => togglePanel(linkPanel, linkButton, false) });
   const draftFiles = createDraftFiles(config, { notify, onChange: () => updateAction() });
   let pendingVoice; // a finished recording that could not be queued yet
-  let pressedAt = 0;
   let locked = false;
   let busy = false;
   let mode = null; // null, or { type: 'reply' | 'edit' | 'continue', view }
@@ -83,7 +86,7 @@ export function setupComposer(config, { notify, onSent, onNote = () => {}, getVi
   let topicText = null;
   let hintText = null;
   function paintPlaceholder() {
-    text.placeholder = hintText ?? topicText ?? (recipients.selected() || many.length > 1 || mode?.type === 'reply' ? 'Сообщение' : 'Заметка');
+    text.placeholder = hintText ?? topicText ?? (recipients.selected() || many.length > 1 || mode?.type === 'reply' ? 'Сообщение' : intent() === 'task' ? 'Новая задача' : 'Заметка');
   }
 
   const hasDraft = () => Boolean(text.value.trim() || draftFiles.list().length);
@@ -91,16 +94,20 @@ export function setupComposer(config, { notify, onSent, onNote = () => {}, getVi
   const draftText = () => (mode?.type === 'edit' ? '' : text.value.trim());
 
   function updateAction() {
-    const send = hasDraft() || recorder.active() || pendingVoice || mode?.type === 'edit' || Boolean(recipients.selected()) || many.length > 1;
-    action.dataset.mode = send ? 'send' : 'voice';
-    action.setAttribute('aria-label', recorder.active() ? 'Отправить голосовое' : send ? 'Отправить' : 'Голосовое сообщение');
+    const send = hasDraft() || recorder.active() || pendingVoice || mode?.type === 'edit' ;
+    action.dataset.mode = send ? 'send' : 'create';
+    action.setAttribute('aria-label', recorder.active() ? 'Отправить голосовое' : send ? (intent() === 'task' && !outgoingChats(recipients.selected(), many).length ? 'Создать задачу' : 'Отправить') : 'Создать');
     action.classList.toggle('recording', recorder.active());
     document.body.classList.toggle('has-draft', Boolean(draftText())); // «+» stays while there are words to take along
   }
 
   function autosize() {
     text.style.height = 'auto';
-    text.style.height = `${Math.min(text.scrollHeight, 160)}px`;
+    const line = parseFloat(getComputedStyle(text).lineHeight) || 22;
+    const padding = parseFloat(getComputedStyle(text).paddingTop) + parseFloat(getComputedStyle(text).paddingBottom);
+    const lines = Math.max(1, Math.round((text.scrollHeight - padding) / line));
+    $('#expand-button').hidden = lines < config.composer.expand_lines;
+    text.style.height = `${Math.min(text.scrollHeight, line * config.composer.max_lines + padding)}px`;
   }
 
   // The system back closes an open panel (backclose.js); closing it otherwise takes its history entry back.
@@ -145,7 +152,8 @@ export function setupComposer(config, { notify, onSent, onNote = () => {}, getVi
       $('#context-snippet').textContent = snippet(mode.view);
     }
     if (mode?.type === 'edit') {
-      text.value = mode.view.text; draftFiles.clear();
+      if (mode.view.richText) rich.load(mode.view.richText); else text.value = mode.view.text;
+      draftFiles.clear();
       resetTags(mode.view.tags);
     } else if (leavingEdit) { text.value = ''; resetTags(); } else resetTags(tagRow.active());
     autosize(); draftFiles.render();
@@ -161,9 +169,9 @@ export function setupComposer(config, { notify, onSent, onNote = () => {}, getVi
     const target = continued && getViews().find((item) => item.id === continued.target);
     const view = mode?.type === 'reply' ? mode.view : undefined;
     const entries = await sendToChats(chats, { text: text.value.trim(), files: draftFiles.list().length, tags: tagRow.active(), tagging: tagRow.tagging(),
-      continuation: continued, continuedChat: target ? chatOf(target.event)?.key : null, replyView: view, config, recipients, notify, queue });
-    if (!entries.length) return;
-    text.value = '';
+      continuation: continued, continuedChat: target ? chatOf(target.event)?.key : null, replyView: view, config, recipients, notify, queue, sendAt, richText: rich.document() });
+    if (!entries.length) { sendAt = null; return; }
+    text.value = ''; sendAt = null; document.dispatchEvent(new Event('composer:sent'));
     if (mode) setMode(null);
     await sent(entries, continued);
     recipients.reset(chatDefault);
@@ -175,9 +183,9 @@ export function setupComposer(config, { notify, onSent, onNote = () => {}, getVi
     const message = text.value.trim();
     const tags = tagRow.active();
     const sameTags = [...tags].sort().join(' ') === [...view.tags].sort().join(' ');
-    if (message === view.text.trim() && sameTags) { setMode(null); return; }
+    if (message === view.text.trim() && sameTags && JSON.stringify(rich.document()) === JSON.stringify(view.richText ?? undefined)) { setMode(null); return; }
     if (!message && view.event.kind === 'text') { notify('Текст не может быть пустым. Чтобы убрать сообщение, удалите его'); return; }
-    await queue(makeCorrection(view.id, 'edit', { text: message, tags }));
+    await queue(makeCorrection(view.id, 'edit', { text: message, tags, richText: rich.document() }));
     setMode(null);
   }
 
@@ -197,16 +205,30 @@ export function setupComposer(config, { notify, onSent, onNote = () => {}, getVi
       return;
     }
     if (!hasDraft()) return;
+    if (intent() === 'task' && !topic?.task && !mode) {
+      busy = true;
+      try {
+        if (await createTask({ text: text.value.trim(), files: draftFiles.list(), tags: tagRow.active(), richText: rich.document() })) {
+          text.value = ''; draftFiles.clear(); autosize(); resetTags(); document.dispatchEvent(new Event('composer:sent'));
+        }
+      } catch (error) { notify(`Задача не сохранена. ${error.message}`); }
+      finally { busy = false; updateAction(); }
+      return;
+    }
     busy = true;
     const message = text.value.trim();
     const attached = draftFiles.list();
     const kind = !attached.length ? 'text' : attached.every((file) => file.type.startsWith('image/')) ? 'photo' : 'file';
     try {
       const continued = continuation();
-      const entry = await makeEntry({ kind, text: message, files: attached, tags: tagRow.active(), tagging: tagRow.tagging(), continuation: continued,
-        replyTo: mode?.type === 'reply' ? mode.view.id : undefined });
+      const entry = await makeEntry({ kind, text: message, files: attached, tags: [...new Set([...tagRow.active(), ...contextTags()])], tagging: tagRow.tagging(), continuation: continued,
+        replyTo: mode?.type === 'reply' ? mode.view.id : undefined, richText: rich.document() });
       await queue(entry);
-      text.value = ''; draftFiles.clear();
+      const refs = !continued && !topic?.task ? noteRefs() : null;
+      if (refs) await queue(makeCorrection(entry.event.id, 'refs', refs));
+      const noteTaskId = !continued && !topic?.task ? noteTask() : null;
+      if (noteTaskId) await queue(makeTaskChange(noteTaskId, { op: 'update', add: [entry.event.id] }));
+      text.value = ''; draftFiles.clear(); document.dispatchEvent(new Event('composer:sent'));
       if (mode) setMode(null);
       await sent(entry, continued);
       freeNote(entry, continued);
@@ -257,47 +279,9 @@ export function setupComposer(config, { notify, onSent, onNote = () => {}, getVi
     if (recording) await queueVoice(recording);
   }
 
-  // Mic: press and hold to talk, release to send; a short tap keeps recording until the next tap.
-  // «Отправить» held: the list of recipients of the open task card; the choice sends there (CONCEPT.md §5, 2026-11-24).
-  let holdTimer = 0;
-  let listed = false; // the long press opened the list
-  action.addEventListener('pointerdown', (event) => {
-    if (action.dataset.mode !== 'send' || event.button > 0) return;
-    listed = false;
-    clearTimeout(holdTimer);
-    holdTimer = setTimeout(() => {
-      const options = recipientList();
-      if (!options?.length) return;
-      listed = true;
-      navigator.vibrate?.(10);
-      openRecipientSheet(options, (option) => { if (option.choose() !== false) sendDraft(); }); // false — the card is gone
-    }, SEND_HOLD_MS);
-  });
-  for (const type of ['pointerup', 'pointerleave', 'pointercancel']) action.addEventListener(type, () => clearTimeout(holdTimer));
-  action.addEventListener('pointerdown', async (event) => {
-    if (action.dataset.mode === 'send' || event.button > 0) return;
-    pressedAt = Date.now();
-    locked = false;
-    await startRecording();
-  });
-  action.addEventListener('pointerup', () => {
-    if (!recorder.active() || !pressedAt) return;
-    const held = Date.now() - pressedAt;
-    pressedAt = 0;
-    if (held >= HOLD_MS) finishRecording(true); else locked = true;
-  });
-  action.addEventListener('click', () => {
-    if (listed) { listed = false; return; } // the long press opened the list: no plain send
-    if (pressedAt) return;
-    if (recorder.active()) { if (locked) finishRecording(true); return; }
-    if (pendingVoice) { queueVoice(pendingVoice); return; }
-    if (action.dataset.mode === 'send') sendDraft();
-  });
-  action.addEventListener('keydown', (event) => {
-    if ((event.key === 'Enter' || event.key === ' ') && action.dataset.mode === 'voice' && !recorder.active()) {
-      event.preventDefault(); locked = true; startRecording();
-    }
-  });
+  setupSendControl({ button: action, config: config.composer, hasDraft: () => hasDraft() || recorder.active() || pendingVoice || mode?.type === 'edit',
+    send: () => recorder.active() ? finishRecording(true) : pendingVoice ? queueVoice(pendingVoice) : sendDraft(), menu: () => createMenu() });
+  $('#voice-button').onclick = () => recorder.active() ? finishRecording(true) : startRecording();
   $('#rec-cancel').onclick = () => finishRecording(false);
   // Cancelling a reply to a chat also takes back the recipient the reply chose.
   const cancelMode = () => {
@@ -313,7 +297,7 @@ export function setupComposer(config, { notify, onSent, onNote = () => {}, getVi
     if (event.key === 'Escape' && mode) { cancelMode(); return; }
     if (event.key !== 'Enter' || event.isComposing || event.shiftKey || event.altKey) return;
     const withControl = event.ctrlKey || event.metaKey;
-    if (!withControl && typesLines()) return;
+    if (!withControl && (typesLines() || text.closest('.expanded-editor'))) return;
     event.preventDefault();
     if (action.dataset.mode === 'send') sendDraft();
   });
@@ -336,6 +320,18 @@ export function setupComposer(config, { notify, onSent, onNote = () => {}, getVi
   resetTags();
   paintPlaceholder();
   return {
+    rich: () => rich,
+    refreshContext: () => { paintPlaceholder(); updateAction(); },
+    creationMenu: (open) => { createMenu = open; },
+    canSchedule: () => Boolean(outgoingChats(recipients.selected(), many).length && draftText() && !draftFiles.list().length && mode?.type !== 'edit'),
+    schedule: () => {
+      if (!outgoingChats(recipients.selected(), many).length || !draftText()) { notify('Выберите беседу и напишите сообщение'); return; }
+      const snapshot = () => JSON.stringify([text.value, rich.document(), outgoingChats(recipients.selected(), many)]);
+      const before = snapshot();
+      askSendTime({ notify, onPick: async (at) => { if (snapshot() !== before) { notify('Черновик изменился — выберите время снова'); return; } sendAt = at; await sendDraft(); } });
+    },
+    chooseRecipients: () => { const options = recipientList(); if (options?.length) openRecipientSheet(options, (option) => { if (option.choose() !== false) sendDraft(); }); },
+    hasRecipients: () => Boolean(recipientList()?.length),
     refreshTags: () => tagRow.update(text.value),
     selectionTags: (state) => { selection = state; tagRow.update(selection ? '' : text.value); },
     busy: () => recorder.active() || Boolean(pendingVoice) || hasDraft() || Boolean(mode),
@@ -366,7 +362,7 @@ export function setupComposer(config, { notify, onSent, onNote = () => {}, getVi
     draftText,
     draftTags: () => tagRow.active(),
     // The words went into a note or a task: the input empties if it still holds them (files stay).
-    taken: (value) => { if (value && draftText() === value) { text.value = ''; autosize(); resetTags(); updateAction(); } },
+    taken: (value) => { if (value && draftText() === value) { text.value = ''; autosize(); resetTags(); updateAction(); document.dispatchEvent(new Event('composer:sent')); } },
     closePanels,
     replaceText: (value) => { text.value = value; autosize(); tagRow.update(text.value); updateAction(); text.focus(); },
     unfill: (value) => { if (text.value === value) { text.value = ''; autosize(); tagRow.update(''); updateAction(); } },

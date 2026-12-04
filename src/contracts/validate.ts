@@ -1,6 +1,7 @@
 // Event contract: JournalEvent type and a small JSON Schema interpreter for contracts/event.schema.json.
 import { readFileSync } from 'node:fs';
 import { HttpError } from '../server/errors.ts';
+import { checkRichText } from './richtext.ts';
 
 export interface MediaRef {
   media_id: string;
@@ -83,6 +84,7 @@ function check(value: unknown, rule: Schema, path: string): void {
 export function validateEvent(value: unknown): asserts value is JournalEvent {
   check(value, schema, 'event');
   const event = value as JournalEvent;
+  checkRichText(event);
   const result = event.payload.data?.triage as { conversation_only: string[]; proposals?: unknown[]; last_message?: string; recheck?: string } | undefined;
   if (event.kind === 'triage_result') {
     if (event.source !== 'system' || event.author !== 'system' || !(result?.conversation_only.length || result?.proposals?.length || result?.last_message || result?.recheck)) {

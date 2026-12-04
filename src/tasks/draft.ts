@@ -2,21 +2,21 @@
 // latest messages and what the owner has typed go to the AI; the text that comes back replaces the input. Nothing is
 // written to the journal: the spend goes to the month's usage and the AI log. Pure input building, the call injected.
 import { HttpError } from '../server/errors.ts';
-import { tasksConfig } from '../config.ts';
+import { tasksConfig, composerConfig } from '../config.ts';
 import { nameId } from '../ids.ts';
 import type { JournalEvent } from '../contracts/validate.ts';
 import type { JournalStore } from '../store/store.ts';
 import { describe, from, messageDirection } from './messages.ts';
 
-export type DraftMode = 'reply' | 'translate';
+export type DraftMode = 'reply' | 'translate' | 'transform';
 export interface DraftMessage { time: string; from: string; direction: string; text: string }
-export interface DraftInput { mode: DraftMode; now: string; messages: DraftMessage[]; draft: string }
+export interface DraftInput { mode: DraftMode; now: string; messages: DraftMessage[]; draft: string; options?: Record<string, unknown> }
 export type DraftWriter = (input: DraftInput) => Promise<{ text: string; usage?: { input_tokens: number; output_tokens: number } }>;
 
 export const DRAFT_PROCESSOR = 'draft-ai-v1';
 const MESSAGE_KINDS = new Set(['text', 'voice', 'photo', 'file', 'link', 'call', 'sms']);
 const CONTEXT = 30; // the latest messages of the conversation that go along
-const DRAFT_MAX = 4000;
+
 
 // The conversation as the AI sees it: the given messages that exist and say something, oldest first, the latest CONTEXT.
 export function draftMessages(store: JournalStore, ids: string[]): DraftMessage[] {
@@ -31,15 +31,32 @@ export function draftMessages(store: JournalStore, ids: string[]): DraftMessage[
   return messages.slice(-CONTEXT);
 }
 
-export async function draftAssist({ store, writer, mode, ids, draft }: { store: JournalStore; writer: DraftWriter; mode: DraftMode; ids: string[]; draft: string }): Promise<{ text: string }> {
-  const typed = draft.trim().slice(0, DRAFT_MAX);
+export async function draftAssist({ store, writer, mode, ids, draft, options }: { store: JournalStore; writer: DraftWriter; mode: DraftMode; ids: string[]; draft: string; options?: unknown }): Promise<{ text: string }> {
+  if (draft.length > composerConfig.ai.max_chars) throw new HttpError(400, `Текст длиннее ${composerConfig.ai.max_chars} знаков — сократите его`);
+  const typed = draft.trim();
+  const inputOptions: Record<string, unknown> = {};
+  if (mode === 'transform') {
+    if (!typed) throw new HttpError(400, 'Напишите текст для обработки');
+    const raw = options && typeof options === 'object' && !Array.isArray(options) ? options as Record<string, unknown> : {};
+    if (raw.style) {
+      const style = composerConfig.ai.styles.find((item) => item.id === raw.style);
+      if (!style) throw new HttpError(400, 'Неизвестный стиль');
+      inputOptions.style_instruction = style.instruction;
+    }
+    if (raw.language) {
+      if (!composerConfig.ai.languages.some((item) => item.id === raw.language)) throw new HttpError(400, 'Неизвестный язык');
+      inputOptions.language = raw.language;
+    }
+    inputOptions.proofread = raw.proofread === true;
+    inputOptions.emojify = raw.emojify === true;
+  }
   if (mode === 'translate' && !typed) throw new HttpError(400, 'Нечего переводить — напишите текст во вводе');
   const messages = draftMessages(store, ids);
   if (mode === 'reply' && !messages.length && !typed) throw new HttpError(400, 'Нет переписки для ответа');
   const at = new Date().toISOString();
   const budget = tasksConfig.ai.monthly_budget_usd;
   if (store.triage.spent(at.slice(0, 7)) >= budget) throw new HttpError(409, `Исчерпан лимит трат на ИИ за месяц (${budget} $)`);
-  const output = await writer({ mode, now: at, messages, draft: typed }).catch((error: unknown) => {
+  const output = await writer({ mode, now: at, messages, draft: typed, ...(mode === 'transform' ? { options: inputOptions } : {}) }).catch((error: unknown) => {
     throw new HttpError(502, `ИИ не ответил: ${error instanceof Error ? error.message : error}`.slice(0, 300));
   });
   const text = String(output.text ?? '').trim();

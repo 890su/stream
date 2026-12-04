@@ -27,6 +27,7 @@ import { createConnections, type TriageOptions } from './connectors.ts';
 import { retriage } from '../tasks/retriage.ts';
 import { recheck } from '../tasks/recheck.ts';
 import { draftAssist } from '../tasks/draft.ts';
+import { composerConfig } from '../config.ts';
 import { directiveAdded, ownerAnswerOf } from '../tasks/directive.ts';
 
 const bearer = (value: string) => createHash('sha256').update(`Bearer ${value}`).digest();
@@ -145,11 +146,11 @@ export function createApp({ store, ownerToken, phoneToken, viberToken, telegram,
         if (url.pathname === '/api/ai/draft' && request.method === 'POST') {
           const writer = connections.writer();
           if (!writer) throw new HttpError(409, 'Нет ключа ИИ — введите его на «Системе» (Разбор задач)');
-          let body: { mode?: unknown; ids?: unknown; draft?: unknown };
+          let body: { mode?: unknown; ids?: unknown; draft?: unknown; options?: unknown };
           try { body = JSON.parse((await readBody(request, 128 * 1024)).toString('utf8') || '{}'); } catch { throw new HttpError(400, 'Некорректный JSON'); }
-          if (body.mode !== 'reply' && body.mode !== 'translate') throw new HttpError(400, 'mode — reply или translate');
+          if (body.mode !== 'reply' && body.mode !== 'translate' && body.mode !== 'transform') throw new HttpError(400, 'mode — reply или translate');
           const ids = Array.isArray(body.ids) ? body.ids.filter((id): id is string => typeof id === 'string').slice(-200) : [];
-          json(response, 200, await draftAssist({ store, writer, mode: body.mode, ids, draft: typeof body.draft === 'string' ? body.draft : '' }));
+          json(response, 200, await draftAssist({ store, writer, mode: body.mode, ids, draft: typeof body.draft === 'string' ? body.draft : '', options: body.options }));
           return;
         }
         // «✨ Сверить с перепиской» (src/tasks/recheck.ts): the record's conversations to the AI; only proposals come back.
@@ -199,7 +200,7 @@ export function createApp({ store, ownerToken, phoneToken, viberToken, telegram,
       if (url.pathname === '/capture-config.json') {
         const telegram = { accounts: Object.fromEntries(Object.entries(telegramConfig.accounts).map(([key, account]) => [key, { title: account.title, connector: account.connector }])), address_book: telegramConfig.address_book };
         const conversations = { ...conversationsConfig, queue: { ...conversationsConfig.queue, archive_read_days: settings?.archiveReadDays() ?? 3 } };
-        json(response, 200, { ...captureConfig, contexts: contextsConfig.defaults, ai_triage: Boolean(connections.triage) && connections.isOn('ai_triage'), channel_looks: settings?.channelLooks() ?? {}, tagging: tagConfig, conversations, filters: filtersConfig.filters, pulse: pulseConfig, telegram, tasks: { filed_templates: tasksConfig.templates.filter((template) => template.filed).map((template) => template.name),
+        json(response, 200, { ...captureConfig, composer: composerConfig, contexts: contextsConfig.defaults, ai_triage: Boolean(connections.triage) && connections.isOn('ai_triage'), channel_looks: settings?.channelLooks() ?? {}, tagging: tagConfig, conversations, filters: filtersConfig.filters, pulse: pulseConfig, telegram, tasks: { filed_templates: tasksConfig.templates.filter((template) => template.filed).map((template) => template.name),
           card: tasksConfig.card, report_fields: tasksConfig.report_fields, report_default: tasksConfig.report_default, currencies: tasksConfig.currencies,
           reports: Object.fromEntries(tasksConfig.templates.filter((template) => template.report).map((template) => [template.name, template.report])) } }); return;
       }

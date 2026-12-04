@@ -1,5 +1,5 @@
 // Builders of journal entries on the device: messages, shares, owner corrections, task changes.
-export async function makeEntry({ kind = 'text', text = '', url, files = [], source = 'app', duration, tags = [], replyTo, tagging, continuation, outbound }) {
+export async function makeEntry({ kind = 'text', text = '', url, files = [], source = 'app', duration, tags = [], replyTo, tagging, continuation, outbound, richText }) {
   const media = [];
   const storedFiles = [];
   for (const blob of files) {
@@ -12,7 +12,7 @@ export async function makeEntry({ kind = 'text', text = '', url, files = [], sou
     event: {
       id: crypto.randomUUID(), schema_version: 1, source, author: 'me', ts: new Date().toISOString(), kind,
       ...(replyTo ? { reply_to: replyTo } : {}),
-      payload: { ...(text ? { text } : {}), ...(url ? { url } : {}), ...(media.length ? { media } : {}), ...(tags.length ? { tags } : {}), ...(tagging || continuation || outbound ? { data: { ...(tagging ? { tagging } : {}), ...(continuation ? { continuation } : {}), ...(outbound ? { outbound } : {}) } } : {}) },
+      payload: { ...(text ? { text } : {}), ...(url ? { url } : {}), ...(media.length ? { media } : {}), ...(tags.length ? { tags } : {}), ...(tagging || continuation || outbound || richText ? { data: { ...(richText ? { rich_text: richText } : {}), ...(tagging ? { tagging } : {}), ...(continuation ? { continuation } : {}), ...(outbound ? { outbound } : {}) } } : {}) },
     },
     files: storedFiles,
   };
@@ -102,11 +102,11 @@ export function ownTask(title, messageId) {
 // An owner action on a message: edit, archive, unarchive, delete, restore (CONCEPT.md §2.4). An answer to the AI's
 // question (`answer_question`, askline.js): `question` and an `option` index or the words in `answer`. A note's links
 // (`refs`): the full `people` and `counterparties` (notes.js).
-export function makeCorrection(targetId, op, { text, tags = [], target, title, until, proposal, question, option, answer, people, counterparties, id = crypto.randomUUID(), ts = new Date().toISOString() } = {}) {
+export function makeCorrection(targetId, op, { text, tags = [], target, title, until, proposal, question, option, answer, people, counterparties, richText, id = crypto.randomUUID(), ts = new Date().toISOString() } = {}) {
   return {
     event: {
       id, schema_version: 1, source: 'app', author: 'me', ts, kind: 'correction',
-      payload: { ref: { type: 'event', id: targetId }, data: { op, ...(target ? { target } : {}), ...(title ? { title } : {}), ...(until ? { until } : {}), ...(proposal ? { proposal } : {}),
+      payload: { ref: { type: 'event', id: targetId }, data: { op, ...(richText ? { rich_text: richText } : {}), ...(target ? { target } : {}), ...(title ? { title } : {}), ...(until ? { until } : {}), ...(proposal ? { proposal } : {}),
         ...(question ? { question } : {}), ...(option !== undefined ? { option } : {}), ...(answer ? { text: answer } : {}), ...(people ? { people } : {}), ...(counterparties ? { counterparties } : {}) }, ...(op === 'edit' ? { text: text ?? '', ...(tags.length ? { tags } : {}) } : {}) },
     },
     files: [],

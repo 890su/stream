@@ -873,6 +873,26 @@ are to be brought to §2.5 / §2.8 with step 3 (new versions).
 
 ## 5. Interface: our own app
 
+**Contextual composer and expanded editor (owner, 2026-12-04).** The input grows with visual lines; at three lines
+an expand icon appears at its upper right, while the combined create/send control stays at the lower right.
+Empty draft: plus opens creation actions. Text/files: send performs the contextual action. The floating plus is removed.
+Holding send opens «Обработать с ИИ» first, existing creation actions, recipient choice when relevant and scheduled
+sending when a messenger recipient is selected. Holding must never also send on release. Voice has a separate control.
+Explicit edit/reply/recipient choices take precedence; a chat without a recipient writes a linked note/comment.
+A task list creates a task inheriting its current box, project, contact/context and satisfiable filter conditions;
+ambiguous or incompatible conditions require the task sheet instead of silently creating outside that filter.
+Notes create a note, carrying the notebook's selected tags/explicit links. No action clears a draft before durable enqueue.
+
+Expansion moves the same draft into a modal editor: back at upper left, undo/redo icon controls at upper right,
+and AI, emoji, text formatting, list, table, attachment and send controls below. Closing preserves the draft.
+Rich content is a validated structured document alongside plain fallback text, rendered through safe DOM nodes;
+no arbitrary stored HTML. Lists/tables remain editable and survive saving in Stream. External channels receive a
+readable text fallback where rich formatting is unsupported; existing attachment restrictions remain enforced.
+AI opens a panel with correction, style and translation, a preview and explicit apply; no automatic sending.
+Use the configured AI provider/budget, retain the original in undo history, and reject stale AI results after draft changes.
+Scheduled sends are approved durable actions with a server-enforced not-before time, including after restarts;
+the UI shows the time and allows cancellation until claimed. Scheduling does not depend on keeping the PWA open.
+
 **Navigation buttons and chat directory (owner, 2026-12-03).** The panel modes are «Чат · Задачи · Заметки».
 On a docked, visible left column, a first press changes its content; pressing its selected button opens the default
 in the centre («Все» chats, «Сегодня» tasks, all notes). When the left column is not docked, a press opens that

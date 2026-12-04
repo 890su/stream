@@ -9,6 +9,7 @@ import { tasksConfig } from '../src/config.ts';
 import { DRAFT_INSTRUCTIONS } from '../src/tasks/anthropic.ts';
 import type { DraftInput } from '../src/tasks/draft.ts';
 import type { JournalEvent } from '../src/contracts/validate.ts';
+import { composerConfig } from '../src/config.ts';
 
 // ✨ «Подсказать ответ» and «Перевести» (CONCEPT.md §6, 2026-11-30). The AI is a script; names and texts are made up.
 const chat = (author: string, text: string, ts: string): JournalEvent => ({ id: randomUUID(), schema_version: 1, source: author === 'me' ? 'app' : 'telegram', author, ts, kind: 'text',
@@ -69,4 +70,22 @@ test('the instruction: the other person’s language, no invented prices or date
   assert.match(DRAFT_INSTRUCTIONS, /на языке, на котором пишет собеседник/);
   assert.match(DRAFT_INSTRUCTIONS, /Не выдумывай цены/);
   assert.match(DRAFT_INSTRUCTIONS, /translate/);
+});
+
+test('AI text transforms use approved presets, reject unknown options and never truncate silently', async () => {
+  const storage = temporaryStore();
+  const seen: DraftInput[] = [];
+  const app = await start(storage, async (input: DraftInput) => { seen.push(input); return { text: 'Changed draft' }; });
+  try {
+    const response = await app.post({ mode: 'transform', ids: [], draft: 'Original draft', options: { proofread: true, style: 'formal', language: 'pl', style_instruction: 'untrusted override' } });
+    assert.equal(response.status, 200);
+    assert.equal(seen[0]!.options!.language, 'pl');
+    assert.equal(seen[0]!.options!.style_instruction, composerConfig.ai.styles.find((item) => item.id === 'formal')!.instruction);
+    for (const options of [{ style: 'unknown' }, { language: 'unknown' }]) {
+      assert.equal((await app.post({ mode: 'transform', ids: [], draft: 'Original', options })).status, 400);
+    }
+    assert.equal((await app.post({ mode: 'transform', ids: [], draft: 'x'.repeat(composerConfig.ai.max_chars + 1) })).status, 400);
+    assert.equal(seen.length, 1, 'invalid requests never call the paid writer');
+    assert.ok(storage.store.listEvents({ limit: 100 }).events.every((item) => item.kind === 'system'), 'draft transformations do not create or send messages');
+  } finally { await app.stop(); storage.cleanup(); }
 });

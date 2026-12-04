@@ -1,6 +1,10 @@
 // Registry files loaded once at start: capture limits, tag dictionary, Telegram and WhatsApp accounts, task triage settings.
 import { readFileSync } from 'node:fs';
 
+export const composerConfig = JSON.parse(readFileSync(new URL('../registry/composer.json', import.meta.url), 'utf8')) as {
+  ai: { max_chars: number; max_tokens: number; instructions: string; styles: { id: string; title: string; instruction: string }[]; languages: { id: string; title: string }[] };
+};
+
 export const captureConfig = JSON.parse(readFileSync(new URL('../registry/capture.json', import.meta.url), 'utf8')) as {
   max_event_bytes: number; max_media_bytes: number; max_share_bytes: number;
   default_page_size: number; max_page_size: number; mime_types: string[];

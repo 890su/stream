@@ -100,7 +100,7 @@ export function project(events, pendingIds = new Set()) {
       continue;
     }
     views.set(event.id, {
-      id: event.id, event, text: event.payload?.text ?? '', tags: event.payload?.tags ?? [],
+      id: event.id, event, text: event.payload?.text ?? '', tags: event.payload?.tags ?? [], richText: event.payload?.data?.rich_text ?? null,
       edited: false, archived: false, deleted: false, read: false, history: [], snoozes: [], requeues: [], refs: null, remind: null, pending: pendingIds.has(event.id), replyTo: null, replies: 0,
       // The message this one continues (CONCEPT.md §2.5): the owner's choice at capture, changed later by link/unlink.
       continues: event.payload?.data?.continuation?.on ? event.payload.data.continuation.target : null,
@@ -112,6 +112,7 @@ export function project(events, pendingIds = new Set()) {
     if (pendingIds.has(correction.id)) view.pending = true;
     switch (correction.payload?.data?.op) {
       case 'edit':
+        view.richText = correction.payload.data?.rich_text ?? null;
         view.history.push({ text: view.text, tags: view.tags, ts: correction.ts });
         view.text = correction.payload.text ?? '';
         view.tags = correction.payload.tags ?? [];

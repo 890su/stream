@@ -119,6 +119,13 @@ function smsCountdown(view) {
 
 // Under a reply sent to Telegram: its delivery, with «Повторить» when it failed.
 export function deliveryLine(view) {
+  const at = view.event.payload.data?.outbound?.send_at;
+  if (at && view.delivery.status === 'approved') {
+    const line = element('div', 'tg-delivery approved', `Отправка ${new Date(at).toLocaleString('ru')}`);
+    const cancel = element('button', 'link-button', 'Отменить'); cancel.type = 'button';
+    cancel.onclick = (event) => { event.stopPropagation(); cancelSend?.(view); };
+    line.append(' · ', cancel); return line;
+  }
   if (smsWaitLeft(view)) return smsCountdown(view);
   const line = element('div', `tg-delivery ${view.delivery.status}`, deliveryText(view.delivery));
   if (view.delivery.status === 'failed') {

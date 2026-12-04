@@ -22,10 +22,11 @@ the device (`web/projection.js`, `web/taskfold.js`, `web/conversations.js`) — 
 | `ownersettings.ts` | the owner's settings (`settings.json` in the data volume): how the AI makes new tasks — `unconfirmed` (default) or `confirmed` (`POST /api/settings/triage-new-tasks`); quiet days before a read conversation is archived, 0–30, default 3, 0 = never (`POST /api/settings/archive-read-days`, sent as `conversations.queue.archive_read_days`) | `OwnerSettings`, `TriageNewTasks` |
 | `secrets.ts` | keys entered on the System screen (Google client, bot tokens): `secrets.json` in the data volume (600), over .env, never sent back, applied at once | `SecretStore`, `SECRETS` |
 | `main.ts` | entry: `.env`, store, HTTP, bots, WhatsApp (`STREAM_WA_<ACCOUNT>_ENABLED`), triage | — |
-| `config.ts` | registry files loaded at start | `captureConfig`, `tagConfig`, `telegramConfig`, `whatsappConfig`, `tasksConfig`, `conversationsConfig`, `filtersConfig` |
+| `config.ts` | registry files loaded at start | `captureConfig`, `tagConfig`, `telegramConfig`, `whatsappConfig`, `tasksConfig`, `conversationsConfig`, `filtersConfig`, `composerConfig` |
 | `ids.ts` | name-based UUIDs (idempotent ids) | `nameId` |
 | `backup.ts` | nightly copy of DB and media | — |
 | **contracts/** | | |
+| `richtext.ts` | structured rich-document types, allowed event kinds and agreement with the plain-text fallback | `RichDocument`, `richText`, `checkRichText` |
 | `validate.ts` | Event type + JSON Schema interpreter | `JournalEvent`, `validateEvent` |
 | `correction.ts` | owner corrections: ops (incl. the queue's `snooze` with `until`, `requeue` and their undo, and `read`), link targets | `CORRECTION_OPS`, `checkCorrection*` |
 | `tagging.ts` / `phone.ts` / `telegram.ts` / `viber.ts` / `whatsapp.ts` / `task.ts` | kind-specific payload rules (task: closing report by the registry; Viber and WhatsApp: replies by phone only) | `check*`, `whatsappAccountOf` |
@@ -49,7 +50,7 @@ the device (`web/projection.js`, `web/taskfold.js`, `web/conversations.js`) — 
 | **store/** | | |
 | `store.ts` | events (append-only), media, derived stores | `JournalStore` |
 | `schema.sql` | tables: events, media, actions, source_status, tg_*, triaged, ai_usage | |
-| `actions.ts` | outbound actions: create from event, take, finish, retry | `ActionStore` |
+| `actions.ts` | outbound actions: create from event, durable `send_at` eligibility, take, finish, cancel, retry | `ActionStore` |
 | `status.ts` | pulse / state of sources (System screen) | `StatusStore` |
 | `telegram.ts` | exclusions, forward origin, albums, 24 h window | `TelegramQueries` |
 | `viber.ts` | my own Viber message read back again with another key (its OCR'd time read differently): the one already written | `ViberQueries` |
@@ -91,7 +92,7 @@ the device (`web/projection.js`, `web/taskfold.js`, `web/conversations.js`) — 
 | `retriage.ts` | «✨ Разобрать заново»: the open conversation's last session to the triage again; the AI's unconfirmed tasks, waiting proposals and questions there are replaced (cancelled by the system / `withdrawn` in the new result, `replaced` in the AI log) and its links (v21 only: no `processor`) the owner has not touched taken back, after the new look succeeds | `retriage`, `secondLookOf`, `waitingProposals`, `systemLinks` |
 | `recheckplan.ts` | «✨ Сверить с перепиской» (recheck-ai-v1): what the rechecker is shown (the record, its neighbours, its conversations with `in_record` / `owner_linked_elsewhere`) and answers (`add`, `remove`, `rename`, `due`, `items`, `status`, `merge`), the schema without unions (`restoreRecheck` maps "" to null), the instruction | `Rechecker`, `RECHECK_SCHEMA`, `RECHECK_INSTRUCTIONS`, `restoreRecheck` |
 | `recheck.ts` | the record's conversations from the session before its first message (≤ `max_batch` × 3: its own, then each conversation's session before it, then the newest) to the rechecker, with what the owner rejected before; its answer → proposals of one `triage_result` with `recheck` (a merge closes the duplicate in `also`; unknown targets dropped; messages the owner put elsewhere never `add`); nothing applied; budget, AI log (`recheck` decisions), a new pass withdraws its waiting ones; `POST /api/tasks/:id/recheck` | `recheck`, `toProposals` |
-| `draft.ts` | ✨ «Подсказать ответ» and «Перевести»: the conversation's latest messages (up to 30) and what is typed to the AI, the text back; spend and AI log, nothing in the journal (`draftAssist`, `draftMessages`, `DRAFT_PROCESSOR`) |
+| `draft.ts` | registry-controlled text transformations with validated style/language options, plus ✨ «Подсказать ответ» and «Перевести»: the conversation's latest messages (up to 30) and what is typed to the AI, the text back; spend and AI log, nothing in the journal (`draftAssist`, `draftMessages`, `DRAFT_PROCESSOR`) |
 | `triagecontext.ts` | which records the triage shows the AI: all of the interlocutor's (by conversation, role party, counterparty), closed within `reopen_days`, plus `others_in_context` recent open ones of others | `interlocutorRecords`, `Interlocutor` |
 | `sessions.ts` | pure: the triage's conversation of a message (as in the queue: a chat, one number across calls, SMS, Viber, WhatsApp, my notes), sessions split by `session_gap_h`, the last session and steps back (`contextSessions`) | `conversationOf`, `sessionsOf`, `contextSessions` |
 | `anthropic.ts` | AI planner (Claude Haiku 5.5, structured output), the rechecker of «✨ Сверить с перепиской» and the namer of hand-made tasks | `anthropicPlanner`, `anthropicRechecker`, `anthropicNamer` |
@@ -212,7 +213,12 @@ the device (`web/projection.js`, `web/taskfold.js`, `web/conversations.js`) — 
 | `projection.js` | pure: events → message views (corrections — `read` marks its message `read`/`readAt`, `answer_question` marks its message `decided`, delivery, context-only results), sources, chats, topics |
 | `bubble.js` | one message bubble (text, media, meta, task mark, the triage's link marks — linkmark.js) |
 | `phonebubble.js` / `tgbubble.js` | call/SMS and Telegram blocks inside a bubble |
-| `composer.js` / `draftfiles.js` | input: text, voice, tags, recipient (`chooseMany` — several chats), modes (reply, edit, continue); attachments of the draft (checks, previews) |
+| `richtext.js` / `richinput.js` | safe structured-document DOM rendering and serialization; contenteditable value adapter, selection, formatting, lists, tables and shared undo/redo |
+| `expandededitor.js` / `composer.css` | move the same draft and controls into a modal editor, restore on back; growing input and editor styles |
+| `aieditor.js` | AI proofreading/style/translation panel, preview, explicit apply, stale-response protection and existing conversation actions |
+| `composercontext.js` | derive task fields from the selected view and filter; verify membership, fall back to review for ambiguous conditions |
+| `composeractions.js` | unified create/send click and hold menu; future local datetime picker |
+| `composer.js` / `draftfiles.js` | contextual input: text, voice, tags, recipient (`chooseMany` — several chats), modes (reply, edit, continue); attachments of the draft (checks, previews) |
 | `outsend.js` | send to one or several chats: per-chat checks, `broadcastEntries` (one entry per chat, shared `outbound.broadcast`), `sendToChats` |
 | `outbound.js` | pure: reply data for Telegram (24 h window), Viber, WhatsApp and SMS (by phone only, `phoneAnswerable`; an SMS is sent by the phone companion) |
 | `tagrow.js` / `suggest.js` | tags in the row above the input (`ordered()` for the link window); with `input_suggestions` off in `registry/tags.json` only what the owner chose is shown; tag suggestions |
@@ -244,6 +250,7 @@ the device (`web/projection.js`, `web/taskfold.js`, `web/conversations.js`) — 
 |---|---|
 | `contracts/event.schema.json` | Event v1 (kinds, payload.data: call, sms, telegram, outbound, action, system, task (+ proposed, report, alternatives), tagging, continuation) |
 | `contracts/*.schema.json` | Action, Task, Interpretation, Normalized, Intent |
+| `registry/composer.json` | composer line/hold/history thresholds, emoji, formats, task field mapping and approved AI transformations/styles/languages |
 | `registry/capture.json` | input limits, MIME types, page sizes and the number of recent task shortcuts in the left panel |
 | `registry/capture.json` → `notes_navigation` | notebook facet order, field/kind, Russian label and icon; served through the existing capture config |
 | `registry/tags.json` | tag dictionary and suggestion threshold; `directive` tags order the triage (v21) |
