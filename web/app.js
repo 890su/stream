@@ -55,6 +55,7 @@ import { setupTaskAdd } from './taskadd.js';
 import { setupPlusMenu, settled } from './plusmenu.js';
 import { setupPlusSheets } from './plussheets.js';
 import { accountTitle } from './tgbubble.js';
+import { openForwardSheet } from './forwardsheet.js';
 import { viewStore } from './viewstore.js';
 
 let details; // right panel «Подробности» (CONCEPT.md §5)
@@ -235,6 +236,18 @@ function setupMessageActions(feed, composer, config, openNote) {
       else if (op === 'edit') composer.edit(view);
       else if (op === 'history') details.openMessage(view.id);
       else if (op === 'continue') composer.proceed(view);
+      else if (op === 'forward') openForwardSheet(view, {
+        pageSize: config.default_page_size, tasks: () => feed.tasks(), conversations: () => feed.conversations(),
+        people: () => feed.people(), counterparties: () => feed.counterparties(),
+        taskId: () => details?.taskOpen() ? details.current()?.id : null, notify,
+        send: (source, chat, taskId, feedback) => {
+          const latest = feed.view(source.id);
+          if (!latest || latest.deleted || JSON.stringify([latest.text, latest.richText, latest.event.payload.media]) !== JSON.stringify([source.text, source.richText, source.event.payload.media])) {
+            const message = 'Сообщение изменилось — откройте пересылку снова'; notify(message); feedback(message); return false;
+          }
+          return composer.forward(latest, chat, taskId, feedback);
+        },
+      });
       else if (op === 'unlink-next') {
         const next = feed.nextLinked(view.id);
         if (!next) return;

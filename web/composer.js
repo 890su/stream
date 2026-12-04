@@ -16,6 +16,7 @@ import { backStack } from './backclose.js';
 import { conceal, toggleHidden } from './motion.js';
 import { setupRichInput } from './richinput.js';
 import { setupSendControl, askSendTime } from './composeractions.js';
+import { forwardMessage } from './forward.js';
 
 const $ = (selector) => document.querySelector(selector);
 
@@ -320,6 +321,7 @@ export function setupComposer(config, { notify, onSent, onNote = () => {}, getVi
   resetTags();
   paintPlaceholder();
   return {
+    forward: (view, chat, taskId, feedback) => forwardMessage(view, chat, { taskId, config, recipients, queue, notify: (text) => { notify(text); feedback?.(text); } }),
     rich: () => rich,
     refreshContext: () => { paintPlaceholder(); updateAction(); },
     creationMenu: (open) => { createMenu = open; },

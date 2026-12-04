@@ -211,7 +211,7 @@ the device (`web/projection.js`, `web/taskfold.js`, `web/conversations.js`) — 
 | `channels.js` / `channelsettings.js` | channel icons: `CHANNELS` (defaults), `channelInfo(event)` (calls and SMS of a number = `phone`), `lookOf`, `channelIcon`, `channelBadge`; «Настройки → Каналы» — caption, colour, own icon per channel, saved whole on the server (`channel_looks`) |
 | `convlist.js` / `convtasks.js` | a tile of the queue: left — channel icon + caption, contact, the task line (tilespread.js), two lines of the last message; right — time, unread badge, hourglass with the waiting time (no buttons: swipes); a small line «контрагент · метки» — or «❓ …», the AI's newest waiting question, read from the questions directly (`tileFacts`, `tileTask`, `pickTask`, `convRow`); task plaques on top of a conversation (the «Готово» mark and swipes, status, executor, due) |
 | `projection.js` | pure: events → message views (corrections — `read` marks its message `read`/`readAt`, `answer_question` marks its message `decided`, delivery, context-only results), sources, chats, topics |
-| `bubble.js` | one message bubble (text, media, meta, task mark, the triage's link marks — linkmark.js) |
+| `bubble.js` | forwarded source link and one message bubble (text, media, meta, task mark, the triage's link marks — linkmark.js) |
 | `phonebubble.js` / `tgbubble.js` | call/SMS and Telegram blocks inside a bubble |
 | `richtext.js` / `richinput.js` | safe structured-document DOM rendering and serialization; contenteditable value adapter, selection, formatting, lists, tables and shared undo/redo |
 | `expandededitor.js` / `composer.css` | move the same draft and controls into a modal editor, restore on back; growing input and editor styles |
@@ -219,6 +219,8 @@ the device (`web/projection.js`, `web/taskfold.js`, `web/conversations.js`) — 
 | `composercontext.js` | derive task fields from the selected view and filter; verify membership, fall back to review for ambiguous conditions |
 | `composeractions.js` | unified create/send click and hold menu; future local datetime picker |
 | `composer.js` / `draftfiles.js` | contextual input: text, voice, tags, recipient (`chooseMany` — several chats), modes (reply, edit, continue); attachments of the draft (checks, previews) |
+| `forward.js` | pure forwarding task resolution, related channels, directory search, outbound copy with source `payload.ref` and task linkage; never changes the composer draft |
+| `forwardsheet.js` / `forward.css` | forwarding modal: preview, contact search, task selector when ambiguous, explicit channel and send confirmation, inline errors and paging |
 | `outsend.js` | send to one or several chats: per-chat checks, `broadcastEntries` (one entry per chat, shared `outbound.broadcast`), `sendToChats` |
 | `outbound.js` | pure: reply data for Telegram (24 h window), Viber, WhatsApp and SMS (by phone only, `phoneAnswerable`; an SMS is sent by the phone companion) |
 | `tagrow.js` / `suggest.js` | tags in the row above the input (`ordered()` for the link window); with `input_suggestions` off in `registry/tags.json` only what the owner chose is shown; tag suggestions |

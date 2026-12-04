@@ -107,7 +107,7 @@
         },
         "ref": {
           "type": "object",
-          "description": "Reference to another record for correction / task_change / answer / action_result.",
+          "description": "Reference to another record for correction / task_change / answer / action_result; on an outbound text, its forwarded source event.",
           "properties": {
             "type": {
               "enum": [

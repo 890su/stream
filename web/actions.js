@@ -11,23 +11,35 @@ const GAP_PX = 8;
 export const inChat = (view) => Boolean(view.event.payload?.data?.telegram || view.event.payload?.data?.viber || view.event.payload?.data?.whatsapp
   || view.event.payload?.data?.outbound || view.event.kind === 'call' || view.event.kind === 'sms');
 
+// The shared message menu; bulk linking and archiving are independent of these commands.
+export function messageActionOps(view, { hasNext = false } = {}) {
+  const data = view.event.payload?.data ?? {};
+  const external = data.telegram ?? data.viber ?? data.whatsapp;
+  const editable = !['call', 'sms'].includes(view.event.kind) && !(external && view.event.author !== 'me') && !data.outbound;
+  return ['reply', ...(editable ? ['edit'] : []), ...(view.event.kind !== 'system' ? ['forward'] : []),
+    ...(isNote(view) ? ['note-open'] : []), 'quick-task', 'copy', ...(hasNext ? ['unlink-next'] : []), 'delete'];
+}
+
 export function setupActions({ list, getView, onAction }) {
   const layer = document.querySelector('#action-layer');
   const panel = document.querySelector('#action-panel');
-  const archiveButton = panel.querySelector('[data-op="archive"]');
   let selected; // the bubble the panel belongs to
   let gesture; // { x, y, timer } of a possible long press
   let suppressClick = false;
 
   function place(bubble) {
     const box = bubble.getBoundingClientRect();
+    const region = (bubble.closest('.details-panel, .task-screen, #messages') ?? document.body).getBoundingClientRect();
+    const left = Math.max(GAP_PX, region.left + GAP_PX);
+    const right = Math.min(window.innerWidth - GAP_PX, region.right - GAP_PX);
+    panel.style.maxWidth = `${Math.max(1, right - left)}px`;
     const height = panel.offsetHeight;
     const width = panel.offsetWidth;
     const top = document.querySelector('.topbar').getBoundingClientRect().bottom + GAP_PX;
     const bottom = document.querySelector('.composer-area').getBoundingClientRect().top - GAP_PX;
     let y = box.top - height - GAP_PX;
     if (y < top) y = Math.min(box.bottom + GAP_PX, bottom - height);
-    const x = Math.min(Math.max(GAP_PX, box.right - width), window.innerWidth - width - GAP_PX);
+    const x = Math.max(left, Math.min(box.right - width, right - width));
     panel.style.transform = `translate(${Math.round(x)}px, ${Math.round(Math.max(top, y))}px)`;
   }
 
@@ -36,26 +48,8 @@ export function setupActions({ list, getView, onAction }) {
     if (!view) return;
     close();
     selected = bubble;
-    const archived = view.archived;
-    archiveButton.querySelector('span').textContent = archived ? 'Вернуть' : 'В архив';
-    archiveButton.setAttribute('aria-label', archived ? 'Вернуть из архива' : 'В архив');
-    // A call has no text and an SMS text is not the owner's to rewrite (CONCEPT.md §8.1).
-    // Someone else's Telegram message is not the owner's to rewrite either (CONCEPT.md §8.2).
-    const telegram = view.event.payload?.data?.telegram ?? view.event.payload?.data?.viber ?? view.event.payload?.data?.whatsapp;
-    panel.querySelector('[data-op="edit"]').hidden = view.event.kind === 'call' || view.event.kind === 'sms' || Boolean(telegram && view.event.author !== 'me')
-      || Boolean(view.event.payload?.data?.outbound);
-    // A chat message can go into a conversation of its own and back; own notes split by their tasks.
-    const splitButton = panel.querySelector('[data-op="split"]');
-    splitButton.hidden = !inChat(view);
-    splitButton.querySelector('span').textContent = view.split ? 'В чат' : 'Отдельно';
-    splitButton.setAttribute('aria-label', view.split ? 'Вернуть в чат' : 'Отдельным чатом');
-    // What the row under each message used to hold (review 2026-12-01): continue, a quick task, unlink the next one.
-    panel.querySelector('[data-op="unlink-next"]').hidden = bubble.dataset.next === undefined;
-    panel.querySelector('[data-op="continue"]').hidden = view.event.kind === 'system';
-    panel.querySelector('[data-op="note-open"]').hidden = !isNote(view); // a note's window: links, tags, reminder
-    const linkButton = panel.querySelector('[data-op="link"]');
-    linkButton.querySelector('span').textContent = view.continues ? 'Отделить' : 'Связать';
-    linkButton.setAttribute('aria-label', view.continues ? 'Отделить от предыдущего' : 'Связать с предыдущим сообщением');
+    const ops = new Set(messageActionOps(view, { hasNext: bubble.dataset.next !== undefined }));
+    for (const button of panel.querySelectorAll('[data-op]')) button.hidden = !ops.has(button.dataset.op);
     layer.hidden = false;
     panel.hidden = false;
     release = backStack?.opened(close) ?? null; // the system back closes the panel
@@ -139,7 +133,7 @@ export function setupActions({ list, getView, onAction }) {
     if (!bubble) return;
     event.preventDefault();
     if (lastPointer !== 'mouse') return; // on touch a long press selects; the browser menu stays closed
-    if (!selected) open(bubble);
+    if (selected !== bubble) open(bubble);
   });
   list.addEventListener('keydown', (event) => {
     const bubble = event.target.classList?.contains('bubble') ? event.target : null;
@@ -153,7 +147,7 @@ export function setupActions({ list, getView, onAction }) {
   panel.addEventListener('keydown', (event) => {
     if (event.key === 'Escape') { event.preventDefault(); close(); return; }
     if (event.key === 'ArrowRight' || event.key === 'ArrowLeft') {
-      const buttons = [...panel.querySelectorAll('button')];
+      const buttons = [...panel.querySelectorAll('button')].filter((button) => !button.hidden && !button.disabled);
       const index = buttons.indexOf(document.activeElement);
       buttons[(index + (event.key === 'ArrowRight' ? 1 : buttons.length - 1)) % buttons.length].focus();
     }

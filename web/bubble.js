@@ -255,6 +255,10 @@ export function createBubble(view, queued, { load, notify, jump, chain, limits, 
   bubble.append(more);
 
   if (note) bubble.append(noteHead(view));
+  if (payload.data?.outbound && payload.ref?.type === 'event') {
+    const origin = element('button', 'link-button forward-origin', 'Пересланное сообщение'); origin.type = 'button';
+    origin.onclick = (event) => { event.stopPropagation(); jump(payload.ref.id); }; bubble.append(origin);
+  }
   if (chain) bubble.append(topicLine(chain, jump));
   if (view.replyTo) {
     const quote = element('button', 'quote');

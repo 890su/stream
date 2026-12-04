@@ -16,7 +16,8 @@ export function messageDirection(event: JournalEvent): MessageDirection {
 }
 
 export const hasForwardOrigin = (event: JournalEvent): boolean =>
-  Boolean((event.payload.data?.telegram as { forward?: unknown } | undefined)?.forward);
+  Boolean((event.payload.data?.telegram as { forward?: unknown } | undefined)?.forward)
+  || Boolean(event.kind === 'text' && event.author === 'me' && event.payload.data?.outbound && event.payload.ref?.type === 'event');
 
 export function describe(event: JournalEvent, store: JournalStore): { text: string; tags: string[]; deleted: boolean } {
   let text = event.payload.text ?? '';

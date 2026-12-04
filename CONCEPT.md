@@ -1123,7 +1123,7 @@ messages, and instead of the input a bar for the selection appears (link, tag, c
 ends it. In selection the tag row acts on all selected: «привязать», «отвязать», and tags (a tap adds the tag to all;
 if all have it — removes).
 
-**Message link picker** — for «Связать» in the action panel and a single selection (the input row uses the link
+**Message link picker** — for linking a single selection (the input row uses the link
 window, §2.9): search, open tasks, recent messages and «Выбрать в ленте» (a banner shows the mode, «Назад» cancels).
 
 **Messages** (2026-11-14):
@@ -1154,14 +1154,18 @@ before: four rows over the messages, three under them, a row of icons under ever
   «В Telegram», «Не отслеживать», the state. The app's own top row steps aside while a conversation is open on a phone
   (it stays offline, so «нет сети» is seen). The topic line keeps a row of its own only for a decision: the AI's
   question or its unconfirmed task with ✓ ✕;
-- **a message's actions on a tap** (the panel): Ответить · Продолжить · Задача (the quick task sheet) · Отдельно ·
-  Копировать · Связать · Отвязать следующее (when one continues it) · В архив · Удалить; nothing under the bubble but
+- **a message's actions on a tap or right click** (updated 2026-12-04): Ответить · Переслать · Задача (the quick task sheet) ·
+  Копировать · Отвязать следующее (when one continues it) · Удалить; notes also offer their note window. Split, link and archive are absent from this panel; bulk operations remain. Nothing under the bubble but
   the time and the task mark;
 - the channel line «Telegram PL · Анна» once per series (in a conversation — when the channel changes, the side tells
   who wrote; elsewhere — when the author or the channel does);
 - **one row at the bottom**: «+» (Связь, Заметка — the note window, §2.13; Камера, Галерея, Файл) · the input saying whom the reply goes to
   («→ Анна Тестова · TG PL») · ✨ · send or voice. The tile of the interlocutor shows only when there is a choice
   (two chats or more) or the reply is switched off (a tap on the chosen tile); the tag row only when it carries chips.
+
+**Forward a message** (2026-12-04): «Переслать» opens a modal with contact search, the source text preview and the other chats linked to the source message's task. Show each channel/account explicitly, without merging BY/PL. A source's direct task links take priority over the conversation's current task; multiple tasks offer a selector. The source chat itself is excluded. Without a task show a clear empty state and contact search. Search uses the existing directory matching (name, company, job, number, address, email); a contact without a usable channel remains visible with an explanation. Selection alone does not send: the owner confirms «Переслать». No unsent composer draft is replaced.
+
+Forwarding creates a new owner text event for the chosen channel, retaining the current edited text and Stream rich document; `payload.ref` (type `event`) points to its source, without making a reply or cross-chat continuation. The outgoing copy is added to the selected task, so a newly found contact's chat becomes a task chat. The original journal entry stays unchanged. Native messenger forwarding metadata is not promised across different channels. Current outbound connectors deliver text only: media is never silently discarded and the modal explains that attachment forwarding is unavailable. Window/phone restrictions and delivery errors use the existing outbound checks. A failed task-link write after a queued send must not invite sending the message again.
 
 **Sections at the bottom of a phone** (owner, 2026-12-01, review step 2): a navigation bar **Чат · Задачи · План ·
 Контакты** under the input — any section in one tap. Чат — the queue (the count of conversations waiting for a

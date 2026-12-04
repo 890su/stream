@@ -1,0 +1,20 @@
+/* Keeps the forwarding dialog compact, searchable and explicit about destination channels in both themes. */
+dialog.forward-sheet { width: min(100vw, 560px); padding: 0; }
+.forward-body { display: flex; flex-direction: column; gap: 12px; padding: 20px; }
+.forward-body h2 { margin: 0; font-size: var(--fs-lg); }
+.forward-preview { margin: 0; padding: 12px; max-height: 120px; overflow-y: auto; white-space: pre-wrap; overflow-wrap: anywhere; background: var(--field); border-radius: 8px; }
+.forward-body .picker-section { margin: 4px 0 0; }
+.forward-results { max-height: 32dvh; overflow-y: auto; }
+.forward-row { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 48px; padding: 8px; text-align: left; border-radius: 8px; }
+.forward-name { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.forward-channel { color: var(--muted); flex: none; }
+.forward-row:hover, .forward-row[aria-pressed="true"] { background: var(--chip); }
+.forward-row:focus-visible { outline: 2px solid var(--link); outline-offset: -2px; }
+.forward-status, .forward-empty, .forward-work { margin: 0; font-size: var(--fs-sm); color: var(--muted); }
+.forward-empty { padding: 12px 8px; }
+.forward-work { padding: 12px 8px 4px; }
+.forward-body .dialog-actions { margin-top: 4px; }
+.forward-body .dialog-actions button { min-height: 44px; }
+.forward-body button:disabled { opacity: .45; cursor: default; }
+.forward-origin { display: block; font-size: var(--fs-sm); text-align: left; }
+@media (max-width: 600px) { .forward-body { padding: 16px; } .forward-results { max-height: 30dvh; } }
