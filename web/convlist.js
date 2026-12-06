@@ -58,8 +58,8 @@ export function tileTasks(conversation, now = new Date()) {
   return first ? [first, ...rest] : rest;
 }
 
-// The channel of a message in short: TG BY, TG PL, WA PL, Viber, SMS, Тел.
-function channelOf(event) {
+// The channel of a message in short: TG BY, TG PL, WA PL, Viber, SMS, Тел (also the task log's origin, tasklog.js).
+export function channelOf(event) {
   const data = event?.payload?.data ?? {};
   if (data.telegram) return `TG ${String(data.telegram.account).toUpperCase()}`;
   if (data.whatsapp) return `WA ${String(data.whatsapp.account).toUpperCase()}`;

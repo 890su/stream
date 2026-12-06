@@ -37,6 +37,7 @@ import { rejectEvent, runRecheck } from './recheck.js';
 import { contextOf, sameContext, HEADINGS, HINT_HEADINGS, hintNode } from './contextpanel.js';
 import { convContextNodes } from './convcontext.js';
 import { setupTaskLink } from './tasklinkmenu.js';
+import { commentEntries } from './taskpanes.js';
 import { taskMoves } from './taskmoves.js';
 
 const clock = new Intl.DateTimeFormat('ru', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
@@ -119,6 +120,8 @@ export function setupDetails({ feed, composer, notify, doneCards, config, quick,
   const holdTask = holdRender(screen, () => drawTask());
   const render = () => { holdPanel(); holdTask(); };
   const redrawTask = () => drawTask();
+  // The centre shows the conversation (a wide screen always does): its end stays in view; a page opens at its top.
+  const talkShown = () => fold === null || isWide();
 
   function addParticipant(task, anchor) {
     // Who the card shows already is not offered: its roles and the people of its messages.
@@ -186,6 +189,11 @@ export function setupDetails({ feed, composer, notify, doneCards, config, quick,
       fold, onFold: (key) => { fold = key; drawTask(); screenBody.scrollTop = 0; }, onShowTalk: showTalk, // a tab opens at its top
       onEdit: () => editTask(task),
       onLink: (anchor) => linkTask(task, anchor),
+      // «Комментарии» and «Лог» of the page (taskpanes.js): a comment is a note linked to the task; a log line opens its message.
+      viewOf: (id) => feed.view(id) ?? null, onMessage: (id) => openMessage(id),
+      onComment: async (text) => {
+        try { for (const entry of await commentEntries(task.id, text)) await composer.queue(entry); return true; } catch (error) { notify(error.message); return false; }
+      },
       onAdd: (anchor) => addParticipant(task, anchor),
       recheck: recheckContext(task),
       onDone: () => { if (['done', 'cancelled'].includes(task.status)) quick?.act(task, { status: 'todo' }, `Снова в работе: «${task.title}»`); else quick?.done(task); },
@@ -195,7 +203,7 @@ export function setupDetails({ feed, composer, notify, doneCards, config, quick,
   function finishTask(drawn, { scroll, atEnd, draft }) {
     // The header says when and where the task is instead of the bare word «Задача» (cardparts.js metaLine).
     taskHeading.replaceChildren(Object.assign(document.createElement('span'), { className: 'visually-hidden', textContent: 'Задача: ' }), drawn.headline);
-    screenBody.scrollTop = atEnd ? screenBody.scrollHeight : scroll;
+    screenBody.scrollTop = atEnd && talkShown() ? screenBody.scrollHeight : scroll; // only the conversation keeps its end in view
     const input = screenBody.querySelector('.checklist-add input');
     if (input && draft !== null) {
       input.value = draft;
@@ -207,7 +215,7 @@ export function setupDetails({ feed, composer, notify, doneCards, config, quick,
     requestAnimationFrame(() => {
       const end = screenBody.scrollHeight - screenBody.scrollTop - screenBody.clientHeight < 80;
       place();
-      if (end) screenBody.scrollTop = screenBody.scrollHeight;
+      if (end && talkShown()) screenBody.scrollTop = screenBody.scrollHeight;
     });
   }
 
@@ -276,7 +284,7 @@ export function setupDetails({ feed, composer, notify, doneCards, config, quick,
     onRender();
     drawTask();
     draw();
-    if (!same) screenBody.scrollTop = screenBody.scrollHeight; // the newest messages, like a conversation
+    if (!same) screenBody.scrollTop = talkShown() ? screenBody.scrollHeight : 0; // the newest messages, like a conversation; a page at its top
   }
 
   function hideTask() {
@@ -376,7 +384,7 @@ export function setupDetails({ feed, composer, notify, doneCards, config, quick,
       loadCalendar();
     } else if (next.kind === 'task') {
       const task = feed.task(taskId);
-      body.replaceChildren(...(task ? [taskDetails(task, { ...cardCtx(task), part: 'page' }).node] : []));
+      body.replaceChildren(...(task ? [taskDetails(task, { ...cardCtx(task), part: 'page', redraw: () => draw() }).node] : []));
     } else if (next.kind === 'conversation') {
       body.replaceChildren(...convContextNodes(conversation, { people: feed.people(), counterparties: feed.counterparties(), conversations: feed.conversations(), tasks: feed.tasks(),
         queueConfig: feed.queueConfig(), quick: chat.quick?.(), onPerson: () => chat.person?.(), openCounterparty, openTask,
@@ -473,6 +481,7 @@ export function setupDetails({ feed, composer, notify, doneCards, config, quick,
   // Crossing the breakpoint: a column of its own, or a panel that slides over the feed.
   const dock = (wide) => {
     panel.classList.remove('open'); backdrop.hidden = true;
+    if (taskId) drawTask(); // an open task is split on a wide screen and whole on a narrow one
     if (wide) { panel.hidden = false; render(); return; }
     if (current) { current = null; if (!taskId) composer.leaveTopic(); }
     panel.hidden = true;

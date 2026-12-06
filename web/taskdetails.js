@@ -15,7 +15,8 @@ import { recheckList } from './recheck.js';
 import { draftCard } from './taskdraft.js';
 import { accountInfo, channelBadge } from './channels.js';
 import { recipientHint, talkResolve, cardChat, openingParties } from './tasktalk.js';
-import { partyConversation, cardOrder, pagerOrder, readOrder, talkPane, lastSpeaker, taskActivity, frontOrder, messageParties } from './cardtalk.js';
+import { partyConversation, cardOrder, pagerOrder, readOrder, talkPane, lastSpeaker, frontOrder, messageParties } from './cardtalk.js';
+import { pageTabs } from './taskpanes.js';
 import { setIcon, icon as drawIcon, icon } from './icons.js';
 
 const clock = new Intl.DateTimeFormat('ru', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
@@ -245,7 +246,10 @@ export function taskDetails(original, ctx) {
   };
   const done = task.items?.filter((item) => item.done).length ?? 0;
   const tabs = [
-    { key: 'page', title: 'Задача', count: task.items?.length ? `${done}/${task.items.length}` : waitingProposals ? `ИИ ${waitingProposals}` : '', nodes: pageTab },
+    // «Задача · Комментарии · Лог» inside the page (taskpanes.js, owner 2026-12-06).
+    { key: 'page', title: 'Задача', count: task.items?.length ? `${done}/${task.items.length}` : waitingProposals ? `ИИ ${waitingProposals}` : '',
+      nodes: () => pageTabs(task, { page: pageTab, views, bubble, nameOf, viewOf: ctx.viewOf ?? (() => null), onComment: ctx.onComment ?? null,
+        onMessage: ctx.onMessage ?? null, redraw }) },
     { key: null, title: 'Переписка', count: task.messages?.length ? String(task.messages.length) : '' },
   ];
   const open = part === 'page' ? tabs[0] : part === 'talk' ? null : tabs.find((tab) => tab.key === fold && tab.key !== null) ?? null;
@@ -269,7 +273,7 @@ export function taskDetails(original, ctx) {
   const name = selected ? nameOf(selected) : 'Комментарии задачи';
   if (!open) {
     box.append(talkPane({ task, party: selected, conversation, chat: selected ? chatFor(selected) : null, taskViews: views, bubble, name,
-      onReply: ctx.onReply ?? (() => {}), log: taskActivity(task), onMode: redraw }));
+      onReply: ctx.onReply ?? (() => {}), onMode: redraw }));
     box.append(peopleStrip(task, ctx, recent, state, chatFor));
   }
   // Where «Отправить» sends: the chat of the person shown, or nothing — a comment.

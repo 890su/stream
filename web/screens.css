@@ -536,6 +536,24 @@ body:has(#task-screen:not([hidden])) #people-row { display: none; }
 .card-page-count { flex: none; font-size: var(--fs-xs); font-weight: 500; color: var(--muted); font-variant-numeric: tabular-nums; }
 .card-tab-body { flex: 1; padding: 12px 0 16px; display: flex; flex-direction: column; gap: 16px; }
 .card-tab-body .checklist { gap: 0; }
+/* The page's tabs «Задача · Комментарии · Лог» (taskpanes.js, 2026-12-06). */
+.task-pane-tabs { margin: 0; }
+.card-page-panel .task-pane-tabs { margin-top: -12px; }
+.task-pane { display: flex; flex-direction: column; gap: 16px; }
+.card-result { margin: 0; padding: 10px 12px; border-left: 3px solid var(--accent); background: var(--chip); border-radius: 6px; line-height: 1.4; overflow-wrap: anywhere; }
+.card-result-label { color: var(--muted); }
+.task-comments { gap: 10px; }
+.task-comments .details-talk { display: flex; flex-direction: column; gap: 6px; }
+.task-comment-form { display: flex; align-items: flex-end; gap: 8px; }
+.task-comment-input { flex: 1; min-height: 44px; resize: vertical; font: inherit; }
+.task-log { gap: 0; }
+.task-log-line { display: grid; grid-template-columns: auto auto 1fr; gap: 2px 8px; align-items: baseline; width: 100%; padding: 8px 4px;
+  border: 0; border-bottom: 1px solid var(--line); background: none; color: inherit; font: inherit; font-size: var(--fs-sm); text-align: left; line-height: 1.35; }
+button.task-log-line:hover, button.task-log-line:focus-visible { background: var(--chip); }
+button.task-log-line .task-log-text { color: var(--link); }
+.task-log-time { color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.task-log-who { color: var(--muted); }
+.task-log-text { min-width: 0; overflow-wrap: anywhere; }
 .card-tab-body .checklist-item { min-height: 44px; }
 .card-empty { margin: 8px 0; color: var(--muted); }
 .card-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; color: var(--muted); font-size: var(--fs-md); }

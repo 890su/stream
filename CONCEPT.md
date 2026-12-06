@@ -989,6 +989,14 @@ added to the task's messages (the journal is unchanged); the queue's rules and t
 links: subtasks (the checklist) and the project go up and down, a shared project or counterparty goes sideways.
 «Изменить» is the ✎ icon by the title (left of ⚡) and at the top right of the right panel with 🔗 «Связать» — a menu:
 contact or chat, a note (an existing one or a new one), the project. «В проект» (make a project) stays only in «Ещё».
+**The task page's tabs, 2026-12-06** (owner: «чат — сообщения по задаче, заметки — комментарии, лог — технические
+сведения»): the right panel's task page (and the phone's «Задача» tab) has three tabs. **Задача** — the page as before,
+its last line «Результат: …» (the closing report's result, for a cancelled task its reason — stage 3). **Комментарии N**
+— my records in the task with nobody chosen and the notes linked to it, by time, with a field at the bottom that writes
+one more (a note linked to the task). **Лог** — read-only: when and how the task came (from which message, whose and
+which channel — a tap opens the message), status changes and time «в работе», who was given a role or taken out
+(«Исполнитель: + Анна»), messages and notes added, the result; who did each — I, the AI or the system. The log no
+longer mixes into the comments.
 
 **Quick task under a message 2026-11-30** (owner: «внизу сообщения… иконка добавить задачу с открытием быстрого поля»):
 in the icon row under a message (continue · link) a «☑+» opens a quick sheet over the input — the title (the message's
