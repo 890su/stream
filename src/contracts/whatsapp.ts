@@ -20,7 +20,7 @@ export function checkWhatsapp(event: JournalEvent): void {
     if (!MESSAGE_KINDS.includes(event.kind)) throw new HttpError(400, 'Сообщение WhatsApp — это text, voice, photo или file');
     const account = (data.whatsapp as { account?: string }).account ?? '';
     if (!Object.hasOwn(whatsappConfig.accounts, account)) throw new HttpError(400, 'Неизвестный аккаунт WhatsApp');
-  } else if (event.source === WHATSAPP_SOURCE && event.kind !== 'correction') {
+  } else if (event.source === WHATSAPP_SOURCE && event.kind !== 'correction' && event.kind !== 'receipt') {
     throw new HttpError(400, 'У сообщения WhatsApp нет payload.data.whatsapp');
   }
   const outbound = data.outbound as { connector?: string; chat_id?: string } | undefined;

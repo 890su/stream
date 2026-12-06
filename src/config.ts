@@ -27,8 +27,9 @@ export const telegramConfig = JSON.parse(readFileSync(new URL('../registry/teleg
   version: number;
   accounts: Record<string, { title: string; connector: string; user_connector: string; sphere: string; timezone: string }>;
   media_max_bytes: number; silent_after_s: number; reply_window_h: number;
-  // The owner's own session of an account (CONCEPT.md §8.2.1): oldest live message written, QR refresh, pulse, reconnect ceiling, waits.
-  user: { max_age_h: number; qr_refresh_s: number; pulse_s: number; reconnect_max_s: number; send_wait_s: number; download_wait_s: number };
+  // The owner's own session of an account (CONCEPT.md §8.2.1): oldest live message written, QR refresh, pulse, reconnect ceiling, waits;
+  // how far back a «read up to N» of a chat marks the owner's messages read (§8.4).
+  user: { max_age_h: number; qr_refresh_s: number; pulse_s: number; reconnect_max_s: number; send_wait_s: number; download_wait_s: number; receipt_days: number };
   address_book: { frequent_days: number; row_size: number };
 };
 

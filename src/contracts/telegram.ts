@@ -19,7 +19,7 @@ export function checkTelegram(event: JournalEvent): void {
     if (!MESSAGE_KINDS.includes(event.kind)) throw new HttpError(400, 'Сообщение Telegram — это text, voice, photo или file');
     const account = (data.telegram as { account: string }).account;
     if (!Object.hasOwn(telegramConfig.accounts, account)) throw new HttpError(400, 'Неизвестный аккаунт Telegram');
-  } else if (event.source === 'telegram' && event.kind !== 'correction') {
+  } else if (event.source === 'telegram' && event.kind !== 'correction' && event.kind !== 'receipt') {
     throw new HttpError(400, 'У сообщения Telegram нет payload.data.telegram');
   }
   if ('outbound' in data) {

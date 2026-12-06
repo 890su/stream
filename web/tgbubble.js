@@ -4,6 +4,7 @@
 
 import { icon } from './icons.js';
 import { channelInfo, channelBadge } from './channels.js';
+import { applyReceipt } from './receipts.js';
 
 let accounts = {}; // account -> { title }, from /capture-config.json
 let smsDelay = 60; // s an SMS reply waits before the phone takes it (registry/capture.json `sms_delay_s`)
@@ -117,7 +118,7 @@ function smsCountdown(view) {
   return line;
 }
 
-// Under a reply sent to Telegram: its delivery, with «Повторить» when it failed.
+// Under a reply sent to Telegram: its delivery, with «Повторить» when it failed; delivered / read once a receipt came.
 export function deliveryLine(view) {
   const at = view.event.payload.data?.outbound?.send_at;
   if (at && view.delivery.status === 'approved') {
@@ -128,6 +129,7 @@ export function deliveryLine(view) {
   }
   if (smsWaitLeft(view)) return smsCountdown(view);
   const line = element('div', `tg-delivery ${view.delivery.status}`, deliveryText(view.delivery));
+  if (view.delivery.status === 'done' && view.receipt) applyReceipt(line, view.receipt, deliveryText(view.delivery)); // ✓✓ (CONCEPT.md §8.4)
   if (view.delivery.status === 'failed') {
     line.prepend(icon('alert', 'delivery-alert')); // not sent — red with a mark, not one more grey line (review step 5, U-5)
     if (view.delivery.error) line.title = view.delivery.error;

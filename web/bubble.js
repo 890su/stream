@@ -8,6 +8,7 @@ import { isNote, reminderOf } from './notes.js';
 import { icon } from './icons.js';
 import { phoneBlock, isPhoneEvent } from './phonebubble.js';
 import { messengerBlock, deliveryLine, isMessenger } from './tgbubble.js';
+import { receiptLine } from './receipts.js';
 
 // Static, trusted icon markup. User content is only ever set through textContent.
 const ICONS = {
@@ -42,7 +43,7 @@ function sizeLabel(bytes) {
 
 export function bubbleSignature(view, queued, chain) {
   const reply = view.replyTo && [view.replyTo.id, snippet(view.replyTo)];
-  return JSON.stringify([view.event.payload.media, view.event.ts, view.text, view.richText, view.tags, view.edited, view.archived, view.pending, view.replies, reply, view.delivery, view.remoteDeleted, view.taskIds, view.question, view.remind, reminderOf(view),
+  return JSON.stringify([view.event.payload.media, view.event.ts, view.text, view.richText, view.tags, view.edited, view.archived, view.pending, view.replies, reply, view.delivery, view.receipt, view.remoteDeleted, view.taskIds, view.question, view.remind, reminderOf(view),
     chain && [chain.index, chain.ids.length, chain.title],
     queued ? queued.error || 'queued' : 'accepted']);
 }
@@ -281,6 +282,7 @@ export function createBubble(view, queued, { load, notify, jump, chain, limits, 
   }
   const onlyPhoto = photos.length && !view.text && !payload.url && !view.tags.length && !view.replyTo && !chain;
   if (view.delivery) bubble.append(deliveryLine(view));
+  else if (view.receipt) bubble.append(receiptLine(view)); // a message written on the phone, read or delivered (CONCEPT.md §8.4)
   if (view.question) bubble.append(questionBlock(view));
   if (next) bubble.dataset.next = next; // «Отвязать следующее» in the action panel (actions.js)
   bubble.append(meta(view, queued, onlyPhoto ? 'photo-meta' : '', Boolean(view.edited || view.replyTo || view.replies || chain)));

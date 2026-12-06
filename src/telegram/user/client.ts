@@ -9,13 +9,15 @@ import { toItem } from './convert.ts';
 import { Directory, fullName } from './directory.ts';
 import { Outcomes, passwordError, sendText } from './send.ts';
 import { rejection, retractCopies, wrongUser, type Peer, type WrongUser } from './identity.ts';
+import { readOutbox } from './receipts.ts';
 import { serverId, type TdObject, type TgApi, type TgFactory, type TgFiles } from './types.ts';
 
 // The owner's own session of one Telegram account, inside the server like the WhatsApp linked device (CONCEPT.md §8.2.1,
 // deploy/TELEGRAM.md): signs in by a QR (and the cloud password, if the account has one), writes the chats' messages to
 // the journal exactly as the bot does (one event per message, whoever read it first) and sends the owner's replies
-// from the feed as the owner — in any chat, without the bot's 24-hour window. It never shows as online and never marks
-// anything read. A session signed in as another account's user is signed out at once (identity.ts). Nothing that
+// from the feed as the owner — in any chat, without the bot's 24-hour window; the other side's «read up to» becomes
+// receipts of the owner's messages (receipts.ts). It never shows as online and never marks anything read. A session
+// signed in as another account's user is signed out at once (identity.ts). Nothing that
 // happens in a handler may stop the server; only ids and states reach the log.
 
 type Info = Record<string, unknown>;
@@ -140,6 +142,7 @@ export class TelegramUser {
       case 'updateMessageSendFailed':
         this.#outcomes.settle(update.old_message_id, { ok: false, error: String(update.error?.message ?? 'error') });
         return;
+      case 'updateChatReadOutbox': return this.#readOutbox(update.chat_id, update.last_read_outbox_message_id);
       case 'updateDeleteMessages':
         if (this.#ready && update.is_permanent && !update.from_cache) markDeleted(this.account, String(update.chat_id), (update.message_ids as number[]).map(serverId), new Date().toISOString(), this.#store, this.#live);
         return;
@@ -267,6 +270,15 @@ export class TelegramUser {
     if (!item) return;
     if (!edited && Date.parse(item.date as string) < Date.now() - config.max_age_h * 3_600_000) return;
     ingest(this.account, [item], this.#store, this.#live);
+  }
+
+  // The other side read the chat up to a message: the owner's messages up to it are read (CONCEPT.md §8.4).
+  async #readOutbox(chatId: number, lastRead: number): Promise<void> {
+    if (!this.#ready || !this.#directory) return;
+    const chat = await this.#directory.info(chatId);
+    if (!chat) return;
+    if (chat.kind === 'group' && !this.#store.connections.groupAllowed(this.account, String(chat.id))) return;
+    readOutbox(this.#store, this.#live, this.account, String(chat.id), Number(lastRead), new Date().toISOString());
   }
 
   async #edited(chatId: number, messageId: number): Promise<void> {
