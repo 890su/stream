@@ -133,13 +133,6 @@ export function taskActivity(task) {
 // Someone else's message in a chat — the one «Ответить» answers (not mine, not a note, the AI's or the system's); an
 // incoming SMS too, stored as mine by the phone (conversations.js directionOf).
 const isOther = (view) => !['ai', 'system'].includes(view.event.author) && directionOf(view.event) === 'in' && Boolean(chatOf(view.event));
-const contextItem = (item) => { item.classList.add('talk-context-message'); return item; };
-function scopeButton(text, onClick) {
-  const node = element('button', 'link-button card-talk-scope', text);
-  node.type = 'button';
-  node.onclick = onClick;
-  return node;
-}
 
 function element(tag, className, text) {
   const node = document.createElement(tag);
@@ -148,59 +141,28 @@ function element(tag, className, text) {
   return node;
 }
 
-// Under a broadcast in «По задаче»: a mark per recipient — ✓ sent, ✕ not (with «Повторить»), … on its way.
-function broadcastTicks(deliveries, onRetry) {
-  const line = element('div', 'talk-broadcast');
-  for (const { title, channel, delivery } of deliveries) {
-    const status = delivery?.status ?? 'waiting';
-    const failed = status === 'failed' || status === 'rejected';
-    const tick = element('span', `talk-tick ${status}`, `${status === 'done' ? '✓' : failed ? '✕' : '…'} ${channel} · ${title}`);
-    if (delivery?.error) tick.title = delivery.error;
-    if (status === 'failed' && delivery.action) {
-      const retry = element('button', 'link-button', 'Повторить');
-      retry.type = 'button';
-      retry.setAttribute('aria-label', `Повторить: ${title}`);
-      retry.onclick = (event) => { event.stopPropagation(); onRetry(delivery.action); };
-      tick.append(' · ', retry);
-    }
-    line.append(tick);
-  }
-  return line;
-}
+// «Заметки N» of a task's card: task id -> all · only · none.
+const noteModes = new Map();
 
-// Message ids whose «контекст» is unfolded in «По задаче», for this session; «Заметки N» of a task's card.
-const openContext = new Set();
-const noteModes = new Map(); // task id -> all · only · none
-
-// One conversation of the task. ctx: { task, party (null — the task's comments; in «По задаче» — nobody chosen, the
-// thread still shows), conversation (or null), taskViews,
-// bubble(view), unlink(id | ids), name, log ([{ ts, text }] — the task's changes, shown in the comments), scope ('task' —
-// «По задаче»: `thread` (tasktalk.js taskThread, broadcastGroups) — the task's messages of every conversation with
-// folded context and the task's comments (`comment`), each `label` «кто → кому · канал» or «я · комментарий», a
-// broadcast with `deliveries` [{ title, channel, delivery }];
-// 'chat' — the chosen person's whole conversation), onScope(next), onReply(view) — «Ответить» under someone's message,
-// onRetry(action id) — «Повторить» for one recipient of a broadcast, onMode() — a redraw }. Nothing is folded by task
-// (owner, 2026-11-24); the task's own messages are marked.
-export function talkPane({ task, party, conversation, chat = null, taskViews, bubble, unlink, name, log = [], scope = 'chat', thread = [], onScope = () => {}, onReply = () => {}, onRetry = () => {}, onMode = () => {} }) {
+// One conversation of the task (2026-12-06: always whole, nothing hidden or marked as the task's). ctx: { task, party
+// (null — the task's comments), conversation (or null), chat — the tile's chat, taskViews, bubble(view), name, log
+// ([{ ts, text }] — the task's changes, shown in the comments), onReply(view) — «Ответить» under someone's message,
+// onMode() — a redraw }.
+export function talkPane({ task, party, conversation, chat = null, taskViews, bubble, name, log = [], onReply = () => {}, onMode = () => {} }) {
   const box = element('div', 'card-talk');
-  const comments = party === null && scope !== 'task';
-  const internal = comments || (party !== null && Object.hasOwn(PARTY_LABELS, party));
+  const comments = party === null;
+  const internal = comments || Object.hasOwn(PARTY_LABELS, party);
   const every = comments ? commentViews(taskViews) : party === 'me' ? taskViews : internal ? taskViews.filter((view) => partyOfEvent(view.event) === party)
     : viewsOfChat((conversation?.views ?? []).filter((view) => !view.deleted), chat, conversation);
-  const byTask = !internal && scope === 'task';
   const noteMode = noteModes.get(task.id) ?? 'all';
-  const notes = noteCount(byTask ? thread.map((item) => item.view) : every);
+  const notes = noteCount(every);
   const views = showNotes(every, noteMode);
-  const entries = noteMode === 'all' ? thread : thread.filter((item) => showNotes([item.view], noteMode).length);
   const head = element('div', 'card-talk-head');
-  if (byTask) head.append(element('span', 'card-talk-title', 'Лента задачи'));
-  else if (internal || !conversation) head.append(element('span', 'card-talk-title', comments ? 'Комментарии задачи' : internal ? (party === 'me' ? 'Лента задачи' : name) : `${name}: переписки нет`));
+  if (internal || !conversation) head.append(element('span', 'card-talk-title', comments ? 'Комментарии задачи' : internal ? name : `${name}: переписки нет`));
   else head.append(element('span', 'card-talk-title', name));
   if (!internal) {
     box.setAttribute('role', 'region');
-    box.setAttribute('aria-label', byTask ? 'Лента задачи' : `Переписка: ${name}`);
-    if (byTask && conversation) head.append(scopeButton(`Вся переписка с ${name}`, () => onScope('chat')));
-    if (!byTask) head.append(scopeButton('Лента задачи', () => onScope('task')));
+    box.setAttribute('aria-label', `Переписка: ${name}`);
   }
   if (notes || noteMode !== 'all') {
     const filter = element('button', 'note-mode');
@@ -209,24 +171,15 @@ export function talkPane({ task, party, conversation, chat = null, taskViews, bu
   }
   box.append(head);
   const list = element('div', 'details-talk');
-  const message = (view, { label = null, group = null, comment = false } = {}) => {
-    const item = element('div', `details-message${!internal && !comment && task.messages.includes(view.id) ? ' task-linked' : ''}${group ? ' broadcast-entry' : ''}${comment ? ' talk-comment' : ''}`);
-    if (label) item.append(element('div', 'talk-label', label));
+  const message = (view) => {
+    const item = element('div', 'details-message');
     item.append(bubble(view));
-    if (group) item.append(broadcastTicks(group.deliveries, onRetry));
     if (!internal && isOther(view)) {
       const reply = element('button', 'link-button talk-reply', 'Ответить');
       reply.type = 'button';
       reply.setAttribute('aria-label', 'Ответить на это сообщение');
       reply.onclick = (event) => { event.stopPropagation(); onReply(view); };
       item.append(reply);
-    }
-    if (task.messages.includes(view.id)) {
-      const remove = element('button', 'icon-button details-unlink', '×');
-      remove.type = 'button';
-      remove.setAttribute('aria-label', 'Убрать сообщение из задачи');
-      remove.onclick = (event) => { event.stopPropagation(); unlink(group ? group.views.map((each) => each.id) : view.id); };
-      item.append(remove);
     }
     return item;
   };
@@ -243,25 +196,6 @@ export function talkPane({ task, party, conversation, chat = null, taskViews, bu
       }
     }
     if (!views.length && !activity.length) list.append(element('p', 'drawer-empty', comments ? 'Комментариев пока нет: напишите ниже — запись останется в задаче' : 'Записей пока нет'));
-    box.append(list);
-    return box;
-  }
-  if (byTask) {
-    for (const { view, before, after, label, deliveries, views: members, comment } of entries) {
-      const around = before.length + after.length;
-      const open = openContext.has(view.id);
-      if (around) {
-        const toggle = element('button', `talk-context${open ? ' open' : ''}`, open ? 'свернуть контекст' : `контекст · ${around}`);
-        toggle.type = 'button';
-        toggle.setAttribute('aria-expanded', String(open));
-        toggle.onclick = () => { if (open) openContext.delete(view.id); else openContext.add(view.id); onMode(); };
-        list.append(toggle);
-      }
-      if (open) for (const near of before) list.append(contextItem(message(near)));
-      list.append(message(view, { label, group: deliveries ? { deliveries, views: members } : null, comment }));
-      if (open) for (const near of after) list.append(contextItem(message(near)));
-    }
-    if (!entries.length) list.append(element('p', 'drawer-empty', 'В задаче пока нет сообщений: напишите ниже — без выбранных собеседников это комментарий'));
   } else {
     for (const view of views) list.append(message(view));
     if (!views.length) list.append(element('p', 'drawer-empty', 'Сообщений с этим участником пока нет'));

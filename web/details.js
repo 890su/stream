@@ -21,7 +21,7 @@ import { versionCard } from './versioncard.js';
 import { taskDetails } from './taskdetails.js';
 import { openTaskEditor } from './taskeditor.js';
 import { partyName } from './parties.js';
-import { bindTalkSwipe, commentViews } from './cardtalk.js';
+import { bindTalkSwipe, commentViews, messageParties } from './cardtalk.js';
 import { setupCardTalk } from './cardpick.js';
 import { slideIn } from './swipezones.js';
 import { isWide, onWideChange } from './layout.js';
@@ -36,6 +36,8 @@ import { acceptEvents } from './proposals.js';
 import { rejectEvent, runRecheck } from './recheck.js';
 import { contextOf, sameContext, HEADINGS, HINT_HEADINGS, hintNode } from './contextpanel.js';
 import { convContextNodes } from './convcontext.js';
+import { setupTaskLink } from './tasklinkmenu.js';
+import { taskMoves } from './taskmoves.js';
 
 const clock = new Intl.DateTimeFormat('ru', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 const SOURCES = { me: 'мои заметки', phone: 'телефон', system: 'система' };
@@ -49,7 +51,7 @@ function element(tag, className, text) {
 
 // context() → { mode, conversation } of the centre; chat — { quick(), person(), leave() } of the open chat; openNote(opts) —
 // the note opener (notewire.js), which edits in the panel with `host`.
-export function setupDetails({ feed, composer, notify, doneCards, config, quick, onRender = () => {}, openConversation = () => {}, retry = () => {}, reach = {},
+export function setupDetails({ feed, composer, notify, doneCards, config, quick, onRender = () => {}, openConversation = () => {}, reach = {},
   context = () => ({ mode: 'home', conversation: null }), chat = {}, openNote = null }) {
   const panel = document.querySelector('#details');
   const backdrop = document.querySelector('#details-backdrop');
@@ -119,8 +121,10 @@ export function setupDetails({ feed, composer, notify, doneCards, config, quick,
   const redrawTask = () => drawTask();
 
   function addParticipant(task, anchor) {
+    // Who the card shows already is not offered: its roles and the people of its messages.
+    const shown = [...participants(task).map((item) => item.party), ...messageParties(task, feed.conversations())];
     const options = participantOptions({ conversations: feed.conversations(), recipients: composer.knownRecipients(),
-      people: feed.people(), exclude: participants(task).map((item) => item.party) });
+      people: feed.people(), exclude: shown });
     openParticipantPicker(anchor, {
       options, limit: config.tasks?.card?.participant_suggestions ?? 6,
       onPick(party) {
@@ -177,10 +181,11 @@ export function setupDetails({ feed, composer, notify, doneCards, config, quick,
       notify, projects: feed.projects(), contexts: feed.contexts(), knownTags: feed.knownTags?.() ?? [], newContext: createContext, doneCards, fields: config.tasks?.report_fields ?? {}, cardSettings: config.tasks?.card,
       directory: directory(), bar: showBar && quick ? barContext(task, { feed, quick, openConversation }) : null,
       quick: quick ? barContext(task, { feed, quick, openConversation }) : null, // ⚡ beside the title
-      conversations: feed.conversations(), tasksById: tasksById(), talk: cardTalk.state(), redraw: redrawTask, onTalk: tapTile, onFeed: () => cardTalk.feed(), onOpenChat: (party) => cardTalk.open(party),
-      onScope: cardTalk.scope, onReply: replyIn, onChannel: cardTalk.channel, onRetry: retry,
+      conversations: feed.conversations(), tasksById: tasksById(), talk: cardTalk.state(), redraw: redrawTask, onFeed: () => cardTalk.feed(), onOpenChat: (party) => cardTalk.open(party),
+      onReply: replyIn, onChannel: cardTalk.channel,
       fold, onFold: (key) => { fold = key; drawTask(); screenBody.scrollTop = 0; }, onShowTalk: showTalk, // a tab opens at its top
       onEdit: () => editTask(task),
+      onLink: (anchor) => linkTask(task, anchor),
       onAdd: (anchor) => addParticipant(task, anchor),
       recheck: recheckContext(task),
       onDone: () => { if (['done', 'cancelled'].includes(task.status)) quick?.act(task, { status: 'todo' }, `Снова в работе: «${task.title}»`); else quick?.done(task); },
@@ -232,11 +237,9 @@ export function setupDetails({ feed, composer, notify, doneCards, config, quick,
   // «Ответить» under someone's message in the card: that person alone, and the message quoted.
   const replyIn = (view) => { if (taskId) cardTalk.reply(view); };
   const recipientsOfCard = () => (taskId ? cardTalk.recipients() : null);
-  // A tap on a tile redraws the card: the focus stays on that tile.
-  const tapTile = (party) => {
-    cardTalk.tap(party);
-    screenBody.querySelector(`.person-tile[data-party="${CSS.escape(party)}"] .person-tile-body`)?.focus({ preventScroll: true });
-  };
+  // 🔗 «Связать» of the card (tasklinkmenu.js): a contact or chat, a note, a new note, the project.
+  const linkTask = setupTaskLink({ views: () => feed.views(), save: (id, change) => save(id, change), addParticipant: (task, anchor) => addParticipant(task, anchor),
+    openNote, move: (tasks) => taskMoves.move?.(tasks), notify });
 
   // 💬: the cuts fold, the conversation shows from its newest message.
   function showTalk() {
@@ -375,7 +378,7 @@ export function setupDetails({ feed, composer, notify, doneCards, config, quick,
       const task = feed.task(taskId);
       body.replaceChildren(...(task ? [taskDetails(task, { ...cardCtx(task), part: 'page' }).node] : []));
     } else if (next.kind === 'conversation') {
-      body.replaceChildren(...convContextNodes(conversation, { people: feed.people(), counterparties: feed.counterparties(), conversations: feed.conversations(),
+      body.replaceChildren(...convContextNodes(conversation, { people: feed.people(), counterparties: feed.counterparties(), conversations: feed.conversations(), tasks: feed.tasks(),
         queueConfig: feed.queueConfig(), quick: chat.quick?.(), onPerson: () => chat.person?.(), openCounterparty, openTask,
         openChat: reach.openChat, writeTo: reach.writeTo, onLeave: () => chat.leave?.() }));
     } else {
@@ -455,10 +458,6 @@ export function setupDetails({ feed, composer, notify, doneCards, config, quick,
     openTask(id);
   }
 
-  document.body.addEventListener('click', (event) => {
-    const mark = event.target.closest('[data-task-open]');
-    if (mark) { event.stopPropagation(); openTask(mark.dataset.taskOpen); }
-  });
   closeButton.onclick = close;
   backdrop.onclick = close;
   window.addEventListener('popstate', () => {

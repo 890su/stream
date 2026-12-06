@@ -227,7 +227,6 @@ body:has(#task-screen:not([hidden])) #list-menu { visibility: hidden; } /* a car
 .composer .magic-button[aria-expanded="true"], .composer .magic-button.active { color: var(--link); }
 .attach-menu { flex-wrap: wrap; gap: 8px 0; justify-content: space-evenly; }
 .attach-menu button { width: 66px; font-size: var(--fs-sm); }
-.task-mark { min-width: 32px; min-height: 32px; display: inline-grid; place-items: center; }
 
 /* The sections at the bottom of a phone (bottomnav.js, review 2026-12-01 step 2): Material 3 navigation bar — the
    active section's icon in a pill, a count on Чат. Hidden inside a conversation, a task card, a selection and
@@ -313,8 +312,8 @@ dialog.plus-menu::backdrop { background: rgb(0 0 0 / 55%); }
   body .when-box { min-height: 44px; }
   body .task-drag { width: 30px; }
   body .when-timed { width: 22px; height: 22px; }
-  .task-mark, .person-tile-icon, .person-tile-remove, .people-add, .people-more, .when-close, .checklist-out, .task-now, .when-icon { position: relative; }
-  .task-mark::before, .details-unlink::before, .people-add::before, .people-more::before, .when-close::before, .checklist-out::before, .when-icon::before {
+  .person-tile-icon, .person-tile-remove, .people-add, .people-more, .when-close, .checklist-out, .task-now, .when-icon { position: relative; }
+  .people-add::before, .people-more::before, .when-close::before, .checklist-out::before, .when-icon::before {
     content: ''; position: absolute; inset: -8px; }
   .task-now::before { content: ''; position: absolute; inset: -2px -4px; }
   body .task-drag { position: relative; }

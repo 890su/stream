@@ -81,10 +81,8 @@ test('a short question for the tile', () => {
   assert.ok(long.length <= 62 && long.endsWith('…'), long);
 });
 
-test('the server accepts what an answer and «↩» write', async () => {
+test('the server accepts what an answer writes', async () => {
   const { fixture, event } = await import('./helpers.ts');
-  // @ts-expect-error Browser modules are deliberately buildless JavaScript.
-  const { unlinkEvent } = await import('../web/linkmark.js');
   const f = await fixture();
   const post = (body: unknown) => f.request('/api/events', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
   try {
@@ -100,7 +98,6 @@ test('the server accepts what an answer and «↩» write', async () => {
     assert.equal((await post(answerEvents(made, { text: 'передумал' })[0].event)).status, 409, 'a second, different answer is refused');
     for (const { event: written } of answerEvents(asked(), { text: 'это подарок' })) assert.equal((await post(written)).status, 201, 'words');
     for (const { event: written } of answerEvents(asked(), { kind: 'link', taskId: record, index: 0 })) assert.equal((await post(written)).status, 201, 'link');
-    assert.equal((await post(unlinkEvent(second.id, record).event)).status, 201, '↩');
   } finally { await f.stop(); }
 });
 

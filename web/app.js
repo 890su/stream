@@ -36,7 +36,6 @@ import { createDoneCards } from './donecard.js';
 import { createTaskQuick } from './taskquick.js';
 import { createConvQuick } from './convquick.js';
 import { setupQuestions } from './question.js';
-import { setupLinkMarks } from './linkmark.js';
 import { setupViewTitle, backTarget, toHome } from './viewswitch.js';
 import { googleNotice } from './googlebox.js';
 import { isWide } from './layout.js';
@@ -185,7 +184,6 @@ function setupMessageActions(feed, composer, config, openNote) {
     convQuick: convActions, queueConfig: () => feed.queueConfig() });
   details = setupDetails({ feed, composer, notify, doneCards, config, quick: taskQuick, onRender: () => viewSwitch?.update(), openConversation: (key) => goView?.('conversations', key),
     reach: { openChat: (key) => contactReach.openConversation(key), writeTo: (chat) => contactReach.writeTo(chat) },
-    retry: (id) => system?.retry(id), // «Повторить» for one recipient of a broadcast in the card
     // The right panel follows the centre (contextpanel.js): the open chat's context and acts, a note edited in place.
     context: () => ({ mode: feed.mode(), conversation: feed.mode() === 'conversations' ? feed.conversation() : null }),
     chat: { quick: () => convActions, person: () => chatView?.person(), leave: () => chatView?.leave() }, openNote });
@@ -441,7 +439,6 @@ async function main() {
   $('#note-new').onclick = () => { composer.closePanels(); noteFromInput(); };
   notesButton.onclick = async () => { const shown = feed.mode() === 'notes'; await clearPanels(); await goView?.(shown ? 'home' : 'notes'); };
   setupQuestions({ getView: (id) => feed.view(id), getTask: (id) => feed.task(id), queue: composer.queue, notify });
-  setupLinkMarks({ getTask: (id) => feed.task(id), queue: composer.queue, notify }); // «↩» under a message (linkmark.js)
   setupMessageActions(feed, composer, config, openNote);
   // ✨ in the tags row (magic.js): about the open task card, else the open conversation.
   // What ✨ «Подсказать ответ» / «Перевести» send as the conversation: the open conversation's messages, or in a task

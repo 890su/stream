@@ -2,7 +2,6 @@
 import { renderDocument } from './richtext.js';
 import { formatDuration } from './voice.js';
 import { questionBlock } from './question.js';
-import { linkMarkBlock } from './linkmark.js';
 import { play } from './motion.js';
 import { snippet } from './projection.js';
 import { isNote, reminderOf } from './notes.js';
@@ -43,7 +42,7 @@ function sizeLabel(bytes) {
 
 export function bubbleSignature(view, queued, chain) {
   const reply = view.replyTo && [view.replyTo.id, snippet(view.replyTo)];
-  return JSON.stringify([view.event.payload.media, view.event.ts, view.text, view.richText, view.tags, view.edited, view.archived, view.pending, view.replies, reply, view.delivery, view.remoteDeleted, view.taskIds, view.question, view.links, view.remind, reminderOf(view),
+  return JSON.stringify([view.event.payload.media, view.event.ts, view.text, view.richText, view.tags, view.edited, view.archived, view.pending, view.replies, reply, view.delivery, view.remoteDeleted, view.taskIds, view.question, view.remind, reminderOf(view),
     chain && [chain.index, chain.ids.length, chain.title],
     queued ? queued.error || 'queued' : 'accepted']);
 }
@@ -68,14 +67,6 @@ function meta(view, queued, extraClass = '', hasHistory = false) {
   const box = element('span', `meta ${extraClass}`.trim());
   if (view.archived) box.append(element('span', 'meta-note', 'в архиве'));
   if (view.remoteDeleted) box.append(element('span', 'meta-note', 'удалено в Telegram'));
-  // The message belongs to tasks (CONCEPT.md §2.8): a tap opens the first one in the right panel.
-  if (view.taskIds?.length) {
-    const mark = element('button', 'task-mark', view.taskIds.length > 1 ? `☐ ${view.taskIds.length}` : '☐');
-    mark.type = 'button';
-    mark.dataset.taskOpen = view.taskIds[0];
-    mark.setAttribute('aria-label', view.taskIds.length > 1 ? `В ${view.taskIds.length} задачах` : 'В задаче');
-    box.append(mark);
-  }
   // A small link instead of the word "edited": opens the message's details (details.js).
   if (hasHistory) {
     const link = element('button', 'history-link');
@@ -291,7 +282,6 @@ export function createBubble(view, queued, { load, notify, jump, chain, limits, 
   const onlyPhoto = photos.length && !view.text && !payload.url && !view.tags.length && !view.replyTo && !chain;
   if (view.delivery) bubble.append(deliveryLine(view));
   if (view.question) bubble.append(questionBlock(view));
-  if (view.links?.length) bubble.append(linkMarkBlock(view)); // «→ «…» ↩» — the triage's links (linkmark.js)
   if (next) bubble.dataset.next = next; // «Отвязать следующее» in the action panel (actions.js)
   bubble.append(meta(view, queued, onlyPhoto ? 'photo-meta' : '', Boolean(view.edited || view.replyTo || view.replies || chain)));
   if (queued?.error) bubble.append(element('div', 'error-text', queued.error));

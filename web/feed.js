@@ -34,7 +34,6 @@ import { conversations, conversationKeys } from './conversations.js';
 import { seriesHeads } from './chathead.js';
 import { waitingCount } from './queue.js';
 import { convFilter } from './convfilter.js';
-import { linkMarks } from './linkmark.js';
 import { rowOnScreen, putBack } from './scrollpin.js';
 import { grow, shrink, reduced, play } from './motion.js';
 
@@ -147,7 +146,6 @@ export function setupFeed({ notify, onQueue, limits, onRender = () => {}, onOpen
     rechecks = recheckProposals([...events.values()]);
     for (const view of projected) {
       view.taskIds = byMessage.get(view.id) ?? [];
-      view.links = linkMarks(view, tasksById); // «→ «…» ↩»: the triage's system links (linkmark.js)
       view.question = proposalOptions(view, proposals.get(view.id), tasksById) ?? questionOptions(view, questions.get(view.id), tasksById);
     }
     views = new Map(projected.map((view) => [view.id, view]));

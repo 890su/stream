@@ -41,7 +41,6 @@
 .details-talk { display: flex; flex-direction: column; gap: 6px; padding: 6px 0; background: var(--chat); border-radius: 12px; }
 .details-message { position: relative; display: flex; flex-direction: column; padding: 0 6px; }
 .details-message > .bubble { max-width: 88%; }
-.details-unlink { position: absolute; top: -4px; right: 0; width: 32px; height: 32px; font-size: var(--fs-lg); background: var(--panel); box-shadow: var(--shadow); }
 .details-history { padding-bottom: 8px; }
 .details-messagecard .thread-card { margin: 4px 0 8px; }
 .details-panel .done-card { margin: 8px 0; }
@@ -102,7 +101,6 @@ button.task-section[aria-expanded="true"]::after { transform: rotate(90deg); }
 .task-when .chip { min-height: 40px; }
 .task-when .details-due { min-height: 40px; }
 .task-when-close { width: 40px; height: 40px; font-size: var(--fs-xl); }
-.task-mark { font-size: var(--fs-sm); padding: 0 4px; color: inherit; opacity: .8; }
 /* «Задача выполнена?» after a conversation's messages and in task details */
 .done-card { align-self: stretch; margin: 8px 6px 4px; padding: 12px 14px; border-radius: 14px; background: var(--panel); box-shadow: inset 0 0 0 1.5px var(--accent-strong), var(--shadow); }
 .done-card-title { margin: 0 0 4px; font-weight: 600; font-size: var(--fs-md); }
@@ -379,7 +377,6 @@ button.task-section[aria-expanded="true"]::after { transform: rotate(90deg); }
 .card-talk { margin: 4px 0 0; }
 .card-talk-head { display: flex; align-items: baseline; justify-content: flex-end; gap: 8px; padding: 2px; }
 .card-talk-title { flex: 1; min-width: 0; font-size: var(--fs-sm); color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.details-message.task-linked > .bubble { box-shadow: 0 0 0 1.5px var(--accent), var(--shadow); }
 /* While a task card is open its own participants line is shown; the open conversation's one under it is not. */
 body:has(#task-screen:not([hidden])) #people-row { display: none; }
 
@@ -464,29 +461,17 @@ body:has(#task-screen:not([hidden])) #people-row { display: none; }
 .dash-label { margin: 10px 12px 2px; font-size: var(--fs-xs); color: var(--muted); }
 /* «≡» in the head of a task's conversation (cardtalk.js): unfolds every cut. */
 
-/* The task card «По задаче» (2026-11-24): the scope switch, the folded context of a message, «Ответить» under someone's. */
-.card-talk-scope { flex: none; margin-left: auto; font-size: var(--fs-sm); }
-.talk-context { align-self: center; padding: 2px 10px; border: 0; background: none; color: var(--muted); font: inherit; font-size: var(--fs-xs); }
-.talk-context.open { color: var(--link); }
-.talk-context-message { opacity: .72; }
+/* «Ответить» under someone's message in the task card. */
 .talk-reply { align-self: flex-start; padding: 0 6px; font-size: var(--fs-sm); }
 
-/* 💬 left of the card's tiles (2026-11-25): on — «по задаче», several chosen; off — one person's whole chat. Each tile
-   shows its channel; the chosen look marks the selection. «кто → кому · канал» over a message; a broadcast — one bubble
-   with a mark per recipient (the bubble's own delivery line gives way to them). */
+/* The card's tiles (2026-12-06): «Комментарии» first, then one tile per person — their whole chat. Each tile shows its
+   channel; the chosen look marks the selection. */
 .task-people-bottom { display: flex; align-items: center; gap: 6px; }
 .task-people-bottom > .task-external-people { flex: 1; min-width: 0; }
 .card-talk-toggle { flex: none; width: 40px; height: 40px; border-radius: 20px; font-size: 18px; opacity: .55; filter: grayscale(1); }
 .card-talk-toggle[aria-pressed="true"] { opacity: 1; filter: none; background: var(--chip); box-shadow: inset 0 0 0 1.5px var(--accent-strong); }
 .task-people .person-tile-channel { margin: 0 8px 0 0; }
 .task-people .person-tile.selected .person-tile-channel { color: var(--link); }
-.talk-label { align-self: flex-end; padding: 0 4px 2px; font-size: var(--fs-xs); color: var(--muted); }
-.details-message:has(> .bubble.incoming) > .talk-label { align-self: flex-start; }
-.broadcast-entry > .bubble .tg-delivery { display: none; }
-.talk-broadcast { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 2px 10px; padding: 2px 4px 4px; font-size: var(--fs-sm); line-height: 1.35; color: var(--muted); }
-.talk-tick.done { color: var(--link); }
-.talk-tick.failed, .talk-tick.rejected { color: var(--danger); font-weight: 600; }
-.talk-tick .link-button { font-size: var(--fs-sm); min-height: 28px; color: inherit; text-decoration: underline; }
 
 /* The long-press list of recipients on «Отправить». */
 .recipient-sheet-layer { position: fixed; inset: 0; z-index: 60; display: flex; align-items: flex-end; justify-content: center; background: rgb(0 0 0 / .35); }
@@ -535,6 +520,13 @@ body:has(#task-screen:not([hidden])) #people-row { display: none; }
 .task-now.on { color: #c99a0a; }
 .task-now.on .bolt { fill: #f2c230; }
 .card-now { flex: none; width: 44px; height: 44px; display: grid; place-items: center; border-radius: 22px; }
+/* ✎ «Изменить» and 🔗 «Связать» (2026-12-06): by the title left of ⚡, and at the top right of the right panel's page. */
+.card-edit, .card-link { flex: none; width: 44px; height: 44px; display: grid; place-items: center; border-radius: 22px; color: var(--muted); }
+.card-edit .ui-icon, .card-link .ui-icon { width: 19px; height: 19px; }
+.card-edit:hover, .card-link:hover, .card-edit:focus-visible, .card-link:focus-visible { color: var(--bar-text); }
+.card-page-top { display: flex; align-items: center; gap: 4px; }
+.card-page-top > :first-child { flex: 1; min-width: 0; }
+.card-page-tools { flex: none; display: flex; margin-right: -8px; }
 .card-pages { display: flex; justify-content: space-between; gap: 2px; margin: 2px -12px 0; padding: 0 8px; border-bottom: 1px solid var(--line); overflow-x: auto; scrollbar-width: none; }
 .card-page { flex: 1 0 auto; display: flex; align-items: baseline; justify-content: center; gap: 4px; min-height: 42px; padding: 0 6px;
   color: var(--muted); font-size: var(--fs-sm); font-weight: 500; box-shadow: inset 0 -2px 0 transparent; align-items: center; transition: color .15s ease-out, box-shadow .15s ease-out; }

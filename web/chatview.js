@@ -15,7 +15,8 @@ import { answerable } from './participants.js';
 import { snoozeMenu } from './snooze.js';
 import { topicOf } from './topic.js';
 import { topicLine } from './cardhead.js';
-import { tileFacts, tileTask, tileTasks } from './convlist.js';
+import { tileFacts, tileTask } from './convlist.js';
+import { chatTasks } from './chatlinks.js';
 import { chatTaskLine } from './chattasks.js';
 import { answerEvents, conversationQuestions } from './askline.js';
 import { pendingDraft, draftLine } from './taskdraft.js';
@@ -51,7 +52,7 @@ export function setupChatView({ feed, composer, correct, notify, openTask = () =
     if (!conversation) return null;
     const came = via?.key === conversation.key ? feed.task(via.taskId) : null;
     if (came && isOpen(came) && !came.filed) return came;
-    const tasks = tileTasks(conversation);
+    const tasks = chatTasks(conversation, feed.tasks());
     return tasks.length === 1 ? feed.task(tasks[0].id) ?? tasks[0] : null;
   };
   // «+» at the end of the line (owner, 2026-12-02): a contact joins that task; who the line shows already is not offered.
@@ -142,7 +143,7 @@ export function setupChatView({ feed, composer, correct, notify, openTask = () =
     box.dataset.conversation = conversation.key;
     // The conversation as it is at the tap, not as it was drawn.
     const act = (run) => (...args) => { const current = feed.conversation(); if (current && convQuick) run(current, ...args); };
-    box.replaceChildren(chatTaskLine({ conversation, tasks: tileTasks(conversation), guessed: Boolean(tileTask(conversation)?.guessed), on: {
+    box.replaceChildren(chatTaskLine({ conversation, tasks: chatTasks(conversation, feed.tasks()), guessed: Boolean(tileTask(conversation)?.guessed), on: {
       openTask,
       done: (task) => convQuick?.done(task),
       create: act(async (current, title, carried) => { if (await convQuick.newTask(current, title, carried?.note) && carried) composer.taken(carried.text); }),

@@ -4,7 +4,7 @@
 import { personOf } from './contacts.js';
 import { conversationParty } from './cardtalk.js';
 import { contactActions, contactName, contactWork } from './contactacts.js';
-import { tileTasks } from './convlist.js';
+import { chatTasks } from './chatlinks.js';
 import { snoozeTiles } from './snoozetiles.js';
 import { accountTitle } from './tgbubble.js';
 import { chatOf } from './projection.js';
@@ -75,7 +75,7 @@ export function convContextNodes(conversation, ctx) {
 
   // The chat's open tasks, and a new one with what waits in the chat.
   nodes.push(element('p', 'picker-section', 'Задачи'));
-  const tasks = tileTasks(conversation);
+  const tasks = chatTasks(conversation, ctx.tasks ?? []);
   for (const task of tasks) {
     const row = button(`task-row ${task.status}`, '', () => ctx.openTask?.(task.id), `Открыть задачу «${task.title}»`);
     row.append(element('span', 'task-title', task.title));

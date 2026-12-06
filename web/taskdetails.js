@@ -1,6 +1,6 @@
-// The task card: Doit.im's task page («Задача», taskpage.js) and the conversation («Переписка») — the title, the line of dates
-// and the project on top, the conversation under them — «по задаче» with the people
-// chosen, one person's whole chat or the task's comments — and 💬 with the interlocutors at the bottom (2026-11-25).
+// The task card: Doit.im's task page («Задача», taskpage.js) and the conversation («Переписка») — the title with ✎ and ⚡,
+// the line of dates and the project on top, under them one person's whole chat or the task's comments, the tiles of the
+// task's people at the bottom (2026-12-06: no shared thread; a chat is linked by its contact in a role — «Связать» 🔗).
 import { checklistBlock } from './checklist.js';
 import { personOf } from './contacts.js';
 import { actionBar } from './taskbar.js';
@@ -11,11 +11,10 @@ import { partyName, PARTY_LABELS } from './parties.js';
 import { STATUSES, isOpen } from './taskfold.js';
 import { metaParts, metaLine, cardTabs, cardFoot, boltButton } from './cardparts.js';
 import { taskPage } from './taskpage.js';
-import { taskMoves } from './taskmoves.js';
 import { recheckList } from './recheck.js';
 import { draftCard } from './taskdraft.js';
 import { accountInfo, channelBadge } from './channels.js';
-import { taskThread, recipientHint, talkResolve, cardChat, channelIcon, threadLabel, broadcastGroups, openingParties, threadWithComments } from './tasktalk.js';
+import { recipientHint, talkResolve, cardChat, openingParties } from './tasktalk.js';
 import { partyConversation, cardOrder, pagerOrder, readOrder, talkPane, lastSpeaker, taskActivity, frontOrder, messageParties } from './cardtalk.js';
 import { setIcon, icon as drawIcon, icon } from './icons.js';
 
@@ -33,6 +32,13 @@ function button(className, text, onClick, label) {
   node.type = 'button';
   node.onclick = onClick;
   if (label) node.setAttribute('aria-label', label);
+  return node;
+}
+
+function iconButton(name, className, label, onClick) {
+  const node = button(`icon-button ${className}`, '', onClick, label);
+  node.title = label;
+  node.append(drawIcon(name, 'ui-icon'));
   return node;
 }
 
@@ -73,25 +79,23 @@ export { personParty } from './parties.js'; // moved: the action bar types peopl
 const namer = (directory, conversations, views) => (party) => directory?.people.find((person) => person.status !== 'deleted' && person.points.includes(party))?.name
   ?? (!Object.hasOwn(PARTY_LABELS, party) ? partyConversation(party, conversations)?.title : null) ?? partyName(party, views);
 
-// 💬 and the interlocutors at the bottom (design 2026-11-25). 💬 on — «по задаче»: a tap chooses a person or takes
-// them out, several get one message each, nobody — the task's comment; off — a tap opens that person's whole chat.
-// Each tile with a chat shows its channel; a long press on one with several chats chooses the channel; the icon edits
-// roles, «+» adds one. The chosen go leftmost — in the chat after a swipe only once the owner types (cardpick.js).
-function peopleStrip(task, { directory, conversations, views, save, onTalk, onAdd, onFeed = () => {}, onOpenChat = () => {}, onChannel = () => false, talk }, order, state, chatFor) {
+// The interlocutors at the bottom (2026-12-06): «Комментарии» first — the task's comments, the input writes one; a tap on
+// a person opens their whole chat and the input answers them. Each tile with a chat shows its channel; a long press on
+// one with several chats chooses the channel; the icon edits roles, «+» adds one. The chosen goes leftmost — after a
+// swipe only once the owner types (cardpick.js).
+function peopleStrip(task, { directory, conversations, views, save, onAdd, onFeed = () => {}, onOpenChat = () => {}, onChannel = () => false, talk }, order, state, chatFor) {
   const node = element('div', `task-people task-people-bottom${stripOpen ? ' open' : ''}`);
-  const byTask = state.scope === 'task';
-  // «Лента» first: the task's messages of every conversation and its comments by time (owner, 2026-12-01).
-  const feedTile = button(`person-tile feed-tile${byTask ? ' selected' : ''}`, '', onFeed, 'Лента задачи: вся переписка и комментарии');
-  feedTile.setAttribute('aria-pressed', String(byTask));
-  feedTile.append(icon('chat', 'feed-icon'), element('span', 'feed-name', 'Лента'));
-  // In the thread the chosen are recipients (📣); in a chat — the person whose chat it is.
-  const chosen = byTask ? state.chosen : [state.party].filter(Boolean);
-  const front = byTask ? [...chosen, ...order.filter((party) => !chosen.includes(party))] : frontOrder(order, state.party, !talk?.swiped);
+  const commenting = state.party === null;
+  const feedTile = button(`person-tile feed-tile${commenting ? ' selected' : ''}`, '', onFeed, 'Комментарии задачи');
+  feedTile.setAttribute('aria-pressed', String(commenting));
+  feedTile.append(icon('note', 'feed-icon'), element('span', 'feed-name', 'Комментарии'));
+  const chosen = [state.party].filter(Boolean);
+  const front = frontOrder(order, state.party, !talk?.swiped);
   const channelOf = (party) => { const chat = chatFor(party); return chat ? channelBadge(accountInfo(chat.account), undefined, 14) : null; };
   const external = participantsBlock(task, { strip: true, views, nameOf: namer(directory, conversations, views), people: directory?.people ?? [],
-    save, savePerson: directory?.savePerson, onAdd, menuGroup: 'chat', emptyLabel: 'Нет собеседников — пишите в ленту задачи',
-    // A tap opens that person's chat; a long press in the thread adds or takes out a recipient, in a chat — its channel.
-    select: { order: front, selected: chosen, onSelect: onOpenChat, onHold: (party) => (byTask ? onTalk(party) : onChannel(party)), channelOf } });
+    save, savePerson: directory?.savePerson, onAdd, menuGroup: 'chat', emptyLabel: 'Нет собеседников — «Связать», чтобы добавить',
+    // A tap opens that person's chat; a long press chooses its channel.
+    select: { order: front, selected: chosen, onSelect: onOpenChat, onHold: onChannel, channelOf } });
   external.classList.add('task-external-people');
   node.append(feedTile, external);
   // More people than fit: ⌄ with their count unfolds the whole list (owner, 2026-12-01).
@@ -136,16 +140,14 @@ export function taskDetails(original, ctx) {
   const muted = task.muted ?? [];
   const recent = cardOrder(groups.external, { stored: readOrder(task.id), lastAuthor: lastSpeaker(views, groups.external, muted) });
   const order = pagerOrder(recent, talk?.order);
-  // Who the card talks with (tasktalk.js talkResolve): at opening «по задаче» with the last writer who has a chat.
+  // Who the card talks with (tasktalk.js talkResolve): at opening the chat of the last writer who has one.
   const nameOf = namer(directory, conversations, views);
   const chatFor = (party) => cardChat(party, { taskViews: views, conversations, muted, channels: talk?.channels ?? {} });
   const reachable = (party) => Boolean(chatFor(party));
   const fallback = openingParties(views, groups.external, { reachable, recent, muted });
   const state = talkResolve(talk, { parties: groups.external, reachable, fallback });
-  // Nobody to talk with: the card shows the task's comments and log (⚡ and every change with its time), like Doit.im.
-  const byTask = state.scope === 'task' && groups.external.length > 0;
-  // «по задаче»: the last chosen (null — nobody: the input writes a comment); the chat: its person (null — the comments).
-  const selected = byTask ? state.chosen.at(-1) ?? null : state.party;
+  // The person whose chat shows; null — the task's comments and log (⚡ and every change with its time), like Doit.im.
+  const selected = state.party;
 
   // The head on a phone (owner, 2026-11-30, «ничего не влезает»): ○ the title ⚡ and one row of tabs; the line «когда ·
   // срок · проект» goes into the screen's header (`headline`); the rest of the screen is the open tab's — the
@@ -168,13 +170,25 @@ export function taskDetails(original, ctx) {
   const mark = button(`task-check icon-button card-done${closed ? ' checked' : ''}`, '', onDone, closed ? 'Вернуть в работу' : task.status === 'review' ? 'Проверил' : 'Готово');
   mark.append(element('span', 'task-check-ring'));
   titleRow.append(mark, titleBlock(task, save));
+  // ✎ «Изменить» left of ⚡ (owner, 2026-12-06); 🔗 «Связать» here only when no right panel stands beside the title.
+  const editButton = () => iconButton('edit', 'card-edit', 'Изменить задачу', () => ctx.onEdit?.());
+  const linkButton = () => iconButton('link', 'card-link', 'Связать задачу', (event) => ctx.onLink?.(event.currentTarget));
+  if (ctx.onEdit) titleRow.append(editButton());
+  if (ctx.onLink && part === null) titleRow.append(linkButton());
   const focus = ctx.quick ?? bar; // ⚡: in work now (the one before is paused), again — a pause
   if (focus?.quick && isOpen(task)) titleRow.append(boltButton(task, () => (task.status === 'doing' ? focus.quick.pause(task) : focus.quick.start(task, focus.current)), 'task-now card-now'));
   const state2 = [task.status !== 'todo' ? STATUSES[task.status] : '', task.resumeNote && task.resumeNote !== 'в работе' ? `дальше: ${task.resumeNote}` : ''].filter(Boolean);
   const card = doneCards.card(task);
   if (part === 'page') {
-    // The right panel starts with when and where (a tap — «Изменить»); the title stays over the conversation.
-    head.prepend(metaLine(metaParts(task, { now, projectTitle: project?.title ?? null, contextTitle }), () => (ctx.onEdit ? ctx.onEdit() : null)));
+    // The right panel starts with when and where (a tap — «Изменить») and ✎ 🔗 at its right; the title stays over the
+    // conversation.
+    const top = element('div', 'card-page-top');
+    top.append(metaLine(metaParts(task, { now, projectTitle: project?.title ?? null, contextTitle }), () => (ctx.onEdit ? ctx.onEdit() : null)));
+    const tools = element('div', 'card-page-tools');
+    if (ctx.onEdit) tools.append(editButton());
+    if (ctx.onLink) tools.append(linkButton());
+    top.append(tools);
+    head.prepend(top);
   } else {
     head.append(titleRow);
     if (state2.length) head.append(element('p', 'card-headline', state2.join(' · ')));
@@ -197,7 +211,7 @@ export function taskDetails(original, ctx) {
   };
   const waitingProposals = ctx.recheck?.proposals?.length ?? 0;
 
-  // The tabs' bodies. «Задача» is Doit.im's task page (taskpage.js): the description, the subtasks, «В проект» and «Изменить»,
+  // The tabs' bodies. «Задача» is Doit.im's task page (taskpage.js): the description, the subtasks,
   // then what Stream adds (people, counterparty, the recheck, the report) and the foot with the estimate and the bin; the
   // fields themselves are edited in the window «Изменить» (taskeditor.js, owner 2026-12-02).
   const contacts = () => {
@@ -227,8 +241,7 @@ export function taskDetails(original, ctx) {
       rest.push(element('p', 'picker-section', 'Отчёт'), reportBlock(task.report, fields));
       if (task.report.missing?.length && !card) rest.push(button('link-button', 'Заполнить отчёт', () => doneCards.start(task)));
     }
-    return [taskPage(task, { subtasks: checklistBlock(task, { save, saveTo, notify }), contacts: contacts(), onEdit: ctx.onEdit,
-      onProject: isOpen(task) && taskMoves.project ? () => taskMoves.project(task) : null, foot: cardFoot(task, { save, quick: focus, now }), rest })];
+    return [taskPage(task, { subtasks: checklistBlock(task, { save, saveTo, notify }), contacts: contacts(), foot: cardFoot(task, { save, quick: focus, now }), rest })];
   };
   const done = task.items?.filter((item) => item.done).length ?? 0;
   const tabs = [
@@ -251,25 +264,17 @@ export function taskDetails(original, ctx) {
     box.append(body, peopleStrip(task, ctx, recent, state, chatFor));
   }
 
-  // «По задаче» — always the shared thread: the task's messages of every conversation with folded context, «кто → кому
-  // · канал», a broadcast as one entry with a mark per recipient, and the task's comments by time; or the chosen one's
-  // whole conversation, the task's comments when nobody is (CONCEPT.md §5, 2026-11-25).
+  // The chosen person's whole chat, or the task's comments when nobody is (CONCEPT.md §5, 2026-12-06).
   const conversation = selected ? partyConversation(selected, conversations) : null;
-  const thread = byTask ? threadWithComments(broadcastGroups(taskThread(views, conversations)).map((item) => ({ ...item,
-    label: threadLabel(item.view, nameOf, item.recipients ?? []),
-    deliveries: item.deliveries?.map((entry) => ({ ...entry, channel: channelIcon(entry.account) })) })), views) : [];
-  const name = selected ? nameOf(selected) : byTask ? 'Лента задачи' : 'Комментарии задачи';
+  const name = selected ? nameOf(selected) : 'Комментарии задачи';
   if (!open) {
-    box.append(talkPane({ task, party: selected, conversation, chat: selected ? chatFor(selected) : null, taskViews: views, bubble, name, scope: byTask ? 'task' : state.scope === 'task' ? 'chat' : state.scope, thread,
-      onScope: ctx.onScope ?? (() => {}), onReply: ctx.onReply ?? (() => {}), onRetry: ctx.onRetry ?? (() => {}),
-      log: taskActivity(task), unlink: (ids) => save({ op: 'update', remove: [ids].flat() }), onMode: redraw }));
+    box.append(talkPane({ task, party: selected, conversation, chat: selected ? chatFor(selected) : null, taskViews: views, bubble, name,
+      onReply: ctx.onReply ?? (() => {}), log: taskActivity(task), onMode: redraw }));
     box.append(peopleStrip(task, ctx, recent, state, chatFor));
   }
-  // Where «Отправить» sends: each chosen person's chat (two or more — one broadcast), the chat's person, or nothing.
-  const chats = !selected ? [] : byTask ? state.chosen.map(chatFor).filter((chat, index, list) => chat && list.findIndex((other) => other?.key === chat.key) === index)
-    : [chatFor(selected)].filter(Boolean);
-  const hint = !selected ? recipientHint([]) : byTask && state.chosen.length > 1 ? recipientHint(state.chosen.map(nameOf))
-    : recipientHint(selected, chats[0] ? conversation : null, name, chats[0] ?? null);
-  return { node: box, headline, order, talk: state, hint, chats, chatOf: chatFor, comments: !selected, conversation: !byTask && selected ? conversation : null,
+  // Where «Отправить» sends: the chat of the person shown, or nothing — a comment.
+  const chats = selected ? [chatFor(selected)].filter(Boolean) : [];
+  const hint = !selected ? recipientHint([]) : recipientHint(selected, chats[0] ? conversation : null, name, chats[0] ?? null);
+  return { node: box, headline, order, talk: state, hint, chats, chatOf: chatFor, comments: !selected, conversation: selected ? conversation : null,
     parties: groups.external.filter((party) => !muted.includes(party)), name: nameOf };
 }

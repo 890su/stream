@@ -13,7 +13,6 @@
 .burst:has(> .bubble.note) { background: var(--note-bg); box-shadow: 0 0 0 1px var(--note-line); }
 .burst > .bubble.note:not(.selected, .picked) { background: none; box-shadow: none; }
 .burst > .bubble.note + .bubble.note { border-top-color: var(--note-line); }
-.details-message.task-linked > .bubble.note { box-shadow: 0 0 0 1.5px var(--note-line); }
 
 .note-head { display: flex; align-items: center; flex-wrap: wrap; gap: 2px 8px; margin-bottom: 1px; font-size: var(--fs-xs); font-weight: 600; color: var(--note-meta); }
 .note-head > span { display: inline-flex; align-items: center; gap: 4px; }

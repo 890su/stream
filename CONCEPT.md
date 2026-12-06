@@ -210,7 +210,7 @@ request and the job given to a partner).
   **One chat at a time** (owner, 2026-12-02): a person written to in two accounts (BY and PL), Viber or WhatsApp is one
   conversation, but its chats are not mixed in the view — an open conversation and the task card's «Вся переписка с …» show
   the messages of the chosen tile's chat; a tap on another tile shows that chat; with the tile switched off — all of them.
-  Notes, comments and the number's calls and SMS stay in every view. The task card's «Лента задачи» is still shared.
+  Notes, comments and the number's calls and SMS stay in every view.
   **Remind** (owner, 2026-12-02; on a phone too): a tile with no unread badge (and not in the archive) has a bell in its bottom
   right corner — it opens the same tiles as a long press: put it off or to the archive. «В конец очереди» is no longer among them
   (owner, 2026-12-02); it stays in the open conversation's ⋮.
@@ -976,6 +976,19 @@ a person is chosen in it (outlined — a recipient, the last writer at opening),
 that person's whole chat (the tile filled) and the input answers them; «Лента» goes back. In the thread a long press on
 a tile adds or takes out a recipient (several — one message each, as before). The strip scrolls sideways; with two people
 or more «N ⌄» at its right unfolds the whole list, one person per row with role and channel.
+**Whole chats and links by contact, 2026-12-06** (owner: «в задаче остаются все беседы, которые с ней связаны… целый
+чат… привязка будет конкретно по чату или контакту в роли»): the shared thread «Лента задачи» is gone together with the
+broadcast from the card. A task's conversation is the **whole chat** of each person of the task — everyone in its roles,
+the author of its source message and the people of messages linked before; nothing in a chat is hidden or marked as the
+task's, and one chat may show in several tasks. The first tile is «Комментарии» (my records in the task with nobody
+chosen); a person's tile opens their chat. A chat is linked to a task by its **contact in a role**: «Связать» in the card
+and the link icon in a chat's head put the chat's party into the task's roles («Участник» by default), «Убрать связь»
+takes it out of every role and takes that chat's messages out of the task. The per-message controls are gone: the ☐ mark
+on a message, «→ «задача» ↩» under it and × in the card. The source message and what I write from the task are still
+added to the task's messages (the journal is unchanged); the queue's rules and the AI's links stay for now. No task ↔ task
+links: subtasks (the checklist) and the project go up and down, a shared project or counterparty goes sideways.
+«Изменить» is the ✎ icon by the title (left of ⚡) and at the top right of the right panel with 🔗 «Связать» — a menu:
+contact or chat, a note (an existing one or a new one), the project. «В проект» (make a project) stays only in «Ещё».
 
 **Quick task under a message 2026-11-30** (owner: «внизу сообщения… иконка добавить задачу с открытием быстрого поля»):
 in the icon row under a message (continue · link) a «☑+» opens a quick sheet over the input — the title (the message's

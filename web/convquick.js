@@ -16,6 +16,8 @@ import { pickTask, tileTask } from './convlist.js';
 import { snoozeTiles } from './snoozetiles.js';
 import { archiveDecisions, decisionActs, openArchiveSheet } from './archivesheet.js';
 import { openTaskLink } from './tasklink.js';
+import { chatTasks, linkPartyChange, unlinkPartyChange, restoreChange } from './chatlinks.js';
+import { conversationParty } from './cardtalk.js';
 
 export { pickTask };
 
@@ -110,9 +112,22 @@ export function createConvQuick({ queue, notify, openTask, done = () => {}, conf
     notify(`Задача из чата «${conversation.title}»`, { label: 'Вернуть', run: () => queue(makeTaskChange(id, { op: 'update', status: 'cancelled', remove: plan.add })).catch(fail) });
   }
 
-  // The link icon of a tile (tasklink.js): a pick links the conversation to that task, moving the link from the task it has
-  // now; a long press (or «Убрать связь») takes the messages out of its task. «Вернуть» undoes either.
+  // The link icon of a chat's head (tasklink.js; owner, 2026-12-06 — by contact): a pick puts the chat's party into the
+  // task's roles as «Участник»; «Убрать связь» (or a long press) takes it out of every role and the chat's messages out
+  // of the task (chatlinks.js). A chat with no party links by its messages, as before. «Вернуть» undoes either.
+  const writeUndoable = async (task, change, text) => {
+    try { await queue(makeTaskChange(task.id, change)); } catch (error) { fail(error); return; }
+    const back = restoreChange(task, change);
+    notify(text, { label: 'Вернуть', run: () => queue(makeTaskChange(task.id, back)).catch(fail) });
+  };
   async function link(conversation, target) {
+    const party = conversationParty(conversation);
+    if (party) {
+      const change = linkPartyChange(target, party);
+      if (!change) { notify(`Чат уже связан с задачей «${target.title}»`); return; }
+      await writeUndoable(target, change, `Связано с задачей «${target.title}»`);
+      return;
+    }
     const plan = relinkPlan(conversation, target);
     if (!plan) return;
     try {
@@ -126,22 +141,16 @@ export function createConvQuick({ queue, notify, openTask, done = () => {}, conf
       } catch (error) { fail(error); }
     } });
   }
-  async function unlink(conversation) {
-    const current = tileTask(conversation)?.task;
-    const ids = current ? unlinkIds(conversation, current) : [];
-    if (!ids.length) return;
-    try { await queue(makeTaskChange(current.id, { op: 'update', remove: ids })); } catch (error) { fail(error); return; }
-    notify(`Связь с задачей «${current.title}» снята`, { label: 'Вернуть', run: () => queue(makeTaskChange(current.id, { op: 'update', add: ids })).catch(fail) });
-  }
-  // One task of the spread tile (tilespread.js): take the conversation's messages out of it, with «Вернуть».
+  // One task of the chat (the head's first by default, or one of the spread list): the chat comes out of it.
   async function unlinkTask(conversation, target) {
-    const ids = unlinkIds(conversation, target);
-    if (!ids.length) { notify(`В «${target.title}» нет сообщений этого чата`); return; }
-    try { await queue(makeTaskChange(target.id, { op: 'update', remove: ids })); } catch (error) { fail(error); return; }
-    notify(`Связь с задачей «${target.title}» снята`, { label: 'Вернуть', run: () => queue(makeTaskChange(target.id, { op: 'update', add: ids })).catch(fail) });
+    const change = target && unlinkPartyChange(target, conversation);
+    if (!change) { if (target) notify(`Чат не связан с «${target.title}»`); return; }
+    await writeUndoable(target, change, `Связь с задачей «${target.title}» снята`);
   }
+  const headTask = (conversation) => chatTasks(conversation, tasks())[0] ?? null;
+  const unlink = (conversation) => unlinkTask(conversation, headTask(conversation));
   const chooseLink = (conversation) => {
-    const current = tileTask(conversation)?.task ?? null;
+    const current = headTask(conversation);
     openTaskLink({ conversation, tasks, current: current && { id: current.id, title: current.title },
       pick: (target) => link(conversation, target), unlink: () => unlink(conversation) });
   };

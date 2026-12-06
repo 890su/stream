@@ -1,6 +1,6 @@
-// The task card's talk (design 2026-11-25): the state behind 💬 and the tiles (tasktalk.js talkNext) — «по задаче»
-// with several people chosen, or one person's whole conversation; after each draw what the composer sends to (one chat,
-// several as one broadcast, or the task's comment) and its hint; the `read` mark when a person's whole conversation
+// The task card's talk (design 2026-11-25, 2026-12-06): the state behind the tiles (tasktalk.js talkNext) — one person's
+// whole conversation or the task's comments; after each draw what the composer sends to (that chat or the task's
+// comment) and its hint; the `read` mark when a person's whole conversation
 // shows; a tile's channel chosen by a long press; «Ответить» and the long-press list «Кому отправить» on «Отправить» —
 // each leaves only that person chosen; a swipe opens the next interlocutor's whole conversation. A recipient the owner
 // picks in «связь» wins: a task participant becomes the one chosen, anyone else clears the tiles.
@@ -60,7 +60,7 @@ export function setupCardTalk({ composer, notify, conversations, taskId, redraw,
     state: () => state,
     // The card opens over no card: the composer's recipient is kept to give back.
     enter() { before = composer.recipient() ?? null; replyKey = undefined; },
-    // Another task: a fresh talk — «по задаче» with the last writer chosen (talkResolve).
+    // Another task: a fresh talk — the last writer's chat (talkResolve).
     reset() { state = { order: [], swiped: false }; drawn = null; swipedTo = null; outside = null; },
     leave() {
       state = null;
@@ -82,31 +82,26 @@ export function setupCardTalk({ composer, notify, conversations, taskId, redraw,
       if (result.chats.length > 1) { composer.chooseMany(result.chats); steer(null); composer.dropReply(); } else { composer.chooseMany([]); steer(result.chats[0] ?? null); }
       if (state.scope === 'chat' && result.conversation) markRead(result.conversation);
     },
-    // A tap on a tile: «по задаче» — chosen or not (a person without a chat says so); «чат» — that person's conversation.
+    // A tap on a tile: that person's conversation.
     tap(party) {
       if (!state) return;
-      const next = talkNext(state, { type: 'tap', party, reachable: Boolean(drawn?.chatOf(party)) });
-      if (next.notice) { notify(next.notice); return; }
-      state = next;
-      if (state.scope !== 'chat') { redraw(); return; }
+      state = talkNext(state, { type: 'tap', party });
       swipedTo = null;
       state.swiped = false;
       if (state.order.includes(party)) writeOrder(taskId(), frontOrder(state.order, party, true));
       showTalk();
     },
-    // The tiles (owner, 2026-12-01): «Лента» — the task's shared thread with its comments, the input writes a comment;
-    // a person — their whole chat, the input answers them; in the thread a long press adds or takes out a recipient.
-    feed() { if (!state) return; state = { ...state, scope: 'task', chosen: [], party: null }; swipedTo = null; showTalk(); },
+    // The tiles (owner, 2026-12-06): «Комментарии» — the task's comments, the input writes one; a person — their whole
+    // chat, the input answers them.
+    feed() { if (!state) return; act({ type: 'comments' }); swipedTo = null; showTalk(); },
     open(party) {
       if (!state) return;
-      if (!drawn?.chatOf(party)) { notify('С ним нет чата для ответа — пишите в ленту задачи'); }
+      if (!drawn?.chatOf(party)) { notify('С ним нет чата для ответа — сообщение станет комментарием'); }
       act({ type: 'swipe', party });
       state.swiped = false;
       swipedTo = null;
       showTalk();
     },
-    // 💬 and the head's «По задаче / Вся переписка с …».
-    scope(next) { if (!state) return; act({ type: 'scope', scope: next }); showTalk(); },
     // A swipe: the next interlocutor's whole conversation, the tiles keep their places until the owner types.
     swipe(step) {
       if (!state) return false;

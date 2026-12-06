@@ -275,11 +275,6 @@ body.picking #feed-list .burst > .bubble { box-shadow: inset 0 0 0 2px color-mix
 .conv-meta { min-width: 0; color: var(--muted); font-size: var(--fs-xs); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .conv-tile.hot .conv-meta { color: var(--danger); }
 .conv-meta.asks { color: var(--accent); font-size: var(--fs-sm); } /* «❓ …» — the AI asks (convlist.js) */
-/* «→ «название» ↩» under a message: the triage's link (linkmark.js). */
-.link-marks { clear: both; display: flex; flex-wrap: wrap; gap: 2px 8px; margin-top: 4px; font-size: var(--fs-sm); }
-.link-mark { display: inline-flex; align-items: center; gap: 2px; max-width: 100%; color: var(--muted); }
-.link-mark-title { min-width: 0; padding: 2px 0; color: inherit; font: inherit; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.link-mark-undo { flex: none; min-width: 28px; min-height: 28px; color: var(--accent); font: inherit; font-size: var(--fs-md); }
 /* The queue's section heads «Новые · N», «Ждут решения · N», «Прочитанные» (queuehome.js); an unread tile is bolder. */
 .queue-section { align-self: stretch; margin: 18px 16px 2px; color: var(--muted); font-size: var(--fs-sm); font-weight: 600; }
 .conv-tile.unread .conv-title, .conv-tile.unread .conv-snippet { font-weight: 600; color: var(--bar-text); }
