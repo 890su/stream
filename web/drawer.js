@@ -8,7 +8,7 @@ import { isWide, onWideChange } from './layout.js';
 import { holdRender } from './holdrender.js';
 import { chatDirectoryNodes } from './chatdirectory.js';
 import { notePanelNodes } from './notepanel.js';
-import { panelMode, modePress } from './panelnav.js';
+import { panelMode, modePress, fieldScroll } from './panelnav.js';
 export { panelMode, modePress } from './panelnav.js';
 import { favourites, searchConversations } from './favourites.js';
 import { convGroupNodes } from './convgroups.js';
@@ -108,6 +108,15 @@ export function setupDrawer({ feed, onContact, onTask = () => {}, onPerson = () 
   for (const button of drawer.querySelectorAll('.panel-modes [data-panel]')) {
     button.onclick = () => press(button.dataset.panel);
   }
+  // Typing in a field of the panel on a phone (the contacts search): the field goes up so the keyboard leaves the results in
+  // sight (owner, 2026-12-06; panels.css lets the panel reach down to the keyboard). Twice: at once, and when the keyboard is up.
+  drawer.addEventListener('focusin', (event) => {
+    const field = event.target;
+    if (isWide() || !field.matches?.('input, textarea')) return;
+    const lift = () => { scroll.scrollTop = fieldScroll(scroll.scrollTop, field.getBoundingClientRect().top, scroll.getBoundingClientRect().top); };
+    requestAnimationFrame(lift);
+    setTimeout(lift, 300);
+  });
 
   // The screen swipe from the left (swipezones.js: an edge, or before the first tab) opens the drawer; right to left
   // on the drawer or backdrop closes it. The panel follows the finger; past a third of its width it closes.

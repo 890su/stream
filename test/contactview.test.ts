@@ -1,8 +1,11 @@
 // Draws the address book list and the top of the person card over a minimal stand-in for the DOM.
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 // @ts-expect-error Browser modules are deliberately buildless JavaScript.
 import { contactsNodes } from '../web/contactspanel.js';
+// @ts-expect-error Browser modules are deliberately buildless JavaScript.
+import { fieldScroll } from '../web/panelnav.js';
 // @ts-expect-error Browser modules are deliberately buildless JavaScript.
 import { personCard } from '../web/personcard.js';
 
@@ -60,4 +63,17 @@ test('without a Google address book the list says so; once it is read — not', 
   const said = (people: any[]) => texts([(contactsNodes({ people, conversations: [], state: { query: '' }, onOpen: () => {} }) as any[])[2]]).filter((text) => text.startsWith('Адресная книга Google не загружена'));
   assert.equal(said([{ ...person(1), google: undefined }]).length, 1);
   assert.equal(said([person(1)]).length, 0);
+});
+
+test('a field typed in inside a left panel lets the panel reach down to the keyboard, over the input and the navigation (phone)', () => {
+  const css = readFileSync(new URL('../web/panels.css', import.meta.url), 'utf8');
+  const block = css.slice(css.search(/@media \(max-width: 1099px\) \{\s*body:has\(\.drawer :is\(input, textarea\):focus\)/));
+  assert.match(block, /^@media \(max-width: 1099px\) \{\s*body:has\(\.drawer :is\(input, textarea\):focus\) :is\(\.drawer, \.drawer-backdrop\) \{ bottom: env\(keyboard-inset-height, 0px\); \}/);
+  assert.match(block.slice(0, 600), /\.drawer \.drawer-body \{ padding-bottom: 70dvh; \}/);
+});
+
+test('the panel scrolls a focused field to its top, never below zero', () => {
+  assert.equal(fieldScroll(0, 470, 60), 402);
+  assert.equal(fieldScroll(100, 70, 60), 102);
+  assert.equal(fieldScroll(0, 50, 60), 0);
 });

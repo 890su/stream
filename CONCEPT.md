@@ -325,7 +325,8 @@ counterparty (`counterparty`); the triage sets it, or asks «Кто контра
 the title starts with it. Cards of a person and a counterparty open on the right; «Контакт» in a conversation bar
 opens or creates its person. The address book (2026-12-03) lists the directory together with everyone else the owner
 has a private chat, calls or SMS with (groups, notes and tasks are not contacts), the freshest correspondence first, in
-pages that load on scrolling; while no Google address book has been read it says so and how to connect it. It shows
+pages that load on scrolling; on a phone, typing in a field of a left panel (the search) lifts the field to the top of the panel
+and lets the panel reach down to the keyboard, so the results stay in sight; while no Google address book has been read it says so and how to connect it. It shows
 each contact with the company and job and finds
 them by name, company, job, address, e-mail or number; the person card starts with a call and a first message (SMS,
 WhatsApp, Viber) per number and the contact's chats; a company the name already carries is not repeated. A contact Google knows only by a company is shown under that

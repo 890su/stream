@@ -9,3 +9,6 @@ export function modePress(shown, pressed, docked, open = false) {
   if (!open) return 'open';
   return shown === pressed ? 'close' : 'show';
 }
+
+// Where the panel's scroll goes to put a field (at `fieldTop`) at the top of the panel (at `boxTop`), a little below it.
+export const fieldScroll = (current, fieldTop, boxTop, gap = 8) => Math.max(0, Math.round(current + fieldTop - boxTop - gap));
