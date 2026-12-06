@@ -15,7 +15,8 @@ import { startSync, synchronize } from './outbox.js';
 import { refreshNow } from './refreshnow.js';
 import { startLive } from './live.js';
 import { setupActions } from './actions.js';
-import { makeEntry, makeCorrection, makeProjectChange, makeTaskChange, makePersonChange, makeCounterpartyChange, makeGoalChange } from './shared.js';
+import { makeEntry, makeCorrection, makeProjectChange, makeTaskChange, makePersonChange, makeCounterpartyChange, makeGoalChange, makeDayReview } from './shared.js';
+import { reviewSheet } from './dayreview.js';
 import { goalList } from './goals.js';
 import { contextList } from './contexts.js';
 import { openQuickTask } from './msgtask.js';
@@ -52,7 +53,7 @@ import { setupTaskMoves } from './taskmovewire.js';
 import { setupFilters } from './filterwire.js';
 import { openBoxMenu, boxMenuItems } from './boxmenu.js';
 import { boxShortcuts } from './viewpanel.js';
-import { BOXES } from './boxes.js';
+import { BOXES, localDay } from './boxes.js';
 import { setupTaskAdd } from './taskadd.js';
 import { setupPlusMenu, settled } from './plusmenu.js';
 import { setupPlusSheets } from './plussheets.js';
@@ -315,10 +316,15 @@ async function main() {
   const convQuickRef = { decorate: (row, conversation) => convQuick?.decorate(row, conversation), decorateArchived: (row, conversation) => convQuick?.decorateArchived(row, conversation),
     remind: (...args) => convQuick?.remind(...args), openTask: (...args) => convQuick?.openTask(...args),
     snooze: (...args) => convQuick?.snooze(...args), archive: (...args) => convQuick?.archive(...args), acts: { keep: (d) => convQuick.acts.keep(d), reject: (d) => convQuick.acts.reject(d), answer: (d, c) => convQuick.acts.answer(d, c) }, requeue: (...args) => convQuick?.requeue(...args) };
+  // The evening review of a day (dayreview.js, owner 2026-12-06): moves of what is left go through the task actions.
+  const openReview = () => reviewSheet({ tasks: feedRef.tasks(), review: feedRef.review(localDay(new Date())), onOpenTask: (id) => details.openTask(id),
+    onChange: (task, change, label) => quick?.act(task, change, label),
+    onSave: (review) => composerRef.queue(makeDayReview(review)).then(() => notify('Обзор дня сохранён')).catch((error) => { notify(error.message); return false; }) });
   const filterActions = { patch: (...args) => filterTools?.patch(...args), edit: (filter) => filterTools?.edit(filter) };
   const feed = setupFeed({ notify, onQueue, filterActions, limits: config, onOpenTask: (id) => details.openTask(id), onOpenConversation: (key) => goView?.('conversations', key),
     quick: quickRef, convQuick: convQuickRef, onMoreLists: () => drawer?.open('tasks'), onEdit: () => taskMoves?.enter(),
     onOpenNotes: () => goView?.('notes'),
+    onReview: () => openReview(),
     noteActions: createNoteActions({ queue: (entry) => composerRef.queue(entry), notify, goTo: (key) => goView?.('conversations', key), details: () => details }),
     // The open project (CONCEPT.md §2.11): its changes and a task added to one of its sections.
     projectActions: {

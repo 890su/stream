@@ -95,7 +95,10 @@ export function taskViewNodes(ctx) {
   // «Сегодня» says how much it is (Doit.im «Daily Plan»): the estimates, the time in work, how many have none.
   if (view.box === 'today' && shown.length) {
     const line = loadLine(dayLoad(shown, now));
-    if (line) nodes.push(element('p', 'details-meta day-load', line));
+    const row = element('div', 'day-load-row');
+    if (line) row.append(element('span', 'details-meta day-load', line));
+    if (ctx.onReview) { const open = element('button', 'link-button day-review-open', 'Обзор дня'); open.type = 'button'; open.onclick = () => ctx.onReview(); row.append(open); }
+    if (row.childElementCount) nodes.push(row);
   }
   if ((view.when === 'unconfirmed' || view.box === 'inbox') && ctx.aiWaiting) nodes.push(...aiWaitingNodes(ctx.aiWaiting));
   const byDue = grouping === 'due';

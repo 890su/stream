@@ -11,6 +11,7 @@ import { createArchive } from './convarchive.js';
 import { PULSE_DEFAULTS } from './pulse.js';
 import { filterConversations } from './convfilter.js';
 import { reminderTile } from './notesview.js';
+import { reviewTile } from './dayreview.js';
 
 const EMPTY = {
   all: 'Чатов вне архива нет.',
@@ -36,7 +37,7 @@ export function createQueueHome({ scroller, list, render, active, hasOlder, load
   // `conversations` — all of them with their queue (conversations.js); `filter` — the group; `tags` — the tag filter;
   // `questions` — the AI's waiting questions by message (questions.js), «❓ …» on a tile; `reminders` — the notes whose
   // time has come (notes.js dueReminders), one tile on top of «Все» and «Непрочитанные».
-  function nodes({ conversations, filter = 'all', tags, counterparties, questions = new Map(), reminders = null, now = new Date() }) {
+  function nodes({ conversations, filter = 'all', tags, counterparties, questions = new Map(), reminders = null, review = null, now = new Date() }) {
     const tagged = (view) => tags.every((tag) => view.tags.includes(tag));
     const shown = conversations.filter((item) => item.views.some(tagged));
     const hotHours = (limits.pulse ?? PULSE_DEFAULTS).hot_wait_hours;
@@ -50,7 +51,9 @@ export function createQueueHome({ scroller, list, render, active, hasOlder, load
       } });
     };
     const items = filterConversations(shown, filter);
-    const top = reminders && (filter === 'all' || filter === 'new') ? [reminderTile(reminders, { now, onOpen: openReminders })] : [];
+    const lead = filter === 'all' || filter === 'new';
+    // The evening review of the day (dayreview.js) and the notes whose time has come, on top.
+    const top = [...(review && lead ? [reviewTile(review)] : []), ...(reminders && lead ? [reminderTile(reminders, { now, onOpen: openReminders })] : [])];
     if (!items.length) {
       if (top.length) return top;
       if (tags.length) return [element('div', 'empty', 'Под фильтр ничего не подходит.')];

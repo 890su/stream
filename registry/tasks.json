@@ -183,6 +183,9 @@
     "max_tokens": 1500,
     "max_chars": 4000
   },
+  "review": {
+    "evening_at": "20:00"
+  },
   "cancel_reasons": [
     "Не нужно",
     "Клиент отказался",

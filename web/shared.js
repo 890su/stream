@@ -82,6 +82,12 @@ export function makeContextChange(contextId, context) {
 }
 
 // A goal change by the owner (CONCEPT.md §2.12): create (a title), rename, describe, a due day, done, archive.
+// The evening review of a day (dayreview.js): the newest of a day wins, so every save is a new event.
+export function makeDayReview(review) {
+  return { event: { id: crypto.randomUUID(), schema_version: 1, source: 'app', author: 'me', ts: new Date().toISOString(), kind: 'day_review',
+    payload: { data: { review } } }, files: [] };
+}
+
 export function makeGoalChange(goalId, goal) {
   return { event: { id: crypto.randomUUID(), schema_version: 1, source: 'app', author: 'me', ts: new Date().toISOString(), kind: 'goal_change',
     payload: { ref: { type: 'goal', id: goalId }, data: { goal } } }, files: [] };

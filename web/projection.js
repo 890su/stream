@@ -92,7 +92,7 @@ export function project(events, pendingIds = new Set()) {
       continue;
     }
     // Folded separately (taskfold.js, projects.js, contacts.js).
-    if (['task_change', 'project_change', 'contact_change', 'counterparty_change', 'context_change', 'goal_change', 'filter_change'].includes(event.kind)) continue;
+    if (['task_change', 'project_change', 'contact_change', 'counterparty_change', 'context_change', 'goal_change', 'filter_change', 'day_review'].includes(event.kind)) continue;
     if (event.kind === 'action_result') {
       const action = event.payload?.data?.action;
       const previous = action?.source_event && deliveries.get(action.source_event);

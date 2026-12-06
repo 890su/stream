@@ -12,6 +12,7 @@ import { checkTelegram } from '../contracts/telegram.ts';
 import { checkViber } from '../contracts/viber.ts';
 import { checkWhatsapp } from '../contracts/whatsapp.ts';
 import { checkTask } from '../contracts/task.ts';
+import { checkReview } from '../contracts/review.ts';
 import { ActionStore } from './actions.ts';
 import { StatusStore } from './status.ts';
 import { TelegramQueries } from './telegram.ts';
@@ -118,6 +119,7 @@ export class JournalStore {
     checkViber(input);
     checkWhatsapp(input);
     checkTask(input);
+    checkReview(input);
     // Server time is excluded, and omitted nullable fields have one canonical form.
     const { received_at, ...body } = input;
     const normalized = { ...body, reply_to: input.reply_to ?? null, topic_hint: input.topic_hint ?? null };

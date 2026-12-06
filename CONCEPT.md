@@ -780,6 +780,11 @@ receiving tasks, a desktop capture hotkey, tasks by e-mail, native apps. Done in
   оценки 2» — the estimates of the open tasks, the time in work, how many have none.
 - **Subtasks in a manual order:** ⠿ on a checklist item drags it (↑ ↓ on the focused handle); `items_order` in a
   task change lists the items' ids, the rest follow as they were.
+- **The evening review** (Daily Review): after `review.evening_at` (20:00, `registry/tasks.json`) a tile «Обзор дня» on
+  top of «Чат» until today has one; also «Обзор дня» beside the load of «Сегодня». The window: what I did today, the time
+  in work against the estimate, what is left of «Сегодня» — Завтра · Дата… · Когда-нибудь · Оставить, each a usual task
+  change with «Вернуть» — then a rating 1–5 and a note. Saved as a `day_review` event (the newest of a day wins); never a
+  message, outside the feed, the queue and the triage. Delivery to the phone without the app open waits for GTD stage 5.
 
 **Ready for sync, not syncing yet:** later any project, goal, context or own filter may be mirrored both ways to
 another service (a CRM, a personal task manager, a Google Sheet) through a connector (§2.3, rule 6). So all four get

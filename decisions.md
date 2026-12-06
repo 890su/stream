@@ -2108,3 +2108,12 @@ N» в верхней строке, повтор названия вида в п
 **Affected:** `docs/plans/2026-12-06-doit-gaps-email-plan.md`, `CONCEPT.md` §2.12, `contracts/event.schema.json`,
 `web/refreshnow.js`, `web/dayload.js`, `web/itemdrag.js`, `web/checklist.js`, `web/taskfold.js`, `src/tasks/fold.ts`,
 `src/server/google.ts`.
+
+## 2026-12-06 — Обзор дня — событие `day_review`
+**What:** Вечерний обзор (владелец: «вечером, по кнопке и напоминанию») пишется новым видом события `day_review`
+(добавочно, Event v1): `data.review` — день, оценка 1–5, заметка и итоги (сделано, осталось, минут в работе и по оценке).
+Каждое сохранение — новое событие, последнее за день побеждает. Перенос несделанного — обычные изменения задач.
+**Why:** обзор — запись владельца о дне, а не изменение задачи и не заметка: его не должен видеть разбор ИИ и очередь.
+**Boundary:** напоминание — плитка в открытом приложении; доставка на телефон — этап 5 GTD (ещё не решён).
+**Affected:** `CONCEPT.md` §2.12, `contracts/event.schema.json`, `src/contracts/review.ts`, `registry/tasks.json`,
+`web/dayreview.js`, `web/queuehome.js`, `web/taskview.js`, `web/feed.js`, `web/app.js`, `web/projection.js`.
