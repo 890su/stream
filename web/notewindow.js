@@ -112,9 +112,11 @@ const field = (className, placeholder, label) => {
 let current = null; // the open window's close, so a second «Заметка» replaces it
 
 // ctx: { view (null — a new note), seed (noteSeed's), context() → { keys, tasksById, conversations, people,
-// counterparties, tasks }, knownTags: [], queueConfig, queue(entry), notify, saved(view | null) }
-export function openNoteWindow({ view = null, seed = {}, context, knownTags = [], queueConfig, queue, notify, saved = () => {} }) {
-  current?.();
+// counterparties, tasks }, knownTags: [], queueConfig, queue(entry), notify, saved(view | null) }.
+// `host` (2026-12-06): the right panel of a wide screen — the form stands in it instead of a window; `onClose()` after
+// «Сохранить», «Отмена» or «Удалить» there.
+export function openNoteWindow({ view = null, seed = {}, context, knownTags = [], queueConfig, queue, notify, saved = () => {}, host = null, onClose = () => {} }) {
+  if (!host) current?.();
   const data = context();
   const before = draftOf(view, data);
   let draft = view ? before : noteSeed(seed, data);
@@ -185,9 +187,9 @@ export function openNoteWindow({ view = null, seed = {}, context, knownTags = []
     remindRow.replaceChildren(choose, ...(set ? [button('chip suggest', 'Без напоминания', () => { draft = { ...draft, remind: null }; drawRemind(); })] : []));
   };
 
-  const remove = () => { layer.remove(); document.removeEventListener('keydown', onKey); current = null; };
-  const release = backStack?.opened(remove); // the system back (Android) closes it
-  const close = () => { remove(); release?.(); };
+  const remove = () => { if (host) { sheet.remove(); return; } layer.remove(); document.removeEventListener('keydown', onKey); current = null; };
+  const release = host ? null : backStack?.opened(remove); // the system back (Android) closes it
+  const close = () => { remove(); release?.(); if (host) onClose(); };
   const onKey = (event) => { if (event.key === 'Escape' && !document.querySelector('.snooze-menu')) close(); };
   const changed = () => tagInput.value.trim() || JSON.stringify({ ...draft, text: text.value }) !== start;
   let busy = false;
@@ -214,14 +216,16 @@ export function openNoteWindow({ view = null, seed = {}, context, knownTags = []
 
   const footer = element('div', 'archive-sheet-footer note-window-footer');
   footer.append(...(view ? [button('chip suggest note-erase', 'Удалить', erase)] : []), button('chip suggest muted note-cancel', 'Отмена', close), button('chip on note-save', 'Сохранить', submit));
-  sheet.append(element('p', 'recipient-sheet-title', view ? 'Заметка' : 'Новая заметка'), text,
+  if (host) sheet.className = 'note-inline';
+  sheet.append(...(host ? [] : [element('p', 'recipient-sheet-title', view ? 'Заметка' : 'Новая заметка')]), text,
     element('h3', 'note-section', 'Метки'), tagRow, tagInput,
     element('h3', 'note-section', 'Связи'), linkRow, search, found,
     element('h3', 'note-section', 'Напоминание'), remindRow, footer);
   // A tap beside the window closes it only while nothing is changed: typed words are not lost to a stray tap.
   layer.onclick = (event) => { if (event.target === layer && !changed()) close(); };
-  document.addEventListener('keydown', onKey);
   drawTags(); drawLinks(); drawRemind();
+  if (host) { host.replaceChildren(sheet); return close; }
+  document.addEventListener('keydown', onKey);
   layer.append(sheet);
   document.body.append(layer);
   current = close;

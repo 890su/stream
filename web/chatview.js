@@ -328,5 +328,6 @@ export function setupChatView({ feed, composer, correct, notify, openTask = () =
     notify(`«${conversation.title}» больше не отслеживается`, { label: 'Отменить', run: () => Promise.all(anchors.map((anchor) => correct(anchor, 'track'))) });
   });
   // ✨ «Создать задачу» (magic.js): the topic switch on.
-  return { open, close, leave, sync, key: () => key, makeTask: () => topicActs.makeTask() };
+  // person() — the head's «Контакт», also from the right panel (convcontext.js).
+  return { open, close, leave, sync, key: () => key, makeTask: () => topicActs.makeTask(), person: () => $('#chat-person').onclick() };
 }

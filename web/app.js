@@ -83,7 +83,7 @@ function setupViews(feed) {
   feed.setMode('home');
   // A reload (an app update) keeps the entry's old state — a panel, a conversation, a view: none of them is open now.
   if (history.state?.view || history.state?.drawer || history.state?.conversation || history.state?.details || history.state?.task) history.replaceState(null, '');
-  const after = () => { chatView?.sync(); updateFilter(); drawer?.render(); update(); };
+  const after = () => { chatView?.sync(); updateFilter(); drawer?.render(); details?.contextChanged(); update(); };
   const enter = (next) => {
     // The left panel's entry becomes the view's: one back from there goes home.
     const state = history.state;
@@ -185,7 +185,20 @@ function setupMessageActions(feed, composer, config, openNote) {
     convQuick: convActions, queueConfig: () => feed.queueConfig() });
   details = setupDetails({ feed, composer, notify, doneCards, config, quick: taskQuick, onRender: () => viewSwitch?.update(), openConversation: (key) => goView?.('conversations', key),
     reach: { openChat: (key) => contactReach.openConversation(key), writeTo: (chat) => contactReach.writeTo(chat) },
-    retry: (id) => system?.retry(id) }); // «Повторить» for one recipient of a broadcast in the card
+    retry: (id) => system?.retry(id), // «Повторить» for one recipient of a broadcast in the card
+    // The right panel follows the centre (contextpanel.js): the open chat's context and acts, a note edited in place.
+    context: () => ({ mode: feed.mode(), conversation: feed.mode() === 'conversations' ? feed.conversation() : null }),
+    chat: { quick: () => convActions, person: () => chatView?.person(), leave: () => chatView?.leave() }, openNote });
+  // A note of the list chosen on a wide screen: edited in the right panel instead of the message's action panel (the
+  // right button still opens that); a phone keeps its window from the menu. Before the list's own tap (actions.js).
+  $('#messages').addEventListener('click', (event) => {
+    const card = event.target.closest('.note-card');
+    if (!isWide() || !card || document.body.classList.contains('selecting') || event.target.closest('button, a, input, textarea, .note-link')) return;
+    event.stopPropagation();
+    for (const other of document.querySelectorAll('.note-card.chosen')) other.classList.remove('chosen');
+    card.classList.add('chosen');
+    details.editNote(card.dataset.note);
+  }, true);
   system = setupSystem({ notify, onTrack: (messageId) => composer.queue(makeCorrection(messageId, 'track')).catch((error) => notify(error.message)) });
   onCancelSend((view) => system.cancelSend(view, (text) => composer.prefill(text))); // an SMS in its minute (tgbubble.js)
   filterTools = setupFilters({ feed, queue: composer.queue, notify, store: viewStore, open: (view) => { viewStore.replace(view); goView?.('tasks'); } });
@@ -258,7 +271,7 @@ function setupMessageActions(feed, composer, config, openNote) {
         notify('Следующее сообщение отвязано', { label: 'Отменить', run: () => link(next, view.id) });
       } else if (op === 'link-from') pickLink(view);
       else if (op === 'quick-task') quickTask(view);
-      else if (op === 'note-open') openNote({ view });
+      else if (op === 'note-open') { if (isWide()) details.editNote(view.id); else openNote({ view }); } // a wide screen edits it in the panel
       else if (op === 'pick') picker.take(view);
       else if (op === 'select') bulk.enter(view);
       else if (op === 'toggle') bulk.toggle(view);
@@ -363,19 +376,18 @@ async function main() {
     ai: () => ({ questions: feed.questions(), proposals: feed.proposals(), tasksById: new Map(feed.tasks().map((task) => [task.id, task])) }), openTask: async (id) => { if (!feed.task(id)) await feed.render(); details.openTask(id); } });
   doneCards = createDoneCards({ config, queue: composer.queue, notify, onChange: () => { details?.render(); feed.render(); }, close: (task) => quick.done(task), drop: (task) => quick.act(task, { proposed: null }, `Ещё не готово: «${task.title}»`) });
   setupViews(feed);
-  // Беседы · Задачи · План · Контакты at the bottom of a phone (bottomnav.js, review 2026-12-01 step 2).
-  const planner = () => !$('#details').hidden && details?.current()?.kind === 'planner';
+  // Чат · Задачи · Заметки at the bottom of a phone (bottomnav.js; «План» gave way to the right panel, 2026-12-06).
   const nav = setupBottomNav({
-    state: () => ({ mode: feed.mode(), drawerOpen: Boolean(drawer?.isOpen()) && !isWide(), drawerMode: drawer?.mode() ?? null, planner: planner() && !isWide(),
-      card: !isWide() && !$('#details').hidden && Boolean(details?.current()) && !planner() }), // the panels are set up a moment later
+    state: () => ({ mode: feed.mode(), drawerOpen: Boolean(drawer?.isOpen()) && !isWide(), drawerMode: drawer?.mode() ?? null,
+      card: Boolean(details?.isOpen()) }), // the panels are set up a moment later
     waiting: () => feed.waitingCount?.() ?? 0,
     go: (view) => goView?.(view),
     openDrawer: (mode) => drawer?.open(mode),
     pressDrawer: (mode, current) => drawer?.press(mode, current),
     onChange: () => viewSwitch?.update(),
     closeDrawer: () => drawer?.close(),
-    openPlanner: () => details?.openPlanner(),
-    closePlanner: () => details?.close(),
+    closeRight: () => details?.close(),
+    rightOpen: () => Boolean(details?.isOpen()),
     // A long press on «Задачи»: the column of boxes; a pick puts that list in front (boxmenu.js).
     boxMenu: (anchor) => openBoxMenu(anchor, { items: boxMenuItems(boxShortcuts(feed.tasks().filter(feed.taskMatches()), { now: new Date(), projects: feed.projects(), people: feed.people() }), viewStore.get().box),
       onPick: async (item) => { viewStore.replace(item.view); await goView?.('tasks'); } }),
@@ -395,7 +407,7 @@ async function main() {
   const clearPanels = async () => {
     if (isWide()) return;
     if (drawer?.isOpen()) { const wait = settled(); drawer.close(); await wait; }
-    if (!$('#details').hidden && details?.current()) { const wait = settled(); details.close(); await wait; }
+    if (details?.isOpen()) { const wait = settled(); details.close(); await wait; }
   };
   contactReach = {
     openConversation: async (key) => { await clearPanels(); await goView?.('conversations', key); },
@@ -495,7 +507,7 @@ async function main() {
   // swipe between since the view switch is gone).
   setupSwipeZones({ isWide, notify, drawer, details,
     tabs: { index: () => 0, count: () => 1, go: async () => {} },
-    openRight: () => details.reopen() }); // the day plan, or what was open there
+    openRight: () => details.reopen() }); // what belongs to the centre, or the card open there
   window.addEventListener('queue-change', () => feed.render().catch((error) => notify(error.message)));
   const live = startLive({
     getToken: () => getSetting('ownerToken'),

@@ -18,7 +18,7 @@
   .drawer, .details-panel { position: static; width: auto; transform: none; transition: none; box-shadow: none; min-height: 0; }
   .drawer, .drawer[hidden] { grid-area: left; grid-row: 2 / 6; display: flex; border-right: 1px solid var(--line); }
   .details-panel, .details-panel[hidden] { grid-area: right; grid-row: 2 / 6; display: flex; border-left: 1px solid var(--line); }
-  .drawer-backdrop, #drawer-button { display: none !important; }
+  .drawer-backdrop, #drawer-button, #planner-button { display: none !important; } /* both side columns stand */
 
   /* The centre column reads like a chat: content no wider than ~760 px, centred in the column. */
   #messages, .composer-area > * { padding-left: max(16px, calc(50% - 380px)); padding-right: max(16px, calc(50% - 380px)); }

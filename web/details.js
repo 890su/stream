@@ -1,9 +1,11 @@
 // What was chosen by a tap (CONCEPT.md §5). A task opens on the main screen, over the list (#task-screen): since
 // 2026-11-22 it reads like a conversation — the head with the cuts, the conversation with the chosen interlocutor
 // (or the task's comments), the interlocutors at the bottom (taskdetails.js).
-// The right panel is the day plan (dayplan.js: tasks by days — a day, 4 or 7) by default — the 📅 button, a swipe from
-// the right, the column of a wide screen; a message, a person or a counterparty opens there too; a left-to-right
-// swipe closes it.
+// The right panel follows the centre (contextpanel.js, owner 2026-12-06): a task list — the day plan (dayplan.js), an open
+// task — its card (on a wide screen the centre keeps the title and the conversation), an open chat — its context
+// (convcontext.js), a chosen note on a wide screen — its editing, else a hint. A message, a person or a counterparty opens
+// over it: back, × or a press outside the panel returns to the base. A phone slides it out (a swipe from the right, the
+// top bar's button); a left-to-right swipe closes it.
 // While a task is open, the composer writes into it — to the people chosen in the card (cardpick.js), else a comment.
 import { placeEdges } from './edges.js';
 import { makeTaskChange, makeCorrection, makePersonChange, makeCounterpartyChange, makeContextChange, ownTask } from './shared.js';
@@ -32,6 +34,8 @@ import { joinTask } from './taskjoin.js';
 import { cardChat } from './tasktalk.js';
 import { acceptEvents } from './proposals.js';
 import { rejectEvent, runRecheck } from './recheck.js';
+import { contextOf, sameContext, HEADINGS, HINT_HEADINGS, hintNode } from './contextpanel.js';
+import { convContextNodes } from './convcontext.js';
 
 const clock = new Intl.DateTimeFormat('ru', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 const SOURCES = { me: 'мои заметки', phone: 'телефон', system: 'система' };
@@ -43,12 +47,18 @@ function element(tag, className, text) {
   return node;
 }
 
-export function setupDetails({ feed, composer, notify, doneCards, config, quick, onRender = () => {}, openConversation = () => {}, retry = () => {}, reach = {} }) {
+// context() → { mode, conversation } of the centre; chat — { quick(), person(), leave() } of the open chat; openNote(opts) —
+// the note opener (notewire.js), which edits in the panel with `host`.
+export function setupDetails({ feed, composer, notify, doneCards, config, quick, onRender = () => {}, openConversation = () => {}, retry = () => {}, reach = {},
+  context = () => ({ mode: 'home', conversation: null }), chat = {}, openNote = null }) {
   const panel = document.querySelector('#details');
   const backdrop = document.querySelector('#details-backdrop');
   const body = document.querySelector('#details-body');
   const heading = document.querySelector('#details-heading');
-  let current = null; // the right panel: { kind: 'planner' | 'message' | 'person' | 'counterparty', id }
+  let current = null; // a card over the base: { kind: 'message' | 'person' | 'counterparty', id }
+  let base = null; // the base last drawn (contextpanel.js contextOf)
+  let noteId = null; // the note chosen to edit in the panel (a wide screen)
+  const closeButton = document.querySelector('#details-close');
   const screen = document.querySelector('#task-screen');
   const screenBody = document.querySelector('#task-screen-body');
   const moreButton = document.querySelector('#task-screen-more');
@@ -154,7 +164,15 @@ export function setupDetails({ feed, composer, notify, doneCards, config, quick,
     const atEnd = screenBody.scrollHeight - scroll - screenBody.clientHeight < 80; // a chat: the newest stays in view
     const draft = document.activeElement?.matches('.checklist-add input') && screenBody.contains(document.activeElement) ? document.activeElement.value : null;
     moreButton.setAttribute('aria-expanded', String(showBar));
-    const drawn = taskDetails(task, {
+    const drawn = taskDetails(task, { ...cardCtx(task), part: isWide() ? 'talk' : null });
+    cardTalk.apply(drawn); // the composer's recipients and hint; the long press on «Отправить» lists its people
+    screenBody.replaceChildren(drawn.node);
+    finishTask(drawn, { scroll, atEnd, draft });
+  }
+
+  // What the card is drawn with: the centre's card and the right panel's page of a wide screen.
+  function cardCtx(task) {
+    return {
       views: feed.taskViews(task.id), bubble: (view) => feed.bubble(view), save: (change) => save(task.id, change), saveTo: save,
       notify, projects: feed.projects(), contexts: feed.contexts(), knownTags: feed.knownTags?.() ?? [], newContext: createContext, doneCards, fields: config.tasks?.report_fields ?? {}, cardSettings: config.tasks?.card,
       directory: directory(), bar: showBar && quick ? barContext(task, { feed, quick, openConversation }) : null,
@@ -166,9 +184,10 @@ export function setupDetails({ feed, composer, notify, doneCards, config, quick,
       onAdd: (anchor) => addParticipant(task, anchor),
       recheck: recheckContext(task),
       onDone: () => { if (['done', 'cancelled'].includes(task.status)) quick?.act(task, { status: 'todo' }, `Снова в работе: «${task.title}»`); else quick?.done(task); },
-    });
-    cardTalk.apply(drawn); // the composer's recipients and hint; the long press on «Отправить» lists its people
-    screenBody.replaceChildren(drawn.node);
+    };
+  }
+
+  function finishTask(drawn, { scroll, atEnd, draft }) {
     // The header says when and where the task is instead of the bare word «Задача» (cardparts.js metaLine).
     taskHeading.replaceChildren(Object.assign(document.createElement('span'), { className: 'visually-hidden', textContent: 'Задача: ' }), drawn.headline);
     screenBody.scrollTop = atEnd ? screenBody.scrollHeight : scroll;
@@ -249,9 +268,11 @@ export function setupDetails({ feed, composer, notify, doneCards, config, quick,
     else if (!isWide() && history.state?.details) { hide(); if (wasOpen) history.back(); else history.replaceState({ task: true }, ''); }
     else if (!history.state?.task) history.pushState({ task: true }, '');
     if (!isWide() && current) hide();
+    if (isWide()) current = null; // the panel shows the task's card
     composer.enterTopic({ task: id, last: () => topicLast(id) }, 'Сообщение в задачу');
     onRender();
     drawTask();
+    draw();
     if (!same) screenBody.scrollTop = screenBody.scrollHeight; // the newest messages, like a conversation
   }
 
@@ -263,6 +284,7 @@ export function setupDetails({ feed, composer, notify, doneCards, config, quick,
     composer.leaveTopic();
     cardTalk.leave(); // the recipient goes back to what it was before the card; no several chats left chosen
     onRender();
+    draw(); // the panel goes back to what the centre shows now
     feed.render(); // a completion card shown in the card goes back to the feed
   }
 
@@ -297,24 +319,17 @@ export function setupDetails({ feed, composer, notify, doneCards, config, quick,
       calendar.events = data.events ?? [];
       calendar.titles = new Map((data.calendars ?? []).map((item) => [item.id, item.title]));
       calendar.at = Date.now();
-      if (current?.kind === 'planner' || (!current && isWide())) draw();
+      if (!current && base?.kind === 'planner') draw();
     } catch { /* offline: the plan shows the tasks only */ } finally { calendar.busy = false; }
   }
 
   function draw() {
     onRender(); // the view switch counts the open task's conversations
-    // The day plan: what is open there when nothing else is; on a wide screen the column shows it by default.
-    if (!current || current.kind === 'planner') {
-      if (!current && !isWide()) return;
-      if (panel.hidden) return;
-      heading.textContent = 'План';
-      const scroll = body.scrollTop;
-      body.replaceChildren(dayPlan({ tasks: feed.tasks(), events: calendar.events, calendars: calendar.titles, onOpenTask: (id) => openTask(id), redraw: draw }));
-      loadCalendar();
-      body.scrollTop = scroll;
-      return;
-    }
     if (panel.hidden) return;
+    closeButton.hidden = isWide() && !current; // a wide column stays; a card over its base goes back
+    closeButton.setAttribute('aria-label', current && isWide() ? 'Назад' : 'Закрыть панель');
+    if (!current) { drawBase(); return; }
+    base = null; // the base is drawn again, from its top, once the card goes
     const scroll = body.scrollTop;
     const typing = Boolean(document.activeElement?.closest?.('.checklist-add')); // adding items one after another
     if (current.kind === 'person' || current.kind === 'counterparty') {
@@ -336,29 +351,70 @@ export function setupDetails({ feed, composer, notify, doneCards, config, quick,
     if (typing) body.querySelector('.checklist-add input')?.focus({ preventScroll: true });
   }
 
+  // The base: what the centre has chosen (contextpanel.js). A note being edited is not drawn again.
+  function drawBase() {
+    const { mode, conversation } = context();
+    if (mode !== 'notes') noteId = null;
+    if (noteId && !feed.view(noteId)) noteId = null;
+    const next = contextOf({ mode, task: taskId, conversation: conversation?.key ?? null, note: noteId, wide: isWide() });
+    const same = sameContext(base, next);
+    heading.textContent = next.kind === 'hint' ? HINT_HEADINGS[next.id] : HEADINGS[next.kind];
+    if (next.kind === 'note') {
+      if (same && body.querySelector('.note-inline')) return;
+      base = next;
+      body.scrollTop = 0;
+      openNote?.({ view: feed.view(noteId), host: body, onClose: () => { noteId = null; draw(); } });
+      return;
+    }
+    const scroll = same ? body.scrollTop : 0;
+    base = next;
+    if (next.kind === 'planner') {
+      body.replaceChildren(dayPlan({ tasks: feed.tasks(), events: calendar.events, calendars: calendar.titles, onOpenTask: (id) => openTask(id), redraw: draw }));
+      loadCalendar();
+    } else if (next.kind === 'task') {
+      const task = feed.task(taskId);
+      body.replaceChildren(...(task ? [taskDetails(task, { ...cardCtx(task), part: 'page' }).node] : []));
+    } else if (next.kind === 'conversation') {
+      body.replaceChildren(...convContextNodes(conversation, { people: feed.people(), counterparties: feed.counterparties(), conversations: feed.conversations(),
+        queueConfig: feed.queueConfig(), quick: chat.quick?.(), onPerson: () => chat.person?.(), openCounterparty, openTask,
+        openChat: reach.openChat, writeTo: reach.writeTo, onLeave: () => chat.leave?.() }));
+    } else {
+      body.replaceChildren(hintNode(next.id, { onNewNote: openNote ? () => openNote({}) : null }));
+    }
+    body.scrollTop = scroll;
+  }
+
+  // The panel slides out on a phone (a column of its own on a wide screen).
+  function slideOut() {
+    panel.hidden = false;
+    if (isWide()) return;
+    place();
+    backdrop.hidden = false;
+    void panel.offsetWidth; // the closed position first, so the opening slides in
+    panel.classList.add('open');
+    if (!history.state?.details) history.pushState({ ...(taskId ? { task: true, talk: Boolean(cardTalk.state()) } : {}), details: true }, '');
+  }
+
   function show(next) {
     const same = current?.kind === next.kind && current?.id === next.id;
     current = next;
-    panel.hidden = false;
-    if (!isWide()) {
-      place();
-      backdrop.hidden = false;
-      void panel.offsetWidth; // the closed position first, so the opening slides in
-      panel.classList.add('open');
-      if (!history.state?.details) history.pushState({ ...(taskId ? { task: true, talk: Boolean(cardTalk.state()) } : {}), details: true }, '');
-    }
+    slideOut();
     if (!taskId) composer.leaveTopic();
     draw();
     if (!same) body.scrollTop = 0;
   }
 
-  // The screen swipe from the right (swipezones.js): what is open here, else the day plan.
-  const openPlanner = () => show({ kind: 'planner', id: 'plan' });
-  const reopen = () => { if (current) return true; openPlanner(); return true; };
+  // The base by itself: the top bar's button and the screen swipe from the right on a phone.
+  const openPanel = () => { current = null; slideOut(); draw(); };
+  const reopen = () => { if (isWide() || !panel.classList.contains('open')) openPanel(); return true; };
   const openTask = (id) => showTask(id);
   const openMessage = (id) => show({ kind: 'message', id });
   const openPerson = (id) => show({ kind: 'person', id });
   const openCounterparty = (id) => show({ kind: 'counterparty', id });
+  // A note chosen in the list: edited in the panel of a wide screen (app.js keeps the window on a phone).
+  const editNote = (id) => { noteId = id; current = null; draw(); };
+  // The centre changed: a card over the base goes, the base follows (app.js after a view change).
+  const contextChanged = () => { if (isWide()) current = null; draw(); };
   // The chain title above a message: its first open task, else its latest task, else the message itself.
   function openFor(view) {
     const task = taskOfMessage(view, tasksById());
@@ -369,6 +425,7 @@ export function setupDetails({ feed, composer, notify, doneCards, config, quick,
     if (isWide()) { current = null; if (!taskId) composer.leaveTopic(); feed.render(); draw(); return; }
     if (panel.hidden) return;
     current = null;
+    base = null;
     panel.classList.remove('open');
     backdrop.hidden = true;
     if (!taskId) composer.leaveTopic();
@@ -380,6 +437,14 @@ export function setupDetails({ feed, composer, notify, doneCards, config, quick,
     hide();
     if (!isWide() && history.state?.details) history.back();
   }
+
+  // A wide screen: a press anywhere outside the panel takes a card off its base (a menu or a window over it does not).
+  document.addEventListener('click', (event) => {
+    if (!isWide() || !current || panel.contains(event.target)) return;
+    if (event.target.closest?.('dialog, .recipient-sheet-layer, .pop-menu, .snooze-menu, .conv-choices, .note-window-layer, .toast')) return;
+    current = null;
+    draw();
+  }, true);
 
   // «Сделать задачей»: a task of mine with this message; its details open to rename or reassign.
   // A message of a chat goes into a conversation of its own, named by this task (an own note does so by itself).
@@ -394,7 +459,7 @@ export function setupDetails({ feed, composer, notify, doneCards, config, quick,
     const mark = event.target.closest('[data-task-open]');
     if (mark) { event.stopPropagation(); openTask(mark.dataset.taskOpen); }
   });
-  document.querySelector('#details-close').onclick = close;
+  closeButton.onclick = close;
   backdrop.onclick = close;
   window.addEventListener('popstate', () => {
     if (!isWide() && !history.state?.details) hide();
@@ -416,9 +481,10 @@ export function setupDetails({ feed, composer, notify, doneCards, config, quick,
   onWideChange(dock);
   if (isWide()) dock(true);
 
-  document.querySelector('#planner-button').onclick = () => (current?.kind === 'planner' && !isWide() ? close() : openPlanner());
+  // A phone's button of the right panel in the top bar: out, and away again.
+  document.querySelector('#planner-button').onclick = () => (!isWide() && panel.classList.contains('open') ? close() : openPanel());
 
-  return { render, openTask, addToTask, openMessage, openPerson, openCounterparty, openPlanner, openFor, createFrom, close, closeTask, leaveTask, reopen,
+  return { render, openTask, addToTask, openMessage, openPerson, openCounterparty, openPanel, editNote, contextChanged, openFor, createFrom, close, closeTask, leaveTask, reopen,
     current: () => (taskId ? { kind: 'task', id: taskId } : current), taskOpen: () => Boolean(taskId), screen,
     panel, isOpen: () => !isWide() && panel.classList.contains('open'), recipientsOfCard, replyIn };
 }

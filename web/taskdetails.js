@@ -121,10 +121,12 @@ function internalPeople(task, { directory, conversations, views, save }, groups)
 // and the cuts; under them the conversation with the chosen interlocutor (or the task's comments); the interlocutors
 // at the bottom. ctx.talk — the talk state (tasktalk.js talkNext; null — fresh); ctx.fold — the open cut; onFold(key),
 // onShowTalk(), onTalk(party), onScope(scope), onChannel(party), onReply(view), onRetry(action id).
+// ctx.part (2026-12-06, a wide screen): 'talk' — the centre: the title and the conversation, no tabs; 'page' — the right
+// panel: the line of dates, the action bar and the task page, no title, conversation or people.
 export function taskDetails(original, ctx) {
   let task = original;
   const { views, save, saveTo, notify, projects, contexts = [], knownTags = [], newContext = null, doneCards, fields, cardSettings, directory, bar,
-    conversations, onDone, talk, bubble, redraw, fold = null, onFold = () => {}, onShowTalk = () => {}, now = new Date() } = ctx;
+    conversations, onDone, talk, bubble, redraw, fold = null, onFold = () => {}, onShowTalk = () => {}, now = new Date(), part = null } = ctx;
   const box = element('div', 'details-task card-as-chat');
   // The people of the task's conversations join its tiles as plain members (a role or a mute saves them for good).
   const roled = taskParties(task, views);
@@ -149,9 +151,10 @@ export function taskDetails(original, ctx) {
   // срок · проект» goes into the screen's header (`headline`); the rest of the screen is the open tab's — the
   // conversation by default, or the subtasks, the description, the fields.
   const head = element('div', 'task-chat-head');
-  if (bar) {
+  const shownBar = part === 'page' ? ctx.quick ?? bar : part === 'talk' ? null : bar;
+  if (shownBar) {
     const actions = element('div', 'card-bar');
-    actions.append(actionBar(task, bar));
+    actions.append(actionBar(task, shownBar));
     head.append(actions);
   }
   const counterparty = task.counterparty ? directory?.counterparties.find((item) => item.id === task.counterparty) : null;
@@ -167,13 +170,18 @@ export function taskDetails(original, ctx) {
   titleRow.append(mark, titleBlock(task, save));
   const focus = ctx.quick ?? bar; // ⚡: in work now (the one before is paused), again — a pause
   if (focus?.quick && isOpen(task)) titleRow.append(boltButton(task, () => (task.status === 'doing' ? focus.quick.pause(task) : focus.quick.start(task, focus.current)), 'task-now card-now'));
-  head.append(titleRow);
   const state2 = [task.status !== 'todo' ? STATUSES[task.status] : '', task.resumeNote && task.resumeNote !== 'в работе' ? `дальше: ${task.resumeNote}` : ''].filter(Boolean);
-  if (state2.length) head.append(element('p', 'card-headline', state2.join(' · ')));
   const card = doneCards.card(task);
-  if (card) head.append(card);
-  const draft = draftCard(task, { notify }); // #поручить: the text to the executor, to copy when there is no chat with them
-  if (draft) head.append(draft);
+  if (part === 'page') {
+    // The right panel starts with when and where (a tap — «Изменить»); the title stays over the conversation.
+    head.prepend(metaLine(metaParts(task, { now, projectTitle: project?.title ?? null, contextTitle }), () => (ctx.onEdit ? ctx.onEdit() : null)));
+  } else {
+    head.append(titleRow);
+    if (state2.length) head.append(element('p', 'card-headline', state2.join(' · ')));
+    if (card) head.append(card);
+    const draft = draftCard(task, { notify }); // #поручить: the text to the executor, to copy when there is no chat with them
+    if (draft) head.append(draft);
+  }
   // «✨ Сверить с перепиской» (recheck.js): the record against its conversations — only proposals, ✓ ✕ under the button;
   // it lives in «Поля», whose tab counts the waiting proposals.
   const recheckBlock = () => {
@@ -227,10 +235,15 @@ export function taskDetails(original, ctx) {
     { key: 'page', title: 'Задача', count: task.items?.length ? `${done}/${task.items.length}` : waitingProposals ? `ИИ ${waitingProposals}` : '', nodes: pageTab },
     { key: null, title: 'Переписка', count: task.messages?.length ? String(task.messages.length) : '' },
   ];
-  const open = tabs.find((tab) => tab.key === fold && tab.key !== null) ?? null;
-  head.append(cardTabs(tabs, open?.key ?? null, (key) => (key === null ? onShowTalk() : key !== fold ? onFold(key) : null)));
+  const open = part === 'page' ? tabs[0] : part === 'talk' ? null : tabs.find((tab) => tab.key === fold && tab.key !== null) ?? null;
+  if (!part) head.append(cardTabs(tabs, open?.key ?? null, (key) => (key === null ? onShowTalk() : key !== fold ? onFold(key) : null)));
   box.append(head);
-  if (open) {
+  if (part === 'page') {
+    box.classList.add('card-page-panel');
+    const body = element('div', 'card-tab-body tab-page');
+    body.append(...open.nodes());
+    box.append(body);
+  } else if (open) {
     // Another tab than the conversation: its body takes the screen; the people and the input stay below.
     const body = element('div', `card-tab-body tab-${open.key}`);
     body.setAttribute('role', 'tabpanel');

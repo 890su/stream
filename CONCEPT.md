@@ -896,12 +896,24 @@ the UI shows the time and allows cancellation until claimed. Scheduling does not
 
 **Navigation buttons and chat directory (owner, 2026-12-03; presses 2026-12-06).** The panel modes are «Чат · Задачи · Заметки».
 A press on another section than the one in front opens that section's default in the centre at once («Все» chats,
-«Сегодня» tasks, all notes) and closes an overlay panel; coming from «План» counts as another section. A press on the
+«Сегодня» tasks, all notes) and closes an overlay panel. A press on the
 section in front keeps its current view (a filtered «Непрочитанные» stays): when the left column is not docked the
 first press slides its panel out and the next one takes it away; a docked column only shows that section's content.
 This applies to narrow windows with a mouse too.
-The phone's «План» button remains separate. System back closes an overlay panel once; changing its section
+System back closes an overlay panel once; changing its section
 must not stack extra drawer history entries. Opening a row/filter closes the overlay and opens its content.
+
+**The right panel follows the centre (owner, 2026-12-06; `docs/plans/2026-12-06-context-panel-plan.md`).** There is no
+«План» section any more; the bottom navigation is «Чат · Задачи · Заметки». The right panel shows what belongs to the
+centre: a task list (no task open) — the day plan; an open task — its card (dates and project, the action bar, the
+description, subtasks, project, people, counterparty, recheck, report, foot) while on a wide screen the centre keeps
+only the title with its mark and the conversation; an open chat — its context: the contact and their organizations,
+the contact's other channels, the chat's tasks with a field for a new one, and its acts (archive, remind-and-archive
+with the dials of a tile's long press, end of the queue); a chosen note on a wide screen — its editing (text, tags,
+links, reminder, delete · cancel · save) in place of the note window; otherwise a hint. A contact, counterparty or
+message card opens over that context: back, the system back or a press anywhere outside the panel returns to it, and
+so does a change of the centre. On a phone the centre stays as it was and the panel slides out by a swipe from the
+right or the top bar's panel button.
 
 «Контакты» is no longer a top-level mode. After all existing chat group/filter rows, a thin divider precedes
 the switch «Контакты | Организации», initially «Контакты». Contacts keep their latest-message order and search.
@@ -1041,7 +1053,7 @@ last participant. The plus at the right opens a small modal beside it, with a se
 contacts and chats. Typing replaces suggestions with matches. Picking a result adds a participant. The input adds
 a task note in the card and addresses the selected chat in the conversation when it can be answered.
 The header menu opens the task's action bar; message details — a bottom
-sheet; the right panel is a day planner (day · 4 days · week; Stream tasks and, grey, the events of the owner's Google calendars — 2026-11-21, `deploy/GOOGLE.md`) that
+sheet; the right panel of a task list is a day planner (day · 4 days · week; Stream tasks and, grey, the events of the owner's Google calendars — 2026-11-21, `deploy/GOOGLE.md`) that
 also picks dates and durations; forwarding to other conversations and merging conversations into a task (stage 5);
 the view switch is an icon. Stage 1 shipped 2026-11-20: the queue, its tiles, ⏱ / ↥ / 🗄, the left panel and the
 root; the paragraphs on «Беседы» states, «Завершённые» and the drawer below are superseded by it.
@@ -1181,7 +1193,7 @@ screen keeps its columns.
 interface says «чат» where it said «беседа» (this document keeps *conversation*; older paragraphs may quote the old
 name). A screen is named **once**. The top bar says what stands in front: the group of «Чат» («Все», «Архив»…), the
 open list of «Задачи» with its count and the list menu beside the name, «Проект» or «Цель» over a page that names
-itself, «Сейчас», «Лента», on a phone «План» and «Контакты»; over a conversation — nothing (it has its own head).
+itself, «Сейчас», «Лента»; over a conversation — nothing (it has its own head).
 The left panel has no heading: the pressed button of its switch (a phone — the bottom navigation) names it. Gone:
 the head row of a task list, «Ждут решения: N» in the top bar (the count stays on the navigation badge and the
 group's row), the line repeating the view inside the panel; a person's or counterparty's card is headed «Контакт» /

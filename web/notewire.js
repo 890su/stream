@@ -26,8 +26,9 @@ export function createNoteOpener({ feed, composer, notify, goTo }) {
     return { keys: { get: (id) => feed.keyOf(id) }, tasks, tasksById: new Map(tasks.map((task) => [task.id, task])),
       conversations: feed.conversations(), people: feed.people(), counterparties: feed.counterparties() };
   };
-  return ({ view = null, seed = {}, onSaved = () => {} } = {}) => openNoteWindow({
-    view, seed, context, knownTags: usedTags(feed.views()), queueConfig: feed.queueConfig(), queue: composer.queue, notify,
+  // `host` / `onClose` — the right panel of a wide screen edits the note in place (notewindow.js).
+  return ({ view = null, seed = {}, onSaved = () => {}, host = null, onClose } = {}) => openNoteWindow({
+    view, seed, context, host, onClose, knownTags: usedTags(feed.views()), queueConfig: feed.queueConfig(), queue: composer.queue, notify,
     saved: () => {
       onSaved();
       if (view) return;

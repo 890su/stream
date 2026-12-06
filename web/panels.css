@@ -71,8 +71,6 @@ body.selecting .composer-area > :not(#select-bar):not(#tag-row), body.selecting 
 #list-menu { margin-right: auto; }
 body:has(#task-screen:not([hidden])) #list-menu { visibility: hidden; } /* a card covers the list: its menu waits */
 .view-title .task-list-count { display: inline-block; vertical-align: 2px; font-weight: 600; }
-body.plan-screen #details .drawer-head { display: none; } /* a phone's «План»: the top bar names it */
-body.plan-screen #details-body { padding-top: 8px; }
 /* Contact row: the chat's name, then account, number of messages and age (drawer.js). */
 .drawer-contact { display: block; width: 100%; text-align: left; padding: 8px; border-radius: 10px; border-bottom: 1px solid var(--line); }
 .drawer-contact:active, .drawer-contact:hover { background: var(--press); }
@@ -250,8 +248,6 @@ body.plan-screen #details-body { padding-top: 8px; }
     font-size: var(--fs-xs); font-weight: 700; line-height: 18px; text-align: center; font-variant-numeric: tabular-nums; }
   body.in-chat .bottom-nav, body:has(#task-screen:not([hidden])) .bottom-nav, body.selecting .bottom-nav, body:has(#message:focus) .bottom-nav { display: none; }
   .panel-modes { display: none; }
-  body.panel-screen .drawer, body.panel-screen .details-panel { width: 100%; box-shadow: none; }
-  #planner-button { display: none; }
 }
 @media (max-width: 1099px) {
   /* The toast clears the navigation bar where it shows. */
@@ -289,7 +285,6 @@ dialog.screen .sheet-head { justify-content: flex-start; gap: 6px; padding: 6px 
 .plus-fab { position: fixed; right: calc(var(--center-right, 0px) + 16px); bottom: calc(var(--drawer-bottom, 130px) + 12px); z-index: 22; }
 body.in-chat .plus-fab, body.selecting .plus-fab, body.picking .plus-fab, body.plus-covered .plus-fab, body:has(#task-screen:not([hidden])) .plus-fab, body:has(#message:focus):not(.has-draft) .plus-fab { display: none; }
 body:not(.in-chat) #feed-list { padding-bottom: 80px; } /* the last row scrolls clear of «+» */
-body.panel-screen .drawer-body, body.panel-screen #details-body { padding-bottom: 88px; }
 dialog.plus-menu { position: fixed; inset: 0; width: 100%; max-width: 100%; height: 100%; max-height: 100%; margin: 0; padding: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; overflow: hidden; }
 dialog.plus-menu::backdrop { background: rgb(0 0 0 / 55%); }
 .plus-list { position: absolute; right: calc(var(--center-right, 0px) + 16px); bottom: calc(var(--drawer-bottom, 130px) + 12px); display: flex; flex-direction: column-reverse; align-items: flex-end; gap: 12px; }
@@ -373,3 +368,15 @@ dialog.plus-menu::backdrop { background: rgb(0 0 0 / 55%); }
 .reach-work { margin: 0; overflow-wrap: anywhere; }
 .reach-chips { display: flex; flex-wrap: wrap; gap: 8px; }
 .reach-chip { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; text-decoration: none; }
+
+/* The right panel by the centre (contextpanel.js, 2026-12-06): a hint, a chat's context, a note edited in place. */
+.context-hint p { margin: 0 0 12px; }
+.context-who { padding: 4px 4px 8px; }
+.context-name { display: block; width: 100%; text-align: left; }
+.context-new-task { display: flex; gap: 8px; align-items: center; margin: 8px 4px 4px; }
+.context-new-task .details-input { flex: 1; min-width: 0; }
+.context-acts { margin: 4px; }
+.context-dials { position: relative; margin: 4px; min-height: 0; }
+.note-inline { display: flex; flex-direction: column; gap: 8px; padding: 4px; }
+.card-page-panel .task-chat-head { padding-top: 4px; }
+.note-card.chosen { outline: 2px solid var(--link); outline-offset: 2px; border-radius: 12px; }
