@@ -1006,6 +1006,11 @@ one more (a note linked to the task). **Лог** — read-only: when and how the
 which channel — a tap opens the message), status changes and time «в работе», who was given a role or taken out
 («Исполнитель: + Анна»), messages and notes added, the result; who did each — I, the AI or the system. The log no
 longer mixes into the comments.
+**What a comment is, 2026-12-06** (owner: «в комментариях могут быть только те заметки которые я отправляю в задачу без
+собеседника. или привязанные к задаче заметки»): the comments — the tab and the «Комментарии» tile — show only my
+notes (§2.13: written in the app or shared, in «Я»): those written in the task with nobody chosen and those linked to
+it. A message of any chat never shows there, mine included — what I write in Telegram, WhatsApp or Viber itself comes
+as mine with no outbound and belongs to that person's chat tile; nor calls, SMS, the AI's or the system's records.
 
 **Quick task under a message 2026-11-30** (owner: «внизу сообщения… иконка добавить задачу с открытием быстрого поля»):
 in the icon row under a message (continue · link) a «☑+» opens a quick sheet over the input — the title (the message's

@@ -82,16 +82,23 @@ test('the card talks with the chosen one; switched off — the comments; not cho
   assert.equal(pickParty('tg:9', parties, ['tg:1']), 'tg:1', 'one no longer in the task');
 });
 
-test('the comments of a task: notes of mine, the AI and the system; no chat messages, replies or calls', () => {
+test('the comments of a task: only my notes (sent with nobody chosen or linked); never a chat, a call, the AI or the system', () => {
   const view = (id: string, event: Record<string, unknown>) => ({ id, event: { kind: 'text', payload: {}, ...event } });
   const views = [
     view('note', { author: 'me', source: 'app' }),
+    view('shared', { author: 'me', source: 'share' }),
     view('ai', { author: 'ai', source: 'system' }),
+    view('system', { author: 'system', source: 'system', kind: 'system' }),
     view('reply', { author: 'me', source: 'app', payload: { data: { outbound: { connector: 'telegram_by', chat_id: '1' } } } }),
-    view('incoming', { author: 'contact:tg:by:1', source: 'telegram' }),
+    view('incoming', { author: 'contact:tg:by:1', source: 'telegram', payload: { data: { telegram: { account: 'by', chat_id: 1 } } } }),
+    // Mine, written on the phone in the messenger itself: stored as mine, with no outbound (owner, 2026-12-06).
+    view('tg-mine', { author: 'me', source: 'telegram', payload: { data: { telegram: { account: 'by', chat_id: 1 } } } }),
+    view('wa-mine', { author: 'me', source: 'whatsapp', payload: { data: { whatsapp: { jid: '48600100200@s.whatsapp.net', phone: '+48600100200' } } } }),
+    view('viber-mine', { author: 'me', source: 'viber', payload: { data: { viber: { chat: 'Пётр', phone: '+48600100201' } } } }),
     view('call', { author: 'me', kind: 'call', source: 'android_phone', payload: { data: { call: { direction: 'out', number: '+48600100200' } } } }),
+    view('sms', { author: 'me', kind: 'sms', source: 'android_phone', payload: { data: { sms: { direction: 'in', number: '+48600100200' } } } }),
   ];
-  assert.deepEqual(commentViews(views).map((item: any) => item.id), ['note', 'ai']);
+  assert.deepEqual(commentViews(views).map((item: any) => item.id), ['note', 'shared']);
 });
 
 test('a task made from a conversation talks with its people even when they have no role', () => {
