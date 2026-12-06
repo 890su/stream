@@ -178,7 +178,7 @@ export function createApp({ store, ownerToken, phoneToken, viberToken, telegram,
           if (!secrets) throw new HttpError(404, 'Ключи на этом сервере задаются только в .env');
           return await secretsRoute(request, response, url, secrets);
         }
-        if (url.pathname === '/api/calendar' || url.pathname.startsWith('/api/google/')) {
+        if (url.pathname === '/api/calendar' || url.pathname.startsWith('/api/calendar/') || url.pathname.startsWith('/api/google/')) {
           if (googleConnector && await googleConnector.route(request, response, url)) return;
           if (url.pathname === '/api/calendar') { json(response, 200, { configured: false, accounts: [], calendars: [], events: [] }); return; }
           if (url.pathname === '/api/google/contacts' && request.method === 'GET') { json(response, 200, { configured: false, accounts: [] }); return; }

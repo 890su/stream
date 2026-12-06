@@ -2117,3 +2117,18 @@ N» в верхней строке, повтор названия вида в п
 **Boundary:** напоминание — плитка в открытом приложении; доставка на телефон — этап 5 GTD (ещё не решён).
 **Affected:** `CONCEPT.md` §2.12, `contracts/event.schema.json`, `src/contracts/review.ts`, `registry/tasks.json`,
 `web/dayreview.js`, `web/queuehome.js`, `web/taskview.js`, `web/feed.js`, `web/app.js`, `web/projection.js`.
+
+## 2026-12-06 — Google Календарь в обе стороны и правка любых событий
+**What:** Этап 2 утверждённого замысла (`docs/plans/2026-11-20-google-calendar-design.md`): календарь «Stream» ⇄ мои
+задачи циклом сверки после каждого чтения календарей; согласованное состояние — `google-calendar-sync.json` в томе
+данных. Правки из Google пишутся `task_change` автора `system` (не `processor`: тот помечает задачу как сделанную ИИ),
+новое событие «Stream» — задача автора `me`. По решению владельца ещё и прямая правка любого события календаря с правом
+записи из «Плана»: `POST /api/calendar/events`, `PATCH`/`DELETE /api/calendar/events/<calendar>/<id>`; каждая правка —
+строка в ленте (`text` от `google_calendar`, автор `system`: вне бесед и разбора).
+**Why:** «Two-way Sync between Doit.im and Google Cal… Manage events of Google Cal» — владелец выбрал «плюс править любые
+события Google» (2026-12-06).
+**Boundary:** задача без «Когда» и срока в календарь не идёт; прошлое до подключения не переносится; серия событий
+задачами не становится; события «Stream» не дублируются в плане. Часовой пояс задач — `registry/google.json` `time_zone`.
+**Affected:** `CONCEPT.md` §2.12, `deploy/GOOGLE.md`, `registry/google.json`, `src/google/calendarsync.ts`,
+`src/google/calendarwrite.ts`, `src/google/streamcalendar.ts`, `src/google/calendar.ts`, `src/server/google.ts`,
+`src/server/http.ts`, `web/planevents.js`, `web/eventsheet.js`, `web/dayplan.js`, `web/details.js`, `web/projection.js`.

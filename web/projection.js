@@ -19,7 +19,7 @@ export function sourceKey(event) {
   if (data.outbound?.connector === 'sms') return 'phone';
   if (data.outbound) return `telegram:${data.outbound.connector.replace(/^telegram_/, '')}`;
   if (event?.source === 'android_phone') return 'phone';
-  if (event?.kind === 'system' || event?.kind === 'action_result') return 'system';
+  if (event?.kind === 'system' || event?.kind === 'action_result' || event?.author === 'system') return 'system';
   return 'me';
 }
 

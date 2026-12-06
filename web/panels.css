@@ -393,3 +393,12 @@ dialog.plus-menu::backdrop { background: rgb(0 0 0 / 55%); }
 .day-review-acts { flex-basis: 100%; }
 .day-review-note { width: 100%; margin: 8px 0; font: inherit; }
 .day-review-tile .conv-title { font-weight: 600; }
+/* The Google event window and «+ Событие» in the plan (eventsheet.js, planevents.js). */
+.event-form { display: flex; flex-direction: column; gap: 10px; padding: 0 18px 14px; }
+.event-field { display: flex; flex-direction: column; gap: 4px; }
+.event-field input, .event-field select { font: inherit; min-height: 40px; }
+.event-times { display: flex; gap: 12px; }
+.event-times .event-field { flex: 1; }
+.event-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.day-plan-add { margin-left: auto; font-size: var(--fs-sm); }
+button.day-plan-event { text-align: left; width: 100%; }

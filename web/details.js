@@ -40,6 +40,7 @@ import { setupTaskLink } from './tasklinkmenu.js';
 import { commentEntries } from './taskpanes.js';
 import { taskReports } from './reportsheet.js';
 import { taskMoves } from './taskmoves.js';
+import { createPlanCalendar } from './planevents.js';
 
 const clock = new Intl.DateTimeFormat('ru', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 const SOURCES = { me: 'мои заметки', phone: 'телефон', system: 'система' };
@@ -319,22 +320,8 @@ export function setupDetails({ feed, composer, notify, doneCards, config, quick,
     });
   }
 
-  // Google Calendar events for the plan (/api/calendar): asked at most once a minute while the plan is drawn.
-  const calendar = { events: [], titles: new Map(), at: 0, busy: false };
-  window.addEventListener('calendar-refresh', () => { calendar.at = 0; void loadCalendar(); }); // «Обновить сейчас»
-  async function loadCalendar() {
-    if (calendar.busy || Date.now() - calendar.at < 60_000) return;
-    calendar.busy = true;
-    try {
-      const response = await fetch('/api/calendar', { headers: { Authorization: `Bearer ${await getSetting('ownerToken')}` } });
-      if (!response.ok) return;
-      const data = await response.json();
-      calendar.events = data.events ?? [];
-      calendar.titles = new Map((data.calendars ?? []).map((item) => [item.id, item.title]));
-      calendar.at = Date.now();
-      if (!current && base?.kind === 'planner') draw();
-    } catch { /* offline: the plan shows the tasks only */ } finally { calendar.busy = false; }
-  }
+  // Google Calendar events for the plan and the event window (planevents.js).
+  const calendar = createPlanCalendar({ notify, redraw: () => { if (!current && base?.kind === 'planner') draw(); } });
 
   function draw() {
     onRender(); // the view switch counts the open task's conversations
@@ -382,8 +369,9 @@ export function setupDetails({ feed, composer, notify, doneCards, config, quick,
     const scroll = same ? body.scrollTop : 0;
     base = next;
     if (next.kind === 'planner') {
-      body.replaceChildren(dayPlan({ tasks: feed.tasks(), events: calendar.events, calendars: calendar.titles, onOpenTask: (id) => openTask(id), redraw: draw }));
-      loadCalendar();
+      body.replaceChildren(dayPlan({ tasks: feed.tasks(), events: calendar.events(), calendars: calendar.titles(), onOpenTask: (id) => openTask(id), redraw: draw,
+        canWrite: calendar.canWrite, onEvent: calendar.edit, onAddEvent: calendar.add }));
+      void calendar.load();
     } else if (next.kind === 'task') {
       const task = feed.task(taskId);
       body.replaceChildren(...(task ? [taskDetails(task, { ...cardCtx(task), part: 'page', redraw: () => draw() }).node] : []));

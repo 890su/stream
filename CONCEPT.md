@@ -785,6 +785,14 @@ receiving tasks, a desktop capture hotkey, tasks by e-mail, native apps. Done in
   in work against the estimate, what is left of «Сегодня» — Завтра · Дата… · Когда-нибудь · Оставить, each a usual task
   change with «Вернуть» — then a rating 1–5 and a note. Saved as a `day_review` event (the newest of a day wins); never a
   message, outside the feed, the queue and the triage. Delivery to the phone without the app open waits for GTD stage 5.
+- **Google Calendar both ways** (stage 2 of the calendar design; owner: «плюс править любые события Google»): my
+  tasks ⇄ the «Stream» calendar (made in the first account if missing) — «Когда» with a time is a timed event (as long
+  as the estimate, else an hour), a day or only a due — all day; a closed task keeps its event with «✓», a cancelled or
+  undated one loses it. Google's edits come back (time and length, title, «✓» = done) as system changes; a deletion
+  clears the time and writes a line in the feed; a new event in «Stream» is a new task. Both changed — the later wins;
+  the last agreed state is kept in the data volume. **Any event** of a calendar I may write to opens from «План» in a
+  window (title, day, time or all day, delete, open in Google; one occurrence of a series); «+ Событие» on a day. Each
+  edit leaves a line in the feed. Events of «Stream» are not shown twice in the plan (they are the tasks).
 
 **Ready for sync, not syncing yet:** later any project, goal, context or own filter may be mirrored both ways to
 another service (a CRM, a personal task manager, a Google Sheet) through a connector (§2.3, rule 6). So all four get

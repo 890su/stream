@@ -1,5 +1,5 @@
 // Handles signed Google sign-in and routes for Calendar and Contacts.
-import { createHash } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { join } from 'node:path';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import type { JournalStore } from '../store/store.ts';
@@ -7,6 +7,8 @@ import type { LiveFeed } from './live.ts';
 import { googleConfig } from '../config.ts';
 import { GoogleAccounts, authUrl, checkState, exchangeCode, signState, stateNonce, type Fetch } from '../google/oauth.ts';
 import { CalendarPoller } from '../google/calendar.ts';
+import { CalendarWriter, GoogleError, eventProblem, type EventInput } from '../google/calendarwrite.ts';
+import { StreamCalendar } from '../google/streamcalendar.ts';
 import { HttpError } from './errors.ts';
 import { json, readBody } from './body.ts';
 import { stateChanged } from './system.ts';
@@ -40,7 +42,28 @@ export function createGoogle({ store, live, ownerToken, options }: { store: Jour
     stateChanged(store, live, GOOGLE_SOURCE, state, previous, detail);
   };
   const issued = new Map<string, { until: number; contacts: boolean }>(); // one-use nonces bind the requested Google scope
-  const poller = new CalendarPoller({ accounts, fetch, config: googleConfig, dir, onHealth: health });
+  const writer = new CalendarWriter({ accounts, fetch });
+  // The «Stream» calendar ⇄ my tasks (stage 2): a round after every reading of the calendars.
+  let poller: CalendarPoller;
+  const streamCalendar = new StreamCalendar({ store, live, accounts, writer, calendars: () => poller.calendars(), dir, title: googleConfig.stream_calendar, timeZone: googleConfig.time_zone });
+  poller = new CalendarPoller({ accounts, fetch, config: googleConfig, dir, onHealth: health, afterPoll: () => streamCalendar.run() });
+
+  // A line in the feed about an event the owner changed from the plan (Google keeps its own history; this keeps ours).
+  const note = (text: string) => {
+    const result = store.appendEvent({ id: randomUUID(), schema_version: 1, source: GOOGLE_SOURCE, author: 'system', ts: new Date().toISOString(), kind: 'text', payload: { text } });
+    if (result.created) live.publish(result.event);
+  };
+  // The calendar an event of the plan is in, when the owner may change it.
+  const writable = (id: string) => {
+    const calendar = poller.calendars().find((item) => item.id === id);
+    if (!calendar) throw new HttpError(404, 'Календарь не найден — обновите план');
+    if (!calendar.writable) throw new HttpError(403, 'Этот календарь только для чтения');
+    return calendar;
+  };
+  const google = async <T>(work: () => Promise<T>): Promise<T> => {
+    try { return await work(); }
+    catch (error) { throw error instanceof GoogleError ? new HttpError(502, `Google не принял изменение (${error.status})`) : error; }
+  };
 
   // Google's redirect back after the sign-in.
   // The owner arrives here in the browser: always a redirect back to Stream with the outcome, never an error page.
@@ -95,6 +118,38 @@ export function createGoogle({ store, live, ownerToken, options }: { store: Jour
       if (Number.isNaN(Date.parse(from)) || Number.isNaN(Date.parse(to))) throw new HttpError(400, 'Некорректный интервал');
       const configured = isConfigured();
       json(response, 200, { configured, accounts: configured ? poller.accountStates() : [], calendars: configured ? poller.calendars() : [], events: configured ? poller.events(from, to) : [] });
+      return true;
+    }
+    // Any event of a calendar I may change, from the plan (owner, 2026-12-06): add, move or rename, delete (one occurrence
+    // of a series — Google's single-event id).
+    if (url.pathname === '/api/calendar/events' && request.method === 'POST') {
+      const body = JSON.parse((await readBody(request, 8192)).toString('utf8') || '{}') as Partial<EventInput> & { calendar?: string };
+      const problem = eventProblem(body);
+      if (problem) throw new HttpError(400, problem);
+      const calendar = writable(String(body.calendar ?? ''));
+      const raw = await google(() => writer.insert(calendar.account, calendar.id, { title: body.title!, start: body.start!, end: body.end!, allDay: Boolean(body.allDay) }));
+      note(`Google: событие «${body.title!.trim()}» добавлено в «${calendar.title}»`);
+      poller.refresh();
+      json(response, 201, { id: raw.id });
+      return true;
+    }
+    const one = /^\/api\/calendar\/events\/([^/]+)\/([^/]+)$/.exec(url.pathname);
+    if (one && (request.method === 'PATCH' || request.method === 'DELETE')) {
+      const calendar = writable(decodeURIComponent(one[1]!));
+      const id = decodeURIComponent(one[2]!);
+      if (request.method === 'DELETE') {
+        const title = String(url.searchParams.get('title') ?? '').slice(0, 200) || 'без названия';
+        await google(() => writer.remove(calendar.account, calendar.id, id));
+        note(`Google: событие «${title}» удалено из «${calendar.title}»`);
+      } else {
+        const body = JSON.parse((await readBody(request, 8192)).toString('utf8') || '{}') as Partial<EventInput>;
+        const problem = eventProblem(body);
+        if (problem) throw new HttpError(400, problem);
+        await google(() => writer.patch(calendar.account, calendar.id, id, { title: body.title!, start: body.start!, end: body.end!, allDay: Boolean(body.allDay) }));
+        note(`Google: событие «${body.title!.trim()}» изменено в «${calendar.title}»`);
+      }
+      poller.refresh();
+      json(response, 200, { ok: true });
       return true;
     }
     // «Обновить сейчас» (web/refreshnow.js): one more round of reading at once.

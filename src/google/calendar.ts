@@ -10,8 +10,10 @@ import { NeedsLogin, type Fetch } from './oauth.ts';
 
 const API = 'https://www.googleapis.com/calendar/v3';
 type SourceState = 'ok' | 'login_required' | 'error';
-export type CalendarEvent = { id: string; calendar: string; title: string; start: string; end: string; allDay: boolean; link: string | null };
-export type CalendarInfo = { id: string; title: string; account: string; color: string | null; hidden: boolean };
+export type CalendarEvent = { id: string; calendar: string; title: string; start: string; end: string; allDay: boolean; link: string | null; recurring?: boolean };
+// `writable` — the owner may change its events (owner or writer); `stream` — the «Stream» calendar of my tasks (its events
+// are the tasks themselves, so «План» does not show them twice).
+export type CalendarInfo = { id: string; title: string; account: string; color: string | null; hidden: boolean; writable?: boolean; stream?: boolean };
 type Accounts = { list(): { email: string }[]; accessToken(email: string): Promise<string> };
 type Config = { poll_s: number; window_days: number; reconnect_max_s: number; hidden_by_default: string[]; stream_calendar: string };
 
@@ -26,7 +28,7 @@ export function normalizeEvent(raw: Record<string, any>, calendar: string): Cale
   };
   const [start, end] = [instant(raw.start), instant(raw.end ?? raw.start)];
   if (!start || !end) return null; // a malformed event is skipped, never fails the account
-  return { id: String(raw.id), calendar, title: String(raw.summary ?? '').trim() || '(без названия)', start, end, allDay, link: raw.htmlLink ?? null };
+  return { id: String(raw.id), calendar, title: String(raw.summary ?? '').trim() || '(без названия)', start, end, allDay, link: raw.htmlLink ?? null, ...(raw.recurringEventId ? { recurring: true } : {}) };
 }
 
 export class CalendarPoller {
@@ -45,8 +47,10 @@ export class CalendarPoller {
   #running = false;
   #polling = false; // a round is under way
   #again = false;   // a refresh came during it: one more round right after
+  #afterPoll: () => Promise<unknown>; // the «Stream» calendar's round (streamcalendar.ts), after each reading
 
-  constructor({ accounts, fetch, config, dir, now = () => new Date(), onHealth }: { accounts: Accounts; fetch: Fetch; config: Config; dir: string; now?: () => Date; onHealth: (state: SourceState, detail: string | null) => void }) {
+  constructor({ accounts, fetch, config, dir, now = () => new Date(), onHealth, afterPoll = async () => {} }: { accounts: Accounts; fetch: Fetch; config: Config; dir: string; now?: () => Date; onHealth: (state: SourceState, detail: string | null) => void; afterPoll?: () => Promise<unknown> }) {
+    this.#afterPoll = afterPoll;
     this.#accounts = accounts;
     this.#fetch = fetch;
     this.#config = config;
@@ -76,6 +80,7 @@ export class CalendarPoller {
     this.#polling = true;
     let failed = false;
     try { failed = !(await this.poll()); } catch (error) { failed = true; console.error('Google: poll failed —', error instanceof Error ? error.name : 'error'); }
+    try { if (!failed && this.#accounts.list().length) await this.#afterPoll(); } catch (error) { console.error('Google: «Stream» round failed —', (error as { status?: number }).status ?? (error instanceof Error ? error.name : 'error')); }
     finally { this.#polling = false; }
     if (!this.#running) return;
     this.#delay = failed ? Math.min(this.#delay * 2, this.#config.reconnect_max_s * 1000) : this.#config.poll_s * 1000;
@@ -105,7 +110,7 @@ export class CalendarPoller {
     const lo = Date.parse(from);
     const hi = Date.parse(to);
     const at = (value: string) => Date.parse(value.length === 10 ? `${value}T00:00:00` : value);
-    return [...this.#events.entries()].filter(([id]) => this.#calendars.has(id) && !this.isHidden(id))
+    return [...this.#events.entries()].filter(([id]) => this.#calendars.has(id) && !this.isHidden(id) && !this.#calendars.get(id)!.stream)
       .flatMap(([, list]) => list).filter((event) => at(event.start) < hi && at(event.end) > lo)
       .sort((a, b) => at(a.start) - at(b.start));
   }
@@ -137,7 +142,9 @@ export class CalendarPoller {
         const list = await this.#get(token, '/users/me/calendarList?maxResults=250');
         for (const item of list.items ?? []) {
           if (calendars.has(item.id)) continue;
-          calendars.set(item.id, { id: item.id, title: item.summaryOverride ?? item.summary ?? item.id, account: email, color: item.backgroundColor ?? null, hidden: this.isHidden(item.id) });
+          const title = item.summaryOverride ?? item.summary ?? item.id;
+          calendars.set(item.id, { id: item.id, title, account: email, color: item.backgroundColor ?? null, hidden: this.isHidden(item.id),
+            writable: item.accessRole === 'owner' || item.accessRole === 'writer', stream: (item.summary ?? '') === this.#config.stream_calendar });
         }
         for (const item of list.items ?? []) {
           if (seen.has(item.id) || this.isHidden(item.id)) continue;

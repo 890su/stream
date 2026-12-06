@@ -77,7 +77,9 @@ const writeRange = (value) => { try { localStorage.setItem(RANGE_KEY, String(val
 
 // The panel: «День · 4 дня · 7 дней», then the days with their tasks and calendar events (grey; a tap opens the event in
 // Google); a tap on a task opens it. ctx: { tasks, events, calendars (id -> title), now, onOpenTask(id), redraw() }.
-export function dayPlan({ tasks, events = [], calendars = new Map(), now = new Date(), onOpenTask, redraw }) {
+// `onEvent(event)` — a tap on an event of a calendar I may change; `onAddEvent(day)` — «+ Событие» (eventsheet.js); without
+// them an event opens in Google.
+export function dayPlan({ tasks, events = [], calendars = new Map(), now = new Date(), onOpenTask, redraw, onEvent = null, onAddEvent = null, canWrite = () => false }) {
   const box = element('div', 'day-plan');
   const range = readRange();
   const tabs = element('div', 'chips day-plan-range');
@@ -91,8 +93,10 @@ export function dayPlan({ tasks, events = [], calendars = new Map(), now = new D
   box.append(tabs);
   const { overdue, days } = plannerDays(tasks, { now, days: range, events });
   const eventRow = ({ event, time }) => {
-    const node = element(event.link ? 'a' : 'div', 'task-row day-plan-row day-plan-event');
-    if (event.link) Object.assign(node, { href: event.link, target: '_blank', rel: 'noopener' });
+    const editable = onEvent && canWrite(event.calendar);
+    const node = element(editable ? 'button' : event.link ? 'a' : 'div', 'task-row day-plan-row day-plan-event');
+    if (editable) { node.type = 'button'; node.onclick = () => onEvent(event); }
+    else if (event.link) Object.assign(node, { href: event.link, target: '_blank', rel: 'noopener' });
     node.append(element('span', 'day-plan-time', time ?? 'весь день'), element('span', 'task-title', event.title),
       element('span', 'task-meta', calendars.get(event.calendar) ?? ''));
     return node;
@@ -109,9 +113,10 @@ export function dayPlan({ tasks, events = [], calendars = new Map(), now = new D
     node.onclick = () => onOpenTask(task.id);
     return node;
   };
-  const group = (title, items, className = '') => {
+  const group = (title, items, className = '', key = null) => {
     const head = element('div', `day-plan-day${className}`);
     head.append(element('span', 'day-plan-label', title), element('span', 'day-plan-count', items.length ? String(items.length) : 'свободно'));
+    if (key && onAddEvent) { const add = element('button', 'link-button day-plan-add', '+ Событие'); add.type = 'button'; add.setAttribute('aria-label', `Новое событие: ${title}`); add.onclick = () => onAddEvent(key); head.append(add); }
     box.append(head);
     // The day's load: the estimates of its tasks and the time in work (dayload.js).
     const load = loadLine(dayLoad(items.filter((item) => item.task).map((item) => item.task), now));
@@ -119,7 +124,7 @@ export function dayPlan({ tasks, events = [], calendars = new Map(), now = new D
     box.append(...items.map(row));
   };
   if (overdue.length) group('Просрочено', overdue, ' late');
-  for (const day of days) group(day.label, day.items);
+  for (const day of days) group(day.label, day.items, '', day.key);
   box.append(element('p', 'details-meta day-plan-note', 'Мои открытые задачи по сроку или плану и события Google Календаря (серые); задачи без даты здесь нет.'));
   return box;
 }
