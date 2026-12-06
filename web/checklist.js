@@ -1,5 +1,6 @@
 // Renders and edits checklist items in a task card.
 import { isOpen, itemsProgress } from './taskfold.js';
+import { bindItemDrag } from './itemdrag.js';
 
 function element(tag, className, text) {
   const node = document.createElement(tag);
@@ -23,8 +24,12 @@ export function checklistBlock(task, { save, saveTo, notify }) {
   const box = element('div', 'checklist');
   if (!open && !task.items?.length) return null;
   if (task.items?.length) box.append(element('p', 'picker-section', `Подзадачи · ${itemsProgress(task)}`)); // like Doit.im (2026-11-30)
+  const rows = [];
   for (const item of task.items ?? []) {
     const row = element('div', `checklist-item${item.done ? ' done' : ''}`);
+    // ⠿ — the manual order (itemdrag.js); only while the task is open and has more than one item.
+    if (open && task.items.length > 1) row.append(button('icon-button item-handle', '⠿', () => {}, `Переместить: ${item.text} (стрелки вверх и вниз)`));
+    rows.push(row);
     const tick = button('checklist-tick', item.done ? '☑' : '☐', () => save({ op: 'update', items_set: [{ id: item.id, done: !item.done }] }), item.done ? `Не сделано: ${item.text}` : `Сделано: ${item.text}`);
     tick.setAttribute('aria-pressed', String(item.done));
     row.append(tick, element('span', 'checklist-text', item.text));
@@ -39,6 +44,7 @@ export function checklistBlock(task, { save, saveTo, notify }) {
     }
     box.append(row);
   }
+  if (open && rows.length > 1) bindItemDrag(rows, task.items.map((item) => item.id), (ids) => save({ op: 'update', items_order: ids }));
   if (!open) return box;
 
   const form = element('form', 'checklist-add');

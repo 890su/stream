@@ -97,6 +97,12 @@ export function createGoogle({ store, live, ownerToken, options }: { store: Jour
       json(response, 200, { configured, accounts: configured ? poller.accountStates() : [], calendars: configured ? poller.calendars() : [], events: configured ? poller.events(from, to) : [] });
       return true;
     }
+    // «Обновить сейчас» (web/refreshnow.js): one more round of reading at once.
+    if (url.pathname === '/api/google/refresh' && request.method === 'POST') {
+      if (isConfigured()) poller.refresh();
+      json(response, 200, { ok: true });
+      return true;
+    }
     if (url.pathname === '/api/google/calendars' && request.method === 'POST') {
       const body = JSON.parse((await readBody(request, 4096)).toString('utf8') || '{}') as { id?: unknown; hidden?: unknown };
       if (typeof body.id !== 'string' || typeof body.hidden !== 'boolean') throw new HttpError(400, 'Нужны id календаря и hidden');

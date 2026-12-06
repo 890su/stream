@@ -61,6 +61,13 @@ export function foldItems(items: ChecklistItem[], change: Record<string, any>): 
     if (item && update.text !== undefined) item.text = update.text;
   }
   if (change.items_remove) items.splice(0, items.length, ...items.filter((item) => !change.items_remove.includes(item.id)));
+  // The manual order (owner, 2026-12-06, Doit.im «Manual Sort» of subtasks): the named ones first in that order, the rest
+  // after them as they were; unknown ids are ignored.
+  if (Array.isArray(change.items_order)) {
+    const rank = new Map((change.items_order as string[]).map((id, index) => [id, index] as const));
+    const named = items.filter((item) => rank.has(item.id)).sort((a, b) => rank.get(a.id)! - rank.get(b.id)!);
+    items.splice(0, items.length, ...named, ...items.filter((item) => !rank.has(item.id)));
+  }
 }
 
 // The task's own tags: add (once each, at most five), remove.

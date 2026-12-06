@@ -37,6 +37,13 @@ export function foldItems(items, change) {
     if (item && update.text !== undefined) item.text = update.text;
   }
   if (change.items_remove) items.splice(0, items.length, ...items.filter((item) => !change.items_remove.includes(item.id)));
+  // The manual order (owner, 2026-12-06, Doit.im «Manual Sort» of subtasks): the named ones first in that order, the rest
+  // after them as they were; unknown ids are ignored.
+  if (Array.isArray(change.items_order)) {
+    const rank = new Map(change.items_order.map((id, index) => [id, index]));
+    const named = items.filter((item) => rank.has(item.id)).sort((a, b) => rank.get(a.id) - rank.get(b.id));
+    items.splice(0, items.length, ...named, ...items.filter((item) => !rank.has(item.id)));
+  }
 }
 
 // The task's own tags (CONCEPT.md §2.12): add (once each, at most five), remove. In place.

@@ -3,6 +3,7 @@
 // time), else their due date, a deferred one on its reminder; overdue ones first. plannerDays is pure (tested in
 // node); dayPlan builds the panel's content.
 import { isOpen, involvesMe } from './taskfold.js';
+import { dayLoad, loadLine } from './dayload.js';
 
 const pad = (n) => String(n).padStart(2, '0');
 const dayKey = (date) => `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
@@ -111,7 +112,11 @@ export function dayPlan({ tasks, events = [], calendars = new Map(), now = new D
   const group = (title, items, className = '') => {
     const head = element('div', `day-plan-day${className}`);
     head.append(element('span', 'day-plan-label', title), element('span', 'day-plan-count', items.length ? String(items.length) : 'свободно'));
-    box.append(head, ...items.map(row));
+    box.append(head);
+    // The day's load: the estimates of its tasks and the time in work (dayload.js).
+    const load = loadLine(dayLoad(items.filter((item) => item.task).map((item) => item.task), now));
+    if (load && !className) box.append(element('p', 'details-meta day-plan-load', load));
+    box.append(...items.map(row));
   };
   if (overdue.length) group('Просрочено', overdue, ' late');
   for (const day of days) group(day.label, day.items);

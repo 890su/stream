@@ -70,7 +70,7 @@ export function taskLog(task, { nameOf = (party) => party, viewOf = () => null }
   let since = null;
   const entries = [];
   for (const { ts, author, change = {} } of task.history ?? []) {
-    if (Object.keys(change).every((key) => key === 'op' || key === 'order')) continue; // a drag of the manual order
+    if (Object.keys(change).every((key) => ['op', 'order', 'items_order'].includes(key))) continue; // a drag of the manual order
     const who = author === 'me' ? WHO.me : change.processor || author === 'ai' ? WHO.ai : author === 'system' ? WHO.system : nameOf(author);
     const parts = [];
     let messageId;

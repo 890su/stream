@@ -2095,3 +2095,16 @@ N» в верхней строке, повтор названия вида в п
 **Affected:** `registry/tasks.json`, `src/config.ts`, `src/contracts/task.ts`, `src/tasks/reportread.ts`,
 `src/tasks/anthropic.ts`, `src/server/connectors.ts`, `src/server/http.ts`, `src/main.ts`, `web/reportsheet.js`,
 `web/cancelsheet.js`, `web/donecard.js`, `web/taskbar.js`, `web/tasklog.js`, `CONCEPT.md` §2.9.
+
+## 2026-12-06 — Пробелы относительно Doit.im: план, порядок подзадач, ручное обновление
+**What:** Владелец сравнил задачи со списком Doit.im. Не нужны: отправка/получение задач, горячая клавиша сбора, задачи
+по почте, отдельные приложения. Делаем по порядку: «Обновить сейчас» в ⋮, нагрузка дня по оценкам, ручной порядок
+подзадач, вечерний обзор дня, Google Календарь в обе стороны с правкой любых событий, почта как канал (IMAP/SMTP).
+Порядок подзадач — поле `items_order` в изменении задачи (добавочно, Event v1): названные id первыми, остальные следом.
+**Why:** «сделай что можешь по списку… остальное спланируй и сделай» (владелец, 2026-12-06); решения по почте, календарю
+и обзору — его ответы в тот же день.
+**Boundary:** автоматическая синхронизация остаётся; «Обновить сейчас» только делает круг сразу. Смена порядка не
+пишется в лог задачи, как и ручной порядок строк.
+**Affected:** `docs/plans/2026-12-06-doit-gaps-email-plan.md`, `CONCEPT.md` §2.12, `contracts/event.schema.json`,
+`web/refreshnow.js`, `web/dayload.js`, `web/itemdrag.js`, `web/checklist.js`, `web/taskfold.js`, `src/tasks/fold.ts`,
+`src/server/google.ts`.

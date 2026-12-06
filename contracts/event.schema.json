@@ -922,6 +922,12 @@
                     }
                   }
                 },
+                "items_order": {
+                  "type": "array",
+                  "maxItems": 200,
+                  "description": "The manual order of the checklist items (2026-12-06): these ids first, in this order; the rest after them.",
+                  "items": { "type": "string", "pattern": "^[0-9a-z-]{1,64}$" }
+                },
                 "items_set": {
                   "type": "array",
                   "description": "Checklist items ticked, unticked or reworded.",

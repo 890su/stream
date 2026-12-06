@@ -12,6 +12,7 @@ import { goalHead } from './goalview.js';
 import { goalPage } from './goals.js';
 import { sortTasks, closedDays } from './grouping.js';
 import { emptyBin } from './taskactions.js';
+import { dayLoad, loadLine } from './dayload.js';
 
 function element(tag, className, text) {
   const node = document.createElement(tag);
@@ -90,6 +91,11 @@ export function taskViewNodes(ctx) {
     empty.type = 'button';
     empty.onclick = () => quick?.many?.(emptyBin(shown), byId, `Корзина очищена: ${shown.length}`);
     nodes.push(empty);
+  }
+  // «Сегодня» says how much it is (Doit.im «Daily Plan»): the estimates, the time in work, how many have none.
+  if (view.box === 'today' && shown.length) {
+    const line = loadLine(dayLoad(shown, now));
+    if (line) nodes.push(element('p', 'details-meta day-load', line));
   }
   if ((view.when === 'unconfirmed' || view.box === 'inbox') && ctx.aiWaiting) nodes.push(...aiWaitingNodes(ctx.aiWaiting));
   const byDue = grouping === 'due';

@@ -11,7 +11,8 @@ import { watchDialogs } from './backclose.js';
 import { openTaskSheet } from './tasksheet.js';
 import { setupComposer } from './composer.js';
 import { setupFeed } from './feed.js';
-import { startSync } from './outbox.js';
+import { startSync, synchronize } from './outbox.js';
+import { refreshNow } from './refreshnow.js';
 import { startLive } from './live.js';
 import { setupActions } from './actions.js';
 import { makeEntry, makeCorrection, makeProjectChange, makeTaskChange, makePersonChange, makeCounterpartyChange, makeGoalChange } from './shared.js';
@@ -516,7 +517,8 @@ async function main() {
     onEvent: (event) => feed.receive(event).then(() => composer.refreshTags()).catch((error) => notify(error.message)),
     onConnect: () => feed.refresh(),
   });
-  await setupSettings(config, feed, () => live.reconnect(), { notify, drawer: () => drawer, system: () => system, updateFilter, openFeed: () => openFeed() });
+  await setupSettings(config, feed, () => live.reconnect(), { notify, drawer: () => drawer, system: () => system, updateFilter, openFeed: () => openFeed(),
+    refreshNow: () => refreshNow({ synchronize, live, feed, notify, token: () => getSetting('ownerToken') }) });
   await registerWorker(feed, composer, notify);
   startSync(config, notify);
   await feed.refresh();

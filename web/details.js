@@ -321,6 +321,7 @@ export function setupDetails({ feed, composer, notify, doneCards, config, quick,
 
   // Google Calendar events for the plan (/api/calendar): asked at most once a minute while the plan is drawn.
   const calendar = { events: [], titles: new Map(), at: 0, busy: false };
+  window.addEventListener('calendar-refresh', () => { calendar.at = 0; void loadCalendar(); }); // «Обновить сейчас»
   async function loadCalendar() {
     if (calendar.busy || Date.now() - calendar.at < 60_000) return;
     calendar.busy = true;

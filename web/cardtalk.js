@@ -118,7 +118,7 @@ const clock = new Intl.DateTimeFormat('ru', { day: 'numeric', month: 'short', ho
 export function taskActivity(task) {
   let since = null;
   return (task.history ?? []).flatMap(({ author, change, ts }) => {
-    if (change && Object.keys(change).every((key) => key === 'op' || key === 'order')) return [];
+    if (change && Object.keys(change).every((key) => ['op', 'order', 'items_order'].includes(key))) return [];
     const party = author === 'me' ? 'me' : change?.processor || author === 'ai' ? 'ai' : 'system';
     const who = { me: 'вы', ai: 'ИИ', system: 'система' }[party];
     let text = describeChange(change ?? {});

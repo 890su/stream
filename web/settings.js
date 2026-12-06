@@ -1,4 +1,4 @@
-// Top-bar status line (network and outbox), ⋮ — a menu (Настройки · Система · Лента; review step 4, 2026-12-01),
+// Top-bar status line (network and outbox), ⋮ — a menu (Настройки · Обновить сейчас · Система · Лента; review step 4, 2026-12-01),
 // the «Настройки» screen (quiet days before a read conversation is archived; how channels look; the owner token and copying it to another
 // device), archive toggle, filter reset, and the service worker registration with update handling.
 import { getSetting, setSetting } from './db.js';
@@ -32,7 +32,7 @@ export function setupStatus() {
   return (next) => { queue = next; update(); };
 }
 
-export async function setupSettings(config, feed, onToken, { notify, drawer, system, updateFilter, openFeed }) {
+export async function setupSettings(config, feed, onToken, { notify, drawer, system, updateFilter, openFeed, refreshNow = async () => {} }) {
   const dialog = $('#settings');
   // "Show archived" in the top bar: archived messages and topics, in the feed and in the drawer. Off by default.
   const archive = $('#archive-toggle');
@@ -83,6 +83,9 @@ export async function setupSettings(config, feed, onToken, { notify, drawer, sys
   const menuButton = $('#menu-button');
   menuButton.onclick = () => popMenu(menuButton, [
     { icon: 'gear', label: 'Настройки', run: () => dialog.showModal() },
+    // Manual sync beside the automatic one (Doit.im «Cloud Sync», owner 2026-12-06): the device's queue, the journal,
+    // the calendar.
+    { icon: 'cloud', label: 'Обновить сейчас', hint: 'отправить и получить всё', run: () => refreshNow() },
     { icon: 'pulse', label: 'Система', hint: 'каналы, ключи, журнал', run: () => system().open() },
     { icon: 'list', label: 'Лента', hint: 'все записи подряд', run: () => openFeed() },
   ]);
