@@ -65,7 +65,7 @@ function titleBlock(task, save) {
 function reportBlock(report, fields) {
   const box = element('div', 'details-report');
   for (const [key, value] of Object.entries(report)) {
-    if (key === 'missing' || key === 'currency' || !fields[key]) continue;
+    if (key === 'missing' || key === 'currency' || key === 'note' || !fields[key]) continue; // «Результат» is the page's last line
     const shown = fields[key].type === 'money' ? `${value} ${report.currency ?? ''}`.trim()
       : fields[key].type === 'datetime' ? clock.format(new Date(value)) : Array.isArray(value) ? value.join(' ') : String(value);
     box.append(element('div', 'details-fact', `${fields[key].title}: ${shown}`));
@@ -238,9 +238,11 @@ export function taskDetails(original, ctx) {
     const createdBy = { me: 'создано вами', system: 'создано автоматически' };
     const origin = createdBy[task.createdBy] ?? `создано разбором${task.confidence !== undefined ? ` · уверенность ${Math.round(task.confidence * 100)}%` : ''}`;
     rest.push(element('p', 'details-meta', `${origin} · ${clock.format(new Date(task.createdAt))}`));
-    if (task.report && task.status === 'done') {
-      rest.push(element('p', 'picker-section', 'Отчёт'), reportBlock(task.report, fields));
-      if (task.report.missing?.length && !card) rest.push(button('link-button', 'Заполнить отчёт', () => doneCards.start(task)));
+    // The closing report (reportsheet.js): its fields here, «Результат» as the page's last line (taskpanes.js).
+    if (task.status === 'done') {
+      if (task.report) rest.push(element('p', 'picker-section', 'Отчёт'), reportBlock(task.report, fields));
+      const label = task.report?.missing?.length ? 'Заполнить отчёт' : task.report ? 'Изменить отчёт' : 'Написать отчёт';
+      if (!card) rest.push(button('link-button', label, () => doneCards.start(task)));
     }
     return [taskPage(task, { subtasks: checklistBlock(task, { save, saveTo, notify }), contacts: contacts(), foot: cardFoot(task, { save, quick: focus, now }), rest })];
   };

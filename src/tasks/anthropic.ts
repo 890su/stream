@@ -4,6 +4,7 @@ import { PLAN_INSTRUCTIONS, PLAN_SCHEMA, restoreNulls, type PlanInput, type Plan
 import { TITLE_RULE, type NameInput, type NameOutput, type Namer } from './namer.ts';
 import { RECHECK_INSTRUCTIONS, RECHECK_SCHEMA, restoreRecheck, type RecheckInput, type Rechecker } from './recheckplan.ts';
 import type { DraftInput, DraftWriter } from './draft.ts';
+import { REPORT_INSTRUCTIONS, reportSchema, type ReportInput, type ReportReader } from './reportread.ts';
 import { composerConfig } from '../config.ts';
 
 // The AI planner for the task triage (CONCEPT.md §2.8, §6): one structured-output call per batch.
@@ -103,5 +104,24 @@ ${JSON.stringify(input)}` }],
     const text = response.content.find((block) => block.type === 'text');
     if (!text || text.type !== 'text') throw new Error('модель не вернула текст');
     return { text: (JSON.parse(text.text) as { text: string }).text, usage: { input_tokens: response.usage.input_tokens, output_tokens: response.usage.output_tokens } };
+  };
+}
+
+// «✨ Разобрать» in the closing report (reportread.ts): one small structured-output call; the schema follows the fields.
+export function anthropicReportReader(apiKey: string, baseURL?: string): ReportReader {
+  const client = new Anthropic({ apiKey, ...(baseURL ? { baseURL } : {}) });
+  return async (input: ReportInput) => {
+    const response = await client.messages.create({
+      model: tasksConfig.ai.model, max_tokens: tasksConfig.report_ai.max_tokens,
+      system: [{ type: 'text', text: REPORT_INSTRUCTIONS, cache_control: { type: 'ephemeral' } }],
+      output_config: { effort: 'low', format: { type: 'json_schema', schema: reportSchema(input.fields) } },
+      messages: [{ role: 'user', content: `Задача, отчёт владельца и поля (JSON):
+${JSON.stringify(input)}` }],
+    });
+    if (response.stop_reason === 'refusal') throw new Error('модель отказалась');
+    if (response.stop_reason === 'max_tokens') throw new Error('ответ не уместился');
+    const text = response.content.find((block) => block.type === 'text');
+    if (!text || text.type !== 'text') throw new Error('модель не вернула поля');
+    return { values: (JSON.parse(text.text) as { values: Record<string, string> }).values, usage: { input_tokens: response.usage.input_tokens, output_tokens: response.usage.output_tokens } };
   };
 }

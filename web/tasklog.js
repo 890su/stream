@@ -14,10 +14,9 @@ const WHO = { me: 'вы', ai: 'ИИ', system: 'система' };
 // What the log says itself; the rest of a change goes through describeChange.
 const OWN = new Set(['op', 'title', 'status', 'roles', 'add', 'remove', 'report', 'order', 'resume_note', 'proposal', 'processor', 'confidence', 'alternatives']);
 
-// The closing result: the report's `result`, else its one-line `note`; null — none.
+// The closing result: the report's `note` («Результат»; a cancel's reason); null — none.
 export function resultOf(task) {
-  const report = task?.report ?? {};
-  const text = String(report.result ?? report.note ?? '').trim();
+  const text = String(task?.report?.note ?? '').trim();
   return text || null;
 }
 
@@ -92,7 +91,7 @@ export function taskLog(task, { nameOf = (party) => party, viewOf = () => null }
     if (change.status) since = change.status === 'doing' ? Date.parse(ts) : null;
     if (change.roles) parts.push(...(change.op === 'create' ? startRoles(change.roles, nameOf) : roleLines(roles, change.roles, nameOf)));
     if (change.op !== 'create') parts.push(...messageLines(change, viewOf));
-    if (change.report) parts.push(resultOf({ report: change.report }) ? `результат: ${resultOf({ report: change.report })}` : 'отчёт');
+    if (change.report) { const result = resultOf({ report: change.report }); parts.push(result ? `${change.status === 'cancelled' ? 'причина' : 'результат'}: ${result}` : 'отчёт'); }
     const rest = Object.fromEntries(Object.entries(change).filter(([key]) => !OWN.has(key) && !(change.op === 'create' && key === 'note')));
     if (Object.keys(rest).length) { const text = describeChange(rest); if (text !== 'изменена') parts.push(text); }
     if (change.roles) for (const role of ROLE_KEYS) if (change.roles[role] !== undefined) roles[role] = change.roles[role];

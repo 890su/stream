@@ -8,6 +8,7 @@ import { personParty } from './parties.js';
 import { whenWindow } from './whenpicker.js';
 import { setIcon } from './icons.js';
 import { taskMoves, moveActions } from './taskmoves.js';
+import { taskReports } from './reportsheet.js';
 
 function element(tag, className, text) {
   const node = document.createElement(tag);
@@ -105,8 +106,8 @@ export function actionBar(task, ctx) {
   ];
   const dates = (onPick) => [whenRowIcons(onPick)];
   const handlers = {
-    done: () => { ctx.quick.done(task); finish(); },
-    verify: () => { ctx.quick.done(task); finish(); },
+    done: () => { ctx.quick.done(task); taskReports.offer?.(task); finish(); }, // a task closed in its card offers the report
+    verify: () => { ctx.quick.done(task); taskReports.offer?.(task); finish(); },
     reopen: () => run('reopen', undefined, `Снова в работе: «${task.title}»`),
     start: () => { ctx.quick.start(task, ctx.current); finish(); },
     pause: () => { ctx.quick.pause(task); finish(); },
@@ -122,6 +123,7 @@ export function actionBar(task, ctx) {
       else if (item.id === 'project') { finish(); taskMoves.project(task); }
       else if (item.id === 'select') { finish(); taskMoves.select(task); }
       else if (item.id === 'wait') show('wait', people('wait', `Ждём: «${task.title}»`, false));
+      else if (item.id === 'cancel' && taskReports.cancel) { finish(); taskReports.cancel(task); } // «Причина?» first
       else if (item.id === 'defer') show('defer', dates((day, label) => run('defer', morning(day), `Отложено до «${label}»: «${task.title}»`)));
       else run(item.id, undefined, `${item.label}: «${task.title}»`);
     }))),

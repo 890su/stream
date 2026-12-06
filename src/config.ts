@@ -58,7 +58,8 @@ export const tasksConfig = JSON.parse(readFileSync(new URL('../registry/tasks.js
   assignees: string[];
   card: { default_duration_min: number; durations_min: number[]; repeats: { every: 'day' | 'week' | 'month' | 'year' | null; label: string }[]; participant_suggestions: number };
   templates: Array<{ name: string; tag: string | null; title: string; assignee: string; filed: boolean; instruction: string; report?: string[]; legacy?: boolean }>;
-  report_default: string[]; report_fields: Record<string, { title: string; type: 'datetime' | 'minutes' | 'money' | 'tags' | 'text' }>; currencies: string[];
+  report_default: string[]; report_fields: Record<string, { title: string; type: 'datetime' | 'minutes' | 'money' | 'tags' | 'text' | 'longtext' }>; currencies: string[];
+  report_ai: { processor: string; max_tokens: number; max_chars: number }; cancel_reasons: string[];
 };
 
 // Conversations (CONCEPT.md §2.5): the queue — how old a waiting message may be, the «⏱ Отложить» presets.

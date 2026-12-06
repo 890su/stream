@@ -1,7 +1,7 @@
 // The card «Задача выполнена?» (CONCEPT.md §2.9, 2026-11-19): under a task the triage saw «готово» on — «Да»
 // closes it in one tap (`close`, with «Вернуть»), «Ещё нет» drops the question. «Заполнить отчёт» on a closed task
-// (start) shows the fields still missing (registry/tasks.json); saving keeps the task closed and fills its report,
-// empty fields stay missing for the evening summary.
+// (start) opens the report window (reportsheet.js, owner 2026-12-06); a task just closed from its card offers it
+// («Готово. Написать отчёт?» — `offer`); empty fields stay missing for the evening summary.
 import { makeTaskChange } from './shared.js';
 import { play } from './motion.js';
 
@@ -56,7 +56,7 @@ export function buildReport(keys, values, fields, currency) {
       report[key] = date.toISOString();
     } else if (field.type === 'tags') {
       report[key] = [...new Set(raw.split(/[\s,]+/).filter(Boolean).map((tag) => `#${tag.replace(/^#+/, '').toLowerCase()}`))];
-    } else report[key] = raw.slice(0, 500);
+    } else report[key] = raw.slice(0, field.type === 'longtext' ? 4000 : 500);
   }
   if (keys.some((key) => fields[key]?.type === 'money' && key in report)) report.currency = currency;
   report.missing = missing;
@@ -75,7 +75,7 @@ export function reportLine(report) {
   return [report.note ?? '', time, money].filter(Boolean).join(' · ');
 }
 
-export function createDoneCards({ config, queue, notify, onChange = () => {}, close = () => {}, drop = null }) {
+export function createDoneCards({ config, queue, notify, onChange = () => {}, close = () => {}, drop = null, report = null }) {
   const tasks = config.tasks ?? {};
   const cards = new Map(); // task id -> { node, step, task, manual }
   const save = (task, change) => queue(makeTaskChange(task.id, change)).catch((error) => notify(error.message));
@@ -84,7 +84,12 @@ export function createDoneCards({ config, queue, notify, onChange = () => {}, cl
     const { node, task } = entry;
     const from = node.offsetHeight;
     const body = [];
-    if (entry.step === 'ask') {
+    if (entry.step === 'offer') {
+      body.push(element('p', 'done-card-title', 'Готово. Написать отчёт?'), element('p', 'done-card-text', 'Что сделано, что осталось, сколько заняло — ИИ разложит по полям.'));
+      const actions = element('div', 'done-card-actions');
+      actions.append(button('primary', 'Написать отчёт', () => { cards.delete(task.id); onChange(); report(task); }), button('link-button', 'Позже', () => { cards.delete(task.id); onChange(); }));
+      body.push(actions);
+    } else if (entry.step === 'ask') {
       body.push(element('p', 'done-card-title', 'Задача выполнена?'), element('p', 'done-card-text', `«${task.title}» — по сообщениям похоже, что готово.`));
       if (reportLine(task.report)) body.push(element('p', 'done-card-text', `Отчёт: ${reportLine(task.report)}`));
       const actions = element('div', 'done-card-actions');
@@ -129,8 +134,8 @@ export function createDoneCards({ config, queue, notify, onChange = () => {}, cl
   }
 
   function create(task, step, manual) {
-    const entry = { node: element('section', 'done-card'), step, task, manual };
-    entry.node.setAttribute('aria-label', step === 'ask' ? `Задача выполнена? ${task.title}` : `Отчёт по задаче ${task.title}`);
+    const entry = { node: element('section', 'done-card'), step, task, manual, at: Date.now() };
+    entry.node.setAttribute('aria-label', step === 'ask' ? `Задача выполнена? ${task.title}` : step === 'offer' ? `Написать отчёт: ${task.title}` : `Отчёт по задаче ${task.title}`);
     cards.set(task.id, entry);
     fill(entry);
     return entry;
@@ -140,7 +145,8 @@ export function createDoneCards({ config, queue, notify, onChange = () => {}, cl
   // node across redraws keeps what was typed.
   function card(task) {
     let entry = cards.get(task.id);
-    if (entry?.manual && task.status === 'done') { entry.task = task; return entry.node; }
+    // The offer is made as the close is being saved: the task may still read open for a moment.
+    if (entry?.manual && (task.status === 'done' || (entry.step === 'offer' && Date.now() - entry.at < 5000))) { entry.task = task; return entry.node; }
     if (entry?.manual) cards.delete(task.id); // reopened while the report was open
     const open = ['inbox', 'todo', 'doing', 'waiting', 'review', 'deferred'].includes(task.status);
     if (!open || task.proposed !== 'done') { cards.delete(task.id); return null; }
@@ -149,13 +155,22 @@ export function createDoneCards({ config, queue, notify, onChange = () => {}, cl
     return entry.node;
   }
 
-  // «Заполнить отчёт»: the report fields of a task (closed or closing).
+  // «Заполнить отчёт»: the report window (reportsheet.js); without it — the report fields of a task in its card.
   function start(task) {
     cards.delete(task.id);
+    if (report) { onChange(); report(task); return; }
     create(task, 'fields', true);
     onChange();
     cards.get(task.id)?.node.querySelector('input')?.focus({ preventScroll: true });
   }
 
-  return { card, start };
+  // A task just closed from its card: «Готово. Написать отчёт?» in its head until answered or reopened.
+  function offer(task) {
+    if (!report) return;
+    cards.delete(task.id);
+    create({ ...task, status: 'done' }, 'offer', true);
+    onChange();
+  }
+
+  return { card, start, offer };
 }

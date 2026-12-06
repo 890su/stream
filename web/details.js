@@ -38,6 +38,7 @@ import { contextOf, sameContext, HEADINGS, HINT_HEADINGS, hintNode } from './con
 import { convContextNodes } from './convcontext.js';
 import { setupTaskLink } from './tasklinkmenu.js';
 import { commentEntries } from './taskpanes.js';
+import { taskReports } from './reportsheet.js';
 import { taskMoves } from './taskmoves.js';
 
 const clock = new Intl.DateTimeFormat('ru', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
@@ -196,7 +197,7 @@ export function setupDetails({ feed, composer, notify, doneCards, config, quick,
       },
       onAdd: (anchor) => addParticipant(task, anchor),
       recheck: recheckContext(task),
-      onDone: () => { if (['done', 'cancelled'].includes(task.status)) quick?.act(task, { status: 'todo' }, `Снова в работе: «${task.title}»`); else quick?.done(task); },
+      onDone: () => { if (['done', 'cancelled'].includes(task.status)) quick?.act(task, { status: 'todo' }, `Снова в работе: «${task.title}»`); else { quick?.done(task); taskReports.offer?.(task); } },
     };
   }
 

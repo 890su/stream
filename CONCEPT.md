@@ -597,6 +597,15 @@ are in «Не учтено» and the evening summary.
 - «Заполнить отчёт» in a closed task with gaps: fields from the template (`report_fields`, the template's `report`,
   else `report_default`): start, duration (90, 1:30, 1,5 ч), price, costs with currency, tags, a one-line result.
   Empty fields stay in `missing`. Prefilling from text and message times — with step 3.
+- **The report offered, the reason asked** (owner, 2026-12-06: «по завершению задачи надо предлагать написать отчёт, из
+  которого ИИ будет доставать параметры: что сделано, что осталось, сколько заняло»). Closing stays one tap; a task
+  closed from its card then offers «Написать отчёт» (or «Позже»), never blocking. The report window: free text
+  («что сделано · что осталось · сколько заняло»), «✨ Разобрать» (`report-ai-v1`: the AI fills the fields from the
+  text — a preview the owner edits, nothing saved by itself), «Результат» (the old one-line `note`, retitled),
+  «Что осталось» (`left`) and the template's fields. The text itself is kept (`text`, up to 4000 characters) for
+  later reading. «Что осталось» offers «Создать следующую задачу» with the same counterparty and project.
+  «Отменить» asks «Причина» — reasons from the registry (`cancel_reasons`), own words or none; it goes to
+  `report.note`, shown as «Причина: …» on the task page.
 
 ### 2.10 Processes, task bot, mirrors (P14 stages 3–7)
 

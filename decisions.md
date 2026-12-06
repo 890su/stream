@@ -2079,3 +2079,19 @@ N» в верхней строке, повтор названия вида в п
 `messages`; правила очереди и привязки ИИ пока прежние (отказ ИИ — отдельная версия разбора с прогоном `golden/`).
 **Affected:** `CONCEPT.md` §5, `web/tasktalk.js`, `web/cardtalk.js`, `web/taskdetails.js`, `web/cardpick.js`,
 `web/taskpage.js`, `web/tasklinkmenu.js`, `web/chatlinks.js`, `web/chatview.js`, `web/convcontext.js`, `web/convquick.js`, `web/bubble.js`.
+
+## 2026-12-06 — Отчёт при закрытии из карточки и причина отмены
+**What:** Закрытие остаётся одним нажатием; закрытая из карточки задача предлагает «Написать отчёт» (или «Позже»).
+Окно отчёта: свободный текст, «✨ Разобрать» (`report-ai-v1`, `POST /api/tasks/report/read` — ИИ раскладывает текст
+по полям реестра, владелец правит и сохраняет), «Результат», «Что осталось», поля шаблона; из «Что осталось» —
+следующая задача. «Отменить» спрашивает причину (`cancel_reasons`), она пишется в `report.note`.
+**Why:** Владелец: «по завершению задачи надо предлагать написать отчёт, из которого ИИ будет доставать параметры…
+результат может быть даже когда задача отменена — причина».
+**Model:** «Результат» — существующее поле `note` (переименовано: разбор ИИ уже пишет его, шаблоны и `missing` его
+знают); новые поля реестра `left` (`text`) и `text` (новый тип `longtext`, ≤ 4000 знаков). Контракт Task не
+меняет версию: поля отчёта и раньше брались из реестра; добавлен только тип `longtext` в проверке.
+**Rejected:** отдельное поле `result` — дублирует `note`; обязательная форма при закрытии — решение 2026-11-19
+(«наказывает за сделанную работу») остаётся в силе.
+**Affected:** `registry/tasks.json`, `src/config.ts`, `src/contracts/task.ts`, `src/tasks/reportread.ts`,
+`src/tasks/anthropic.ts`, `src/server/connectors.ts`, `src/server/http.ts`, `src/main.ts`, `web/reportsheet.js`,
+`web/cancelsheet.js`, `web/donecard.js`, `web/taskbar.js`, `web/tasklog.js`, `CONCEPT.md` §2.9.

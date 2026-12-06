@@ -42,8 +42,7 @@ test('the log says where the task came from, who changed roles, the time in work
   assert.equal(log.length, 9, 'a drag of the manual order is not in the log');
 });
 
-test('the result: the report’s result, else its one-line note; none — null', () => {
-  assert.equal(resultOf({ report: { result: 'Клиент отказался', note: 'x' } }), 'Клиент отказался');
+test('the result: the report’s note («Результат», a cancel’s reason); none — null', () => {
   assert.equal(resultOf({ report: { note: ' Роутер настроен ' } }), 'Роутер настроен');
   assert.equal(resultOf({ report: { duration_min: 30 } }), null);
   assert.equal(resultOf({}), null);

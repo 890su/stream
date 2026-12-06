@@ -554,6 +554,18 @@ button.task-log-line .task-log-text { color: var(--link); }
 .task-log-time { color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .task-log-who { color: var(--muted); }
 .task-log-text { min-width: 0; overflow-wrap: anywhere; }
+/* The closing report and the cancel reason (reportsheet.js, cancelsheet.js, 2026-12-06). */
+.recipient-sheet.report-sheet, .recipient-sheet.cancel-sheet { display: grid; gap: 10px; width: min(520px, 100%); max-height: min(88vh, calc(100dvh - env(keyboard-inset-height, 0px) - 16px)); margin-bottom: 0; padding: 12px 14px 14px; }
+.report-text { min-height: 96px; resize: vertical; font: inherit; line-height: 1.4; }
+.report-read { justify-self: start; }
+.report-read .chip-icon { width: 16px; height: 16px; }
+.report-fields .report-filled { box-shadow: inset 0 0 0 1.5px var(--accent); }
+.report-next { display: flex; align-items: center; gap: 8px; font-size: var(--fs-sm); }
+.report-next[hidden] { display: none; }
+.report-next input { width: 20px; height: 20px; }
+.cancel-reasons { display: flex; flex-wrap: wrap; gap: 6px; }
+.cancel-own { min-height: 44px; }
+@media (min-width: 700px) { .report-layer, .cancel-layer { align-items: center; } }
 .card-tab-body .checklist-item { min-height: 44px; }
 .card-empty { margin: 8px 0; color: var(--muted); }
 .card-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; color: var(--muted); font-size: var(--fs-md); }

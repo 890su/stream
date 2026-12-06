@@ -166,10 +166,29 @@
       "type": "tags"
     },
     "note": {
-      "title": "Итог одной строкой",
+      "title": "Результат",
       "type": "text"
+    },
+    "left": {
+      "title": "Что осталось",
+      "type": "text"
+    },
+    "text": {
+      "title": "Отчёт",
+      "type": "longtext"
     }
   },
+  "report_ai": {
+    "processor": "report-ai-v1",
+    "max_tokens": 1500,
+    "max_chars": 4000
+  },
+  "cancel_reasons": [
+    "Не нужно",
+    "Клиент отказался",
+    "Дубль",
+    "Сделал другой"
+  ],
   "currencies": [
     "PLN",
     "BYN",

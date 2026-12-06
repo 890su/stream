@@ -79,6 +79,7 @@ function checkReport(report: Record<string, unknown>): void {
     const ok = field!.type === 'minutes' || field!.type === 'money' ? typeof value === 'number' && Number.isFinite(value) && value >= 0
       : field!.type === 'datetime' ? typeof value === 'string' && isDateTime(value)
       : field!.type === 'tags' ? Array.isArray(value) && value.every((tag) => typeof tag === 'string' && /^#[\p{L}0-9_-]+$/u.test(tag))
+      : field!.type === 'longtext' ? typeof value === 'string' && value.length <= tasksConfig.report_ai.max_chars
       : typeof value === 'string' && value.length <= 500;
     if (!ok) fail(`поле «${field!.title}» заполнено неверно`);
   }

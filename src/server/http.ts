@@ -26,6 +26,7 @@ import { OwnerSettings } from '../ownersettings.ts';
 import { createConnections, type TriageOptions } from './connectors.ts';
 import { retriage } from '../tasks/retriage.ts';
 import { recheck } from '../tasks/recheck.ts';
+import { readReport } from '../tasks/reportread.ts';
 import { draftAssist } from '../tasks/draft.ts';
 import { composerConfig } from '../config.ts';
 import { directiveAdded, ownerAnswerOf } from '../tasks/directive.ts';
@@ -153,6 +154,16 @@ export function createApp({ store, ownerToken, phoneToken, viberToken, telegram,
           json(response, 200, await draftAssist({ store, writer, mode: body.mode, ids, draft: typeof body.draft === 'string' ? body.draft : '', options: body.options }));
           return;
         }
+        // «✨ Разобрать» in the closing report (src/tasks/reportread.ts): the owner's text laid out over the report fields.
+        if (url.pathname === '/api/tasks/report/read' && request.method === 'POST') {
+          const reporter = connections.reporter();
+          if (!reporter) throw new HttpError(409, 'Нет ключа ИИ — введите его на «Системе» (Разбор задач)');
+          let body: { title?: unknown; text?: unknown; keys?: unknown };
+          try { body = JSON.parse((await readBody(request, 64 * 1024)).toString('utf8') || '{}'); } catch { throw new HttpError(400, 'Некорректный JSON'); }
+          const keys = Array.isArray(body.keys) ? body.keys.filter((key): key is string => typeof key === 'string').slice(0, 20) : [];
+          json(response, 200, await readReport({ store, reader: reporter, title: typeof body.title === 'string' ? body.title : '', text: typeof body.text === 'string' ? body.text : '', keys }));
+          return;
+        }
         // «✨ Сверить с перепиской» (src/tasks/recheck.ts): the record's conversations to the AI; only proposals come back.
         const recheckOf = /^\/api\/tasks\/([0-9a-f-]{36})\/recheck$/i.exec(url.pathname);
         if (recheckOf && request.method === 'POST') {
@@ -201,7 +212,7 @@ export function createApp({ store, ownerToken, phoneToken, viberToken, telegram,
         const telegram = { accounts: Object.fromEntries(Object.entries(telegramConfig.accounts).map(([key, account]) => [key, { title: account.title, connector: account.connector }])), address_book: telegramConfig.address_book };
         const conversations = { ...conversationsConfig, queue: { ...conversationsConfig.queue, archive_read_days: settings?.archiveReadDays() ?? 3 } };
         json(response, 200, { ...captureConfig, composer: composerConfig, contexts: contextsConfig.defaults, ai_triage: Boolean(connections.triage) && connections.isOn('ai_triage'), channel_looks: settings?.channelLooks() ?? {}, tagging: tagConfig, conversations, filters: filtersConfig.filters, pulse: pulseConfig, telegram, tasks: { filed_templates: tasksConfig.templates.filter((template) => template.filed).map((template) => template.name),
-          card: tasksConfig.card, report_fields: tasksConfig.report_fields, report_default: tasksConfig.report_default, currencies: tasksConfig.currencies,
+          card: tasksConfig.card, report_fields: tasksConfig.report_fields, report_default: tasksConfig.report_default, currencies: tasksConfig.currencies, cancel_reasons: tasksConfig.cancel_reasons,
           reports: Object.fromEntries(tasksConfig.templates.filter((template) => template.report).map((template) => [template.name, template.report])) } }); return;
       }
       const file = await staticFile(url.pathname);
