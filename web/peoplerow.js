@@ -40,7 +40,9 @@ export function viewsOfChat(views, chat, conversation) {
   if (!chat || replyChats(conversation).length < 2) return views;
   return views.filter((view) => {
     const own = chatOf(view.event) ?? callChatOf(view.event);
-    return !own || own.account === 'sms' || own.key === chat.key;
+    // A copy of the same channel without an address (a Viber message read without its number, joined to this
+    // number's conversation — conversations.js viberAliases) is that chat too.
+    return !own || own.account === 'sms' || own.key === chat.key || (own.account === chat.account && !own.chat_id);
   });
 }
 

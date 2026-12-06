@@ -211,6 +211,9 @@ request and the job given to a partner).
   conversation, but its chats are not mixed in the view — an open conversation and the task card's «Вся переписка с …» show
   the messages of the chosen tile's chat; a tap on another tile shows that chat; with the tile switched off — all of them.
   Notes, comments and the number's calls and SMS stay in every view.
+  **A Viber chat read without its number** (owner, 2026-12-06: «вообще всей беседы с моей стороны нету»): my messages
+  typed in Viber are read back from the desktop's chat window, sometimes without the number. Such a chat joins the number's
+  conversation when its name has exactly one number among the Viber messages (never a group); it counts as that Viber chat.
   **Remind** (owner, 2026-12-02; on a phone too): a tile with no unread badge (and not in the archive) has a bell in its bottom
   right corner — it opens the same tiles as a long press: put it off or to the archive. «В конец очереди» is no longer among them
   (owner, 2026-12-02); it stays in the open conversation's ⋮.

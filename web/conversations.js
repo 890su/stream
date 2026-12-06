@@ -96,6 +96,25 @@ export function isArchived(conversation) {
   return Boolean(mark) && !views.some((view) => view.event.ts > mark.event.ts && conversationOf(view.event) !== 'me');
 }
 
+// A Viber chat read without its number (`viber:<name>`) is the number's conversation when that chat name has exactly
+// one number among the Viber messages (owner, 2026-12-06: my messages typed in Viber are read back from the desktop's
+// chat window, sometimes without the number, and my whole side of a chat went missing from the person's tile).
+// Groups never join; a name with two numbers stays apart. Returns key -> key.
+export function viberAliases(views) {
+  const phones = new Map();
+  for (const view of views) {
+    const viber = view.event?.payload?.data?.viber;
+    if (!viber?.phone || viber.group || !viber.chat) continue;
+    if (!phones.has(viber.chat)) phones.set(viber.chat, new Set());
+    phones.get(viber.chat).add(viber.phone);
+  }
+  return (key) => {
+    if (typeof key !== 'string' || !key.startsWith('viber:')) return key;
+    const found = phones.get(key.slice(6));
+    return found?.size === 1 ? `tel:${[...found][0]}` : key;
+  };
+}
+
 // message id -> conversation key. An own note that continues or answers a message joins that message's
 // conversation (a call description, a reply written without a recipient), through chains of such notes.
 // A message split off its chat (and what continues or answers it) is its own conversation `split:<id>`; an own
@@ -106,6 +125,7 @@ export function conversationKeys(views, { tasksById = new Map() } = {}) {
   const parentId = (view) => view.continues ?? (view.unlinked ? null : view.event.reply_to);
   const byId = new Map(views.map((view) => [view.id, view]));
   const keys = new Map();
+  const alias = viberAliases(views);
   const splitOf = (view) => {
     const seen = new Set();
     for (let current = view; current && !seen.has(current.id); current = byId.get(parentId(current))) {
@@ -120,12 +140,12 @@ export function conversationKeys(views, { tasksById = new Map() } = {}) {
     if (split) { keys.set(view.id, split); return split; }
     const seen = new Set();
     let current = view;
-    let key = conversationOf(current.event);
+    let key = alias(conversationOf(current.event));
     while (key === 'me' && !seen.has(current.id)) {
       seen.add(current.id);
       const parent = byId.get(parentId(current));
       if (!parent) break;
-      const parentKey = keys.get(parent.id) ?? conversationOf(parent.event);
+      const parentKey = keys.get(parent.id) ?? alias(conversationOf(parent.event));
       if (parentKey && parentKey !== 'me') { key = parentKey; break; }
       current = parent;
     }
