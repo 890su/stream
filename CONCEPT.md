@@ -894,11 +894,12 @@ Use the configured AI provider/budget, retain the original in undo history, and 
 Scheduled sends are approved durable actions with a server-enforced not-before time, including after restarts;
 the UI shows the time and allows cancellation until claimed. Scheduling does not depend on keeping the PWA open.
 
-**Navigation buttons and chat directory (owner, 2026-12-03).** The panel modes are «Чат · Задачи · Заметки».
-On a docked, visible left column, a first press changes its content; pressing its selected button opens the default
-in the centre («Все» chats, «Сегодня» tasks, all notes). When the left column is not docked, a press opens that
-section's panel; pressing the same button again closes it, and pressing another section changes the open panel
-without closing it or opening a default in the centre. This applies to narrow windows with a mouse too.
+**Navigation buttons and chat directory (owner, 2026-12-03; presses 2026-12-06).** The panel modes are «Чат · Задачи · Заметки».
+A press on another section than the one in front opens that section's default in the centre at once («Все» chats,
+«Сегодня» tasks, all notes) and closes an overlay panel; coming from «План» counts as another section. A press on the
+section in front keeps its current view (a filtered «Непрочитанные» stays): when the left column is not docked the
+first press slides its panel out and the next one takes it away; a docked column only shows that section's content.
+This applies to narrow windows with a mouse too.
 The phone's «План» button remains separate. System back closes an overlay panel once; changing its section
 must not stack extra drawer history entries. Opening a row/filter closes the overlay and opens its content.
 

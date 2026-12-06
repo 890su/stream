@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 // @ts-expect-error Browser modules are deliberately buildless JavaScript.
-import { panelMode, modePress, TODAY_VIEW } from '../web/drawer.js';
+import { panelMode, modePress, sectionMode, TODAY_VIEW } from '../web/drawer.js';
 // @ts-expect-error Browser modules are deliberately buildless JavaScript.
 import { boxShortcuts } from '../web/viewpanel.js';
 
@@ -16,23 +16,33 @@ test('panel mode: the stored value or tasks', () => {
   assert.equal(panelMode('unknown'), 'tasks');
 });
 
-// The switch at the foot of the panel (owner, 2026-12-03): one press shows the mode, one more opens its default.
-test('a press on the pressed button of a wide screen opens the default; any other press shows the mode', () => {
-  assert.equal(modePress('tasks', 'conversations', true), 'show');
-  assert.equal(modePress('conversations', 'conversations', true), 'default');
-  assert.equal(modePress('tasks', 'tasks', true), 'default');
-  assert.equal(modePress('tasks', 'tasks', false, false), 'open');
-  assert.equal(modePress('tasks', 'tasks', false, true), 'close');
-  assert.equal(modePress('tasks', 'notes', false, true), 'show');
-  assert.equal(modePress('notes', 'notes', true), 'default');
+// Section buttons (owner, 2026-12-06): another section opens its default in the centre at once; the section in front
+// keeps its view, and its button opens the overlay panel, then closes it.
+test('a press on another section opens its default, with no panel, docked or not, open or not', () => {
+  for (const current of ['tasks', 'notes', 'conversations', 'plan']) for (const pressed of ['tasks', 'notes', 'conversations']) {
+    if (current === pressed) continue;
+    for (const shown of ['tasks', 'notes', 'conversations']) for (const docked of [true, false]) for (const open of [true, false]) {
+      assert.equal(modePress(current, shown, pressed, docked, open), 'default', `${current} → ${pressed}`);
+    }
+  }
 });
 
-test('a hidden panel opens its selected section too; switching an overlay never opens a default', () => {
-  for (const shown of ['tasks', 'notes', 'conversations']) for (const pressed of ['tasks', 'notes', 'conversations']) {
-    assert.equal(modePress(shown, pressed, false, false), 'open');
-    assert.equal(modePress(shown, pressed, false, true), shown === pressed ? 'close' : 'show');
-    assert.equal(modePress(shown, pressed, true, true), shown === pressed ? 'default' : 'show');
-  }
+test('the section in front: an overlay opens on the first press and closes on the second, never the default', () => {
+  assert.equal(modePress('tasks', 'tasks', 'tasks', false, false), 'open');
+  assert.equal(modePress('tasks', 'notes', 'tasks', false, false), 'open', 'the panel opens on the section in front');
+  assert.equal(modePress('conversations', 'conversations', 'conversations', false, true), 'close');
+  assert.equal(modePress('notes', 'tasks', 'notes', false, true), 'show');
+});
+
+test('the section in front on a docked panel shows it and otherwise stays', () => {
+  assert.equal(modePress('tasks', 'tasks', 'tasks', true), 'stay');
+  assert.equal(modePress('tasks', 'notes', 'tasks', true), 'show');
+});
+
+test('the section of the bottom bar reads as a panel mode', () => {
+  assert.equal(sectionMode('home'), 'conversations');
+  assert.equal(sectionMode('tasks'), 'tasks');
+  assert.equal(sectionMode('plan'), 'plan');
 });
 
 test('the default of «Задачи» is the box «Сегодня», the same view as its row in the panel', () => {

@@ -31,8 +31,10 @@ test('switching an open overlay updates its section title callback without navig
   const state = { mode: 'tasks', drawerOpen: true, drawerMode: 'tasks' };
   let title = ''; let centreChanges = 0;
   const nav = setupBottomNav({ state: () => state, waiting: () => 0, go: () => centreChanges++,
-    pressDrawer: (mode: string) => { state.drawerMode = mode; }, onChange: () => { title = nav.section(); } });
+    pressDrawer: (mode: string, current: string) => { pressed = [mode, current]; state.drawerMode = mode; }, onChange: () => { title = nav.section(); } });
+  let pressed: string[] = [];
   host.children.find((button) => button.dataset.nav === 'notes').onclick();
   assert.equal(title, 'notes');
+  assert.deepEqual(pressed, ['notes', 'tasks'], 'the section in front goes with the press (owner, 2026-12-06)');
   assert.equal(centreChanges, 0);
 });

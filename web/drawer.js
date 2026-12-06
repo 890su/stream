@@ -9,7 +9,7 @@ import { holdRender } from './holdrender.js';
 import { chatDirectoryNodes } from './chatdirectory.js';
 import { notePanelNodes } from './notepanel.js';
 import { panelMode, modePress, fieldScroll } from './panelnav.js';
-export { panelMode, modePress } from './panelnav.js';
+export { panelMode, modePress, sectionMode } from './panelnav.js';
 import { favourites, searchConversations } from './favourites.js';
 import { convGroupNodes } from './convgroups.js';
 import { convFilter } from './convfilter.js';
@@ -31,7 +31,7 @@ function element(tag, className, text) {
 // `onContact(key)` — open a conversation; `onPerson(id)` — a person's card on the right; `onTasks()` — show the list
 // of the chosen filter; `onNow()` — the dashboard; `onGroups()` — show the chosen group of conversations (the queue).
 export function setupDrawer({ feed, onContact, onTask = () => {}, onPerson = () => {}, onTasks = () => {}, onNow = () => {}, onNotes = () => {}, onGroups = () => {},
-  pinned = () => [], noteGroups = [], notePageSize, onFilterChange, onCreateProject = () => {}, onCreateGoal = () => {}, filterTools = null, defaultMode = () => null }) {
+  pinned = () => [], noteGroups = [], notePageSize, onFilterChange, onCreateProject = () => {}, onCreateGoal = () => {}, filterTools = null, defaultMode = () => null, section = () => null }) {
   const drawer = document.querySelector('#drawer');
   const backdrop = document.querySelector('#drawer-backdrop');
   const bodies = Object.fromEntries(MODES.map((name) => [name, document.querySelector(`#panel-${name}`)]));
@@ -98,9 +98,11 @@ export function setupDrawer({ feed, onContact, onTask = () => {}, onPerson = () 
     tasks: () => { viewStore.replace(TODAY_VIEW); onTasks(); },
     notes: () => { feed.noteFilter('all'); onNotes(); },
   };
-  function press(next) {
-    const action = modePress(mode, next, isWide(), isOpen());
-    if (action === 'default') openDefault[next]();
+  // `current` — the section in front; the bottom bar passes the one it saw before closing «План».
+  function press(next, current = section()) {
+    const action = modePress(current, mode, next, isWide(), isOpen());
+    if (action === 'stay') return;
+    if (action === 'default') leaveFor(() => { setMode(next); openDefault[next](); });
     else if (action === 'close') close();
     else if (action === 'open') open(next);
     else setMode(next);

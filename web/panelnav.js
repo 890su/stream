@@ -3,9 +3,15 @@ const MODES = ['conversations', 'tasks', 'notes'];
 
 export const panelMode = (stored) => stored === 'contacts' ? 'conversations' : MODES.includes(stored) ? stored : 'tasks';
 
-// Wide columns transfer the default on a second press; overlays only open, switch or close.
-export function modePress(shown, pressed, docked, open = false) {
-  if (docked) return shown === pressed ? 'default' : 'show';
+// The section in front (bottomnav.js `navActive`: home, tasks, notes, plan) in the panel's terms.
+export const sectionMode = (active) => active === 'home' ? 'conversations' : active;
+
+// A press on a section button (owner, 2026-12-06). `current` — the section in front, `shown` — the panel's content.
+// Another section opens its default in the centre at once, with no panel. The section in front keeps its view:
+// an overlay panel opens on the first press and closes on the next; a docked one only shows that section.
+export function modePress(current, shown, pressed, docked, open = false) {
+  if (current !== pressed) return 'default';
+  if (docked) return shown === pressed ? 'stay' : 'show';
   if (!open) return 'open';
   return shown === pressed ? 'close' : 'show';
 }

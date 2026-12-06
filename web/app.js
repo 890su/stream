@@ -45,7 +45,8 @@ import { setupMagic } from './magic.js';
 import { topicOf } from './topic.js';
 import { visibleTasks } from './filters.js';
 import { inWork } from './focus.js';
-import { setupBottomNav } from './bottomnav.js';
+import { setupBottomNav, navActive } from './bottomnav.js';
+import { sectionMode } from './panelnav.js';
 import { setupTaskMoves } from './taskmovewire.js';
 import { setupFilters } from './filterwire.js';
 import { openBoxMenu, boxMenuItems } from './boxmenu.js';
@@ -199,6 +200,8 @@ function setupMessageActions(feed, composer, config, openNote) {
     onNow: () => goView?.('now'),
     onNotes: () => goView?.('notes'),
     // A group of «Беседы» in the panel: the queue shows it from its top.
+    // The section in front for the panel's own switch (the same reading as the bottom bar's).
+    section: () => sectionMode(navActive({ mode: feed.mode(), drawerOpen: Boolean(drawer?.isOpen()) && !isWide(), drawerMode: drawer?.mode() ?? null })),
     onGroups: async () => { await goView?.('home'); await feed.render({ top: true, quiet: true }); },
     pinned: () => composer.pinned(),
     onFilterChange: updateFilter,
@@ -368,7 +371,7 @@ async function main() {
     waiting: () => feed.waitingCount?.() ?? 0,
     go: (view) => goView?.(view),
     openDrawer: (mode) => drawer?.open(mode),
-    pressDrawer: (mode) => drawer?.press(mode),
+    pressDrawer: (mode, current) => drawer?.press(mode, current),
     onChange: () => viewSwitch?.update(),
     closeDrawer: () => drawer?.close(),
     openPlanner: () => details?.openPlanner(),

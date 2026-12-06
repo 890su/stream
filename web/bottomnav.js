@@ -63,7 +63,7 @@ export function setupBottomNav(deps) {
     if (id === 'plan' && active === 'plan') return;
     if (id === 'plan' && state.drawerOpen) { deps.closeDrawer(); await settled(); }
     if (id !== 'plan' && state.planner) { deps.closePlanner(); await settled(); }
-    if (id !== 'plan') deps.pressDrawer(id === 'home' ? 'conversations' : id);
+    if (id !== 'plan') deps.pressDrawer(id === 'home' ? 'conversations' : id, active === 'home' ? 'conversations' : active);
     if (id === 'plan') deps.openPlanner();
     update();
     deps.onChange?.(); // switching an open panel changes its top-bar title too
