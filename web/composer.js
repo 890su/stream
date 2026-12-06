@@ -1,6 +1,7 @@
 // The composer: text, voice, files and modes (reply, edit, continue) of the next message; the row above it — the
 // «связь» button with its window (linkwindow.js), the chosen conversation or task (linkstate.js), the recipient
 // (recipients.js), tags (tagrow.js).
+import { createMailSubject } from './mailsubject.js';
 import { makeEntry, makeCorrection, makeTaskChange } from './shared.js';
 import { snippet, chatOf } from './projection.js';
 import { enqueue, synchronize } from './outbox.js';
@@ -30,6 +31,8 @@ export function setupComposer(config, { notify, onSent, onNote = () => {}, getVi
   let createMenu = () => {};
   let sendAt = null;
   const action = $('#action-button');
+  // The subject of a new letter, over the input while a mailbox is chosen (mailsubject.js, CONCEPT.md §8.5).
+  const mailSubject = createMailSubject(text.parentElement, text); // on top of the text, in its field
   const linkButton = $('#link-button');
   const attachButton = $('#attach-button');
   const linkPanel = $('#link-panel');
@@ -95,6 +98,7 @@ export function setupComposer(config, { notify, onSent, onNote = () => {}, getVi
   const draftText = () => (mode?.type === 'edit' ? '' : text.value.trim());
 
   function updateAction() {
+    mailSubject.show(outgoingChats(recipients.selected(), many));
     const send = hasDraft() || recorder.active() || pendingVoice || mode?.type === 'edit' ;
     action.dataset.mode = send ? 'send' : 'create';
     action.setAttribute('aria-label', recorder.active() ? 'Отправить голосовое' : send ? (intent() === 'task' && !outgoingChats(recipients.selected(), many).length ? 'Создать задачу' : 'Отправить') : 'Создать');
@@ -170,8 +174,9 @@ export function setupComposer(config, { notify, onSent, onNote = () => {}, getVi
     const target = continued && getViews().find((item) => item.id === continued.target);
     const view = mode?.type === 'reply' ? mode.view : undefined;
     const entries = await sendToChats(chats, { text: text.value.trim(), files: draftFiles.list().length, tags: tagRow.active(), tagging: tagRow.tagging(),
-      continuation: continued, continuedChat: target ? chatOf(target.event)?.key : null, replyView: view, config, recipients, notify, queue, sendAt, richText: rich.document() });
+      continuation: continued, continuedChat: target ? chatOf(target.event)?.key : null, replyView: view, config, recipients, notify, queue, sendAt, richText: rich.document(), subject: mailSubject.value() });
     if (!entries.length) { sendAt = null; return; }
+    mailSubject.clear();
     text.value = ''; sendAt = null; document.dispatchEvent(new Event('composer:sent'));
     if (mode) setMode(null);
     await sent(entries, continued);

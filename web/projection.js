@@ -16,6 +16,7 @@ export function sourceKey(event) {
   if (data.telegram) return `telegram:${data.telegram.account}`;
   if (data.viber || data.outbound?.connector === 'viber') return 'viber';
   if (data.whatsapp || data.outbound?.connector?.startsWith('whatsapp_')) return 'whatsapp';
+  if (data.email || data.outbound?.connector?.startsWith('email_')) return 'email';
   if (data.outbound?.connector === 'sms') return 'phone';
   if (data.outbound) return `telegram:${data.outbound.connector.replace(/^telegram_/, '')}`;
   if (event?.source === 'android_phone') return 'phone';
@@ -33,6 +34,17 @@ export function chatOf(event) {
   }
   if (data.outbound?.connector === 'viber') {
     return { key: `viber|${data.outbound.chat_id}`, account: 'viber', chat_id: data.outbound.chat_id, title: data.outbound.chat_title || data.outbound.chat_id, group: false };
+  }
+  // A mailbox chat (account `email_<key>`, CONCEPT.md §8.5) is the other side's address; it carries the subject and the
+  // letter to answer, so a reply goes «Re: …» in the same thread (outbound.js).
+  if (data.email) {
+    const m = data.email;
+    return { key: `${m.account}|${m.address}`, account: m.account, chat_id: m.address, title: (event.author !== 'me' && m.from_name) || m.address, group: false,
+      subject: m.subject, message_id: m.message_id };
+  }
+  if (data.outbound?.connector?.startsWith('email_')) {
+    const o = data.outbound;
+    return { key: `${o.connector}|${o.chat_id}`, account: o.connector, chat_id: o.chat_id, title: o.chat_title || o.chat_id, group: false, subject: o.subject };
   }
   // A WhatsApp chat (account `whatsapp_<account>`, the connector's name) is answered by its phone, like Viber;
   // without one (an anonymous LID address) it is keyed by its address and cannot be answered from the feed.

@@ -1,6 +1,8 @@
 // A contact as the address book shows it and the ways to reach them: the company and job (Google copies and
 // counterparties; a company the name already carries is not repeated), a call and a first message per number, and
 // the chats the contact already has. `contactName`, `contactWork`, `reachOptions` and `numberAccounts` are pure.
+import { emailTargets, targetText, boxFor, mailChat } from './emailtargets.js';
+import { mailboxes } from './mailbox.js';
 import { CHANNELS, accountInfo, channelBadge } from './channels.js';
 import { accountTitle } from './tgbubble.js';
 import { conversationParty } from './cardtalk.js';
@@ -75,6 +77,23 @@ export function contactActions(person, ctx) {
       return node;
     }));
     nodes.push(element('p', 'picker-section', number), chips);
+  }
+  // Letters (CONCEPT.md §8.5): the person's addresses and those of their companies, each with its mark.
+  const targets = emailTargets(person, ctx.counterparties ?? []);
+  if (targets.length) {
+    const chips = element('div', 'chips reach-chips');
+    for (const target of targets) {
+      const node = chip('button', { key: 'email', glyph: 'mail' }, targetText(target), `Написать письмо: ${target.address}${target.company ? ` (${target.company})` : ''}`);
+      node.type = 'button';
+      node.title = target.address;
+      node.onclick = () => {
+        const account = boxFor(target.address, ctx.conversations ?? [], mailboxes()); // read now: the list may come after the card
+        if (!account) { ctx.notify?.('Сначала добавьте почтовый ящик на экране «Система»'); return; }
+        ctx.writeTo?.(mailChat(target, account, target.company ? `${target.company} · ${target.label || target.address}` : contactName(person, ctx.counterparties)));
+      };
+      chips.append(node);
+    }
+    nodes.push(element('p', 'picker-section', 'Почта'), chips);
   }
   for (const item of reach.conversations) {
     const open = element('button', 'link-button card-link', `Открыть чат: ${item.title}`);

@@ -27,6 +27,8 @@ export function conversationOf(event: JournalEvent, parentOf?: (id: string) => J
 
 function ownKey(event: JournalEvent): string {
   const data = (event.payload.data ?? {}) as Record<string, any>;
+  if (data.email) return `mail:${data.email.address}`; // a letter: the other side's address (CONCEPT.md §8.5)
+  if (data.outbound?.connector?.startsWith('email_')) return `mail:${data.outbound.chat_id}`;
   if (data.viber) return data.viber.phone ? `tel:${data.viber.phone}` : `viber:${data.viber.chat}`;
   if (data.outbound?.connector === 'viber') return `tel:${data.outbound.chat_id}`;
   if (data.whatsapp) return data.whatsapp.phone ? `tel:${data.whatsapp.phone}` : `wa:${data.whatsapp.jid}`;

@@ -1494,6 +1494,34 @@ them, one session per account, like the WhatsApp linked device (§8.3, `deploy/W
 - **Switch-over:** both paths run for a week; the bots are then switched off on «Система» (the keys stay) and the
   window text disappears from the interface.
 
+### 8.5 E-mail as a channel (2026-12-06)
+
+The owner: «добавить в каналы почту, чтобы через email можно было общаться; выбрать в том числе email, привязанный к
+компании, связанной с собеседником; почт на человеке может быть несколько и на контрагенте тоже — пометки». Any
+mailbox, by IMAP and SMTP (owner's choice over a Google-only sign-in): a box on the owner's own domain works too.
+
+- **Boxes** are added on «Система» → «Почта»: address, IMAP and SMTP servers and ports (guessed from the address), login,
+  an app password. Kept in the data volume (`email/email-accounts.json`, mode 600), never in git or the journal; the
+  password is never shown again. Any number of boxes; each is a connector `email_<8 hex of the address>`.
+- **Reading:** INBOX idles for new letters, «Отправленные» are read every `sent_poll_s`; at the first connection only the
+  last `max_age_h` (registry/email.json). **Kept** are letters from or to an address the directory knows (a person's or a
+  company's) and letters in a thread I wrote in; the rest are not stored — «писали неизвестные: N» on «Система» says who,
+  so the owner can add the address to a contact. A letter is a `text` / `photo` / `file` event, `source: email`,
+  `data.email` — the box, the other side's address, from, to, cc, subject, Message-ID, In-Reply-To; the quoted history
+  under «… wrote:» / «> …» is cut off (`quoted: true`), the letter itself stays in the box. My letters sent from another
+  program come from «Отправленные» as mine.
+- **Conversation:** `mail:<address>` — one per address; a person's addresses are their points (`mail:` parties), so their
+  card and tasks find the letters like their phones and Telegram. The triage sees a letter as «[письмо «subject»] text».
+- **Writing:** a reply in a mail chat goes «Re: subject» in the same thread (In-Reply-To); a new letter gets a subject line
+  over the input. The reply is an `outbound` with `connector: email_*`, `chat_id` — the address, `subject`,
+  `in_reply_to`; class C, sent by SMTP, a copy appended to «Отправленные» (Gmail keeps its own); never sent twice.
+- **Addresses with marks:** a person and a company each have several addresses with a short mark (рабочий, личный,
+  бухгалтерия, заказы — suggestions in registry/capture.json); the first is the main one. A person's card offers to write
+  to their own addresses and to those of the companies where they have a role («ООО Ромашка · бухгалтерия»); the letter
+  goes from the box that last talked with that address, else the first box.
+- **Not now:** attachments in letters from Stream (text only, like the other channels); HTML letters; folders other than
+  INBOX and «Отправленные»; a Gmail sign-in without a password.
+
 ## 9. Growth through an AI analyst
 
 Once a week an analyst reads an export of the feed and the registry (through contracts, not the database) and

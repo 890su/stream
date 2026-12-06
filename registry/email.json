@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "max_age_h": 48,
+  "sent_poll_s": 120,
+  "pulse_s": 60,
+  "reconnect_max_s": 300,
+  "media_max_bytes": 20971520,
+  "unknown_kept": 50
+}

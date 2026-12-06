@@ -33,6 +33,9 @@ export function describe(event: JournalEvent, store: JournalStore): { text: stri
   const data = event.payload.data ?? {};
   const call = data.call as { direction: string; duration_s?: number; name?: string; number?: string } | undefined;
   if (call) text = `[звонок ${call.direction}${call.duration_s ? `, ${call.duration_s} с` : ''}, ${call.name || call.number || 'скрытый номер'}]`;
+  // A letter: its subject first (CONCEPT.md §8.5), the AI sees what it is about.
+  const mail = (data.email ?? data.outbound) as { subject?: string } | undefined;
+  if (mail?.subject) text = `[письмо «${mail.subject}»] ${text}`.trim();
   const media = event.payload.media ?? [];
   if (event.kind === 'voice') text = `[голосовое без расшифровки]${text ? ` ${text}` : ''}`;
   else if (media.length && !text) text = `[${event.kind === 'photo' ? 'фото' : 'файл'} без подписи]`;
@@ -46,6 +49,8 @@ export function from(event: JournalEvent): string {
     return phone?.name?.trim() || phone?.number || 'скрытый номер';
   }
   if (event.author === 'me') return 'владелец';
+  const mail = event.payload.data?.email as { from_name?: string; from?: string } | undefined; // a letter (CONCEPT.md §8.5)
+  if (mail) return mail.from_name || mail.from || event.author;
   const messenger = (event.payload.data?.viber ?? event.payload.data?.whatsapp) as { chat?: string } | undefined;
   if (messenger?.chat) return messenger.chat;
   const telegram = event.payload.data?.telegram as { from_name?: string; chat_title?: string } | undefined;

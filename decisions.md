@@ -2132,3 +2132,19 @@ N» в верхней строке, повтор названия вида в п
 **Affected:** `CONCEPT.md` §2.12, `deploy/GOOGLE.md`, `registry/google.json`, `src/google/calendarsync.ts`,
 `src/google/calendarwrite.ts`, `src/google/streamcalendar.ts`, `src/google/calendar.ts`, `src/server/google.ts`,
 `src/server/http.ts`, `web/planevents.js`, `web/eventsheet.js`, `web/dayplan.js`, `web/details.js`, `web/projection.js`.
+
+## 2026-12-06 — Почта как канал: IMAP/SMTP, адреса с пометками, `mail:` как сторона
+**What:** Ящики любых почт по IMAP/SMTP добавляются на «Системе» (пароль приложения хранится в томе данных, обратно не
+показывается). Письмо — событие `source: email` с `data.email` (Event v1, добавочно); ответ — `outbound` с
+`connector: email_*`, адресом в `chat_id` (шаблон расширен) и `subject` / `in_reply_to`. Новая сторона `mail:<адрес>`
+(схема, `src/tasks/parties.ts`, `web/parties.js`); адреса человека — его точки. У человека и контрагента — `emails` и
+`email_labels` (адрес → пометка до 40 символов), первый адрес — основной.
+**Why:** владелец: «через email общаться… выбрать в том числе email компании собеседника… пометки»; выбор — любой ящик,
+не только Gmail (2026-12-06).
+**Rejected:** вход Google для Gmail — не покрывает почту на своём домене; запись всех писем ящика — рассылки засорили бы
+ленту и разбор ИИ, поэтому только известные адреса и мои переписки.
+**Boundary:** только INBOX и «Отправленные»; из Stream уходит текст без вложений; новые зависимости — `imapflow`,
+`nodemailer`, `mailparser`, импортирует их только `src/email/transport.ts`.
+**Affected:** `CONCEPT.md` §8.5, `deploy/EMAIL.md`, `contracts/event.schema.json`, `src/contracts/email.ts`,
+`src/email/*`, `src/server/email.ts`, `src/store/email.ts`, `src/store/actions.ts`, `registry/email.json`,
+`web/emaillist.js`, `web/emailtargets.js`, `web/mailbox.js`, `web/mailsubject.js`, `web/outbound.js`, контакты.

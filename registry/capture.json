@@ -24,5 +24,6 @@
     { "field": "people", "kind": "person", "title": "Контакты", "icon": "person" },
     { "field": "counterparties", "kind": "counterparty", "title": "Организации", "icon": "group" },
     { "field": "tasks", "kind": "task", "title": "Задачи", "icon": "task" }
-  ]
+  ],
+  "email_marks": ["рабочий", "личный", "бухгалтерия", "заказы", "основной"]
 }

@@ -14,10 +14,11 @@ export function setSmsDelay(seconds) { if (Number.isFinite(seconds) && seconds >
 export function onCancelSend(fn) { cancelSend = fn; }
 // A WhatsApp account is named by its connector, `whatsapp_<account>` → «WhatsApp PL».
 export const accountTitle = (account) => account === 'viber' ? 'Viber' : account === 'sms' ? 'SMS'
+  : String(account).startsWith('email_') ? 'Почта'
   : String(account).startsWith('whatsapp_') ? `WhatsApp ${String(account).slice(9).toUpperCase()}`
   : accounts[account]?.title ?? `Telegram ${String(account).toUpperCase()}`;
 export const accountKeys = () => Object.keys(accounts);
-export const isMessenger = (event) => Boolean(event?.payload?.data?.telegram || event?.payload?.data?.viber || event?.payload?.data?.whatsapp || event?.payload?.data?.outbound);
+export const isMessenger = (event) => Boolean(event?.payload?.data?.telegram || event?.payload?.data?.viber || event?.payload?.data?.whatsapp || event?.payload?.data?.email || event?.payload?.data?.outbound);
 
 const SKIPPED = { too_large: 'слишком большой', unsupported: 'формат не сохраняется', failed: 'не скачался' };
 const DELIVERY = { proposed: 'ждёт подтверждения', approved: 'отправляется…', running: 'отправляется…', done: '✓ в Telegram', failed: 'не отправлено', rejected: 'отменено' };
@@ -46,6 +47,13 @@ export function messengerLabel(event) {
     const rest = `${v.chat}${v.phone && v.phone !== v.chat ? ` · ${v.phone}` : ''}`;
     return { head: `Viber · ${rest}`, lead: '', rest, incoming: event.author !== 'me', outbound: false, forward: null, skipped: null };
   }
+  // A letter: «Почта · name <address>» and its subject (CONCEPT.md §8.5).
+  if (data.email) {
+    const m = data.email;
+    const who = event.author === 'me' ? `→ ${m.address}` : m.from_name ? `${m.from_name} <${m.address}>` : m.address;
+    const rest = `${who}${m.subject ? ` · «${m.subject}»` : ''}`;
+    return { head: `Почта · ${rest}`, lead: '', rest, incoming: event.author !== 'me', outbound: false, forward: null, skipped: null };
+  }
   if (data.whatsapp) {
     const w = data.whatsapp;
     const rest = `${w.chat}${w.phone && w.phone !== w.chat ? ` · ${w.phone}` : ''}`;
@@ -63,7 +71,7 @@ export function messengerLabel(event) {
 }
 
 export const deliveryText = (delivery) => (delivery?.connector === 'sms' && SMS_WAITING[delivery.status]) || (delivery?.status === 'done'
-  && (DONE_IN[delivery.connector] ?? (String(delivery.connector).startsWith('whatsapp_') ? '✓ в WhatsApp' : null))) || DELIVERY[delivery?.status] || '';
+  && (DONE_IN[delivery.connector] ?? (String(delivery.connector).startsWith('whatsapp_') ? '✓ в WhatsApp' : String(delivery.connector).startsWith('email_') ? '✓ отправлено письмом' : null))) || DELIVERY[delivery?.status] || '';
 
 function element(tag, className, text) {
   const node = document.createElement(tag);

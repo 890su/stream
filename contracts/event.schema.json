@@ -525,6 +525,25 @@
                 }
               }
             },
+            "email": {
+              "type": "object",
+              "description": "A letter read from the owner's mailbox by IMAP (CONCEPT.md 8.5): the box, the other side's address, the headers that thread it. Only with source: email.",
+              "required": ["account", "address", "from", "subject", "message_id", "received_at"],
+              "additionalProperties": false,
+              "properties": {
+                "account": { "type": "string", "pattern": "^email_[a-z0-9]{4,16}$", "description": "The mailbox's connector." },
+                "address": { "type": "string", "maxLength": 254, "pattern": "^[^\\s@]+@[^\\s@]+$", "description": "The other side: the sender of a letter to me, the first recipient of mine." },
+                "from": { "type": "string", "maxLength": 254 },
+                "from_name": { "type": "string", "maxLength": 200 },
+                "to": { "type": "array", "maxItems": 50, "items": { "type": "string", "maxLength": 254 } },
+                "cc": { "type": "array", "maxItems": 50, "items": { "type": "string", "maxLength": 254 } },
+                "subject": { "type": "string", "maxLength": 500 },
+                "message_id": { "type": "string", "minLength": 1, "maxLength": 500 },
+                "in_reply_to": { "type": "string", "maxLength": 500 },
+                "quoted": { "type": "boolean", "description": "The quoted history under the new text was cut off." },
+                "received_at": { "type": "string", "format": "date-time" }
+              }
+            },
             "outbound": {
               "type": "object",
               "description": "The owner's reply to be sent outside (CONCEPT.md 8.2): writing it creates a class C action for the connector. Only on kind: text by me. Telegram: chat_id is the chat's number; Viber (connector viber), WhatsApp (connectors whatsapp_*) and SMS (connector sms, sent by the phone companion): the phone.",
@@ -541,8 +560,10 @@
                 },
                 "chat_id": {
                   "type": "string",
-                  "pattern": "^(-?[0-9]{1,20}|\\+[0-9]{6,15})$"
+                  "pattern": "^(-?[0-9]{1,20}|\\+[0-9]{6,15}|[^\\s@]{1,64}@[^\\s@]{1,190})$"
                 },
+                "subject": { "type": "string", "maxLength": 500, "description": "E-mail (connectors email_*): the subject of the letter." },
+                "in_reply_to": { "type": "string", "maxLength": 500, "description": "E-mail: the Message-ID of the letter this one answers." },
                 "chat_title": {
                   "type": "string"
                 },
@@ -673,6 +694,7 @@
                 "name": { "type": "string", "pattern": "^\\S[^\\n]{0,119}$" },
                 "phones": { "type": "array", "items": { "type": "string", "maxLength": 200 } },
                 "emails": { "type": "array", "items": { "type": "string", "maxLength": 200 } },
+                "email_labels": { "type": "object", "description": "A short mark per address (2026-12-06): рабочий, личный, бухгалтерия…; the first address is the main one." },
                 "telegram": { "type": "array", "items": { "type": "string", "maxLength": 200 } },
                 "addresses": { "type": "array", "items": { "type": "string", "maxLength": 200 } },
                 "note": { "type": "string", "maxLength": 1000 },
@@ -721,6 +743,8 @@
                 "address": { "type": "string", "maxLength": 200 },
                 "side": { "type": ["string", "null"], "enum": ["pl", "by", null] },
                 "tax_id": { "type": "string", "maxLength": 30 },
+                "emails": { "type": "array", "maxItems": 20, "items": { "type": "string", "maxLength": 200 }, "description": "The company's addresses (2026-12-06); the first is the main one." },
+                "email_labels": { "type": "object", "description": "A short mark per address: бухгалтерия, заказы…" },
                 "status": { "enum": ["active", "archived"] }
               }
             },
@@ -976,7 +1000,7 @@
                 "counterparty_hint": { "type": ["string", "null"], "maxLength": 120, "description": "The triage's name for a new counterparty: a firm or an address." },
                 "repeat": { "type": ["object", "null"], "additionalProperties": false, "required": ["every", "n"], "description": "A repeating task (2026-11-20): closing it makes the next one, its dates moved by the step.",
                   "properties": { "every": { "enum": ["day", "week", "month", "year"] }, "n": { "type": "integer", "minimum": 1, "maximum": 30 } } },
-                "muted": { "type": "array", "description": "Participants switched off in the task card: answers from the task do not go to them (2026-11-19).", "items": { "type": "string", "pattern": "^(?=.{1,120}$)(?:me|ai|system|tg:\\d+|tel:\\+\\d+|group:tg:-?\\d+|name:\\S.*)$" } },
+                "muted": { "type": "array", "description": "Participants switched off in the task card: answers from the task do not go to them (2026-11-19).", "items": { "type": "string", "pattern": "^(?=.{1,120}$)(?:me|ai|system|tg:\\d+|tel:\\+\\d+|group:tg:-?\\d+|mail:[^\\s@]+@[^\\s@]+|name:\\S.*)$" } },
                 "report": {
                   "type": "object",
                   "description": "What the owner reported on closing: fields from registry/tasks.json report_fields, currency, missing (fields left empty)."
@@ -991,20 +1015,20 @@
                         "string",
                         "null"
                       ],
-                      "pattern": "^(?=.{1,120}$)(?:me|ai|system|tg:\\d+|tel:\\+\\d+|group:tg:-?\\d+|name:\\S.*)$"
+                      "pattern": "^(?=.{1,120}$)(?:me|ai|system|tg:\\d+|tel:\\+\\d+|group:tg:-?\\d+|mail:[^\\s@]+@[^\\s@]+|name:\\S.*)$"
                     },
                     "responsible": {
                       "type": [
                         "string",
                         "null"
                       ],
-                      "pattern": "^(?=.{1,120}$)(?:me|ai|system|tg:\\d+|tel:\\+\\d+|group:tg:-?\\d+|name:\\S.*)$"
+                      "pattern": "^(?=.{1,120}$)(?:me|ai|system|tg:\\d+|tel:\\+\\d+|group:tg:-?\\d+|mail:[^\\s@]+@[^\\s@]+|name:\\S.*)$"
                     },
                     "executors": {
                       "type": "array",
                       "items": {
                         "type": "string",
-                        "pattern": "^(?=.{1,120}$)(?:me|ai|system|tg:\\d+|tel:\\+\\d+|group:tg:-?\\d+|name:\\S.*)$"
+                        "pattern": "^(?=.{1,120}$)(?:me|ai|system|tg:\\d+|tel:\\+\\d+|group:tg:-?\\d+|mail:[^\\s@]+@[^\\s@]+|name:\\S.*)$"
                       }
                     },
                     "controller": {
@@ -1012,20 +1036,20 @@
                         "string",
                         "null"
                       ],
-                      "pattern": "^(?=.{1,120}$)(?:me|ai|system|tg:\\d+|tel:\\+\\d+|group:tg:-?\\d+|name:\\S.*)$"
+                      "pattern": "^(?=.{1,120}$)(?:me|ai|system|tg:\\d+|tel:\\+\\d+|group:tg:-?\\d+|mail:[^\\s@]+@[^\\s@]+|name:\\S.*)$"
                     },
                     "watchers": {
                       "type": "array",
                       "items": {
                         "type": "string",
-                        "pattern": "^(?=.{1,120}$)(?:me|ai|system|tg:\\d+|tel:\\+\\d+|group:tg:-?\\d+|name:\\S.*)$"
+                        "pattern": "^(?=.{1,120}$)(?:me|ai|system|tg:\\d+|tel:\\+\\d+|group:tg:-?\\d+|mail:[^\\s@]+@[^\\s@]+|name:\\S.*)$"
                       }
                     },
                     "members": {
                       "type": "array",
                       "items": {
                         "type": "string",
-                        "pattern": "^(?=.{1,120}$)(?:me|ai|system|tg:\\d+|tel:\\+\\d+|group:tg:-?\\d+|name:\\S.*)$"
+                        "pattern": "^(?=.{1,120}$)(?:me|ai|system|tg:\\d+|tel:\\+\\d+|group:tg:-?\\d+|mail:[^\\s@]+@[^\\s@]+|name:\\S.*)$"
                       }
                     },
                     "counterparty": {
@@ -1033,7 +1057,7 @@
                         "string",
                         "null"
                       ],
-                      "pattern": "^(?=.{1,120}$)(?:me|ai|system|tg:\\d+|tel:\\+\\d+|group:tg:-?\\d+|name:\\S.*)$"
+                      "pattern": "^(?=.{1,120}$)(?:me|ai|system|tg:\\d+|tel:\\+\\d+|group:tg:-?\\d+|mail:[^\\s@]+@[^\\s@]+|name:\\S.*)$"
                     }
                   }
                 },
@@ -1051,7 +1075,7 @@
                   "properties": {
                     "party": {
                       "type": "string",
-                      "pattern": "^(?=.{1,120}$)(?:me|ai|system|tg:\\d+|tel:\\+\\d+|group:tg:-?\\d+|name:\\S.*)$"
+                      "pattern": "^(?=.{1,120}$)(?:me|ai|system|tg:\\d+|tel:\\+\\d+|group:tg:-?\\d+|mail:[^\\s@]+@[^\\s@]+|name:\\S.*)$"
                     },
                     "since": {
                       "type": "string",
@@ -1120,7 +1144,7 @@
                   "properties": {
                     "by": {
                       "type": "string",
-                      "pattern": "^(?=.{1,120}$)(?:me|ai|system|tg:\\d+|tel:\\+\\d+|group:tg:-?\\d+|name:\\S.*)$"
+                      "pattern": "^(?=.{1,120}$)(?:me|ai|system|tg:\\d+|tel:\\+\\d+|group:tg:-?\\d+|mail:[^\\s@]+@[^\\s@]+|name:\\S.*)$"
                     },
                     "due": {
                       "type": "string",

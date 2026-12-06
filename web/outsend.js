@@ -10,12 +10,12 @@ const whereOf = (chat) => (chat.account === 'viber' ? 'Viber' : chat.account ===
 // only to the chat it belongs to (outboundData). `replyView` is the quoted message, if any. In a broadcast the quote and
 // the continuation (`continuedChat` — the chat key of the continued message) go only to the entry in that message's own
 // chat: the others continue nothing of someone else's conversation.
-export async function broadcastEntries(chats, { text, tags, tagging, continuation, continuedChat = null, replyView, config, sendAt, richText }) {
+export async function broadcastEntries(chats, { text, tags, tagging, continuation, continuedChat = null, replyView, config, sendAt, richText, subject = '' }) {
   const broadcast = chats.length > 1 ? crypto.randomUUID() : undefined;
   const quoted = replyView ? chatOf(replyView.event)?.key : null;
   const entries = [];
   for (const chat of chats) {
-    const outbound = { ...outboundData(chat, replyView, config), ...(sendAt ? { send_at: sendAt } : {}) };
+    const outbound = { ...outboundData(chat, replyView, config, { subject }), ...(sendAt ? { send_at: sendAt } : {}) };
     const own = (key) => !broadcast || chat.key === key;
     entries.push(await makeEntry({ kind: 'text', text, tags, tagging, richText, continuation: own(continuedChat) ? continuation : undefined,
       outbound: broadcast ? { ...outbound, broadcast } : outbound, replyTo: replyView && own(quoted) ? replyView.id : undefined }));
@@ -61,7 +61,7 @@ export function skipNotice(skipped, sentCount, total) {
 // Queues the message to every chat that passes its checks. Everything not sent (a failed check, a failed queueing) is
 // reported in one notice naming the people; the rest stay queued. Returns the queued entries — empty when nothing was
 // sent, so the caller keeps the draft.
-export async function sendToChats(chats, { text, files, tags, tagging, continuation, continuedChat, replyView, config, recipients, notify, queue, sendAt, richText }) {
+export async function sendToChats(chats, { text, files, tags, tagging, continuation, continuedChat, replyView, config, recipients, notify, queue, sendAt, richText, subject = '' }) {
   const first = chats[0];
   if (files) { notify(`В ${whereOf(first)} уходит только текст: уберите вложения или адресата`); return []; }
   if (!text) { notify(`Напишите текст: в ${whereOf(first)} уходит только текст`); return []; }
@@ -73,7 +73,7 @@ export async function sendToChats(chats, { text, files, tags, tagging, continuat
   }
   const queued = [];
   if (allowed.length) {
-    const entries = await broadcastEntries(allowed, { text, tags, tagging, continuation, continuedChat, replyView, config, sendAt, richText });
+    const entries = await broadcastEntries(allowed, { text, tags, tagging, continuation, continuedChat, replyView, config, sendAt, richText, subject });
     for (const [index, entry] of entries.entries()) {
       try { await queue(entry); queued.push(entry); } catch (error) {
         const title = allowed[index].title;

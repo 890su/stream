@@ -2,6 +2,7 @@
 // contact's chats (contactacts.js); then name, phones, e-mail, Telegram, addresses, a note — each
 // edited in place and saved as a `contact_change` with the changed field; job titles at counterparties (a tap opens
 // the counterparty); open tasks through the person's points. Pure helpers are tested in node.
+import { emailBlock } from './emaillist.js';
 import { ROLE_KEYS } from './parties.js';
 import { isOpen } from './taskfold.js';
 import { holding } from './holdrender.js';
@@ -50,7 +51,8 @@ export function personTasks(person, tasks) {
   return tasks.filter((task) => isOpen(task) && ROLE_KEYS.some((key) => [task.roles?.[key]].flat().some((party) => points.has(party))));
 }
 
-const FIELDS = [['phones', 'Телефоны'], ['emails', 'Почта'], ['telegram', 'Telegram (id)'], ['addresses', 'Адреса']];
+// E-mail has its own block with marks (emaillist.js).
+const FIELDS = [['phones', 'Телефоны'], ['telegram', 'Telegram (id)'], ['addresses', 'Адреса']];
 
 // ctx: { counterparties, tasks, savePerson(id, change), onOpenCounterparty(id), onOpenTask(id), conversations,
 //   openChat(key), writeTo(chat) }
@@ -79,6 +81,7 @@ export function personCard(person, ctx) {
   if (person.status !== 'deleted') box.append(...contactActions(person, ctx));
   box.append(field('Имя', person.name, (name) => { if (name) save({ name: name.slice(0, 120) }); }));
   for (const [key, label] of FIELDS) box.append(field(label, person[key].join(', '), (text) => save({ [key]: splitList(text) }), { multiline: key === 'addresses' }));
+  box.append(emailBlock({ emails: person.emails, labels: person.emailLabels ?? {}, suggestions: ctx.emailMarks ?? [], onSave: (change) => save(change) }));
   box.append(field('Заметка', person.note, (note) => save({ note: note.slice(0, 1000) }), { multiline: true }));
 
   const copies = person.google ?? [];

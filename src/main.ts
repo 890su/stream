@@ -43,8 +43,10 @@ const secrets = new SecretStore(resolve(dataDir, 'secrets.json'));
 // Connections switched off on the System screen (src/switches.ts).
 const switches = new ConnectorSwitches(resolve(dataDir, 'switches.json'));
 // Google Calendar (deploy/GOOGLE.md): the owner's Google client — from the System screen or .env.
+// Mailboxes as a channel (CONCEPT.md §8.5, deploy/EMAIL.md): added on «Система», kept in <DATA_DIR>/email.
+const email = { dir: resolve(dataDir, 'email') };
 const google = { publicUrl: process.env.STREAM_PUBLIC_URL || 'https://stream.sekond.pl', dir: resolve(dataDir, 'google') };
-const server = createApp({ store, ownerToken, phoneToken, viberToken, telegram: { tokens, apiBase: process.env.TELEGRAM_API_BASE || undefined }, telegramUser: { root: resolve(dataDir, 'telegram-user') }, triage, whatsapp, google, secrets, switches, settings, live });
+const server = createApp({ store, ownerToken, phoneToken, viberToken, telegram: { tokens, apiBase: process.env.TELEGRAM_API_BASE || undefined }, telegramUser: { root: resolve(dataDir, 'telegram-user') }, triage, whatsapp, google, email, secrets, switches, settings, live });
 // Bind to loopback by default; the container sets HOST=0.0.0.0 and Docker publishes only on host loopback.
 const host = process.env.HOST || '127.0.0.1';
 server.listen(port, host, () => console.log(`Stream http://${host}:${port}`));

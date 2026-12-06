@@ -53,7 +53,7 @@ export function replyChats(conversation) {
   for (const view of conversation?.views ?? []) {
     if (view.deleted) continue;
     const data = view.event?.payload?.data ?? {};
-    if (!data.telegram && !data.viber && !data.whatsapp && !data.outbound && !data.sms && !data.call) continue;
+    if (!data.telegram && !data.viber && !data.whatsapp && !data.email && !data.outbound && !data.sms && !data.call) continue;
     const chat = chatOf(view.event) ?? callChatOf(view.event); // a call is answered by SMS to its number
     if (!chat || chat.chat_id === '' || chat.chat_id === undefined || chat.chat_id === null) continue;
     const last = view.event.ts;

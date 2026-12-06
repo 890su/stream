@@ -13,6 +13,7 @@ import { setupComposer } from './composer.js';
 import { setupFeed } from './feed.js';
 import { startSync, synchronize } from './outbox.js';
 import { refreshNow } from './refreshnow.js';
+import { loadMailboxes } from './mailbox.js';
 import { startLive } from './live.js';
 import { setupActions } from './actions.js';
 import { makeEntry, makeCorrection, makeProjectChange, makeTaskChange, makePersonChange, makeCounterpartyChange, makeGoalChange, makeDayReview } from './shared.js';
@@ -526,6 +527,8 @@ async function main() {
   await setupSettings(config, feed, () => live.reconnect(), { notify, drawer: () => drawer, system: () => system, updateFilter, openFeed: () => openFeed(),
     refreshNow: () => refreshNow({ synchronize, live, feed, notify, token: () => getSetting('ownerToken') }) });
   await registerWorker(feed, composer, notify);
+  // The mailboxes, for «Написать письмо» on a contact (mailbox.js, emailtargets.js).
+  void loadMailboxes(async (path) => { const response = await fetch(path, { headers: { Authorization: `Bearer ${await getSetting('ownerToken')}` } }); if (!response.ok) throw new Error('почта'); return response.json(); });
   startSync(config, notify);
   await feed.refresh();
   composer.refreshTags(); // frequent tags are known once the feed is loaded

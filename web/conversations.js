@@ -13,6 +13,9 @@ export function conversationOf(event) {
   const data = event?.payload?.data ?? {};
   if (event?.kind === 'system' || event?.kind === 'day_review' || event?.kind === 'correction' || event?.kind === 'triage_result' || event?.kind === 'task_change' || event?.kind === 'project_change'
     || event?.kind === 'contact_change' || event?.kind === 'counterparty_change' || event?.kind === 'context_change' || event?.kind === 'goal_change' || event?.kind === 'filter_change') return null;
+  // A letter: the conversation of the other side's address (CONCEPT.md §8.5).
+  if (data.email) return `mail:${data.email.address}`;
+  if (data.outbound?.connector?.startsWith('email_')) return `mail:${data.outbound.chat_id}`;
   if (data.viber) return data.viber.phone ? `tel:${data.viber.phone}` : `viber:${data.viber.chat}`;
   if (data.outbound?.connector === 'viber') return `tel:${data.outbound.chat_id}`;
   if (data.whatsapp) return data.whatsapp.phone ? `tel:${data.whatsapp.phone}` : `wa:${data.whatsapp.jid}`;

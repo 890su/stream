@@ -1,7 +1,8 @@
 // Parties and task roles (CONCEPT.md, P14): a party is a short string naming who takes part in a task.
 // Pure helpers shared by the contract check and the triage; a client copy lives in web/parties.js.
 // A party is at most 120 characters; a `name:` party starts with a non-space (same rule in contracts/event.schema.json).
-export const PARTY_PATTERN = /^(?=.{1,120}$)(?:me|ai|system|tg:\d+|tel:\+\d+|group:tg:-?\d+|name:\S.*)$/u;
+// `mail:<address>` — a person or a company by e-mail (CONCEPT.md §8.5, 2026-12-06).
+export const PARTY_PATTERN = /^(?=.{1,120}$)(?:me|ai|system|tg:\d+|tel:\+\d+|group:tg:-?\d+|mail:[^\s@]+@[^\s@]+|name:\S.*)$/u;
 export const ROLE_KEYS = ['author', 'responsible', 'executors', 'controller', 'watchers', 'counterparty', 'members'] as const;
 // Roles held by many parties; the others by one or none. `members` — plain participants, without a role (2026-11-19).
 export const LIST_ROLES: ReadonlySet<string> = new Set(['executors', 'watchers', 'members']);
@@ -17,6 +18,8 @@ export function partyOf(author: string): string {
   if (telegram) return `tg:${telegram[1]}`;
   // A Viber or WhatsApp sender: the phone when the messenger shows it (one person with their calls and SMS), else
   // the chat's name.
+  const mail = /^contact:email:([^\s@]+@[^\s@]+)$/.exec(author);
+  if (mail) return `mail:${mail[1]!.toLowerCase()}`;
   const messenger = /^contact:(?:viber|whatsapp):(.+)$/.exec(author);
   if (messenger) return /^\+\d+$/.test(messenger[1]!) ? `tel:${messenger[1]}` : `name:${messenger[1]!.trim().slice(0, 115)}`;
   return isParty(author) ? author : `name:${author}`;

@@ -55,3 +55,6 @@ body.has-draft .composer #voice-button { display: none; }
 .scheduled-send input, .scheduled-send h2 { width: 100%; }
 .expanded-editor .icon-button:focus-visible, .editor-options button:focus-visible, .composer-menu-item:focus-visible, .ai-tabs button:focus-visible { outline: 2px solid var(--link); outline-offset: -2px; }
 @media (max-width: 600px) { .expanded-editor { width: 100vw; margin: 0; } .composer #voice-button { width: 36px; } .composer .magic-button { width: 36px; } }
+/* The subject of a new letter (mailsubject.js). */
+.mail-subject { width: 100%; box-sizing: border-box; margin: 0 0 6px; min-height: 36px; padding: 6px 12px; font: inherit; border-radius: 12px; border: 1px solid var(--line, rgba(127,127,127,.35)); background: var(--panel); color: inherit; }
+.mail-subject[hidden] { display: none; }

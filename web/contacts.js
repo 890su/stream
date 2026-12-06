@@ -7,11 +7,13 @@ import { phoneNumber } from './parties.js';
 const order = (a, b) => a.ts.localeCompare(b.ts) || (a.received_at ?? '').localeCompare(b.received_at ?? '');
 const LISTS = ['phones', 'emails', 'telegram', 'addresses'];
 
-// The parties of a person: phones in one form, numeric Telegram ids; no duplicates.
+// The parties of a person: phones in one form, numeric Telegram ids, e-mail addresses (`mail:`, lower case,
+// CONCEPT.md §8.5); no duplicates.
 export function pointsOf(person) {
   const points = [
     ...person.phones.map(phoneNumber).filter((number) => number.replace('+', '').length >= 5).map((number) => `tel:${number}`),
     ...person.telegram.map((item) => String(item).trim()).filter((item) => /^\d+$/.test(item)).map((id) => `tg:${id}`),
+    ...(person.emails ?? []).map((item) => String(item).trim().toLowerCase()).filter((item) => /^[^\s@]+@[^\s@]+$/.test(item)).map((address) => `mail:${address}`),
   ];
   return [...new Set(points)];
 }
@@ -28,6 +30,7 @@ export function foldPeople(events) {
       people.set(id, person);
     }
     for (const key of ['name', 'note', 'status', 'roles', ...LISTS]) if (change[key] !== undefined) person[key] = change[key];
+    if (change.email_labels !== undefined) person.emailLabels = change.email_labels;
     if (change.google && event.source === 'google_contacts') {
       const next = change.google;
       person.google = [...(person.google ?? []).filter((copy) => copy.account !== next.account || copy.identity !== next.identity), next];
@@ -50,6 +53,9 @@ export function foldCounterparties(events) {
     }
     for (const key of ['kind', 'title', 'address', 'side', 'status']) if (change[key] !== undefined) counterparty[key] = change[key];
     if (change.tax_id !== undefined) counterparty.taxId = change.tax_id;
+    // Its addresses with marks (CONCEPT.md §8.5): a letter can go to the company the person works at.
+    if (change.emails !== undefined) counterparty.emails = change.emails;
+    if (change.email_labels !== undefined) counterparty.emailLabels = change.email_labels;
   }
   return [...counterparties.values()];
 }

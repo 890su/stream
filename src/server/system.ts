@@ -22,6 +22,7 @@ export function sourceTitle(source: string): string {
   if (account) return account.title;
   const own = Object.values(telegramConfig.accounts).find((item) => item.user_connector === source);
   if (own) return `${own.title} · ваш аккаунт`;
+  if (/^email_[a-z0-9]{4,16}$/.test(source)) return 'Почта'; // a mailbox (CONCEPT.md §8.5); its address is on «Система»
   return source === 'android_phone' ? 'Телефон (звонки и SMS)' : source === 'ai_triage' ? 'Разбор задач (ИИ)' : source === 'viber' ? 'Viber' : source === 'google_calendar' ? 'Google Календарь' : source;
 }
 

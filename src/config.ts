@@ -88,3 +88,9 @@ export const pulseConfig = JSON.parse(readFileSync(new URL('../registry/pulse.js
 export const contextsConfig = JSON.parse(readFileSync(new URL('../registry/contexts.json', import.meta.url), 'utf8')) as {
   defaults: { id: string; key: string; title: string; pos: number }[];
 };
+
+// E-mail as a channel (CONCEPT.md §8.5): the oldest letter read at the first connection, how often «Отправленные» are
+// read, the pulse, the reconnect ceiling, the file limit, how many unknown senders the System screen keeps.
+export const emailConfig = JSON.parse(readFileSync(new URL('../registry/email.json', import.meta.url), 'utf8')) as {
+  version: number; max_age_h: number; sent_poll_s: number; pulse_s: number; reconnect_max_s: number; media_max_bytes: number; unknown_kept: number;
+};

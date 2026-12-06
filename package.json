@@ -15,13 +15,18 @@
     "golden": "node --disable-warning=ExperimentalWarning scripts/golden.ts"
   },
   "devDependencies": {
+    "@types/mailparser": "^3.9.0",
     "@types/node": "^24",
+    "@types/nodemailer": "^8.0.2",
     "@types/qrcode": "1.5.6",
     "typescript": "^5.9"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "1.4.0",
     "baileys": "7.0.0-rc14",
+    "imapflow": "2.12.2",
+    "mailparser": "3.15.2",
+    "nodemailer": "10.6.4",
     "prebuilt-tdlib": "^0.1008071.0",
     "qrcode": "1.5.4",
     "tdl": "8.1.0"

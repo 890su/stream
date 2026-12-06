@@ -28,10 +28,13 @@ export class ActionStore {
 
   // Called inside the event's write transaction: the reply and its action exist together or not at all.
   fromEvent(event: JournalEvent, at: string): void {
-    const outbound = event.payload.data?.outbound as { connector: string; chat_id: string; reply_to_message_id?: number; send_at?: string } | undefined;
+    const outbound = event.payload.data?.outbound as { connector: string; chat_id: string; reply_to_message_id?: number; send_at?: string; subject?: string; in_reply_to?: string } | undefined;
     if (!outbound) return;
     const params: Record<string, unknown> = { chat_id: outbound.chat_id, text: event.payload.text };
     if (outbound.reply_to_message_id) params.reply_to_message_id = outbound.reply_to_message_id;
+    // A letter (CONCEPT.md §8.5): its subject and the letter it answers.
+    if (outbound.subject) params.subject = outbound.subject;
+    if (outbound.in_reply_to) params.in_reply_to = outbound.in_reply_to;
     if (outbound.send_at) params.send_at = new Date(outbound.send_at).toISOString();
     this.#db.prepare(`INSERT OR IGNORE INTO actions (id, connector, operation, params, risk_class, status, idempotency_key, source_event, created_at, updated_at)
       VALUES (?, ?, 'send_message', ?, 'C', 'approved', ?, ?, ?, ?)`)

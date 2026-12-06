@@ -19,6 +19,7 @@ import { system, watchSilence } from './system.ts';
 import { staticFile } from './static.ts';
 import { LiveFeed } from './live.ts';
 import type { GoogleOptions } from './google.ts';
+import { createMail, type EmailOptions } from './email.ts';
 import type { SecretStore } from '../secrets.ts';
 import { secretsRoute } from './secrets.ts';
 import { ConnectorSwitches } from '../switches.ts';
@@ -43,12 +44,13 @@ const bearer = (value: string) => createHash('sha256').update(`Bearer ${value}`)
 // secrets (optional) — keys entered on the System screen (src/secrets.ts): the Google client, the bot tokens, the AI
 // key, used over .env and applied at once. switches (optional) — connections switched off there (src/switches.ts).
 // The connections themselves run in src/server/connectors.ts.
-export function createApp({ store, ownerToken, phoneToken, viberToken, telegram, telegramUser, triage, whatsapp, google, secrets, switches, settings, live: liveFeed }: {
+export function createApp({ store, ownerToken, phoneToken, viberToken, telegram, telegramUser, triage, whatsapp, google, email, secrets, switches, settings, live: liveFeed }: {
   store: JournalStore; ownerToken: string; phoneToken?: string; viberToken?: string; telegram?: { tokens: Record<string, string>; apiBase?: string };
   triage?: TriageOptions;
   whatsapp?: { accounts: string[]; authRoot: string; factory?: SocketFactory; retryMs?: number };
   telegramUser?: { root: string; factory?: TgFactory; retryMs?: number };
   google?: GoogleOptions;
+  email?: EmailOptions; // mailboxes as a channel (CONCEPT.md §8.5, deploy/EMAIL.md)
   secrets?: SecretStore;
   switches?: ConnectorSwitches;
   live?: LiveFeed; // shared with the start-up migration (src/tasks/topicsgone.ts); one is made when absent
@@ -62,6 +64,7 @@ export function createApp({ store, ownerToken, phoneToken, viberToken, telegram,
   const expectedViber = viberToken === undefined ? undefined : bearer(viberToken);
   const live = liveFeed ?? new LiveFeed();
   const connections = createConnections({ store, live, ownerToken, telegram, telegramUser, whatsapp, triage, google, secrets, switches });
+  const mail = email ? createMail({ store, live, options: email }) : null;
   const { bots, sessions, whatsappClients, google: googleConnector } = connections;
   // A channel that sends from a device (the phone, the Viber bridge) switched off answers 503: the device keeps its
   // queue and sends it once the channel is on again (both retry on 5xx).
@@ -184,6 +187,10 @@ export function createApp({ store, ownerToken, phoneToken, viberToken, telegram,
           if (url.pathname === '/api/google/contacts' && request.method === 'GET') { json(response, 200, { configured: false, accounts: [] }); return; }
           if (url.pathname === '/api/google/connect') throw new HttpError(409, 'Google не настроен: нет STREAM_GOOGLE_CLIENT_ID и STREAM_GOOGLE_CLIENT_SECRET в /srv/stream/.env (deploy/GOOGLE.md)');
         }
+        if (url.pathname.startsWith('/api/email/')) {
+          if (mail && await mail.route(request, response, url)) return;
+          throw new HttpError(404, 'Почта на этом сервере не настроена');
+        }
         if (url.pathname === '/api/recipients' && request.method === 'GET') { json(response, 200, { recipients: store.recipients.list(), sessions: sessions.filter((item) => item.ready).map((item) => item.account) }); return; }
         if (url.pathname === '/api/events') return await events(request, response, url, store, live, (event) => {
           // A directive tag on a message already triaged, or my answer in words to the AI's question: the session goes to
@@ -225,7 +232,7 @@ export function createApp({ store, ownerToken, phoneToken, viberToken, telegram,
     }
   });
   const stopWatching = watchSilence(store, live, () => switches?.off() ?? []);
-  server.on('listening', () => connections.start());
-  server.on('close', () => { stopWatching(); connections.stop(); });
+  server.on('listening', () => { connections.start(); mail?.start(); });
+  server.on('close', () => { stopWatching(); connections.stop(); mail?.stop(); });
   return server;
 }

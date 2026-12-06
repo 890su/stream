@@ -335,7 +335,7 @@ export function setupDetails({ feed, composer, notify, doneCards, config, quick,
     if (current.kind === 'person' || current.kind === 'counterparty') {
       // The directory's cards (contacts design §6).
       const dir = directory();
-      const cardCtx = { ...dir, ...reach, conversations: feed.conversations(), tasks: feed.tasks(), onOpenPerson: openPerson, onOpenCounterparty: openCounterparty, onOpenTask: openTask };
+      const cardCtx = { ...dir, ...reach, notify, emailMarks: config.email_marks ?? [], conversations: feed.conversations(), tasks: feed.tasks(), onOpenPerson: openPerson, onOpenCounterparty: openCounterparty, onOpenTask: openTask };
       const item = (current.kind === 'person' ? dir.people : dir.counterparties).find((entry) => entry.id === current.id);
       // Just created: the feed folds it on its next render, which redraws this panel.
       if (!item) { heading.textContent = 'Сохраняется…'; body.replaceChildren(); return; }

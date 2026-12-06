@@ -3,6 +3,7 @@
 import { peopleOf } from './contacts.js';
 import { isOpen } from './taskfold.js';
 import { holding } from './holdrender.js';
+import { emailBlock } from './emaillist.js';
 
 function element(tag, className, text) {
   const node = document.createElement(tag);
@@ -49,6 +50,8 @@ export function counterpartyCard(counterparty, ctx) {
   sides.append(element('span', 'picker-section', 'Сторона'),
     ...SIDES.map(([value, label]) => button(`chip ${counterparty.side === value ? 'on' : 'suggest'}`, label, () => save({ side: value }))));
   box.append(name, sides);
+  // Its addresses with marks (CONCEPT.md §8.5): a letter to the company of a person goes here.
+  box.append(emailBlock({ emails: counterparty.emails ?? [], labels: counterparty.emailLabels ?? {}, suggestions: ctx.emailMarks ?? [], onSave: (change) => save(change) }));
 
   const people = peopleOf(counterparty.id, ctx.people);
   box.append(element('p', 'picker-section', 'Люди'));

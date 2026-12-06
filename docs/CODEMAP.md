@@ -24,11 +24,18 @@ the device (`web/projection.js`, `web/taskfold.js`, `web/conversations.js`) — 
 | `main.ts` | entry: `.env`, store, HTTP, bots, WhatsApp (`STREAM_WA_<ACCOUNT>_ENABLED`), triage | — |
 | `config.ts` | registry files loaded at start | `captureConfig`, `tagConfig`, `telegramConfig`, `whatsappConfig`, `tasksConfig`, `conversationsConfig`, `filtersConfig`, `composerConfig` |
 | `ids.ts` | name-based UUIDs (idempotent ids) | `nameId` |
+| **email/** (§8.5, deploy/EMAIL.md) | a mailbox as a channel, in this process | |
+| `email/transport.ts` | the only file importing imapflow, nodemailer, mailparser: IMAP (INBOX idles, «Отправленные» on demand), SMTP send with a copy to Sent | `createMailbox` |
+| `email/client.ts` | one box: reconnects, first reading of `max_age_h`, new letters, Sent poll, replies one at a time, unknown senders, state | `EmailClient` |
+| `email/convert.ts` | pure: the new text (quotes cut), kept or not (known address, my thread), the event | `stripQuoted`, `keeps`, `mailEvent` |
+| `email/accounts.ts` | the boxes in `email-accounts.json` (600), never listed with the password; key `email_<8 hex>` | `EmailAccounts`, `accountProblem`, `keyOf` |
+| `email/types.ts` | the narrow shapes (`Mailbox`, `ParsedMail`, `MailAccount`) | types |
 | `backup.ts` | nightly copy of DB and media | — |
 | **contracts/** | | |
 | `richtext.ts` | structured rich-document types, allowed event kinds and agreement with the plain-text fallback | `RichDocument`, `richText`, `checkRichText` |
 | `validate.ts` | Event type + JSON Schema interpreter | `JournalEvent`, `validateEvent` |
 | `correction.ts` | owner corrections: ops (incl. the queue's `snooze` with `until`, `requeue` and their undo, and `read`), link targets | `CORRECTION_OPS`, `checkCorrection*` |
+| `email.ts` / `review.ts` | a letter only from source email, a reply to a box needs an address and a subject, address marks; the day review is the owner's and no message | `checkEmail`, `checkReview` |
 | `tagging.ts` / `phone.ts` / `telegram.ts` / `viber.ts` / `whatsapp.ts` / `task.ts` | kind-specific payload rules (task: closing report by the registry; Viber and WhatsApp: replies by phone only) | `check*`, `whatsappAccountOf` |
 | **server/** | | |
 | `http.ts` | auth, routing (incl. «✨» — `/api/triage/again`, `/api/tasks/:id/recheck`), starts bots, WhatsApp clients and triage | `createApp` |
@@ -37,6 +44,7 @@ the device (`web/projection.js`, `web/taskfold.js`, `web/conversations.js`) — 
 | `share.ts` | Android share target | `share` |
 | `phone.ts` | `/api/phone/*` calls, SMS, notes (§8.1); SMS out — `actions/next` (held up to 50 s, the phone's pulse; a send not confirmed in 10 min fails) and `actions/<id>` (the phone's report) | `phone`, `phoneEventId` |
 | `viber.ts` | `/api/viber/*` for the Viber bridge on the agent desktop: messages, pulse, reply actions one by one, hello (deploy/DESKTOP.md) | `viber`, `viberMessage` |
+| `email.ts` | `/api/email/accounts`: the boxes (never a password), add, remove; one client per box | `createMail` |
 | `secrets.ts` | `/api/secrets`: the keys of the System screen — list what is set (never a value), set one, remove one | `secretsRoute` |
 | `connectors.ts` | the connections running in the server — Telegram bots, WhatsApp clients, the triage, Google — started, stopped and restarted by keys and switches; switching is written to the feed | `createConnections` |
 | `google.ts` | Google Calendar routes and signed OAuth callback shared with Google Contacts; distinct grants and token stores; calendar events for «План», show/hide, disconnect and health | `createGoogle` |
@@ -52,6 +60,7 @@ the device (`web/projection.js`, `web/taskfold.js`, `web/conversations.js`) — 
 | `schema.sql` | tables: events, media, actions, source_status, tg_*, triaged, ai_usage | |
 | `actions.ts` | outbound actions: create from event, durable `send_at` eligibility, take, finish, cancel, retry | `ActionStore` |
 | `status.ts` | pulse / state of sources (System screen) | `StatusStore` |
+| `email.ts` | whether a letter answers one the journal has (kept, or sent from the feed) | `EmailQueries` |
 | `telegram.ts` | exclusions, forward origin, albums, 24 h window | `TelegramQueries` |
 | `viber.ts` | my own Viber message read back again with another key (its OCR'd time read differently): the one already written | `ViberQueries` |
 | `connections.ts` | bot connections, owner trust, groups | `ConnectionStore` |
@@ -81,6 +90,9 @@ the device (`web/projection.js`, `web/taskfold.js`, `web/conversations.js`) — 
 | `contact-import.ts` | matches Google copies by identity, phone or email; guards manual fields and produces contact changes and candidates for review | `planGoogleImport` |
 | `src/store/google-contacts.ts` | per-account cursors and source copies; JournalStore commits them with derived contact events in a single transaction | `GoogleContactStore` |
 | `oauth.ts` | signed state, sign-in URL, code → tokens, refresh tokens per account in the data volume (mode 600), access tokens cached; revoked → `NeedsLogin` | `GoogleAccounts`, `authUrl`, `exchangeCode`, `signState` |
+| `calendarsync.ts` | pure: a task as an event of «Stream», an event read back, one reconciliation round against the last agreed | `specOf`, `remoteSpec`, `reconcile` |
+| `calendarwrite.ts` | create, change, delete, list one calendar's events, make a calendar | `CalendarWriter`, `eventProblem` |
+| `streamcalendar.ts` | the «Stream» round: find or make the calendar, apply the plan, keep `google-calendar-sync.json` | `StreamCalendar` |
 | `calendar.ts` | the poll: calendar lists and events of the visible calendars over `window_days`, a shared calendar once, shown/hidden kept in `settings.json`, last good events kept on errors | `CalendarPoller`, `normalizeEvent` |
 | **tasks/** (§2.8) | | |
 | `planner.ts` | planner interface, structured results and the instruction (v21): tasks (a repeat of a closed record — `repeat_of`), optional `conversation_only` ids, `questions` when unsure where messages belong; directive tags on messages | `Planner`, `PLAN_SCHEMA` |
@@ -219,6 +231,12 @@ the device (`web/projection.js`, `web/taskfold.js`, `web/conversations.js`) — 
 | `convlist.js` / `convtasks.js` | a tile of the queue: left — channel icon + caption, contact, the task line (tilespread.js), two lines of the last message; right — time, unread badge, hourglass with the waiting time (no buttons: swipes); a small line «контрагент · метки» — or «❓ …», the AI's newest waiting question, read from the questions directly (`tileFacts`, `tileTask`, `pickTask`, `convRow`); task plaques on top of a conversation (the «Готово» mark and swipes, status, executor, due) |
 | `projection.js` | pure: events → message views (corrections — `read` marks its message `read`/`readAt`, `answer_question` marks its message `decided`, delivery, context-only results), sources, chats, topics |
 | `bubble.js` | forwarded source link and one message bubble (text, media, meta); no task mark or link marks since 2026-12-06 |
+| `refreshnow.js` | ⋮ → «Обновить сейчас»: queue, live stream, journal, calendars |
+| `dayload.js` / `dayreview.js` | the day's load by estimates; the evening review (tile after `review.evening_at`, window, `day_review`) |
+| `itemdrag.js` | the manual order of subtasks (⠿ drag, arrows) as `items_order` |
+| `planevents.js` / `eventsheet.js` | the plan's Google events: load, which calendars I may write to; the window to add, change, delete an event |
+| `emaillist.js` / `emailtargets.js` | addresses with marks on a card; where a letter to a person can go (own and their companies') |
+| `mailbox.js` / `mailsubject.js` | «Почта» on «Система» (boxes, unknown senders, add); the subject line of a new letter |
 | `phonebubble.js` / `tgbubble.js` | call/SMS and Telegram blocks inside a bubble |
 | `richtext.js` / `richinput.js` | safe structured-document DOM rendering and serialization; contenteditable value adapter, selection, formatting, lists, tables and shared undo/redo |
 | `expandededitor.js` / `composer.css` | move the same draft and controls into a modal editor, restore on back; growing input and editor styles |
@@ -257,13 +275,14 @@ the device (`web/projection.js`, `web/taskfold.js`, `web/conversations.js`) — 
 
 | File | What |
 |---|---|
-| `contracts/event.schema.json` | Event v1 (kinds, payload.data: call, sms, telegram, outbound, action, system, task (+ proposed, report, alternatives), tagging, continuation) |
+| `contracts/event.schema.json` | Event v1 (kinds, payload.data: call, sms, telegram, email, outbound, action, review, system, task (+ proposed, report, alternatives), tagging, continuation) |
 | `contracts/*.schema.json` | Action, Task, Interpretation, Normalized, Intent |
 | `registry/composer.json` | composer line/hold/history thresholds, emoji, formats, task field mapping and approved AI transformations/styles/languages |
 | `registry/capture.json` | input limits, MIME types, page sizes and the number of recent task shortcuts in the left panel |
 | `registry/capture.json` → `notes_navigation` | notebook facet order, field/kind, Russian label and icon; served through the existing capture config |
 | `registry/tags.json` | tag dictionary and suggestion threshold; `directive` tags order the triage (v21) |
 | `registry/telegram.json` | Telegram accounts (bot connector and `user_connector` of the own session), file limit, reply window, address book (frequency days, row size), `user` — the own session's settings |
+| `registry/email.json` | e-mail: first reading window, Sent poll, pulse, reconnect ceiling, file limit, unknown senders kept |
 | `registry/whatsapp.json` | WhatsApp accounts (connector `whatsapp_<account>`), file limit, oldest live message written, history window at linking, reconnect ceiling, QR refresh, pulse |
 | `registry/tasks.json` | triage settings and rules on actions vs context, task templates, report fields, card settings |
 | `registry/conversations.json` | the queue: `since` (its start date), «⏱ Отложить» presets by the time of day |

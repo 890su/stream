@@ -10,17 +10,20 @@ interface GoogleSource {
 export interface Person {
   id: string; name: string; phones: string[]; emails: string[]; telegram: string[]; addresses: string[]; note: string;
   status: 'active' | 'deleted'; roles: Role[]; points: string[]; createdAt: string;
+  emailLabels?: Record<string, string>; // a short mark per address (CONCEPT.md §8.5)
   google?: GoogleSource[];
 }
-export interface Counterparty { id: string; kind: 'org' | 'address'; title: string; address: string; side: 'pl' | 'by' | null; taxId: string; status: 'active' | 'archived' }
+export interface Counterparty { id: string; kind: 'org' | 'address'; title: string; address: string; side: 'pl' | 'by' | null; taxId: string; status: 'active' | 'archived'; emails?: string[]; emailLabels?: Record<string, string> }
 
 const order = (a: JournalEvent, b: JournalEvent) => a.ts.localeCompare(b.ts) || (a.received_at ?? '').localeCompare(b.received_at ?? '');
 const LISTS = ['phones', 'emails', 'telegram', 'addresses'] as const;
 
-export function pointsOf(person: Pick<Person, 'phones' | 'telegram'>): string[] {
+export function pointsOf(person: Pick<Person, 'phones' | 'telegram'> & { emails?: string[] }): string[] {
   const points = [
     ...person.phones.map(phoneNumber).filter((number) => number.replace('+', '').length >= 5).map((number) => `tel:${number}`),
     ...person.telegram.map((item) => String(item).trim()).filter((item) => /^\d+$/.test(item)).map((id) => `tg:${id}`),
+    // E-mail addresses (CONCEPT.md §8.5), lower case.
+    ...(person.emails ?? []).map((item) => String(item).trim().toLowerCase()).filter((item) => /^[^\s@]+@[^\s@]+$/.test(item)).map((address) => `mail:${address}`),
   ];
   return [...new Set(points)];
 }
@@ -37,6 +40,7 @@ export function foldPeople(events: JournalEvent[]): Person[] {
       people.set(id, person);
     }
     for (const key of ['name', 'note', 'status', 'roles', ...LISTS] as const) if (change[key] !== undefined) (person as any)[key] = change[key];
+    if (change.email_labels !== undefined) person.emailLabels = change.email_labels;
     if (change.google && event.source === 'google_contacts') {
       const next = change.google as GoogleSource;
       person.google = [...(person.google ?? []).filter((copy) => copy.account !== next.account || copy.identity !== next.identity), next];
@@ -59,6 +63,8 @@ export function foldCounterparties(events: JournalEvent[]): Counterparty[] {
     }
     for (const key of ['kind', 'title', 'address', 'side', 'status'] as const) if (change[key] !== undefined) (counterparty as any)[key] = change[key];
     if (change.tax_id !== undefined) counterparty.taxId = change.tax_id;
+    if (change.emails !== undefined) counterparty.emails = change.emails;
+    if (change.email_labels !== undefined) counterparty.emailLabels = change.email_labels;
   }
   return [...counterparties.values()];
 }

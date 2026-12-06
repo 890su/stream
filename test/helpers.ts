@@ -1,3 +1,4 @@
+import type { MailboxFactory } from '../src/email/types.ts';
 import { randomUUID } from 'node:crypto';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -31,14 +32,16 @@ export function temporaryStore() {
 // `telegramUser` runs the owner's own Telegram sessions on a fake TDLib (test/faketg.ts);
 // `whatsapp` runs linked-device clients on a fake socket (test/fakewa.ts), reconnecting after 10 ms.
 // `google` runs the calendar connector against a fake Google (`fetch`); `secrets` — keys entered on the System screen.
-export async function fixture({ phone = phoneToken, telegram, telegramUser, whatsapp, google, secrets }: {
+export async function fixture({ phone = phoneToken, telegram, telegramUser, whatsapp, google, email, secrets }: {
   phone?: string; telegram?: { tokens: Record<string, string>; apiBase: string }; telegramUser?: { factory: TgFactory }; whatsapp?: { accounts: string[]; factory: SocketFactory };
   google?: { fetch: (url: string | URL | Request, init?: RequestInit) => Promise<Response> }; secrets?: boolean;
+  email?: { factory: MailboxFactory };
 } = {}) {
   const storage = temporaryStore();
   const server = createApp({ store: storage.store, ownerToken: token, phoneToken: phone || undefined, viberToken, telegram,
     telegramUser: telegramUser && { ...telegramUser, root: join(storage.directory, 'telegram-user'), retryMs: 10 },
     whatsapp: whatsapp && { ...whatsapp, authRoot: join(storage.directory, 'whatsapp'), retryMs: 10 },
+    email: email ? { dir: join(storage.directory, 'email'), factory: email.factory, retryMs: 10 } : undefined,
     google: google ? { clientId: 'test-client', clientSecret: 'test-secret', publicUrl: 'https://stream.example', dir: join(storage.directory, 'google'), fetch: google.fetch }
       : secrets ? { publicUrl: 'https://stream.example', dir: join(storage.directory, 'google') } : undefined,
     secrets: secrets ? new SecretStore(join(storage.directory, 'secrets.json'), {}) : undefined,

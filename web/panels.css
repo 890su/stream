@@ -402,3 +402,12 @@ dialog.plus-menu::backdrop { background: rgb(0 0 0 / 55%); }
 .event-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
 .day-plan-add { margin-left: auto; font-size: var(--fs-sm); }
 button.day-plan-event { text-align: left; width: 100%; }
+/* E-mail on «Система» (mailbox.js). */
+.mail-add { display: flex; flex-direction: column; gap: 6px; margin: 6px 0 12px; }
+.mail-add .details-input { min-height: 38px; }
+/* Addresses with marks on a card (emaillist.js). */
+.email-list .email-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; padding: 2px 0; }
+.email-address { overflow-wrap: anywhere; }
+.email-mark-input { max-width: 160px; }
+.email-add { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+.email-add .details-input { flex: 1 1 160px; }
