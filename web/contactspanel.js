@@ -124,7 +124,7 @@ export function contactsNodes({ people, conversations, counterparties = [], stat
     const found = chats.length ? [element('h3', 'drawer-section', 'Чаты'), ...chats.map((item) => conversationRow(item, () => onConversation(item.key)))] : [];
     const empty = list.length || chats.length ? [] : [element('p', 'drawer-empty', query ? 'Никого не нашлось по имени или номеру' : 'Контактов нет — они появятся из чатов или из Google Контактов: ⋮ → Система')];
     const noBook = people.some((person) => person.google?.some((copy) => !copy.deleted)) ? []
-      : [element('p', 'drawer-empty', 'Адресная книга Google не загружена — ищется только по переписке. ⋮ → Система → Google Календарь → «Подключить Google Контакты», затем выбрать сторону BY или PL.')];
+      : [element('p', 'drawer-empty', 'Адресная книга Google не загружена — ищется только по переписке. ⋮ → Система → Google Календарь → «Подключить Google Контакты» (аккаунтов можно подключить сколько нужно).')];
     rows.replaceChildren(...noBook, ...(chats.length && list.length ? [element('h3', 'drawer-section', 'Контакты')] : []), ...contacts, ...found, ...empty);
     favourites.hidden = !pinned.length || Boolean(query);
   };

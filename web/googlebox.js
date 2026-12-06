@@ -18,7 +18,7 @@ export function calendarToggles(calendars) {
 export function googleNotice(search) {
   const query = new URLSearchParams(search);
   const contacts = query.get('google_contacts');
-  if (contacts === 'ok') return 'Google Контакты подключены. Выберите сторону аккаунта на «Системе».';
+  if (contacts === 'ok') return 'Google Контакты подключены, читаю аккаунт. Результат — на «Системе».';
   if (contacts === 'scope') return 'Разрешите чтение Google Контактов при повторном входе.';
   if (contacts === 'error') return 'Не удалось подключить Google Контакты. Попробуйте ещё раз на «Системе».';
   const result = query.get('google');
@@ -56,19 +56,9 @@ async function contactsBox({ call, notify, rerender }) {
   for (const account of data.accounts) {
     const path = `/api/google/contacts/accounts/${encodeURIComponent(account.email)}`;
     const row = element('div', 'system-row connection');
-    const side = element('select', 'details-select');
-    side.setAttribute('aria-label', `Сторона аккаунта ${account.email}`);
-    for (const [value, text] of [['', 'Выбрать сторону'], ['pl', 'PL'], ['by', 'BY']]) {
-      side.append(Object.assign(element('option', '', text), { value }));
-    }
-    side.value = account.side ?? '';
-    side.onchange = () => {
-      side.disabled = true;
-      return mutate(path, { method: 'POST', body: JSON.stringify({ side: side.value || null }) });
-    };
     const refresh = button('link-button', 'Обновить', async () => { refresh.disabled = true; await mutate(path, { method: 'POST' }); });
-    refresh.disabled = !account.side || account.pending;
-    row.append(element('span', '', account.email), side, refresh,
+    refresh.disabled = account.pending;
+    row.append(element('span', '', account.email), refresh,
       button('link-button', 'Отключить', () => {
         if (confirm(`Отключить чтение Google Контактов из ${account.email}?`)) return mutate(path, { method: 'DELETE' }, 'Чтение контактов отключено');
       }));
@@ -77,7 +67,7 @@ async function contactsBox({ call, notify, rerender }) {
       ? `Последнее чтение: ${new Date(account.syncedAt).toLocaleString('ru')}` : 'Ожидает первого чтения');
     nodes.push(element('p', 'system-detail', state));
   }
-  nodes.push(button('link-button system-google-connect', 'Подключить Google Контакты', async () => {
+  nodes.push(button('link-button system-google-connect', data.accounts.length ? '+ Подключить ещё аккаунт Google Контактов' : 'Подключить Google Контакты', async () => {
     try { const { url } = await call('/api/google/contacts/connect'); location.href = url; } catch (error) { notify(error.message); }
   }));
   return nodes;

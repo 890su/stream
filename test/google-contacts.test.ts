@@ -5,10 +5,13 @@ import { randomUUID } from 'node:crypto';
 import { foldPeople } from '../src/contacts/fold.ts';
 import { CONTACTS_SCOPE } from '../src/google/oauth.ts';
 import type { GoogleContact } from '../src/google/people.ts';
+import { DatabaseSync } from 'node:sqlite';
+import { GoogleContactStore } from '../src/store/google-contacts.ts';
 import { fixture, event } from './helpers.ts';
 
 const PL = 'poland@example.com';
 const BY = 'belarus@example.com';
+const THIRD = 'third@example.com';
 const phone = '+48000123456';
 const contact = (id: string, name: string, number = phone): GoogleContact => ({
   resourceName: `people/${id}`, names: [{ displayName: name }], phoneNumbers: [{ canonicalForm: number }],
@@ -16,11 +19,10 @@ const contact = (id: string, name: string, number = phone): GoogleContact => ({
 });
 const stateFor = (body: { url: string }) => new URL(body.url);
 
-test('Google Contacts imports both sides, keeps a manual name, flags duplicates and retains deleted links', async () => {
+test('Google Contacts imports every connected account by its name, keeps a manual name, flags duplicates and retains deleted links', async () => {
   const pages = new Map<string, { connections: GoogleContact[]; nextSyncToken: string }>();
   const access = new Map<string, string>();
   const cursors: (string | null)[] = [];
-  let calls = 0;
   const f = await fixture({ google: { fetch: async (input, init) => {
     const url = new URL(String(input));
     if (url.hostname === 'oauth2.googleapis.com') {
@@ -33,7 +35,6 @@ test('Google Contacts imports both sides, keeps a manual name, flags duplicates 
       return Response.json({ access_token: token, refresh_token: email, expires_in: 3600, scope, id_token: `x.${payload}.y` });
     }
     if (url.hostname === 'people.googleapis.com') {
-      calls++;
       cursors.push(url.searchParams.get('syncToken'));
       const token = new Headers(init?.headers).get('Authorization')!.slice(7);
       return Response.json(pages.get(access.get(token)!) ?? {});
@@ -58,17 +59,12 @@ test('Google Contacts imports both sides, keeps a manual name, flags duplicates 
     assert.equal((await fetch(`${f.base}${api}`)).status, 401);
     assert.equal((await fetch(`${f.base}${api}/connect`)).status, 401);
     await login('denied@example.com', 'scope');
+    pages.set(PL, { connections: [contact('pl1', 'Анна Пример')], nextSyncToken: 'first-pl' });
     await login(PL);
-    await login(BY);
-    assert.equal(calls, 0, 'no reading until a side is chosen');
-    const states = await (await f.request(api)).json() as { accounts: { email: string }[] };
-    assert.deepEqual(states.accounts.map(({ email }) => email), [BY, PL]);
+    assert.equal((await post(PL)).status, 200, 'the account is read as soon as it is connected, no side to choose');
     const calendar = await (await f.request('/api/calendar')).json() as { accounts: unknown[] };
     assert.deepEqual(calendar.accounts, [], 'contact permission does not link calendars');
 
-    pages.set(PL, { connections: [contact('pl1', 'Анна Пример')], nextSyncToken: 'first-pl' });
-    assert.equal((await post(PL, { side: 'pl' })).status, 200);
-    assert.equal((await post(BY, { side: 'pl' })).status, 409);
     let [person] = foldPeople(f.store.triage.contactEvents());
     assert.equal(person?.name, 'Анна Пример');
     assert.deepEqual(person?.points, [`tel:${phone}`]);
@@ -77,11 +73,21 @@ test('Google Contacts imports both sides, keeps a manual name, flags duplicates 
       data: { contact: { op: 'update', name: 'Анна из переписки' } } } });
     f.store.appendEvent(written);
     pages.set(BY, { connections: [contact('by1', 'Анна пример BY')], nextSyncToken: 'first-by' });
-    assert.equal((await post(BY, { side: 'by' })).status, 200);
+    await login(BY);
+    assert.equal((await post(BY)).status, 200);
     let people = foldPeople(f.store.triage.contactEvents());
     assert.equal(people.length, 1);
     assert.equal(people[0]!.name, 'Анна из переписки');
     assert.deepEqual(people[0]!.google?.map(({ account }) => account), [PL, BY]);
+
+    // A third account is no problem: accounts are told apart by their names, not by a side.
+    pages.set(THIRD, { connections: [contact('th1', 'Третий Пример', '+48000999999')], nextSyncToken: 'first-third' });
+    await login(THIRD);
+    assert.equal((await post(THIRD)).status, 200);
+    const states = await (await f.request(api)).json() as { accounts: { email: string; syncedAt: string | null }[] };
+    assert.deepEqual(states.accounts.map(({ email }) => email), [BY, PL, THIRD]);
+    assert.ok(states.accounts.every((account) => !('side' in account) && account.syncedAt), 'no side, every account read');
+    assert.deepEqual(foldPeople(f.store.triage.contactEvents()).map(({ name }) => name).sort(), ['Анна из переписки', 'Третий Пример']);
 
     const count = f.store.triage.contactEvents().length;
     assert.equal((await post(BY)).status, 200);
@@ -91,8 +97,8 @@ test('Google Contacts imports both sides, keeps a manual name, flags duplicates 
     pages.set(PL, { connections: [contact('pl2', 'Повтор из того же аккаунта')], nextSyncToken: 'second-pl' });
     assert.equal((await post(PL)).status, 200);
     people = foldPeople(f.store.triage.contactEvents());
-    assert.equal(people.length, 2);
-    const duplicate = people.find(({ id }) => id !== person!.id);
+    assert.equal(people.length, 3);
+    const duplicate = people.find(({ name }) => name === 'Повтор из того же аккаунта');
     assert.deepEqual(duplicate?.google?.[0]?.duplicates, [person!.id]);
 
     pages.set(BY, { connections: [{ resourceName: 'people/by1', metadata: { deleted: true } }], nextSyncToken: 'second-by' });
@@ -117,4 +123,17 @@ test('an invalid event rolls back the whole import and its cursor', async () => 
     assert.deepEqual(f.store.triage.contactEvents(), []);
     assert.equal(f.store.googleContacts.account(PL).cursor, null);
   } finally { await f.stop(); }
+});
+
+test('a database made when accounts still had a side keeps working: the cursor is read and saved, the side is ignored', () => {
+  const db = new DatabaseSync(':memory:');
+  db.exec(`CREATE TABLE google_contact_accounts (account TEXT PRIMARY KEY, side TEXT, cursor TEXT, synced_at TEXT);
+    CREATE UNIQUE INDEX google_contact_accounts_side ON google_contact_accounts(side) WHERE side IS NOT NULL;
+    INSERT INTO google_contact_accounts VALUES ('${PL}', 'pl', 'old-cursor', '2026-12-03T10:00:00Z'), ('${BY}', 'by', 'by-cursor', NULL);`);
+  const store = new GoogleContactStore(db);
+  assert.deepEqual(store.account(PL), { cursor: 'old-cursor', syncedAt: '2026-12-03T10:00:00Z' });
+  store.save(THIRD, 'third-cursor', '2026-12-06T10:00:00Z', []);
+  store.save(PL, 'new-cursor', '2026-12-06T11:00:00Z', []);
+  assert.deepEqual(store.account(THIRD), { cursor: 'third-cursor', syncedAt: '2026-12-06T10:00:00Z' });
+  assert.equal(store.account(PL).cursor, 'new-cursor');
 });

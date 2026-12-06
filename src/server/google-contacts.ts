@@ -3,13 +3,12 @@ import type { IncomingMessage, ServerResponse } from 'node:http';
 import type { JournalStore } from '../store/store.ts';
 import type { LiveFeed } from './live.ts';
 import type { GoogleAccounts, Fetch } from '../google/oauth.ts';
-import type { GoogleSide } from '../store/google-contacts.ts';
 import { NeedsLogin } from '../google/oauth.ts';
 import { readContactChanges } from '../google/people.ts';
 import { planGoogleImport } from '../google/contact-import.ts';
 import { foldPeople } from '../contacts/fold.ts';
 import { HttpError } from './errors.ts';
-import { json, readBody } from './body.ts';
+import { json } from './body.ts';
 
 export function createGoogleContacts({ store, live, accounts, fetch, configured, pollSeconds }: {
   store: JournalStore; live: LiveFeed; accounts: GoogleAccounts; fetch: Fetch; configured: () => boolean; pollSeconds: number;
@@ -26,7 +25,7 @@ export function createGoogleContacts({ store, live, accounts, fetch, configured,
     const pending = running.get(email);
     if (pending) return pending;
     const state = service.account(email);
-    if (!configured() || !state.side) return Promise.resolve();
+    if (!configured()) return Promise.resolve();
     const current = version(email);
     const read = async () => {
       try {
@@ -52,8 +51,8 @@ export function createGoogleContacts({ store, live, accounts, fetch, configured,
 
   function list() {
     return accounts.list().map(({ email }) => {
-      const { side, syncedAt } = service.account(email);
-      return { email, side, syncedAt, pending: running.has(email), error: errors.get(email) ?? null };
+      const { syncedAt } = service.account(email);
+      return { email, syncedAt, pending: running.has(email), error: errors.get(email) ?? null };
     });
   }
 
@@ -78,21 +77,11 @@ export function createGoogleContacts({ store, live, accounts, fetch, configured,
       running.delete(email);
       errors.delete(email);
       accounts.remove(email);
-      service.setSide(email, null);
       json(response, 200, { ok: true });
       return true;
     }
     if (request.method === 'POST') {
-      const body = JSON.parse((await readBody(request, 4096)).toString('utf8') || '{}') as { side?: unknown };
-      if (!body || typeof body !== 'object' || Array.isArray(body)) throw new HttpError(400, 'Нужно значение стороны PL или BY');
-      if (body.side !== undefined) {
-        if (body.side !== null && body.side !== 'pl' && body.side !== 'by') throw new HttpError(400, 'Нужна сторона PL или BY');
-        if (!service.setSide(email, body.side as GoogleSide)) throw new HttpError(409, 'У этой стороны уже есть аккаунт Google Контактов');
-        await linked(email);
-      } else {
-        if (!service.account(email).side) throw new HttpError(409, 'Выберите сторону аккаунта PL или BY');
-        await sync(email);
-      }
+      await sync(email); // «Обновить»: read now
       json(response, 200, { accounts: list() });
       return true;
     }

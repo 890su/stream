@@ -40,7 +40,7 @@ the device (`web/projection.js`, `web/taskfold.js`, `web/conversations.js`) — 
 | `secrets.ts` | `/api/secrets`: the keys of the System screen — list what is set (never a value), set one, remove one | `secretsRoute` |
 | `connectors.ts` | the connections running in the server — Telegram bots, WhatsApp clients, the triage, Google — started, stopped and restarted by keys and switches; switching is written to the feed | `createConnections` |
 | `google.ts` | Google Calendar routes and signed OAuth callback shared with Google Contacts; distinct grants and token stores; calendar events for «План», show/hide, disconnect and health | `createGoogle` |
-| `google-contacts.ts` | Google Contacts account setup, PL/BY pairing and read-only polling; prepares and commits imports and publishes new journal events | `createGoogleContacts` |
+| `google-contacts.ts` | Google Contacts account setup (accounts told apart by e-mail, no side) and read-only polling; prepares and commits imports and publishes new journal events | `createGoogleContacts` |
 | `telegramuser.ts` | `/api/telegram-user/<account>/qr` (the sign-in QR as a PNG) and `/password` (the cloud password, once, never kept) | `telegramUserRoute` |
 | `whatsapp.ts` | `/api/whatsapp/<account>/qr`: the linking QR as a PNG while WhatsApp waits (System screen) | `whatsappQr` |
 | `system.ts` | `/api/system`, retries, trust; state notes | `system`, `stateChanged`, `actionChanged`, `watchSilence` |
@@ -79,7 +79,7 @@ the device (`web/projection.js`, `web/taskfold.js`, `web/conversations.js`) — 
 | **google/** (deploy/GOOGLE.md) | Google Calendar and Contacts using the owner's Google client | |
 | `people.ts` | Google Contacts read client (P7 stage 2): complete paginated change sets, deletion notices, and full sync after cursor expiration | `readContactChanges` |
 | `contact-import.ts` | matches Google copies by identity, phone or email; guards manual fields and produces contact changes and candidates for review | `planGoogleImport` |
-| `src/store/google-contacts.ts` | per-account cursors, sides and source copies; JournalStore commits them with derived contact events in a single transaction | `GoogleContactStore` |
+| `src/store/google-contacts.ts` | per-account cursors and source copies; JournalStore commits them with derived contact events in a single transaction | `GoogleContactStore` |
 | `oauth.ts` | signed state, sign-in URL, code → tokens, refresh tokens per account in the data volume (mode 600), access tokens cached; revoked → `NeedsLogin` | `GoogleAccounts`, `authUrl`, `exchangeCode`, `signState` |
 | `calendar.ts` | the poll: calendar lists and events of the visible calendars over `window_days`, a shared calendar once, shown/hidden kept in `settings.json`, last good events kept on errors | `CalendarPoller`, `normalizeEvent` |
 | **tasks/** (§2.8) | | |

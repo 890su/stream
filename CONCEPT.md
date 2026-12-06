@@ -329,7 +329,7 @@ pages that load on scrolling; while no Google address book has been read it says
 each contact with the company and job and finds
 them by name, company, job, address, e-mail or number; the person card starts with a call and a first message (SMS,
 WhatsApp, Viber) per number and the contact's chats; a company the name already carries is not repeated. A contact Google knows only by a company is shown under that
-name. Next steps: two Google accounts both ways («Где хранится», sides in settings), phone
+name. Next steps: the Google accounts both ways («Где хранится»; an account is told apart by its name — the e-mail — not by a PL / BY side, any number of them), phone
 contacts, the task card for partners. Until then a "person" from chats is also a minimal record (name, Telegram user
 id, number). Matching by content: one
 candidate — linked; two or three — offered to choose; ambiguous or not found — stored as said (name or number);
