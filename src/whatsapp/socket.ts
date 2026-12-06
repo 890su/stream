@@ -1,6 +1,6 @@
 import { mkdirSync } from 'node:fs';
 import makeWASocket, { Browsers, DisconnectReason, downloadMediaMessage, fetchLatestBaileysVersion, useMultiFileAuthState, type WAMessage } from 'baileys';
-import type { SocketFactory, WaMessage, WaUpdate } from './types.ts';
+import type { SocketFactory, WaMessage, WaReceipt, WaUpdate } from './types.ts';
 
 // The only file that imports Baileys (docs/plans/2026-11-20-whatsapp-baileys-design.md): one linked-device
 // connection behind the narrow WaSocket interface. The session keys live in `authDir` (the data volume, never git).
@@ -42,6 +42,19 @@ export function updateOf(update: { connection?: string; qr?: string; lastDisconn
   return result;
 }
 
+// Baileys' messages.update → receipts of the owner's own messages (CONCEPT.md §8.4): the status of a message the owner
+// sent — DELIVERY_ACK (3) is delivered, READ (4) and PLAYED (5, a voice listened to) are read. The owner reading
+// someone else's message (`fromMe` false), the server's own ack and every other kind of update are not receipts.
+const RECEIPT_STATUS: Record<number, WaReceipt['state']> = { 3: 'delivered', 4: 'read', 5: 'read' };
+export function receiptsOf(updates: { key?: { id?: string | null; fromMe?: boolean | null } | null; update?: { status?: unknown } | null }[]): WaReceipt[] {
+  const receipts: WaReceipt[] = [];
+  for (const { key, update } of updates) {
+    const state = typeof update?.status === 'number' ? RECEIPT_STATUS[update.status] : undefined;
+    if (state && key?.fromMe === true && key.id) receipts.push({ id: key.id, state });
+  }
+  return receipts;
+}
+
 export const createSocket: SocketFactory = async (authDir) => {
   mkdirSync(authDir, { recursive: true });
   const { state, saveCreds } = await useMultiFileAuthState(authDir);
@@ -54,6 +67,7 @@ export const createSocket: SocketFactory = async (authDir) => {
     onUpdate: (fn) => { sock.ev.on('connection.update', (update) => fn(updateOf(update))); },
     onMessages: (fn) => { sock.ev.on('messages.upsert', (upsert) => { void fn({ messages: upsert.messages as unknown as WaMessage[], type: upsert.type }); }); },
     onHistory: (fn) => { sock.ev.on('messaging-history.set', (history) => { void fn((history.messages ?? []) as unknown as WaMessage[]); }); },
+    onReceipts: (fn) => { sock.ev.on('messages.update', (updates) => { const receipts = receiptsOf(updates); if (receipts.length) fn(receipts); }); },
     sendText: async (jid, text) => {
       const sent = await sock.sendMessage(jid, { text });
       if (!sent?.key.id) throw new Error('WhatsApp did not return the message id');

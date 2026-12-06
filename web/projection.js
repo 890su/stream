@@ -6,6 +6,8 @@ import { phoneNumber } from './parties.js';
 
 const SMS_NUMBER = /^\+?\d{6,15}$/; // the phone sends to a national number too
 
+const RECEIPT_RANK = { delivered: 1, read: 2 };
+
 const order = (a, b) => (Date.parse(a.ts) - Date.parse(b.ts)) || (a.received_at ?? '￿').localeCompare(b.received_at ?? '￿');
 
 // Where a message belongs for the source filter (drawer.js): my own notes, a messenger account, the phone, the system.
@@ -20,7 +22,7 @@ export function sourceKey(event) {
   if (data.outbound?.connector === 'sms') return 'phone';
   if (data.outbound) return `telegram:${data.outbound.connector.replace(/^telegram_/, '')}`;
   if (event?.source === 'android_phone') return 'phone';
-  if (event?.kind === 'system' || event?.kind === 'action_result' || event?.author === 'system') return 'system';
+  if (event?.kind === 'system' || event?.kind === 'action_result' || event?.kind === 'receipt' || event?.author === 'system') return 'system';
   return 'me';
 }
 
@@ -91,6 +93,7 @@ export function project(events, pendingIds = new Set()) {
   const views = new Map();
   const corrections = [];
   const deliveries = new Map(); // reply event id -> the latest action_result for it
+  const receipts = new Map(); // own message id -> { state, at }: delivered / read by the other side (CONCEPT.md §8.4)
   const conversationOnly = new Set();
   const verdicts = new Map(); // message id -> { unfinished, ts }: the triage verdict on the batch it ends (queue.js)
   for (const event of events) {
@@ -105,6 +108,14 @@ export function project(events, pendingIds = new Set()) {
     }
     // Folded separately (taskfold.js, projects.js, contacts.js).
     if (['task_change', 'project_change', 'contact_change', 'counterparty_change', 'context_change', 'goal_change', 'filter_change', 'day_review'].includes(event.kind)) continue;
+    // Not a message: read over delivered, the first time each came (receipts.js).
+    if (event.kind === 'receipt') {
+      const state = event.payload?.data?.receipt?.state;
+      const id = event.payload?.ref?.id;
+      const previous = receipts.get(id);
+      if (id && RECEIPT_RANK[state] && (!previous || RECEIPT_RANK[state] > RECEIPT_RANK[previous.state] || (state === previous.state && event.ts < previous.at))) receipts.set(id, { state, at: event.ts });
+      continue;
+    }
     if (event.kind === 'action_result') {
       const action = event.payload?.data?.action;
       const previous = action?.source_event && deliveries.get(action.source_event);
@@ -173,6 +184,7 @@ export function project(events, pendingIds = new Set()) {
     const connector = view.event.payload.data.outbound.connector;
     view.delivery = action ? { status: action.status, error: action.error ?? null, action: result.payload.ref.id, connector } : { status: 'approved', error: null, action: null, connector };
   }
+  for (const [id, receipt] of receipts) { const view = views.get(id); if (view && view.event.author === 'me') view.receipt = receipt; }
   for (const view of views.values()) {
     if (conversationOnly.has(view.id)) view.conversationOnly = true;
     if (verdicts.has(view.id)) view.verdict = verdicts.get(view.id);

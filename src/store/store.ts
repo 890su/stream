@@ -1,4 +1,4 @@
-// JournalStore: the append-only events table, media files, and the derived stores (actions, status, Telegram, Viber, tasks).
+// JournalStore: the append-only events table, media files, and the derived stores (actions, status, Telegram, Viber, tasks, receipts).
 import { DatabaseSync } from 'node:sqlite';
 import { createHash, randomUUID } from 'node:crypto';
 import { mkdirSync, readFileSync, writeFileSync, renameSync, rmSync, existsSync, copyFileSync } from 'node:fs';
@@ -14,6 +14,7 @@ import { checkWhatsapp } from '../contracts/whatsapp.ts';
 import { checkTask } from '../contracts/task.ts';
 import { checkReview } from '../contracts/review.ts';
 import { checkEmail } from '../contracts/email.ts';
+import { checkReceipt, checkReceiptTarget } from '../contracts/receipt.ts';
 import { ActionStore } from './actions.ts';
 import { StatusStore } from './status.ts';
 import { TelegramQueries } from './telegram.ts';
@@ -22,6 +23,7 @@ import { ConnectionStore } from './connections.ts';
 import { RecipientQueries } from './recipients.ts';
 import { TriageStore } from './triage.ts';
 import { EmailQueries } from './email.ts';
+import { ReceiptQueries } from './receipts.ts';
 import { AiLog } from './ailog.ts';
 import { GoogleContactStore, type GoogleCopy } from './google-contacts.ts';
 import { HttpError } from '../server/errors.ts';
@@ -58,6 +60,7 @@ export class JournalStore {
   readonly ailog: AiLog;
   readonly googleContacts: GoogleContactStore;
   readonly email: EmailQueries;
+  readonly receipts: ReceiptQueries;
 
   constructor(directory: string) {
     mkdirSync(directory, { recursive: true });
@@ -75,6 +78,7 @@ export class JournalStore {
     this.ailog = new AiLog(this.#db);
     this.googleContacts = new GoogleContactStore(this.#db);
     this.email = new EmailQueries(this.#db);
+    this.receipts = new ReceiptQueries(this.#db);
   }
 
   close(): void { this.#db.close(); }
@@ -125,6 +129,7 @@ export class JournalStore {
     checkTask(input);
     checkReview(input);
     checkEmail(input);
+    checkReceipt(input);
     // Server time is excluded, and omitted nullable fields have one canonical form.
     const { received_at, ...body } = input;
     const normalized = { ...body, reply_to: input.reply_to ?? null, topic_hint: input.topic_hint ?? null };
@@ -135,6 +140,7 @@ export class JournalStore {
       return { created: false, event: fromRow(existing) };
     }
     if (input.kind === 'correction') checkCorrectionTarget(input, this.getEvent(input.payload.ref!.id));
+    if (input.kind === 'receipt') checkReceiptTarget(this.getEvent(input.payload.ref!.id));
     for (const target of linkTargets(input)) checkLinkTarget(this.getEvent(target));
     for (const reference of input.payload.media ?? []) {
       const media = this.getMedia(reference.media_id);

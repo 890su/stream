@@ -30,12 +30,14 @@ the device (`web/projection.js`, `web/taskfold.js`, `web/conversations.js`) — 
 | `email/convert.ts` | pure: the new text (quotes cut), kept or not (known address, my thread), the event | `stripQuoted`, `keeps`, `mailEvent` |
 | `email/accounts.ts` | the boxes in `email-accounts.json` (600), never listed with the password; key `email_<8 hex>` | `EmailAccounts`, `accountProblem`, `keyOf` |
 | `email/types.ts` | the narrow shapes (`Mailbox`, `ParsedMail`, `MailAccount`) | types |
+| `receipts.ts` | delivered / read receipts of the owner's messages (§8.4): one `receipt` event per message and state, never «delivered» after «read», sent to the open apps | `receiptEvent`, `writeReceipt`, `receiptId` |
 | `backup.ts` | nightly copy of DB and media | — |
 | **contracts/** | | |
 | `richtext.ts` | structured rich-document types, allowed event kinds and agreement with the plain-text fallback | `RichDocument`, `richText`, `checkRichText` |
 | `validate.ts` | Event type + JSON Schema interpreter | `JournalEvent`, `validateEvent` |
 | `correction.ts` | owner corrections: ops (incl. the queue's `snooze` with `until`, `requeue` and their undo, and `read`), link targets | `CORRECTION_OPS`, `checkCorrection*` |
 | `email.ts` / `review.ts` | a letter only from source email, a reply to a box needs an address and a subject, address marks; the day review is the owner's and no message | `checkEmail`, `checkReview` |
+| `receipt.ts` | a `receipt` is written by Telegram or WhatsApp (author system), points at my own message, carries no text | `checkReceipt`, `checkReceiptTarget` |
 | `tagging.ts` / `phone.ts` / `telegram.ts` / `viber.ts` / `whatsapp.ts` / `task.ts` | kind-specific payload rules (task: closing report by the registry; Viber and WhatsApp: replies by phone only) | `check*`, `whatsappAccountOf` |
 | **server/** | | |
 | `http.ts` | auth, routing (incl. «✨» — `/api/triage/again`, `/api/tasks/:id/recheck`), starts bots, WhatsApp clients and triage | `createApp` |
@@ -61,6 +63,7 @@ the device (`web/projection.js`, `web/taskfold.js`, `web/conversations.js`) — 
 | `actions.ts` | outbound actions: create from event, durable `send_at` eligibility, take, finish, cancel, retry | `ActionStore` |
 | `status.ts` | pulse / state of sources (System screen) | `StatusStore` |
 | `email.ts` | whether a letter answers one the journal has (kept, or sent from the feed) | `EmailQueries` |
+| `receipts.ts` | which own messages a receipt is about: Telegram — own messages and done replies of a chat up to a number since a time; WhatsApp — the reply sent as a message id | `ReceiptQueries` |
 | `telegram.ts` | exclusions, forward origin, albums, 24 h window | `TelegramQueries` |
 | `viber.ts` | my own Viber message read back again with another key (its OCR'd time read differently): the one already written | `ViberQueries` |
 | `connections.ts` | bot connections, owner trust, groups | `ConnectionStore` |
@@ -76,14 +79,16 @@ the device (`web/projection.js`, `web/taskfold.js`, `web/conversations.js`) — 
 | `convert.ts` | TDLib message → the bot's item (same event id: the message number shifted down by 2²⁰), files, forwards, albums, replies | `toItem` |
 | `directory.ts` | chats and people asked from TDLib and kept: a person or a group is read, never a bot, Saved Messages, a channel or a secret chat | `Directory` |
 | `identity.ts` | whose user a session signed in as (the account's bot connection, the other sessions); a wrong one's copies are retracted from the feed by corrections (`reason: wrong_account`) | `wrongUser`, `rejection`, `retractCopies` |
+| `receipts.ts` | `updateChatReadOutbox` («read up to N») → `read` receipts of the owner's messages of the chat within `user.receipt_days` | `readOutbox` |
 | `send.ts` | one send: the pending message, the outcome by `updateMessageSendSucceeded` / `Failed`, Russian reasons | `sendText`, `Outcomes`, `sendError` |
 | `tdlib.ts` | the only file importing TDLib (`tdl` + `prebuilt-tdlib`), quiet log | `createTdlib` |
 | `types.ts` | the narrow shapes (`TgApi`, `TgFiles`, `ChatInfo`), message number helpers | types |
 | **whatsapp/** (deploy/WHATSAPP.md) | Baileys as a linked device on the owner's number, in this process | |
 | `client.ts` | one account: connection and reconnects (an unscanned QR waits quietly until the System screen asks, `requestQr`), QR and pulse as the channel's state, incoming and own messages, the last `history_h` of the history sent at linking, replies by phone (never twice) | `WhatsAppClient` |
 | `convert.ts` | Baileys message → item: personal chats only, phone from the address, `remoteJidAlt` or the LID cache, files | `toItem`, `bareJid`, `phoneOfJid` |
-| `ingest.ts` | item → journal event (id by WhatsApp message id and direction) | `toEvent` |
-| `socket.ts` | the only file importing Baileys: auth state, no online presence, quiet logger | `createSocket`, `updateOf` |
+| `ingest.ts` | item → journal event (id by WhatsApp message id and direction) | `toEvent`, `messageEventId` |
+| `receipts.ts` | WhatsApp statuses → receipts: the own message by WhatsApp's id (written on the phone, else a reply sent from the feed) | `applyReceipts` |
+| `socket.ts` | the only file importing Baileys: auth state, no online presence, quiet logger; `messages.update` statuses of my messages → receipts | `createSocket`, `updateOf`, `receiptsOf` |
 | `types.ts` | the narrow shapes the rest works with (`WaSocket`, `WaMessage`, `WaItem`) | types |
 | **google/** (deploy/GOOGLE.md) | Google Calendar and Contacts using the owner's Google client | |
 | `people.ts` | Google Contacts read client (P7 stage 2): complete paginated change sets, deletion notices, and full sync after cursor expiration | `readContactChanges` |
@@ -229,7 +234,7 @@ the device (`web/projection.js`, `web/taskfold.js`, `web/conversations.js`) — 
 | `taskpanes.js` | the task page's tabs «Задача · Комментарии N · Лог» (`pageTabs`, kept per task — `paneOf`/`setPane`): the page with «Результат: …» last (`resultLine`), the comments with a field (`commentEntries` — a note linked to the task), the log newest first (a line opens its message) |
 | `channels.js` / `channelsettings.js` | channel icons: `CHANNELS` (defaults), `channelInfo(event)` (calls and SMS of a number = `phone`), `lookOf`, `channelIcon`, `channelBadge`; «Настройки → Каналы» — caption, colour, own icon per channel, saved whole on the server (`channel_looks`) |
 | `convlist.js` / `convtasks.js` | a tile of the queue: left — channel icon + caption, contact, the task line (tilespread.js), two lines of the last message; right — time, unread badge, hourglass with the waiting time (no buttons: swipes); a small line «контрагент · метки» — or «❓ …», the AI's newest waiting question, read from the questions directly (`tileFacts`, `tileTask`, `pickTask`, `convRow`); task plaques on top of a conversation (the «Готово» mark and swipes, status, executor, due) |
-| `projection.js` | pure: events → message views (corrections — `read` marks its message `read`/`readAt`, `answer_question` marks its message `decided`, delivery, context-only results), sources, chats, topics |
+| `projection.js` | pure: events → message views (corrections — `read` marks its message `read`/`readAt`, `answer_question` marks its message `decided`, delivery, `receipt` events → `view.receipt` of my message (read over delivered, never a view), context-only results), sources, chats, topics |
 | `bubble.js` | forwarded source link and one message bubble (text, media, meta); no task mark or link marks since 2026-12-06 |
 | `refreshnow.js` | ⋮ → «Обновить сейчас»: queue, live stream, journal, calendars |
 | `dayload.js` / `dayreview.js` | the day's load by estimates; the evening review (tile after `review.evening_at`, window, `day_review`) |
@@ -238,6 +243,7 @@ the device (`web/projection.js`, `web/taskfold.js`, `web/conversations.js`) — 
 | `emaillist.js` / `emailtargets.js` | addresses with marks on a card; where a letter to a person can go (own and their companies') |
 | `mailbox.js` / `mailsubject.js` | «Почта» on «Система» (boxes, unknown senders, add); the subject line of a new letter |
 | `phonebubble.js` / `tgbubble.js` | call/SMS and Telegram blocks inside a bubble |
+| `receipts.js` | ✓✓ доставлено / прочитано (accented) under my bubbles (§8.4): on a reply's delivery line, or its own line for a message written on the phone |
 | `richtext.js` / `richinput.js` | safe structured-document DOM rendering and serialization; contenteditable value adapter, selection, formatting, lists, tables and shared undo/redo |
 | `expandededitor.js` / `composer.css` | move the same draft and controls into a modal editor, restore on back; growing input and editor styles |
 | `aieditor.js` | AI proofreading/style/translation panel, preview, explicit apply, stale-response protection and existing conversation actions |
@@ -275,13 +281,13 @@ the device (`web/projection.js`, `web/taskfold.js`, `web/conversations.js`) — 
 
 | File | What |
 |---|---|
-| `contracts/event.schema.json` | Event v1 (kinds, payload.data: call, sms, telegram, email, outbound, action, review, system, task (+ proposed, report, alternatives), tagging, continuation) |
+| `contracts/event.schema.json` | Event v1 (kinds, payload.data: call, sms, telegram, email, outbound, action, receipt, review, system, task (+ proposed, report, alternatives), tagging, continuation) |
 | `contracts/*.schema.json` | Action, Task, Interpretation, Normalized, Intent |
 | `registry/composer.json` | composer line/hold/history thresholds, emoji, formats, task field mapping and approved AI transformations/styles/languages |
 | `registry/capture.json` | input limits, MIME types, page sizes and the number of recent task shortcuts in the left panel |
 | `registry/capture.json` → `notes_navigation` | notebook facet order, field/kind, Russian label and icon; served through the existing capture config |
 | `registry/tags.json` | tag dictionary and suggestion threshold; `directive` tags order the triage (v21) |
-| `registry/telegram.json` | Telegram accounts (bot connector and `user_connector` of the own session), file limit, reply window, address book (frequency days, row size), `user` — the own session's settings |
+| `registry/telegram.json` | Telegram accounts (bot connector and `user_connector` of the own session), file limit, reply window, address book (frequency days, row size), `user` — the own session's settings (`receipt_days` — how far back «read up to N» marks my messages) |
 | `registry/email.json` | e-mail: first reading window, Sent poll, pulse, reconnect ceiling, file limit, unknown senders kept |
 | `registry/whatsapp.json` | WhatsApp accounts (connector `whatsapp_<account>`), file limit, oldest live message written, history window at linking, reconnect ceiling, QR refresh, pulse |
 | `registry/tasks.json` | triage settings and rules on actions vs context, task templates, report fields, card settings |

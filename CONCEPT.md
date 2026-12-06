@@ -903,7 +903,8 @@ version and a `decisions.md` entry.
 | Intent | owner via the registry | pipeline | name, schema, instruction, examples, thresholds, default_action |
 
 Today tasks live as `task_change` events in Event v1 (`payload.data.task`: roles, status, dates, `proposed`,
-`report`, `alternatives`). `topic_id` in Interpretation and Task v1 is legacy from the "topics" model; both schemas
+`report`, `alternatives`). Delivered / read receipts of the owner's messages are `receipt` events in Event v1 (§8.4).
+`topic_id` in Interpretation and Task v1 is legacy from the "topics" model; both schemas
 are to be brought to §2.5 / §2.8 with step 3 (new versions).
 
 ## 5. Interface: our own app
@@ -1493,6 +1494,31 @@ them, one session per account, like the WhatsApp linked device (§8.3, `deploy/W
   automated).
 - **Switch-over:** both paths run for a week; the bots are then switched off on «Система» (the keys stay) and the
   window text disappears from the interface.
+
+### 8.4 Delivered and read: receipts of the owner's messages (2026-12-06)
+
+The owner asked to see whether the other person got and read what he wrote (owner, 2026-12-06). Only channels that
+say so honestly show it; nothing is guessed from silence.
+
+| Channel | What it tells | Shown |
+|---|---|---|
+| Telegram, own session (§8.2.1) | `updateChatReadOutbox`: the chat is read up to message N | ✓✓ прочитано (in a group — someone read it) |
+| WhatsApp linked device | per message: delivered to the phone, read, voice played | ✓✓ доставлено, ✓✓ прочитано; a contact who hides read receipts gives only «доставлено» |
+| SMS | the operator's delivery report at most (the companion could ask for it, not done yet) | never «прочитано» |
+| Telegram bots, Viber | nothing reliable | nothing beyond «✓ отправлено» |
+
+- **Journal.** A receipt is an event of its own, `kind: receipt` (source `telegram` / `whatsapp`, author `system`),
+  `payload.ref` → the owner's message (a message written on the phone, or the reply sent from the feed),
+  `data.receipt` — `state` (`delivered` / `read`), the connector, and for Telegram the `up_to` number it came from.
+  Telegram's "read up to N" is resolved on the server into one receipt per own message of that chat at or below N
+  within the last `user.receipt_days` (`registry/telegram.json`); an older message gets none. One event per message
+  and state (`receipt|<message>|<state>`): a repeat writes nothing, and «доставлено» after «прочитано» is not written.
+- **Never a message.** A receipt is not shown in the feed, does not touch the queue, the triage, unread counts or
+  «Отвечено»; it only changes the line under the owner's own bubble.
+- **Under the bubble.** A reply from the feed: «✓ в Telegram» (sent) → «✓✓ доставлено в WhatsApp» → «✓✓ прочитано в
+  Telegram» (accented). A message the owner wrote on the phone shows the line only once a receipt came. The newest
+  state wins (read over delivered); the time it came is the line's hint.
+- The session still never marks anything read itself (§8.2.1): receipts are only read, never sent.
 
 ### 8.5 E-mail as a channel (2026-12-06)
 

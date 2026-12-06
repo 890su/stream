@@ -122,6 +122,7 @@ body:has(#task-screen:not([hidden])) #list-menu { visibility: hidden; } /* a car
 .tg-skipped { font-size: var(--fs-md); color: var(--bubble-meta); }
 .tg-delivery { font-size: var(--fs-sm); color: var(--bubble-meta); padding-top: 2px; }
 .tg-delivery.failed { color: var(--danger); font-weight: 600; }
+.tg-delivery.receipt-read { color: var(--link); font-weight: 600; } /* ✓✓ прочитано (CONCEPT.md §8.4) */
 .tg-delivery .link-button { font-size: var(--fs-sm); min-height: 32px; color: inherit; text-decoration: underline; }
 /* The bar of an open conversation: «назад», the title, ⏱ ↧ 🗄 on the first line; the text actions wrap to a second
    line when the phone is too narrow (the title keeps at least 120 px). */

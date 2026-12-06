@@ -16,11 +16,15 @@ export interface WaMessage {
 // `loggedOut` — the phone unlinked this device; `restart` — WhatsApp asks for a new connection (right after linking).
 export type WaUpdate = { connection?: 'open' | 'close' | 'connecting'; qr?: string; loggedOut?: boolean; restart?: boolean; reason?: string };
 
+// The other side got or read one of the owner's messages (CONCEPT.md §8.4): WhatsApp's message id and the state.
+export interface WaReceipt { id: string; state: 'delivered' | 'read' }
+
 // One linked-device connection.
 export interface WaSocket {
   onUpdate(fn: (update: WaUpdate) => void): void;
   onMessages(fn: (upsert: { messages: WaMessage[]; type: string }) => Promise<void>): void;
   onHistory(fn: (messages: WaMessage[]) => Promise<void>): void;   // the recent history WhatsApp sends at linking
+  onReceipts(fn: (receipts: WaReceipt[]) => void): void;           // delivered / read of the owner's messages
   sendText(jid: string, text: string): Promise<string>;   // the id of the message sent
   download(message: WaMessage): Promise<Buffer>;
   pnForLid(lid: string): Promise<string | null>;

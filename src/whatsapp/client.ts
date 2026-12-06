@@ -6,12 +6,13 @@ import { captureConfig, whatsappConfig } from '../config.ts';
 import { actionChanged, stateChanged } from '../server/system.ts';
 import { toItem } from './convert.ts';
 import { toEvent } from './ingest.ts';
+import { applyReceipts } from './receipts.ts';
 import type { SocketFactory, WaFiles, WaMessage, WaSocket, WaUpdate } from './types.ts';
 
 // One WhatsApp account as a linked device, inside the server like the Telegram bots
 // (docs/plans/2026-11-20-whatsapp-baileys-design.md): keeps the connection, shows the linking QR as the channel's
-// state, writes incoming messages and the owner's own messages from the phone to the journal, and sends the owner's
-// replies from the feed — by phone, one at a time, never twice. Nothing that happens on the connection may stop
+// state, writes incoming messages and the owner's own messages from the phone to the journal, sends the owner's
+// replies from the feed — by phone, one at a time, never twice — and writes delivered / read receipts of them. Nothing that happens on the connection may stop
 // the server: every handler is isolated, and only ids and states reach the log.
 
 type Info = Record<string, unknown>;
@@ -104,6 +105,12 @@ export class WhatsAppClient {
     socket.onMessages((upsert) => this.#onMessages(socket, upsert.messages, whatsappConfig.max_age_h));
     // The history sent at linking: only its last hours (owner's decision 2026-11-20), the same way as live messages.
     socket.onHistory((messages) => this.#onMessages(socket, messages, whatsappConfig.history_h));
+    // Delivered / read of the owner's messages (CONCEPT.md §8.4).
+    socket.onReceipts((receipts) => {
+      if (socket !== this.#socket) return;
+      try { applyReceipts(this.#store, this.#live, this.account, this.connector, receipts, new Date().toISOString()); }
+      catch (error) { console.error(`WhatsApp ${this.account}: receipts failed — ${error instanceof Error ? error.name : 'error'}`); }
+    });
   }
 
   #onUpdate(socket: WaSocket, update: WaUpdate): void {

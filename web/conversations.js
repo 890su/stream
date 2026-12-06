@@ -11,7 +11,7 @@ import { fromV21 } from './questions.js';
 // WhatsApp the same; without a phone (an anonymous LID address) — `wa:<address>`.
 export function conversationOf(event) {
   const data = event?.payload?.data ?? {};
-  if (event?.kind === 'system' || event?.kind === 'day_review' || event?.kind === 'correction' || event?.kind === 'triage_result' || event?.kind === 'task_change' || event?.kind === 'project_change'
+  if (event?.kind === 'system' || event?.kind === 'day_review' || event?.kind === 'receipt' || event?.kind === 'correction' || event?.kind === 'triage_result' || event?.kind === 'task_change' || event?.kind === 'project_change'
     || event?.kind === 'contact_change' || event?.kind === 'counterparty_change' || event?.kind === 'context_change' || event?.kind === 'goal_change' || event?.kind === 'filter_change') return null;
   // A letter: the conversation of the other side's address (CONCEPT.md §8.5).
   if (data.email) return `mail:${data.email.address}`;

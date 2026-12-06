@@ -67,7 +67,8 @@
         "system",
         "call",
         "sms",
-        "day_review"
+        "day_review",
+        "receipt"
       ]
     },
     "payload": {
@@ -609,6 +610,33 @@
                 },
                 "error": {
                   "type": "string"
+                }
+              }
+            },
+            "receipt": {
+              "type": "object",
+              "description": "On kind: receipt (CONCEPT.md 8.4) — the other side got or read the owner's message (payload.ref → that message's event). One event per message and state; never shown as a message.",
+              "required": [
+                "state",
+                "connector"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "state": {
+                  "enum": [
+                    "delivered",
+                    "read"
+                  ]
+                },
+                "connector": {
+                  "type": "string",
+                  "pattern": "^[a-z][a-z0-9_]*$",
+                  "description": "The channel that told it: telegram_<account>, whatsapp_<account>."
+                },
+                "up_to": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "description": "Telegram: the chat was read up to this message number (the Bot API's)."
                 }
               }
             },

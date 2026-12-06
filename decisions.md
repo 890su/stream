@@ -2148,3 +2148,23 @@ N» в верхней строке, повтор названия вида в п
 **Affected:** `CONCEPT.md` §8.5, `deploy/EMAIL.md`, `contracts/event.schema.json`, `src/contracts/email.ts`,
 `src/email/*`, `src/server/email.ts`, `src/store/email.ts`, `src/store/actions.ts`, `registry/email.json`,
 `web/emaillist.js`, `web/emailtargets.js`, `web/mailbox.js`, `web/mailsubject.js`, `web/outbound.js`, контакты.
+
+## 2026-12-06 — Отметки «доставлено / прочитано» — отдельные события `receipt`
+**What:** В Event v1 добавлен вид `receipt` (источник `telegram` / `whatsapp`, автор `system`): `payload.ref` → моё
+сообщение (написанное на телефоне или ответ из Stream), `data.receipt` — `state` (`delivered` / `read`), коннектор и для
+Telegram `up_to`. Telegram (собственная сессия TDLib) сообщает `updateChatReadOutbox` — «прочитано до N»; сервер
+раскладывает это на мои сообщения чата с номером ≤ N за последние `user.receipt_days` дней. WhatsApp сообщает по каждому
+сообщению (`messages.update`: доставлено, прочитано, прослушано = прочитано). Ключ — сообщение и состояние: повтор ничего
+не пишет, «доставлено» после «прочитано» не пишется. Под моим пузырём: «✓ в Telegram» → «✓✓ доставлено» → «✓✓ прочитано».
+**Why:** Владелец (2026-12-06) хочет видеть, прочитал ли собеседник. Журнал неизменяем, поэтому отметка — новое событие,
+а не правка сообщения; одно событие на сообщение делает проекцию простой и одинаковой для обоих каналов.
+**Rejected:** одно событие «прочитано до N» на чат Telegram с разбором на клиенте — у сообщений WhatsApp из журнала нет
+номера WhatsApp, а ответы из Stream знают его только через действие; два разных способа в проекции. `correction` —
+это действия владельца. Поле в `action_result` — у сообщений, написанных на телефоне, нет действия.
+**Boundary:** изменение контракта добавочное (новый вид в v1, старые читатели его пропускают), версия не меняется.
+Отметка не сообщение: не в ленте, не в очереди, не в разборе ИИ. Только личные чаты WhatsApp (группы не читаются);
+в группе Telegram «прочитано» — прочитал кто-то. SMS — в лучшем случае отчёт оператора о доставке (не сделано), Viber и
+боты Telegram — ничего. Сессия Telegram по-прежнему сама ничего не отмечает прочитанным.
+**Affected:** `CONCEPT.md` §4/§8.4, `contracts/event.schema.json`, `src/contracts/receipt.ts`, `src/receipts.ts`,
+`src/store/receipts.ts`, `src/telegram/user/client.ts`, `src/whatsapp/socket.ts`, `src/whatsapp/client.ts`,
+`registry/telegram.json`, `web/projection.js`, `web/receipts.js`, `web/bubble.js`, `web/conversations.js`.

@@ -29,6 +29,7 @@
     "pulse_s": 60,
     "reconnect_max_s": 120,
     "send_wait_s": 45,
-    "download_wait_s": 120
+    "download_wait_s": 120,
+    "receipt_days": 30
   }
 }
