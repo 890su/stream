@@ -192,6 +192,7 @@ the device (`web/projection.js`, `web/taskfold.js`, `web/conversations.js`) — 
 | `calmode.js` | «Список ↔ Календарь» of Сегодня / Завтра / Запланировано on the device (`calendarMode`, `setCalendarMode`), the box's opening day (`boxStartDay`) |
 | `calgesture.js` | swipes, keys and the wheel → calendar moves (`gestureOf` pure, `attachGestures`); a swipe from the screen edge stays the app's, the hour grid scrolls first |
 | `calparts.js` / `calday.js` / `calweek.js` | the calendar's DOM: shared lines, checkbox and mini month (`CalActions`); the day by hours with the side column; the 8-cell week |
+| `caldrag.js` / `calpress.js` | stage 2, editing in the grid: the arithmetic (minute under a point by 15, the task's and the event's changes, the quick-add line; pure) and the pointer side (hold or mouse drag with a shadow, drop, the empty hour's menu «Задача / Событие»; `dragging` stills the swipes) |
 | `calview.js` / `calwire.js` | the calendar: state, drawing, height and the grid's scroll (`createCalendar`); its place in the app — `nodeFor` for feed.js, the top bar's head and buttons, «Календарь» in the boxes' lists |
 | `boxevents.js` | Google Calendar events in Сегодня, Завтра (a block «Календарь» on top) and Запланировано (under each day): `eventDays`, `eventsByDay` (pure), `eventRow` (the plan uses it too) |
 | `whenpicker.js` | the «Когда?» window: boxes left, a day and a time right, the due below (`whenWindow`, `boxOfDay`); opened by a swipe left on a row (taskquick.js) and «🕒 Когда» of the action bar (taskbar.js) |

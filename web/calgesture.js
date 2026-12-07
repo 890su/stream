@@ -26,8 +26,8 @@ const WHEEL_PX = 120; // the wheel past an edge, summed, that turns the page
 const WHEEL_PAUSE_MS = 500; // one turn per wheel burst
 
 // Binds the gestures to `root`. `view()` — the current view; `grid()` — the scrolling hour grid or null (a week);
-// `onGesture(gesture)`. → detach().
-export function attachGestures(root, { view, grid, onGesture }) {
+// `onGesture(gesture)`; `busy()` — true while something else owns the finger (a drag, calpress.js). → detach().
+export function attachGestures(root, { view, grid, onGesture, busy = () => false }) {
   root.dataset.swipeObject = '';
   root.tabIndex = 0;
   let start = null; // { x, y, inGrid, atTop, atBottom }
@@ -43,6 +43,7 @@ export function attachGestures(root, { view, grid, onGesture }) {
   };
   const onEnd = (event) => {
     if (!start) return;
+    if (busy()) { start = null; return; }
     const touch = event.changedTouches[0];
     const gesture = gestureOf({ dx: touch.clientX - start.x, dy: touch.clientY - start.y, view: view(), ...start });
     start = null;
@@ -56,6 +57,7 @@ export function attachGestures(root, { view, grid, onGesture }) {
   const KEYS = { ArrowDown: 'up', PageDown: 'up', ArrowUp: 'down', PageUp: 'down', ArrowLeft: 'toWeek', ArrowRight: 'toDay' };
   const onKey = (event) => {
     const gesture = KEYS[event.key];
+    if (busy()) return;
     if (!gesture || event.target.closest?.('input, textarea, [contenteditable]')) return;
     event.preventDefault();
     onGesture(gesture);

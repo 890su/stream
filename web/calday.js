@@ -4,7 +4,8 @@
 // month. Draws only what it is given: `items` — DayItems (calitems.js), `actions` — CalActions (calparts.js).
 // The grid is the element with class `cal-grid`: calview.js scrolls it and calgesture.js watches its edges.
 import { layoutTimed } from './callayout.js';
-import { element, clock, checkButton, openItem, itemLine, miniMonth } from './calparts.js';
+import { element, clock, checkButton, openItem, itemLine, miniMonth, remember } from './calparts.js';
+import { attachPress } from './calpress.js';
 
 export const HOUR_PX = 48;
 const px = (minutes) => `${(minutes * HOUR_PX) / 60}px`;
@@ -25,7 +26,7 @@ function block({ item, top, height, col, cols }, actions) {
   text.append(element('span', 'cal-block-title', item.title), element('span', 'cal-block-time', `${clock(item.start)}–${clock(item.end)}${item.calendar ? ` · ${item.calendar}` : ''}`));
   text.onclick = () => openItem(item, actions);
   node.append(text);
-  return node;
+  return remember(node, item);
 }
 
 // The day's view. `now` — for the present line; `marks(day)` — the mini month's dots.
@@ -56,6 +57,7 @@ export function dayView({ items, day, today, now = new Date(), actions, marks = 
   side.append(list, element('div', 'cal-side-mini'));
   side.lastChild.append(miniMonth(day, today, actions, marks));
   root.append(grid, side);
+  attachPress(root, { day, hourPx: HOUR_PX, actions }); // stage 2: drag to an hour, a long press on an empty one
   return root;
 }
 

@@ -65,6 +65,7 @@ import { setupCalendarWire } from './calwire.js';
 
 let details; // right panel «Подробности» (CONCEPT.md §5)
 let calendarScreen; // the calendar view of Сегодня / Завтра / Запланировано (calwire.js)
+let taskAddRef; // the quick-add sheet (taskadd.js), for the calendar's empty hour
 let doneCards;
 let taskQuick; // taskquick.js: task actions with «Вернуть»
 let picker;
@@ -194,7 +195,8 @@ function setupMessageActions(feed, composer, config, openNote) {
     context: () => ({ mode: feed.mode(), conversation: feed.mode() === 'conversations' ? feed.conversation() : null }),
     chat: { quick: () => convActions, person: () => chatView?.person(), leave: () => chatView?.leave() }, openNote });
   details.calendar.subscribe(() => feed.render()); // new calendar events: the boxes' lists show them (boxevents.js)
-  calendarScreen = setupCalendarWire({ quick: () => taskQuick, details: () => details, rerender: () => feed.render(), onHeadChange: () => viewSwitch?.update() });
+  calendarScreen = setupCalendarWire({ quick: () => taskQuick, details: () => details, rerender: () => feed.render(), onHeadChange: () => viewSwitch?.update(),
+    addTask: (prefix) => taskAddRef?.open({ prefix }) });
   // A note of the list chosen on a wide screen: edited in the right panel instead of the message's action panel (the
   // right button still opens that); a phone keeps its window from the menu. Before the list's own tap (actions.js).
   $('#messages').addEventListener('click', (event) => {
@@ -413,7 +415,7 @@ async function main() {
   for (const node of [$('#drawer'), $('#details')]) navWatch.observe(node, { attributes: true, attributeFilter: ['hidden', 'class'] });
   viewSwitch.update();
   // The quick add of a task (taskadd.js): in a task list it starts from that list.
-  const taskAdd = setupTaskAdd({ view: () => (feed.mode() === 'tasks' ? viewStore.get() : null), project: () => (feed.mode() === 'tasks' ? feed.project() : null), notify,
+  const taskAdd = taskAddRef = setupTaskAdd({ view: () => (feed.mode() === 'tasks' ? viewStore.get() : null), project: () => (feed.mode() === 'tasks' ? feed.project() : null), notify,
     contexts: () => feed.contexts(), projects: () => feed.projects().filter((project) => project.status === 'active' || project.status === 'paused'), tags: () => feed.knownTags(),
     save: (fields) => composer.queue(makeTaskChange(crypto.randomUUID(), fields)) });
   // «+» in every section (plusmenu.js, owner 2026-12-02): a task, a project, a contact, a conversation (plussheets.js).

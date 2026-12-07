@@ -683,8 +683,11 @@ the day by hours (timed things side by side, «Готово» in the grid; on th
 without a time — today also the late and in-work ones — and a mini month), the week of 8 cells (seven days and the
 mini month). A vertical swipe — the next or previous day or week; to the right — the week, to the left — the day; a
 swipe from the screen edge stays the panels'. The bar keeps the day's title, notes, contacts and «Сегодня». A task
-stands on its start, else its due, with its estimate (30 min without one). Stage 2 — editing in the grid (drag to an
-hour, a long press for a task or an event). A task moves from Запланировано to Завтра and Сегодня by itself. **The start**
+stands on its start, else its due, with its estimate (30 min without one). **Editing in the grid** (stage 2): a task
+(a block, or a line without a time) or an event of a calendar I may change is dragged onto an hour — a 15-minute step,
+the task through the «Когда?» change, the event through the event window's request, its length kept; a long press
+(the right mouse button) on an empty hour offers «Задача / Событие» at that time (the quick-add sheet or the
+new-event window). A task moves from Запланировано to Завтра and Сегодня by itself. **The start**
 (`start`: a date and an optional time) is when to take a task on; the due is what it must be done by; `plan` stays the
 block in the calendar (its day counts as a start). **`deferred` is folded into the start:** «Отложить до…» sets the
 start; an old deferred task reads its `remind_at` day as the start (derived, no events written). **The «Задачи»

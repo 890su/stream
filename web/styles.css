@@ -14,6 +14,7 @@
   --pill: #e9e6e0; --pill-text: #66635c; --panel: #fbfaf8; --line: #e4e1da;
   /* The type scale (review 2026-12-01 step 3): five steps — caption · secondary · body · heading · screen title. */
   --fs-xs: 12px; --fs-sm: 13px; --fs-md: 15px; --fs-lg: 17px; --fs-xl: 20px;
+  --fs-2xl: 26px; /* a window's heading: one clear step above the body (2026-12-07, the type scale was flat) */
   --chip: #edeae4; --chip-text: #4a4741; --danger: #b3261e; --ok: #2c7a4b; --press: rgba(28, 27, 24, .07); --field: #fbfaf8;
   --shadow: 0 0 0 1px rgba(28, 27, 24, .07); --lift: 0 1px 2px rgba(28, 27, 24, .06), 0 8px 24px rgba(28, 27, 24, .08);
   --radius: 12px; --radius-sm: 8px; --warn: #a8590f;
@@ -167,7 +168,7 @@ svg .fill, svg circle:only-child { fill: currentColor; stroke: none; }
 /* Settings dialog */
 dialog { border: 0; border-radius: 14px; padding: 20px; width: min(92vw, 400px); background: var(--panel); color: var(--bar-text); box-shadow: var(--lift); }
 dialog::backdrop { background: rgba(0, 0, 0, .4); }
-dialog h2 { margin: 0 0 14px; font-size: var(--fs-xl); }
+dialog h2 { margin: 0 0 14px; font-size: var(--fs-2xl); font-weight: 650; letter-spacing: -.01em; line-height: 1.2; }
 dialog label { display: block; font-size: var(--fs-md); color: var(--muted); margin-bottom: 6px; }
 dialog input { width: 100%; border: 0; border-bottom: 2px solid var(--accent); background: transparent; padding: 8px 2px; outline: none; }
 .hint { font-size: var(--fs-sm); color: var(--muted); line-height: 1.45; }

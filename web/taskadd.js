@@ -183,13 +183,14 @@ export function setupTaskAdd(deps) {
   const drawNote = () => { carriedLine.hidden = !carried?.note || packed; };
   // The first task saved takes the typed words: the input they came from empties.
   const consume = () => { const onSaved = carried?.onSaved; carried = null; drawNote(); onSaved?.(); };
-  const open = ({ text = '', onSaved = null } = {}) => {
+  // `prefix` — the line starts with it (the calendar's empty hour: «^7.12.2026 14:00 »), the title is typed after it.
+  const open = ({ text = '', onSaved = null, prefix = '' } = {}) => {
     carried = text ? { ...carriedTask(text), text, onSaved } : null;
     chosen = defaultBox(deps.view());
     const project = deps.project();
     where.textContent = project ? `В проект «${project.title}»` : '';
     where.hidden = !project;
-    input.value = carried?.title ?? '';
+    input.value = carried?.title ?? (prefix ? `${prefix} ` : '');
     batch.value = '';
     pack(false);
     done.textContent = '';

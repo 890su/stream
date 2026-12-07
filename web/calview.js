@@ -13,6 +13,7 @@ import { dayItems, taskWhen } from './calitems.js';
 import { eventDays } from './boxevents.js';
 import { move, weekDays, dayHead, weekHead } from './calnav.js';
 import { attachGestures } from './calgesture.js';
+import { dragging } from './calpress.js';
 import { dayView, gridStart } from './calday.js';
 import { weekView } from './calweek.js';
 import { element } from './calparts.js';
@@ -93,7 +94,7 @@ export function createCalendar({ data, actions, onHead = () => {} }) {
     onHead(head());
   }
 
-  attachGestures(node, { view: () => state.view, grid: () => grid, onGesture: go });
+  attachGestures(node, { view: () => state.view, grid: () => grid, onGesture: go, busy: dragging });
   window.addEventListener('resize', () => fit(node));
 
   return {

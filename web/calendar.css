@@ -98,3 +98,13 @@ body.calendar-on #archive-toggle, body.calendar-on #planner-button, body.calenda
 @keyframes cal-from-left { from { transform: translateX(-24px); opacity: .4; } }
 @keyframes cal-from-right { from { transform: translateX(24px); opacity: .4; } }
 @media (prefers-reduced-motion: reduce) { .cal-in-up, .cal-in-down, .cal-in-toWeek, .cal-in-toDay, .cal-in-pick { animation: none; } }
+
+/* Stage 2 — editing in the grid (calpress.js): the dragged thing fades, its shadow shows the new time; a long-pressed
+   empty hour is highlighted under its menu. */
+.cal-block, .cal-line { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.cal-dragging { opacity: .35; }
+.cal-ghost { position: absolute; left: var(--cal-gutter); right: 4px; z-index: 3; display: flex; gap: 6px; align-items: flex-start; padding: 2px 6px; border-radius: 6px; border: 2px dashed var(--accent); background: color-mix(in srgb, var(--accent) 22%, var(--chat)); font-size: var(--fs-sm); pointer-events: none; box-shadow: var(--lift); }
+.cal-ghost.event { border-color: var(--muted); background: var(--chip); }
+.cal-ghost-time { flex: none; font-weight: 600; font-variant-numeric: tabular-nums; }
+.cal-ghost-title { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cal-slot { position: absolute; left: var(--cal-gutter); right: 4px; z-index: 2; padding: 1px 6px; border-radius: 6px; background: color-mix(in srgb, var(--accent) 18%, transparent); color: var(--accent); font-size: var(--fs-xs); font-weight: 600; pointer-events: none; }

@@ -7,9 +7,9 @@ const localDate = (date) => `${date.getFullYear()}-${pad(date.getMonth() + 1)}-$
 const localTime = (date) => `${pad(date.getHours())}:${pad(date.getMinutes())}`;
 const nextDay = (day) => { const date = new Date(`${day}T12:00`); date.setDate(date.getDate() + 1); return localDate(date); };
 
-// The form's starting values of an event (or of a new one on `day`, 10:00–11:00).
-export function formOf(event, day) {
-  if (!event) return { title: '', date: day, from: '10:00', to: '11:00', allDay: false };
+// The form's starting values of an event (or of a new one on `day`, at `at` — { from, to } — else 10:00–11:00).
+export function formOf(event, day, at = null) {
+  if (!event) return { title: '', date: day, from: at?.from ?? '10:00', to: at?.to ?? '11:00', allDay: false };
   if (event.allDay) return { title: event.title, date: event.start, from: '10:00', to: '11:00', allDay: true, length: Math.max(1, Math.round((Date.parse(`${event.end}T12:00`) - Date.parse(`${event.start}T12:00`)) / 86_400_000)) };
   const start = new Date(event.start);
   const end = new Date(event.end);
@@ -39,8 +39,8 @@ function field(label, input) { const box = element('label', 'event-field'); box.
 
 // ctx: { event (null — a new one), day, calendars — [{ id, title }] I may write to, calendarTitle, onSave(body,
 // calendar) → Promise<boolean>, onDelete() → Promise<boolean> }.
-export function eventSheet({ event = null, day, calendars, calendarTitle = '', onSave, onDelete }) {
-  const values = formOf(event, day);
+export function eventSheet({ event = null, day, at = null, calendars, calendarTitle = '', onSave, onDelete }) {
+  const values = formOf(event, day, at);
   const dialog = element('dialog', 'sheet event-sheet');
   dialog.setAttribute('aria-label', event ? 'Событие календаря' : 'Новое событие');
   const head = element('div', 'sheet-head');

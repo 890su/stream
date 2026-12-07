@@ -5,13 +5,21 @@
 // «Календарь» (`listAction`). Tasks close through taskquick.js, cards open in the right panel, events in their
 // window (planevents.js) or in Google.
 //
-// setupCalendarWire({ quick, details, rerender, onHeadChange }) → { nodeFor(view, tasks), head(), listAction(box) }
+// Stage 2: a task dropped on an hour gets it the way «Когда?» writes it (with «Вернуть»), an event moves through the
+// event window's request, an empty hour's «Задача» opens the quick-add sheet with its day and time, «Событие» the
+// new-event window.
+//
+// setupCalendarWire({ quick, details, rerender, onHeadChange, addTask }) → { nodeFor(view, tasks), head(), listAction(box) }
 //   quick() → taskquick.js actions; details() → the right panel (details.js, its `calendar` — planevents.js);
-//   rerender() — the feed again (a mode switch); onHeadChange() — the top bar again (a move inside the calendar).
+//   rerender() — the feed again (a mode switch); onHeadChange() — the top bar again (a move inside the calendar);
+//   addTask(prefix) — the quick-add sheet with its line started (taskadd.js).
 import { createCalendar } from './calview.js';
+import { taskMove, eventMove, taskPrefix, eventHours } from './caldrag.js';
+import { clock } from './calparts.js';
+import { dayHead } from './calnav.js';
 import { calendarMode, setCalendarMode, hasCalendar, boxStartDay } from './calmode.js';
 
-export function setupCalendarWire({ quick, details, rerender, onHeadChange = () => {} }) {
+export function setupCalendarWire({ quick, details, rerender, onHeadChange = () => {}, addTask = () => {} }) {
   let calendar = null;
   let tasks = [];
   let box = null; // the box the calendar was opened from: another box — its day again
@@ -23,7 +31,16 @@ export function setupCalendarWire({ quick, details, rerender, onHeadChange = () 
   };
   const ensure = () => calendar ??= createCalendar({
     data: { tasks: () => tasks, events: () => plan()?.busy() ?? [], calendars: () => plan()?.titles() ?? new Map() },
-    actions: { done: (task) => quick()?.done(task), openTask: (id) => details()?.openTask(id), openEvent },
+    actions: {
+      done: (task) => quick()?.done(task),
+      openTask: (id) => details()?.openTask(id),
+      openEvent,
+      canWrite: (id) => Boolean(plan()?.canWrite(id)),
+      moveTask: (task, day, minute) => quick()?.act(task, taskMove(task, day, minute), `«${task.title}» — ${dayHead(day)}, ${clock(minute)}`),
+      moveEvent: (event, day, minute) => plan()?.move(event, eventMove(event, day, minute)),
+      newTask: (day, minute) => addTask(taskPrefix(day, minute)),
+      newEvent: (day, minute) => plan()?.add(day, eventHours(minute)),
+    },
     onHead: () => onHeadChange(),
   });
   const switchTo = (on) => { setCalendarMode(on); if (!on) box = null; rerender(); };

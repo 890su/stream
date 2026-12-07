@@ -6,8 +6,18 @@
  *   openTask(id: string): void,      // the task's card
  *   openEvent(event: object): void,  // the event's window (eventsheet.js) or Google
  *   pickDay(day: string): void,      // show that day
+ *   canWrite?(calendarId: string): boolean,                     // stage 2: may this event be moved
+ *   moveTask?(task: object, day: string, minute: number): void,   // stage 2: a task dropped on an hour
+ *   moveEvent?(event: object, day: string, minute: number): void, // stage 2: an event dropped on an hour
+ *   newTask?(day: string, minute: number): void,                 // stage 2: «Задача на 14:00» of an empty hour
+ *   newEvent?(day: string, minute: number): void,                // stage 2: «Событие на 14:00»
  * }} CalActions */
 import { miniCalendar } from './minical.js';
+
+// The CalItem a drawn line or block stands for (calpress.js picks it up to drag).
+const ITEMS = new WeakMap();
+export const remember = (node, item) => { ITEMS.set(node, item); return node; };
+export const itemOf = (node) => ITEMS.get(node) ?? null;
 
 export function element(tag, className, text) {
   const node = document.createElement(tag);
@@ -43,7 +53,7 @@ export function itemLine(item, actions, { time = true, check = true } = {}) {
   title.type = 'button';
   title.onclick = () => openItem(item, actions);
   line.append(title);
-  return line;
+  return remember(line, item);
 }
 
 // The mini month (minical.js) of `day`, dots under days with things; a tap shows that day.

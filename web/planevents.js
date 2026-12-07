@@ -51,9 +51,12 @@ export function createPlanCalendar({ notify, redraw }) {
     edit: (event) => eventSheet({ event, calendars: writable(), calendarTitle: titleOf(event.calendar),
       onSave: async (body) => { const ok = await send(one(event), 'PATCH', body); if (ok) notify(`Событие «${body.title}» изменено`); return ok; },
       onDelete: async () => { const ok = await send(`${one(event)}?title=${encodeURIComponent(event.title)}`, 'DELETE'); if (ok) notify(`Событие «${event.title}» удалено`); return ok; } }),
-    add: (day) => {
+    // A timed event dropped on another hour (the calendar, calpress.js): `body` — its new title and times (caldrag.js).
+    move: async (event, body) => { const ok = await send(one(event), 'PATCH', body); if (ok) notify(`Событие «${event.title}» перенесено`); return ok; },
+    // A new event on `day`; `at` — { from, to } its hours (an empty hour of the calendar), else 10:00–11:00.
+    add: (day, at = null) => {
       if (!writable().length) { notify('Нет календаря Google, в который можно писать'); return null; }
-      return eventSheet({ day, calendars: writable(),
+      return eventSheet({ day, at, calendars: writable(),
         onSave: async (body, calendar) => { const ok = await send('/api/calendar/events', 'POST', { ...body, calendar }); if (ok) notify(`Событие «${body.title}» добавлено`); return ok; } });
     },
   };
