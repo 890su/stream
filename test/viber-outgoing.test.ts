@@ -91,3 +91,13 @@ print(json.dumps({'count': count, 'failed': sorted(state['out_failed']), 'read':
   assert.deepEqual(out.failed, ['+48600100201', 'Анна']);
   assert.equal(out.read, null);
 });
+
+test('Viber not ready (no window, busy) is no fault of the chat: it is not put to wait', { skip: !python }, () => {
+  const out = run(`
+state = {}
+count = vo._read_chat(lambda *a: (201, None), state, '+48600100201', '+48600100201', lambda *a: None, name='Анна', run=lambda who: (2, '', 'Viber window not found'))
+print(json.dumps({'count': count, 'failed': state.get('out_failed'), 'read': state.get('out_read')}))`, {});
+  assert.equal(out.count, null);
+  assert.equal(out.failed, null);
+  assert.equal(out.read, null);
+});

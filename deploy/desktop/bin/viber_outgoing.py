@@ -94,9 +94,10 @@ def _read_chat(api, state, who, phone, log, name=None, run=_read_out):
         code, out, err = run(name)
     if code != 0:                      # 2 no window · 3 wrong chat · 4 busy · 124 timeout — try again later
         log('read-out', code, name or who, err.strip()[-120:])
-        failed = state.setdefault('out_failed', {})
-        for key in keys:
-            failed[key] = now_s
+        if code == 3:                  # the chat itself did not open: it waits; Viber not ready is no fault of it
+            failed = state.setdefault('out_failed', {})
+            for key in keys:
+                failed[key] = now_s
         return None
     read = state.setdefault('out_read', {})
     for key in keys:
