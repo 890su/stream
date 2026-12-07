@@ -28,8 +28,9 @@ function element(tag, className, text) {
   return node;
 }
 
-// `value` — the chosen day or null; `today` — 'YYYY-MM-DD'; `onPick(day)` on a tap. → { node, set(day) }.
-export function miniCalendar({ value = null, today, onPick }) {
+// `value` — the chosen day or null; `today` — 'YYYY-MM-DD'; `onPick(day)` on a tap; `marks(day)` — optional, true
+// puts a dot under a day that has things (the calendar, calview.js). → { node, set(day) }.
+export function miniCalendar({ value = null, today, onPick, marks = null }) {
   let chosen = value;
   const base = value ?? today;
   let shown = { year: Number(base.slice(0, 4)), month: Number(base.slice(5, 7)) - 1 };
@@ -50,7 +51,7 @@ export function miniCalendar({ value = null, today, onPick }) {
     for (const week of monthGrid(shown.year, shown.month)) {
       for (const day of week) {
         if (!day) { grid.append(element('span', 'mini-cal-gap')); continue; }
-        const cell = element('button', `mini-cal-day${day === chosen ? ' on' : ''}${day === today ? ' today' : ''}`, String(Number(day.slice(8))));
+        const cell = element('button', `mini-cal-day${day === chosen ? ' on' : ''}${day === today ? ' today' : ''}${marks?.(day) ? ' marked' : ''}`, String(Number(day.slice(8))));
         cell.type = 'button';
         cell.setAttribute('aria-label', day.split('-').reverse().join('.'));
         cell.setAttribute('aria-pressed', String(day === chosen));

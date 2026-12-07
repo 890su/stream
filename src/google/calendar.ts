@@ -15,7 +15,7 @@ export type CalendarEvent = { id: string; calendar: string; title: string; start
 // are the tasks themselves, so «План» does not show them twice).
 export type CalendarInfo = { id: string; title: string; account: string; color: string | null; hidden: boolean; writable?: boolean; stream?: boolean };
 type Accounts = { list(): { email: string }[]; accessToken(email: string): Promise<string> };
-type Config = { poll_s: number; window_days: number; reconnect_max_s: number; hidden_by_default: string[]; stream_calendar: string };
+type Config = { poll_s: number; window_days: number; past_days?: number; reconnect_max_s: number; hidden_by_default: string[]; stream_calendar: string };
 
 // One event as «План» shows it: all-day keeps its days (`YYYY-MM-DD`, the end exclusive), a timed one its instants.
 export function normalizeEvent(raw: Record<string, any>, calendar: string): CalendarEvent | null {
@@ -130,7 +130,8 @@ export class CalendarPoller {
       return true;
     }
     const now = this.#now();
-    const timeMin = new Date(now.getTime() - 86_400_000).toISOString();
+    // From `past_days` back (the calendar's last week, 2026-12-07; 1 when not set) to `window_days` ahead.
+    const timeMin = new Date(now.getTime() - (this.#config.past_days ?? 1) * 86_400_000).toISOString();
     const timeMax = new Date(now.getTime() + this.#config.window_days * 86_400_000).toISOString();
     const seen = new Set<string>();
     const calendars = new Map<string, CalendarInfo>();

@@ -79,3 +79,16 @@ test('an account that must sign in again: «нужен вход», the other kee
     assert.deepEqual(health.at(-1), ['login_required', 'подключите Google на экране «Система»']);
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
+
+test('the poll reads from `past_days` back to `window_days` ahead (the calendar, 2026-12-07)', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'gcal-'));
+  try {
+    const google = fakeGoogle();
+    const accounts = { list: () => [{ email: 'anna@example.com' }], accessToken: async () => 'a1' };
+    const poller = new CalendarPoller({ accounts, fetch: google.fetch, config: { ...config, window_days: 60, past_days: 7 }, dir, now: () => new Date('2026-12-08T08:00:00Z'), onHealth: () => {} });
+    await poller.poll();
+    const query = new URL(google.state.calls.find((call) => call.includes('/events'))!).searchParams;
+    assert.equal(query.get('timeMin'), '2026-12-01T08:00:00.000Z');
+    assert.equal(query.get('timeMax'), '2027-02-06T08:00:00.000Z');
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});

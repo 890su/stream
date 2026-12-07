@@ -113,7 +113,7 @@ export function createGoogle({ store, live, ownerToken, options }: { store: Jour
     }
     if (url.pathname === '/api/calendar' && request.method === 'GET') {
       const now = Date.now();
-      const from = url.searchParams.get('from') ?? new Date(now - 86_400_000).toISOString();
+      const from = url.searchParams.get('from') ?? new Date(now - (googleConfig.past_days ?? 1) * 86_400_000).toISOString();
       const to = url.searchParams.get('to') ?? new Date(now + googleConfig.window_days * 86_400_000).toISOString();
       if (Number.isNaN(Date.parse(from)) || Number.isNaN(Date.parse(to))) throw new HttpError(400, 'Некорректный интервал');
       const configured = isConfigured();

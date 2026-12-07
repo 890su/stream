@@ -49,7 +49,7 @@ for (const [key, account] of Object.entries(whatsappConfig.accounts)) {
 // Google Calendar (docs/plans/2026-11-20-google-calendar-design.md): how often calendars are read, how far ahead,
 // the backoff ceiling, calendars hidden until the owner shows them (id patterns), the name of the synced calendar.
 export const googleConfig = JSON.parse(readFileSync(new URL('../registry/google.json', import.meta.url), 'utf8')) as {
-  version: number; poll_s: number; contacts_poll_s: number; window_days: number; reconnect_max_s: number; hidden_by_default: string[]; stream_calendar: string; time_zone: string;
+  version: number; poll_s: number; contacts_poll_s: number; window_days: number; past_days?: number; reconnect_max_s: number; hidden_by_default: string[]; stream_calendar: string; time_zone: string;
 };
 
 // Task triage (CONCEPT.md §2.8): quiet window, AI model and budget, task templates.
