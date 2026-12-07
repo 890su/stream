@@ -34,7 +34,11 @@ test('a task is in one box, first rule wins', () => {
     [{ start: { date: '2026-11-30', time: '10:00' } }, 'today'],
     [{ start: { date: '2026-11-25' } }, 'today'],
     [{ due: '2026-11-28' }, 'today'],
-    [{ due: '2026-12-02' }, 'next'],
+    // No start: the due's day stands for it (owner 2026-12-07: «задачи на завтра не появляются в «Завтра»»).
+    [{ due: '2026-12-01' }, 'tomorrow'],
+    [{ due: '2026-12-01T15:00:00' }, 'tomorrow'],
+    [{ due: '2026-12-02' }, 'scheduled'],
+    [{ start: { date: '2026-12-05' }, due: '2026-12-01' }, 'scheduled'],
     [{ start: { date: '2026-12-01' } }, 'tomorrow'],
     [{ start: { date: '2026-12-05' } }, 'scheduled'],
     [{ status: 'deferred', remindAt: '2026-12-01T07:00:00Z' }, 'tomorrow'],
@@ -131,6 +135,8 @@ test('box groups', () => {
   assert.deepEqual(split.map((group: any) => group.title), ['⚡ Сейчас', 'Весь день', 'До полудня', 'После полудня']);
   const groups = boxGroups([t('b', { start: { date: '2026-12-09' } }), t('a', { start: { date: '2026-12-04' } }), t('c', { start: { date: '2026-12-04' } })], 'scheduled', now);
   assert.deepEqual(groups.map((group: any) => group.tasks.map((task: any) => task.id)), [['a', 'c'], ['b']]);
+  const byDue = boxGroups([t('срок', { due: '2026-12-06' }), t('начало', { start: { date: '2026-12-04' } })], 'scheduled', now);
+  assert.deepEqual(byDue.map((group: any) => group.tasks.map((task: any) => task.id)), [['начало'], ['срок']], 'a due-only task under its due day');
   assert.equal(boxGroups([], 'next', now), null);
   assert.equal(startDay(t('z')), null);
 });

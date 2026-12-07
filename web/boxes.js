@@ -1,6 +1,6 @@
 // GTD boxes of a task (CONCEPT.md §2.12, after Doit.im): when to take it on. A box is computed, never stored — the
 // first rule that matches wins, so a task is in one box and moves from «Запланировано» to «Завтра» and «Сегодня» by
-// itself. Pure: no DOM, no storage — tested in node; the server mirrors it in src/tasks/boxes.ts.
+// itself. Pure: no DOM, no storage — tested in node.
 import { isOpen } from './taskfold.js';
 
 export const BOXES = [
@@ -33,6 +33,11 @@ export function startDay(task) {
   return null;
 }
 
+const dueDay = (task) => (task.due ? String(task.due).slice(0, 10) : null);
+// The day a task is planned for: its start, else its due (owner 2026-12-07: a task «на завтра» with only a due date
+// is in «Завтра», a later one in «Запланировано»). null — no date.
+export const planDay = (task) => startDay(task) ?? dueDay(task);
+
 // The box of an open task, or null for a closed one.
 export function boxOf(task, now = new Date()) {
   if (!isOpen(task)) return null;
@@ -42,10 +47,11 @@ export function boxOf(task, now = new Date()) {
   const today = localDay(now);
   if (task.status === 'doing') return 'today';
   const start = startDay(task);
-  const due = task.due ? String(task.due).slice(0, 10) : null;
+  const due = dueDay(task);
   if ((start && start <= today) || (due && due <= today)) return 'today';
-  if (start === addDays(today, 1)) return 'tomorrow';
-  if (start) return 'scheduled';
+  const day = start ?? due; // no start: the due's day stands for it
+  if (day === addDays(today, 1)) return 'tomorrow';
+  if (day) return 'scheduled';
   return 'next';
 }
 
@@ -84,7 +90,7 @@ export function boxChange(task, box, { now = new Date(), date = null, time = tas
 const dayName = new Intl.DateTimeFormat('ru', { weekday: 'short', day: 'numeric', month: 'short' });
 
 // The groups of a box's list: «Сегодня» — ⚡ in work now, what is late (a start or a due before today) and today; «Запланировано» —
-// by the start day; other boxes — null (the list keeps its usual grouping). Empty groups left out.
+// by the start day (else the due's); other boxes — null (the list keeps its usual grouping). Empty groups left out.
 export function boxGroups(tasks, box, now = new Date()) {
   const today = localDay(now);
   if (box === 'today') {
@@ -102,8 +108,8 @@ export function boxGroups(tasks, box, now = new Date()) {
   }
   if (box === 'scheduled') {
     const byDay = new Map();
-    for (const task of [...tasks].sort((a, b) => (startDay(a) ?? '').localeCompare(startDay(b) ?? ''))) {
-      const day = startDay(task) ?? '';
+    for (const task of [...tasks].sort((a, b) => (planDay(a) ?? '').localeCompare(planDay(b) ?? ''))) {
+      const day = planDay(task) ?? '';
       if (!byDay.has(day)) byDay.set(day, []);
       byDay.get(day).push(task);
     }

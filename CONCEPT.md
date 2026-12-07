@@ -671,7 +671,9 @@ triage, roles, the dashboard and the task card stay. Every new field is optional
 **A box is computed, never stored** — «when to take it on», first match wins: Входящие (open and unconfirmed or
 `inbox`) · Жду (`waiting`, or delegated: I control, someone else executes) · Когда-нибудь (`someday`, or in a
 project's «Идеи») · Сегодня (`doing`, a start or a due on or before today) · Завтра (start tomorrow) · Запланировано
-(start later) · Следующие (the rest). A task moves from Запланировано to Завтра and Сегодня by itself. **The start**
+(start later) · Следующие (the rest). A task without a start goes by its due's day: due tomorrow — Завтра, later —
+Запланировано (owner, 2026-12-07: a task «на завтра» with only a due date was in Следующие); a due keeps the task out
+of Следующие, as an overdue one stays in Сегодня. A task moves from Запланировано to Завтра and Сегодня by itself. **The start**
 (`start`: a date and an optional time) is when to take a task on; the due is what it must be done by; `plan` stays the
 block in the calendar (its day counts as a start). **`deferred` is folded into the start:** «Отложить до…» sets the
 start; an old deferred task reads its `remind_at` day as the start (derived, no events written). **The «Задачи»
