@@ -8,12 +8,13 @@ import { popMenu } from './popmenu.js';
 // [{ icon, label, hint?, run }] — `current` the grouping id, `sort` the order id, `tags` the tags used in the list, `active` the chosen ones.
 // `onEditFilter` — the list is the owner's own filter: «Изменить фильтр» opens its editor (filtereditor.js).
 // `onOrder` — opens the menu of the orders (`orderItems`): one row «Порядок» instead of seven, so the menu fits a phone.
-export function listMenuItems({ current = 'due', sort = 'manual', tags = [], active = new Set(), onGroup, onSort = null, onOrder = null, onTag, onClearTags, onEdit = null, onEditFilter = null }) {
+export function listMenuItems({ current = 'due', sort = 'manual', tags = [], active = new Set(), onGroup, onSort = null, onOrder = null, onTag, onClearTags, onEdit = null, onEditFilter = null, onWeek = null }) {
   const items = [...(onEditFilter ? [{ icon: 'edit', label: 'Изменить фильтр', run: onEditFilter }] : []), ...(onEdit ? [{ icon: 'list', label: 'Изменить', hint: 'выбрать несколько', run: onEdit }] : [])]
     .concat(Object.entries(GROUPINGS).map(([id, label]) => ({ icon: id === current ? 'check' : '', label, hint: id === 'due' ? 'как у списка' : undefined, run: () => onGroup(id) })))
     .concat(onSort && onOrder ? [{ icon: 'sort', label: 'Порядок', hint: SORTS[sort] ?? SORTS.manual, run: onOrder }] : []);
   for (const tag of tags) items.push({ icon: active.has(tag) ? 'check' : 'tag', label: `Метка &${tag}`, run: () => onTag(tag) });
   if (active.size) items.push({ icon: 'cross', label: 'Снять фильтр по меткам', run: onClearTags });
+  if (onWeek) items.push({ icon: 'calendar', label: 'Обзор недели', run: onWeek }); // weekreview.js
   return items;
 }
 

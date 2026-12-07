@@ -785,6 +785,18 @@ receiving tasks, a desktop capture hotkey, tasks by e-mail, native apps. Done in
   in work against the estimate, what is left of «Сегодня» — Завтра · Дата… · Когда-нибудь · Оставить, each a usual task
   change with «Вернуть» — then a rating 1–5 and a note. Saved as a `day_review` event (the newest of a day wins); never a
   message, outside the feed, the queue and the triage. Delivery to the phone without the app open waits for GTD stage 5.
+- **The morning planning** (GTD stage 6, owner 2026-12-07, spec §6.6): from `review.morning_at` (08:00) until the
+  evening a tile «План на день» on top of «Чат» until today has one; also «План на день» beside the load of «Сегодня».
+  The window: «Входящие» one at a time — Сегодня · Завтра · Следующие · Когда-нибудь · Жду · Проект… · В корзину ·
+  Пропустить; then «Сегодня» — the estimates against the free time in the calendar (`review.work_day`, 09:00–18:00,
+  minus the timed Google events, from now on), each task Завтра · Когда-нибудь · Оставить. Saved as a `day_review`
+  with `part: morning` (what was sorted, how many for today, estimate and free minutes).
+- **The weekly review**: on `review.week_day` (Friday) after `review.week_at` (16:00) and to the end of the week, until
+  this week (from Monday) has one — a tile «Обзор недели»; also in the list menu. Four parts: goal projects without a
+  next step (open, pause, done); «Жду» longer than `review.waiting_days` (7) — back to «Следующие», done, keep;
+  «Когда-нибудь» to leaf through — Следующие · Сегодня · В корзину · Оставить; active goals without an active project
+  or an open task (open, reached, archive). A note, then a `day_review` with `part: week` and `day` = the week's
+  Monday. Every move is a usual task, project or goal change. Times are in `registry/tasks.json`, not yet in ⋮.
 - **Google Calendar both ways** (stage 2 of the calendar design; owner: «плюс править любые события Google»): my
   tasks ⇄ the «Stream» calendar (made in the first account if missing) — «Когда» with a time is a timed event (as long
   as the estimate, else an hour), a day or only a due — all day; a closed task keeps its event with «✓», a cancelled or

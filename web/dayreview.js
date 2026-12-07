@@ -14,7 +14,7 @@ export function foldReviews(events) {
   const reviews = new Map();
   for (const event of events) {
     const review = event?.kind === 'day_review' ? event.payload?.data?.review : null;
-    if (!review?.day) continue;
+    if (!review?.day || review.part) continue; // the morning and weekly reviews are not the evening one (reviews.js)
     const known = reviews.get(review.day);
     if (!known || known.at < event.ts) reviews.set(review.day, { ...review, at: event.ts });
   }
@@ -130,14 +130,15 @@ export function reviewSheet({ tasks, review = null, now = new Date(), onChange, 
   return dialog;
 }
 
-// The tile on top of «Чат» while the review is due.
-export function reviewTile({ onOpen }) {
+// The tile on top of «Чат» while a review is due: the evening one, or the morning planning and the weekly review
+// (reviews.js) with their own title and line.
+export function reviewTile({ onOpen, title: name = 'Обзор дня', snippet = 'Что сделано, что перенести, оценка дня' }) {
   const row = element('div', 'conv-tile note-due unread day-review-tile');
-  const body = button('conv-body', '', () => onOpen(), 'Обзор дня: подвести итог');
+  const body = button('conv-body', '', () => onOpen(), `${name}: открыть`);
   const main = element('div', 'conv-main');
   const title = element('div', 'conv-head');
-  title.append(element('span', 'conv-title', 'Обзор дня'));
-  main.append(title, element('div', 'conv-snippet', 'Что сделано, что перенести, оценка дня'));
+  title.append(element('span', 'conv-title', name));
+  main.append(title, element('div', 'conv-snippet', snippet));
   body.append(main);
   row.append(body);
   return row;

@@ -185,7 +185,12 @@
     "max_chars": 4000
   },
   "review": {
-    "evening_at": "20:00"
+    "evening_at": "20:00",
+    "morning_at": "08:00",
+    "week_day": 5,
+    "week_at": "16:00",
+    "work_day": ["09:00", "18:00"],
+    "waiting_days": 7
   },
   "cancel_reasons": [
     "Не нужно",

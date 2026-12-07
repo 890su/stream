@@ -85,7 +85,7 @@ export function taskViewNodes(ctx) {
   ctx.onHead?.({ title, count: ctx.goal ? 0 : shown.length, onMenu: (anchor) => openListMenu(anchor, { current: grouping, sort, tags: usedTags, active: chosen,
     onGroup: own ? (by) => ctx.filterActions?.patch(own.id, { group: by === 'due' ? null : by }) : ctx.onGroup,
     onSort: own ? (by) => ctx.filterActions?.patch(own.id, { order: by === 'manual' ? null : by }) : ctx.onSort,
-    onTag: ctx.onTaskTag, onClearTags: ctx.onClearTaskTags, onEdit: ctx.onEdit, onEditFilter: own ? () => ctx.filterActions?.edit(own) : null }) });
+    onTag: ctx.onTaskTag, onClearTags: ctx.onClearTaskTags, onEdit: ctx.onEdit, onEditFilter: own ? () => ctx.filterActions?.edit(own) : null, onWeek: ctx.onWeek }) });
   if (view.when === 'trash' && shown.length) {
     const empty = element('button', 'link-button trash-empty', `Очистить корзину · ${shown.length}`);
     empty.type = 'button';
@@ -97,6 +97,7 @@ export function taskViewNodes(ctx) {
     const line = loadLine(dayLoad(shown, now));
     const row = element('div', 'day-load-row');
     if (line) row.append(element('span', 'details-meta day-load', line));
+    if (ctx.onMorning) { const plan = element('button', 'link-button day-review-open', 'План на день'); plan.type = 'button'; plan.onclick = () => ctx.onMorning(); row.append(plan); }
     if (ctx.onReview) { const open = element('button', 'link-button day-review-open', 'Обзор дня'); open.type = 'button'; open.onclick = () => ctx.onReview(); row.append(open); }
     if (row.childElementCount) nodes.push(row);
   }

@@ -35,6 +35,7 @@ import { seriesHeads } from './chathead.js';
 import { waitingCount } from './queue.js';
 import { convFilter } from './convfilter.js';
 import { foldReviews, reviewDue } from './dayreview.js';
+import { foldAllReviews, morningDue, weekDue } from './reviews.js';
 import { rowOnScreen, putBack } from './scrollpin.js';
 import { grow, shrink, reduced, play } from './motion.js';
 
@@ -45,7 +46,7 @@ const OLD_MODES = { cases: 'conversations', messages: 'feed' }; // views saved b
 const DEFAULT_CONVERSATIONS = { queue: { since: '2026-11-13T00:00:00Z', snooze: { minutes: [15, 60, 180], noon: { hour: 12, until_hour: 11 }, evening: { hour: 18, until_hour: 17 },
   tomorrow_day: { hour: 13, from_hour: 17 }, morning: { hour: 9 } } } };
 
-export function setupFeed({ notify, onQueue, limits, onRender = () => {}, onOpenTask = () => {}, onOpenConversation = () => {}, taskCard = () => null, quick = null, convQuick = null, onMoreLists = () => {}, projectActions = null, goalActions = null, filterActions = null, noteActions = null, onOpenNotes = () => {}, onEdit = null, onReview = null }) {
+export function setupFeed({ notify, onQueue, limits, onRender = () => {}, onOpenTask = () => {}, onOpenConversation = () => {}, taskCard = () => null, quick = null, convQuick = null, onMoreLists = () => {}, projectActions = null, goalActions = null, filterActions = null, noteActions = null, onOpenNotes = () => {}, onEdit = null, onReview = null, onMorning = null, onWeek = null }) {
   const scroller = document.querySelector('#messages');
   const list = document.querySelector('#feed-list');
   const historyState = document.querySelector('#history-state');
@@ -72,6 +73,7 @@ export function setupFeed({ notify, onQueue, limits, onRender = () => {}, onOpen
   let peopleList = []; let counterpartyList = []; // the directory (contacts.js)
   let goalsAll = []; // goals above projects (goals.js)
   let reviewsAll = new Map(); // the evening reviews by day (dayreview.js)
+  let partsAll = new Map(); // every review by part|day (reviews.js): the morning planning and the weekly review
   let filtersAll = []; // the owner's own filters (userfilters.js)
   let contextsAll = []; // contexts: the defaults of registry/contexts.json and the owner's own (contexts.js)
   // The project open in Задачи: the view's project when it shows all open tasks (viewstate.js, viewpanel.js).
@@ -137,6 +139,7 @@ export function setupFeed({ notify, onQueue, limits, onRender = () => {}, onOpen
     markNext(taskList, projectList); // next actions of projects for «Сегодня»; project titles for rows
     goalsAll = foldGoals([...events.values()]);
     reviewsAll = foldReviews([...events.values()]);
+    partsAll = foldAllReviews([...events.values()]);
     markGoals(taskList, goalsAll, projectList);
     filtersAll = foldFilters([...events.values()]);
     const byMessage = tasksByMessage(taskList);
@@ -228,7 +231,7 @@ export function setupFeed({ notify, onQueue, limits, onRender = () => {}, onOpen
       // The conversations of the group chosen in the left panel, the newest on top (queuehome.js, convfilter.js).
       children.push(...home.nodes({ conversations: convList, filter: convFilter.get(), tags: [...tagFilter], counterparties: counterpartyList, questions: asked,
         reminders: dueReminders(projected, { tags: [...tagFilter], now }), now,
-        review: onReview && reviewDue(reviewsAll, now, limits.tasks?.review?.evening_at) ? { onOpen: onReview } : null }));
+        review: dueReviews(now) }));
     } else if (mode === 'now') {
       // The dashboard: in work on top, paused and next under it (dashboard.js).
       const viewsOf = (task) => task.messages.map((id) => views.get(id)).filter(Boolean);
@@ -245,7 +248,7 @@ export function setupFeed({ notify, onQueue, limits, onRender = () => {}, onOpen
         onPick: (id) => setTaskFilter(id), onMore: onMoreLists, onOpen: onOpenTask, quick, showDone, notify,
         isOpenSection: (key) => openSections.has(key), toggle: (key, open) => toggleGroup(key, open, () => { if (open) openSections.delete(key); else openSections.add(key); }),
         flip: (key, hiding) => toggleGroup(key, hiding, () => { if (openSections.has(key)) openSections.delete(key); else openSections.add(key); }),
-        onReview, keepRows: (key, rows) => groupNodes.set(key, rows), project: currentProject(), projects: projectList, projectActions, goal: currentGoal(), goals: goalsAll, goalActions, onEdit,
+        onReview, onMorning, onWeek, keepRows: (key, rows) => groupNodes.set(key, rows), project: currentProject(), projects: projectList, projectActions, goal: currentGoal(), goals: goalsAll, goalActions, onEdit,
         view: viewStore.get(), people: peopleList, counterparties: counterpartyList, contexts: contextsAll, onResetView: () => viewStore.reset(),
         pulseConfig: limits.pulse, onOpenProject: (id) => setProject(id),
         aiWaiting: convQuick?.acts ? { decisions: aiDecisionsList(asked, proposalList, new Map(taskList.map((task) => [task.id, task]))), acts: convQuick.acts, keyOf: (id) => convKeys.get(id), open: (key) => onOpenConversation(key), tasksById: new Map(taskList.map((task) => [task.id, task])) } : null }));
@@ -382,7 +385,17 @@ export function setupFeed({ notify, onQueue, limits, onRender = () => {}, onOpen
   // The view switch on «Беседы» counts tasks for today.
   const pulseTotal = () => pulseCount(pulseBlocks({ tasks: taskList, now: new Date(), config: limits.pulse ?? PULSE_DEFAULTS }));
 
-  return { review: (day) => reviewsAll.get(day) ?? null, listHead: () => (mode === 'tasks' ? taskHead : mode === 'notes' ? notesList.head() : null), noteFilter: notesList.show, noteSelection: notesList.selection, keyOf: (id) => convKeys.get(id), pulseCount: pulseTotal, refresh, loadOlder, hasOlder, render: draw, receive, jump, setShowArchive, setTagFilter, tagFilter: () => [...tagFilter], setMode, mode: () => mode, taskViews, setTaskFilter, taskFilter, taskFilters: () => taskFilters, taskMatches,
+  // The tiles of the reviews that are due now, on top of «Чат»: the morning planning, the evening review, the week's.
+  function dueReviews(now) {
+    const config = limits.tasks?.review ?? {};
+    return [
+      ...(onMorning && morningDue(partsAll, now, config) ? [{ title: 'План на день', snippet: 'Разобрать входящие, сверить «Сегодня» с календарём', onOpen: onMorning }] : []),
+      ...(onReview && reviewDue(reviewsAll, now, config.evening_at) ? [{ onOpen: onReview }] : []),
+      ...(onWeek && weekDue(partsAll, now, config) ? [{ title: 'Обзор недели', snippet: 'Проекты без шага, долгие ожидания, когда-нибудь, цели', onOpen: onWeek }] : []),
+    ];
+  }
+
+  return { review: (day) => reviewsAll.get(day) ?? null, partReview: (part, day) => partsAll.get(`${part}|${day}`) ?? null, listHead: () => (mode === 'tasks' ? taskHead : mode === 'notes' ? notesList.head() : null), noteFilter: notesList.show, noteSelection: notesList.selection, keyOf: (id) => convKeys.get(id), pulseCount: pulseTotal, refresh, loadOlder, hasOlder, render: draw, receive, jump, setShowArchive, setTagFilter, tagFilter: () => [...tagFilter], setMode, mode: () => mode, taskViews, setTaskFilter, taskFilter, taskFilters: () => taskFilters, taskMatches,
     task: (id) => taskList.find((task) => task.id === id),
     openConversation, noteMode: () => noteMode, setNoteMode, setChatScope: (fn) => { chatScope = fn; }, conversation: () => current, queueConfig, conversationKey: () => conversationKey, conversations: () => convList,
     questions: () => asked, proposals: () => proposalList, rechecks: (taskId) => rechecks.get(taskId) ?? [], waitingCount: () => waitingCount(convList) + (dueReminders(viewList) ? 1 : 0),

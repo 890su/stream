@@ -238,6 +238,8 @@ the device (`web/projection.js`, `web/taskfold.js`, `web/conversations.js`) — 
 | `bubble.js` | forwarded source link and one message bubble (text, media, meta); no task mark or link marks since 2026-12-06 |
 | `refreshnow.js` | ⋮ → «Обновить сейчас»: queue, live stream, journal, calendars |
 | `dayload.js` / `dayreview.js` | the day's load by estimates; the evening review (tile after `review.evening_at`, window, `day_review`) |
+| `reviews.js` / `reviewparts.js` | when each review is due (`day_review` by part and day, the week's Monday); the review windows' shared parts |
+| `morningreview.js` / `weekreview.js` | the morning planning (inbox one at a time, «Сегодня» against the free calendar time); the weekly review (projects without a next step, long waits, someday, idle goals) |
 | `itemdrag.js` | the manual order of subtasks (⠿ drag, arrows) as `items_order` |
 | `planevents.js` / `eventsheet.js` | the plan's Google events: load, which calendars I may write to; the window to add, change, delete an event |
 | `emaillist.js` / `emailtargets.js` | addresses with marks on a card; where a letter to a person can go (own and their companies') |

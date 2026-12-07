@@ -40,6 +40,8 @@ export function createPlanCalendar({ notify, redraw }) {
   return {
     load,
     events: () => state.events,
+    // What takes time today: the events of the shown calendars, not those of «Stream» (they are the tasks).
+    busy: () => state.events.filter((event) => !state.calendars.some((item) => item.id === event.calendar && (item.stream || item.hidden))),
     titles: () => new Map(state.calendars.map((item) => [item.id, item.title])),
     canWrite: (id) => state.calendars.some((item) => item.id === id && item.writable && !item.stream),
     edit: (event) => eventSheet({ event, calendars: writable(), calendarTitle: titleOf(event.calendar),
