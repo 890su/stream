@@ -40,7 +40,7 @@ export class TriageStore {
   }
 
   corrections(id: string): JournalEvent[] {
-    return (this.#db.prepare(`SELECT * FROM events WHERE kind = 'correction' AND json_extract(payload, '$.ref.id') = ? ORDER BY ts, received_at`)
+    return (this.#db.prepare(`SELECT * FROM events WHERE +kind = 'correction' AND json_extract(payload, '$.ref.id') = ? ORDER BY ts, received_at`)
       .all(id) as unknown as Row[]).map(fromRow);
   }
 
@@ -55,7 +55,8 @@ export class TriageStore {
 
   taskEvents(id?: string): JournalEvent[] {
     const where = id ? " AND json_extract(payload, '$.ref.id') = ?" : '';
-    const statement = this.#db.prepare(`SELECT * FROM events WHERE kind = 'task_change'${where} ORDER BY ts, received_at`);
+    // One task's changes: by its reference (events_ref); `+kind` keeps the planner off the wider kind index.
+    const statement = this.#db.prepare(`SELECT * FROM events WHERE ${id ? '+kind' : 'kind'} = 'task_change'${where} ORDER BY ts, received_at`);
     return ((id ? statement.all(id) : statement.all()) as unknown as Row[]).map(fromRow);
   }
 

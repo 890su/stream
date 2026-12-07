@@ -6,7 +6,7 @@ import { dueState, involvesMe, isOpen } from './taskfold.js';
 import { isMineToDo, inWork } from './focus.js';
 import { projectScope } from './projects.js';
 import { projectGoals } from './goals.js';
-import { boxOf, boxTitle, startDay, startsLater, startsBy } from './boxes.js';
+import { boxOf, boxTitle, startsLater, startsBy } from './boxes.js';
 import { doitSort } from './taskorder.js';
 import { matchesFilter } from './filters.js';
 import { sortTasks } from './grouping.js';

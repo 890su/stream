@@ -1,9 +1,8 @@
 // HTTP server: auth (owner and phone tokens), routing to API modules, static files, background workers.
 import { createServer } from 'node:http';
 import { timingSafeEqual, createHash } from 'node:crypto';
-import { join } from 'node:path';
 import type { JournalStore } from '../store/store.ts';
-import { captureConfig, tagConfig, telegramConfig, tasksConfig, conversationsConfig, filtersConfig, pulseConfig, whatsappConfig, contextsConfig } from '../config.ts';
+import { captureConfig, tagConfig, telegramConfig, tasksConfig, conversationsConfig, filtersConfig, pulseConfig, contextsConfig } from '../config.ts';
 import { HttpError } from './errors.ts';
 import { json, readBody } from './body.ts';
 import { events } from './events.ts';

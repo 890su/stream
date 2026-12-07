@@ -10,7 +10,17 @@ import { involvesMe, isOpen } from './taskfold.js';
 import { whenOf } from './dayplan.js';
 import { fromV21 } from './questions.js';
 
-const time = (ts) => Date.parse(ts);
+// Times are ISO strings parsed again and again by every redraw: parsed once each (a bounded cache).
+const PARSED = new Map();
+const time = (ts) => {
+  let value = PARSED.get(ts);
+  if (value === undefined) {
+    if (PARSED.size > 50_000) PARSED.clear();
+    value = Date.parse(ts);
+    PARSED.set(ts, value);
+  }
+  return value;
+};
 const later = (a, b) => (time(b) > time(a) ? b : a);
 const DAY = 24 * 60 * 60 * 1000;
 export const SECTION_TITLES = { new: 'Новые', decide: 'Ждут решения', read: 'Прочитанные' };

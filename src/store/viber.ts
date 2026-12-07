@@ -12,7 +12,7 @@ export class ViberQueries {
   mineSeen(chat: { phone?: string; name: string }, text: string, at: string, windowMs: number): string | undefined {
     const where = chat.phone ? `json_extract(payload, '$.data.viber.phone') = ?` : `json_extract(payload, '$.data.viber.phone') IS NULL AND json_extract(payload, '$.data.viber.chat') = ?`;
     const ms = Date.parse(at);
-    const row = this.#db.prepare(`SELECT id FROM events WHERE source = 'viber' AND author = 'me' AND kind = 'text' AND ${where}
+    const row = this.#db.prepare(`SELECT id FROM events WHERE source = 'viber' AND author = 'me' AND +kind = 'text' AND ${where}
         AND json_extract(payload, '$.text') = ? AND ts BETWEEN ? AND ? LIMIT 1`)
       .get(chat.phone ?? chat.name, text, new Date(ms - windowMs).toISOString(), new Date(ms + windowMs).toISOString()) as { id: string } | undefined;
     return row?.id;

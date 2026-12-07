@@ -2118,6 +2118,19 @@ N» в верхней строке, повтор названия вида в п
 **Affected:** `CONCEPT.md` §2.12, `contracts/event.schema.json`, `src/contracts/review.ts`, `registry/tasks.json`,
 `web/dayreview.js`, `web/queuehome.js`, `web/taskview.js`, `web/feed.js`, `web/app.js`, `web/projection.js`.
 
+## 2026-12-07 — Производное от журнала кэшируется; индексы по выражениям в SQLite
+**What:** Клиент собирает модель журнала (`web/feedmodel.js`) только при изменении поколения журнала на устройстве
+(`db.js`), очереди отправки, настроек или дня; очередь бесед — раз в минуту или при изменении модели. Сервер ищет по
+полям JSON через индексы по выражениям (`events_kind`, `events_ref`, `events_telegram_chat`,
+`events_telegram_from`, `events_email_message`, `events_viber_chat`); запрос пишет то же выражение, что индекс.
+**Why:** замер на 22 500 событиях: каждая перерисовка стоила 250–400 мс (на телефоне больше), каждое входящее —
+полный перебор журнала на сервере. Правило 10 соблюдено: та же база, без новых процессов и хранилищ.
+**Boundary:** модель не дополняется событием, а собирается заново (следующий шаг — после замера на телефоне).
+Объекты сообщений и задач между перерисовками общие: код отрисовки не должен их менять.
+Новый запрос к `events` по полю JSON — с индексом и строкой в `test/store-indexes.test.ts`.
+**Affected:** `web/feedmodel.js`, `web/feed.js`, `web/db.js`, `web/conversations.js`, `web/queue.js`,
+`src/store/schema.sql`, `src/store/viber.ts`, `src/store/triage.ts`; отчёт — `docs/reviews/2026-12-07-maintainability-performance.md`.
+
 ## 2026-12-07 — Утреннее планирование и недельный обзор — тот же `day_review`
 **What:** Утренний и недельный обзоры по ТЗ GTD §6.6 пишутся тем же видом `day_review` с полем `part`
 (`morning` | `week`; без него — вечерний). Оценка 1–5 обязательна только вечером. Недельный обзор хранится на

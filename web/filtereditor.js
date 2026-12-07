@@ -5,7 +5,7 @@
 import { backStack } from './backclose.js';
 import { GROUPINGS } from './tasklist.js';
 import { SORTS } from './grouping.js';
-import { WHEN, WHOSE } from './viewstate.js';
+import { WHOSE } from './viewstate.js';
 import { FIELD_DEFS, OPS, NO_VALUE, fieldDef, optionsOf, blankCondition, cleanConditions, describeCondition } from './userfilters.js';
 
 // The «Показывать» choices: the states a filter can start from.

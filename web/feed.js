@@ -6,15 +6,12 @@
 // queue shows the tile it was opened from.
 import { dueReminders, isNote, showNotes } from './notes.js';
 import { createNotesList } from './notesview.js';
-import { listEntries, cachedEvents, cacheEvents } from './db.js';
+import { listEntries, cachedJournal, cacheEvents } from './db.js';
+import { createModelCache } from './feedmodel.js';
 import { createMediaLoader, createPager } from './feedpage.js';
 import { createBubble, bubbleSignature } from './bubble.js';
-import { project, bursts, chains, sourceKey } from './projection.js';
-import { foldTasks, tasksByMessage, questionsByMessage, isOpen, taskMembers } from './taskfold.js';
-import { questionOptions } from './question.js';
-import { aiQuestionsByMessage } from './questions.js';
-import { proposalsByMessage, proposalOptions } from './proposals.js';
-import { recheckProposals } from './recheck.js';
+import { bursts, chains, sourceKey } from './projection.js';
+import { isOpen, taskMembers } from './taskfold.js';
 import { GROUPINGS } from './tasklist.js';
 import { SORTS } from './grouping.js';
 import { taskViewNodes } from './taskview.js';
@@ -22,20 +19,15 @@ import { aiDecisionsList } from './archivesheet.js';
 import { pulseBlocks, pulseCount, PULSE_DEFAULTS } from './pulse.js';
 import { dashboardNodes } from './dashboard.js';
 import { createQueueHome } from './queuehome.js';
-import { foldPeople, foldCounterparties, markCounterparties } from './contacts.js';
-import { foldContexts, markContexts } from './contexts.js';
 import { viewStore } from './viewstore.js';
-import { foldProjects, markNext } from './projects.js';
-import { foldGoals, markGoals } from './goals.js';
-import { foldFilters } from './userfilters.js';
 import { holdRender } from './holdrender.js';
 import { dayKey, dayLabel } from './days.js';
-import { conversations, conversationKeys } from './conversations.js';
+import { conversations } from './conversations.js';
 import { seriesHeads } from './chathead.js';
 import { waitingCount } from './queue.js';
 import { convFilter } from './convfilter.js';
-import { foldReviews, reviewDue } from './dayreview.js';
-import { foldAllReviews, morningDue, weekDue } from './reviews.js';
+import { reviewDue } from './dayreview.js';
+import { morningDue, weekDue } from './reviews.js';
 import { rowOnScreen, putBack } from './scrollpin.js';
 import { grow, shrink, reduced, play } from './motion.js';
 
@@ -51,6 +43,8 @@ export function setupFeed({ notify, onQueue, limits, onRender = () => {}, onOpen
   const list = document.querySelector('#feed-list');
   const historyState = document.querySelector('#history-state');
   const nodes = new Map(); // event id -> { node, signature }
+  const modelCache = createModelCache(); // what the journal says, between redraws (feedmodel.js)
+  let convCache = {}; // the conversations of a model and a minute
   let rendered = false;
   let showArchive = false;
   let views = new Map(); // message id -> current view, for the action panel
@@ -122,54 +116,32 @@ export function setupFeed({ notify, onQueue, limits, onRender = () => {}, onOpen
   // where it was.
   async function render({ bottom = false, keep = null, quiet = false, top = false, pin = null } = {}) {
     const queued = await listEntries();
-    const pending = new Map(queued.map((entry) => [entry.event.id, entry]));
-    const events = new Map((await cachedEvents()).map((event) => [event.id, event]));
-    for (const entry of queued) events.set(entry.event.id, entry.event);
-    const projected = project([...events.values()], new Set(pending.keys()));
-    taskList = foldTasks([...events.values()], { filedTemplates: limits.tasks?.filed_templates ?? [] });
-    // The AI triage switched off on «Система» (owner, 2026-12-01): what it made and I have not confirmed is not shown.
-    const aiOff = limits.ai_triage === false;
-    if (aiOff) taskList = taskList.filter((task) => !task.unconfirmed);
-    projectList = foldProjects([...events.values()]);
-    peopleList = foldPeople([...events.values()]);
-    counterpartyList = foldCounterparties([...events.values()]);
-    markCounterparties(taskList, counterpartyList);
-    contextsAll = foldContexts([...events.values()], limits.contexts ?? []);
-    markContexts(taskList, contextsAll);
-    markNext(taskList, projectList); // next actions of projects for «Сегодня»; project titles for rows
-    goalsAll = foldGoals([...events.values()]);
-    reviewsAll = foldReviews([...events.values()]);
-    partsAll = foldAllReviews([...events.values()]);
-    markGoals(taskList, goalsAll, projectList);
-    filtersAll = foldFilters([...events.values()]);
-    const byMessage = tasksByMessage(taskList);
-    const tasksById = new Map(taskList.map((task) => [task.id, task]));
+    // What the journal says (feedmodel.js): rebuilt only when the journal, the outbox or the config changed.
+    const journal = await cachedJournal();
+    const model = modelCache.get(journal.events, journal.generation, queued, limits);
+    const { pending, projected, tasksById, aiOff, allChains } = model;
+    taskList = model.tasks; projectList = model.projects; peopleList = model.people; counterpartyList = model.counterparties;
+    contextsAll = model.contexts; goalsAll = model.goals; reviewsAll = model.reviews; partsAll = model.parts; filtersAll = model.filters;
+    proposalList = model.proposals; asked = model.asked; rechecks = model.rechecks; views = model.views; viewList = projected; convKeys = model.convKeys;
+    const proposals = model.proposals;
     const now = new Date();
-    const questions = aiOff ? new Map() : questionsByMessage([...events.values()]);
-    const proposals = aiOff ? new Map() : proposalsByMessage([...events.values()]); // the AI's proposals wait for the owner (proposals.js)
-    proposalList = proposals;
-    asked = aiOff ? new Map() : aiQuestionsByMessage([...events.values()]); // the AI's questions (v21 `ask`) hold their conversations in the queue
-    rechecks = recheckProposals([...events.values()]);
-    for (const view of projected) {
-      view.taskIds = byMessage.get(view.id) ?? [];
-      view.question = proposalOptions(view, proposals.get(view.id), tasksById) ?? questionOptions(view, questions.get(view.id), tasksById);
-    }
-    views = new Map(projected.map((view) => [view.id, view]));
-    viewList = projected;
-    // Archived topics hide all their messages, like archived messages, until "show archived" is on.
     const live = projected.filter((view) => !view.deleted);
-    const allChains = chains(live, isNote);
     const inArchivedTopic = (view) => allChains.get(view.id)?.archived;
     const kept = live.filter((view) => showArchive || (!view.archived && !inArchivedTopic(view)));
     const tagged = (view) => [...tagFilter].every((tag) => view.tags.includes(tag));
     const inSource = (view) => !sourceFilter || sourceKey(view.event) === sourceFilter;
     // Deleted messages stay in the queue's input: a read mark on one still covers what came before it (queue.js).
     const forQueue = projected.filter((view) => showArchive || (!view.archived && !inArchivedTopic(view)));
-    convKeys = conversationKeys(projected, { tasksById }); // all views: a note keeps its conversation when its parent is archived
     const inConversation = (view) => !conversationKey || convKeys.get(view.id) === conversationKey;
     // Лента: context-only messages and all-finished tasks show with «Завершённые».
     const finished = (view) => view.taskIds.length ? view.taskIds.every((id) => !isOpen(tasksById.get(id) ?? { status: 'todo' })) : view.conversationOnly;
-    convList = conversations(forQueue, taskList, { now, config: { ...queueConfig(), ai_off: aiOff }, keys: convKeys, questions: asked, proposals });
+    // The queue moves with the clock (snoozes, quiet days): rebuilt once a minute, or when the journal, the queue
+    // settings (settings.js replaces them) or the archive switch changed; a tap in between reuses it.
+    const convStamp = [Math.floor(now.getTime() / 60_000), showArchive];
+    if (convCache.model !== model || convCache.config !== queueConfig() || convCache.stamp?.join() !== convStamp.join()) {
+      convCache = { model, config: queueConfig(), stamp: convStamp, list: conversations(forQueue, taskList, { now, config: { ...queueConfig(), ai_off: aiOff }, keys: convKeys, questions: asked, proposals }) };
+    }
+    convList = convCache.list;
     current = conversationKey ? convList.find((item) => item.key === conversationKey) ?? null : null;
     const inside = mode === 'conversations' && Boolean(conversationKey);
     const visible = inside ? showNotes(chatScope(kept.filter(inConversation), current), noteMode)
@@ -251,7 +223,7 @@ export function setupFeed({ notify, onQueue, limits, onRender = () => {}, onOpen
         onReview, onMorning, onWeek, keepRows: (key, rows) => groupNodes.set(key, rows), project: currentProject(), projects: projectList, projectActions, goal: currentGoal(), goals: goalsAll, goalActions, onEdit,
         view: viewStore.get(), people: peopleList, counterparties: counterpartyList, contexts: contextsAll, onResetView: () => viewStore.reset(),
         pulseConfig: limits.pulse, onOpenProject: (id) => setProject(id),
-        aiWaiting: convQuick?.acts ? { decisions: aiDecisionsList(asked, proposalList, new Map(taskList.map((task) => [task.id, task]))), acts: convQuick.acts, keyOf: (id) => convKeys.get(id), open: (key) => onOpenConversation(key), tasksById: new Map(taskList.map((task) => [task.id, task])) } : null }));
+        aiWaiting: convQuick?.acts ? { decisions: aiDecisionsList(asked, proposalList, tasksById), acts: convQuick.acts, keyOf: (id) => convKeys.get(id), open: (key) => onOpenConversation(key), tasksById: tasksById } : null }));
     } else {
       // One conversation and the Лента: the messages in a row, nothing folded by task (owner, 2026-11-24).
       for (const group of bursts(visible, isNote)) renderGroup(group);

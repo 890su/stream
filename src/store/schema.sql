@@ -16,6 +16,15 @@ CREATE TABLE IF NOT EXISTS events (
   body_hash TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS events_received ON events(received_at);
+-- Lookups that used to read and parse every event (2026-12-07): by kind (the triage's folds), by what an event points
+-- at (corrections and task changes of one record), by chat (Telegram albums, the last message, read receipts), by a
+-- forward's origin, by a letter's Message-ID, by a Viber chat. Expression indexes: a query must use the same expression.
+CREATE INDEX IF NOT EXISTS events_kind ON events(kind, ts);
+CREATE INDEX IF NOT EXISTS events_ref ON events(json_extract(payload, '$.ref.id')) WHERE json_extract(payload, '$.ref.id') IS NOT NULL;
+CREATE INDEX IF NOT EXISTS events_telegram_chat ON events(json_extract(payload, '$.data.telegram.account'), json_extract(payload, '$.data.telegram.chat_id')) WHERE source = 'telegram';
+CREATE INDEX IF NOT EXISTS events_telegram_from ON events(json_extract(payload, '$.data.telegram.from_id'), json_extract(payload, '$.data.telegram.sent_at')) WHERE source = 'telegram';
+CREATE INDEX IF NOT EXISTS events_email_message ON events(json_extract(payload, '$.data.email.message_id')) WHERE source = 'email';
+CREATE INDEX IF NOT EXISTS events_viber_chat ON events(json_extract(payload, '$.data.viber.phone'), json_extract(payload, '$.data.viber.chat')) WHERE source = 'viber';
 CREATE TRIGGER IF NOT EXISTS events_no_update BEFORE UPDATE ON events
 BEGIN SELECT RAISE(ABORT, 'events are append-only'); END;
 CREATE TRIGGER IF NOT EXISTS events_no_delete BEFORE DELETE ON events

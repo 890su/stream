@@ -3,7 +3,6 @@
 // the WhatsApp linking QR, the accounts connected to a Telegram bot, Google's accounts and calendars (googlebox.js),
 // its failed sends. Below — the journal: all sends outside and the chats switched off with «Не отслеживать».
 import { getSetting } from './db.js';
-import { accountTitle } from './tgbubble.js';
 import { googleBox } from './googlebox.js';
 import { mailBlock } from './mailbox.js';
 import { keyRows, passwordRow } from './keysbox.js';

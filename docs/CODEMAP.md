@@ -59,7 +59,7 @@ the device (`web/projection.js`, `web/taskfold.js`, `web/conversations.js`) — 
 | `body.ts`, `errors.ts` | request body, JSON reply, `HttpError` | |
 | **store/** | | |
 | `store.ts` | events (append-only), media, derived stores | `JournalStore` |
-| `schema.sql` | tables: events, media, actions, source_status, tg_*, triaged, ai_usage | |
+| `schema.sql` | tables: events, media, actions, source_status, tg_*, triaged, ai_usage; expression indexes for lookups by kind, reference, Telegram chat and forward, letter, Viber chat (test/store-indexes.test.ts) | |
 | `actions.ts` | outbound actions: create from event, durable `send_at` eligibility, take, finish, cancel, retry | `ActionStore` |
 | `status.ts` | pulse / state of sources (System screen) | `StatusStore` |
 | `email.ts` | whether a letter answers one the journal has (kept, or sent from the feed) | `EmailQueries` |
@@ -134,6 +134,7 @@ the device (`web/projection.js`, `web/taskfold.js`, `web/conversations.js`) — 
 | `viewswitch.js` | the views of the centre and the system back: the conversation queue is the root (`backTarget` — the view under a conversation, else home; `toHome`); the one heading of the screen in the top bar (`viewHead`: the group of «Чат», the open list with count and menu button `#list-menu`, a phone's «План» / «Контакты», nothing over a conversation; `setupViewTitle`). No switch by the input since 2026-11-21 |
 | `settings.js` | status line, ⋮ — a menu (Настройки · Система · Лента), the «Настройки» screen (quiet days before a read conversation is archived; token, copying it to another device), service worker registration |
 | `feed.js` | the centre: home (the conversation queue, queuehome.js; back from a conversation on the same tile), «Сейчас» (the dashboard), one conversation (task plaques + messages in a row), Задачи (task rows by the panel's filter), «Заметки» (notesview.js), Лента (bursts, chain lines); the open conversation doubles as the contact filter in Задачи and Лента |
+| `feedmodel.js` | pure: what the centre derives from the journal (views, tasks, projects, directory, goals, reviews, AI proposals, conversation keys), rebuilt only when the journal's generation (db.js), the outbox, the config or the day changed |
 | `dashboard.js` | the dashboard («▶ Сейчас» in the panel's «Задачи»), top-down like the queue: in work on top («Готово», «Пауза») or «Вернуться к…», paused under it, next in the order of «До конца дня» under them (`dashboardOrder`, `dashboardNodes`) |
 | `feedpage.js` | where the centre's messages come from: media files (object URLs) and journal pages (refresh, older history; `fill` back to `queue.since` at once, `hasOlder`) |
 | `queuehome.js` | the conversation list on the main screen: the group chosen in the left panel as one flat list, the newest message on top, tiles of conversations that wait for nothing drawn as handled; empty «Непрочитанные» — «Всё распределено ✓ · разобрано сегодня: N»; fired note reminders as one tile on top of «Все» and «Непрочитанные» (`createQueueHome`) |
@@ -238,6 +239,7 @@ the device (`web/projection.js`, `web/taskfold.js`, `web/conversations.js`) — 
 | `bubble.js` | forwarded source link and one message bubble (text, media, meta); no task mark or link marks since 2026-12-06 |
 | `refreshnow.js` | ⋮ → «Обновить сейчас»: queue, live stream, journal, calendars |
 | `dayload.js` / `dayreview.js` | the day's load by estimates; the evening review (tile after `review.evening_at`, window, `day_review`) |
+| `reviewwire.js` | opens the evening, morning and weekly reviews with their task, project and goal changes (app.js) |
 | `reviews.js` / `reviewparts.js` | when each review is due (`day_review` by part and day, the week's Monday); the review windows' shared parts |
 | `morningreview.js` / `weekreview.js` | the morning planning (inbox one at a time, «Сегодня» against the free calendar time); the weekly review (projects without a next step, long waits, someday, idle goals) |
 | `itemdrag.js` | the manual order of subtasks (⠿ drag, arrows) as `items_order` |

@@ -17,7 +17,7 @@ import { accountInfo, channelBadge } from './channels.js';
 import { recipientHint, talkResolve, cardChat, openingParties } from './tasktalk.js';
 import { partyConversation, cardOrder, pagerOrder, readOrder, talkPane, lastSpeaker, frontOrder, messageParties } from './cardtalk.js';
 import { pageTabs } from './taskpanes.js';
-import { setIcon, icon as drawIcon, icon } from './icons.js';
+import { icon as drawIcon, icon } from './icons.js';
 
 const clock = new Intl.DateTimeFormat('ru', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 

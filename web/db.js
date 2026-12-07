@@ -39,7 +39,15 @@ let memory;
 const loaded = () => (memory ??= transact('feed', 'readonly', (store) => store.getAll())
   .then((list) => new Map(list.map((event) => [event.id, event])), (error) => { memory = undefined; throw error; }));
 export const cachedEvents = async () => [...(await loaded()).values()];
+// The journal's generation: it grows with every write, so a redraw knows whether what it derived is still true
+// (feedmodel.js) without copying the journal; `events()` copies it only when asked.
+let generation = 0;
+export async function cachedJournal() {
+  const map = await loaded();
+  return { generation, events: () => [...map.values()] };
+}
 export async function cacheEvents(events) {
   await transact('feed', 'readwrite', (store) => { for (const event of events) store.put(event); });
   if (memory) { const copy = await memory; for (const event of events) copy.set(event.id, event); }
+  generation += 1;
 }

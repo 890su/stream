@@ -16,13 +16,8 @@ import { refreshNow } from './refreshnow.js';
 import { loadMailboxes } from './mailbox.js';
 import { startLive } from './live.js';
 import { setupActions } from './actions.js';
-import { makeEntry, makeCorrection, makeProjectChange, makeTaskChange, makePersonChange, makeCounterpartyChange, makeGoalChange, makeDayReview } from './shared.js';
-import { reviewSheet } from './dayreview.js';
-import { morningSheet } from './morningreview.js';
-import { weekSheet } from './weekreview.js';
-import { mondayOf } from './reviews.js';
-import { trashChange } from './taskactions.js';
-import { taskMoves as moveHandlers } from './taskmoves.js';
+import { makeEntry, makeCorrection, makeProjectChange, makeTaskChange, makePersonChange, makeCounterpartyChange, makeGoalChange } from './shared.js';
+import { setupReviews } from './reviewwire.js';
 import { goalList } from './goals.js';
 import { contextList } from './contexts.js';
 import { openQuickTask } from './msgtask.js';
@@ -59,7 +54,7 @@ import { setupTaskMoves } from './taskmovewire.js';
 import { setupFilters } from './filterwire.js';
 import { openBoxMenu, boxMenuItems } from './boxmenu.js';
 import { boxShortcuts } from './viewpanel.js';
-import { BOXES, localDay } from './boxes.js';
+import { BOXES } from './boxes.js';
 import { setupTaskAdd } from './taskadd.js';
 import { setupPlusMenu, settled } from './plusmenu.js';
 import { setupPlusSheets } from './plussheets.js';
@@ -322,30 +317,14 @@ async function main() {
   const convQuickRef = { decorate: (row, conversation) => convQuick?.decorate(row, conversation), decorateArchived: (row, conversation) => convQuick?.decorateArchived(row, conversation),
     remind: (...args) => convQuick?.remind(...args), openTask: (...args) => convQuick?.openTask(...args),
     snooze: (...args) => convQuick?.snooze(...args), archive: (...args) => convQuick?.archive(...args), acts: { keep: (d) => convQuick.acts.keep(d), reject: (d) => convQuick.acts.reject(d), answer: (d, c) => convQuick.acts.answer(d, c) }, requeue: (...args) => convQuick?.requeue(...args) };
-  // The evening review of a day (dayreview.js, owner 2026-12-06): moves of what is left go through the task actions.
-  const openReview = () => reviewSheet({ tasks: feedRef.tasks(), review: feedRef.review(localDay(new Date())), onOpenTask: (id) => details.openTask(id),
-    onChange: (task, change, label) => quick?.act(task, change, label),
-    onSave: (review) => composerRef.queue(makeDayReview(review)).then(() => notify('Обзор дня сохранён')).catch((error) => { notify(error.message); return false; }) });
-  // The morning planning and the weekly review (morningreview.js, weekreview.js; owner 2026-12-07): every move is a
-  // usual change through the task actions or the project and goal queue; the reviews themselves are `day_review`.
-  const reviewConfig = () => config.tasks?.review ?? {};
-  const saveReview = (record, done) => composerRef.queue(makeDayReview(record)).then(() => notify(done)).catch((error) => { notify(error.message); return false; });
-  const openMorning = async () => morningSheet({ tasks: feedRef.tasks(), events: await details.planEvents(), workDay: reviewConfig().work_day,
-    onChange: (task, change, label) => quick?.act(task, change, label), trashChange, onProject: (task) => moveHandlers.move?.([task]),
-    onOpenTask: (id) => details.openTask(id), onSave: (record) => saveReview(record, 'План на день сохранён') });
-  const openWeek = () => weekSheet({ tasks: feedRef.tasks(), projects: feedRef.projects(), goals: feedRef.goals(), waitingDays: reviewConfig().waiting_days,
-    review: feedRef.partReview('week', mondayOf(new Date())), trashChange,
-    onChange: (task, change, label) => quick?.act(task, change, label),
-    onProject: (project, change, label) => composerRef.queue(makeProjectChange(project.id, { op: 'update', ...change })).then(() => notify(label)).catch((error) => notify(error.message)),
-    onGoal: (goal, change, label) => composerRef.queue(makeGoalChange(goal.id, { op: 'update', ...change })).then(() => notify(label)).catch((error) => notify(error.message)),
-    onOpenTask: (id) => details.openTask(id), onOpenProject: (id) => feedRef.setProject(id),
-    onOpenGoal: async (id) => { viewStore.replace({ when: 'all', whose: 'all', where: { goal: id } }); await goView?.('tasks'); },
-    onSave: (record) => saveReview(record, 'Обзор недели сохранён') });
+  // The evening review, the morning planning and the weekly review (reviewwire.js).
+  const reviews = setupReviews({ config, feed: () => feedRef, details: () => details, act: (...args) => quick?.act(...args), queue: (entry) => composerRef.queue(entry), notify,
+    openGoal: async (id) => { viewStore.replace({ when: 'all', whose: 'all', where: { goal: id } }); await goView?.('tasks'); } });
   const filterActions = { patch: (...args) => filterTools?.patch(...args), edit: (filter) => filterTools?.edit(filter) };
   const feed = setupFeed({ notify, onQueue, filterActions, limits: config, onOpenTask: (id) => details.openTask(id), onOpenConversation: (key) => goView?.('conversations', key),
     quick: quickRef, convQuick: convQuickRef, onMoreLists: () => drawer?.open('tasks'), onEdit: () => taskMoves?.enter(),
     onOpenNotes: () => goView?.('notes'),
-    onReview: () => openReview(), onMorning: () => openMorning(), onWeek: () => openWeek(),
+    onReview: () => reviews.evening(), onMorning: () => reviews.morning(), onWeek: () => reviews.week(),
     noteActions: createNoteActions({ queue: (entry) => composerRef.queue(entry), notify, goTo: (key) => goView?.('conversations', key), details: () => details }),
     // The open project (CONCEPT.md §2.11): its changes and a task added to one of its sections.
     projectActions: {

@@ -9,7 +9,17 @@ import { fromV21 } from './questions.js';
 // The conversation a message belongs to: one Telegram chat across both accounts, one phone number, own notes.
 // A Viber chat with a phone is that number's conversation (with its calls and SMS); without one — `viber:<name>`.
 // WhatsApp the same; without a phone (an anonymous LID address) — `wa:<address>`.
+// Events never change, so the answer is kept per event: a redraw asks it many times for every message.
+const KEYS = new WeakMap();
 export function conversationOf(event) {
+  if (!event || typeof event !== 'object') return null;
+  if (KEYS.has(event)) return KEYS.get(event);
+  const key = keyOfEvent(event);
+  KEYS.set(event, key);
+  return key;
+}
+
+function keyOfEvent(event) {
   const data = event?.payload?.data ?? {};
   if (event?.kind === 'system' || event?.kind === 'day_review' || event?.kind === 'receipt' || event?.kind === 'correction' || event?.kind === 'triage_result' || event?.kind === 'task_change' || event?.kind === 'project_change'
     || event?.kind === 'contact_change' || event?.kind === 'counterparty_change' || event?.kind === 'context_change' || event?.kind === 'goal_change' || event?.kind === 'filter_change') return null;
