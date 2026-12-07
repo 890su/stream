@@ -5,7 +5,8 @@ import { taskRow, sectionHeader, groupsOf } from './tasklist.js';
 import { projectHead, projectSectionHead, projectSections } from './projectview.js';
 import { aiWaitingNodes } from './aiwaiting.js';
 import { applyView, dueGroups, viewTitle, DEFAULT_VIEW } from './viewstate.js';
-import { boxGroups, boxChange, boxTitle } from './boxes.js';
+import { boxGroups, boxChange, boxTitle, dayTitle } from './boxes.js';
+import { eventsByDay, eventRow } from './boxevents.js';
 import { byOrder, reorder, groupDrop } from './taskorder.js';
 import { openListMenu } from './listmenu.js';
 import { goalHead } from './goalview.js';
@@ -106,6 +107,22 @@ export function taskViewNodes(ctx) {
   const closed = ['done', 'cancelled', 'trash'].includes(view.when) && !view.box; // closed lists read by the day they were closed
   // A box groups by when to take it on (Сегодня: late and today; Запланировано: by day), the others by due.
   let grouped = byDue ? closed ? closedDays(shown, now) : (view.box && boxGroups(shown, view.box, now)) || dueGroups(shown, now) : groupsOf(shown, grouping, viewsOf);
+  // Google Calendar events among the boxes' days (boxevents.js): «Сегодня» and «Завтра» — a block «Календарь» on top;
+  // «Запланировано» — under each day, a day with events only gets its head too.
+  const calendar = ctx.calendar;
+  const dayEvents = calendar && byDue ? eventsByDay(calendar.events, view.box, now) : new Map();
+  const eventNodes = (items) => items.map((item) => eventRow(item, { calendars: calendar.titles, canWrite: calendar.canWrite, onEvent: calendar.edit }));
+  if (view.box === 'scheduled' && dayEvents.size) {
+    const have = new Set(grouped.map((group) => group.id));
+    for (const day of dayEvents.keys()) if (!have.has(`box:${day}`)) grouped.push({ id: `box:${day}`, title: dayTitle(day), tasks: [] });
+    grouped.sort((a, b) => a.id.localeCompare(b.id));
+  } else if (dayEvents.size) {
+    const items = [...dayEvents.values()].flat();
+    const key = 'view:calendar';
+    const open = !ctx.isOpenSection(key);
+    nodes.push(sectionHeader({ title: 'Календарь', tasks: items, folded: true }, { open, onToggle: () => ctx.flip(key, open) }));
+    if (open) nodes.push(...eventNodes(items));
+  }
   // A box whose tasks have no due at all: one list without the «Без срока» head.
   if (view.box && grouped.length === 1 && grouped[0].id === 'none') {
     const list = ordered(grouped[0].tasks);
@@ -118,10 +135,12 @@ export function taskViewNodes(ctx) {
     group.tasks = ordered(group.tasks);
     shownIn.set(key, group.tasks);
     const open = !ctx.isOpenSection(key); // every group starts open; a tap folds it
-    const head = sectionHeader({ ...group, folded: true }, { open, onToggle: () => ctx.flip(key, open) });
+    const events = view.box === 'scheduled' ? dayEvents.get(group.id.slice(4)) ?? [] : []; // a day of «Запланировано»: its events first
+    const head = sectionHeader({ ...group, tasks: events.length ? [...events, ...group.tasks] : group.tasks, folded: true }, { open, onToggle: () => ctx.flip(key, open) });
     head.dataset.group = key;
     nodes.push(head);
     if (open) {
+      nodes.push(...eventNodes(events));
       const rows = group.tasks.map((task) => row(task, { group: key }));
       ctx.keepRows(key, rows);
       nodes.push(...rows);

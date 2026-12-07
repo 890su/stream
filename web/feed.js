@@ -38,7 +38,7 @@ const OLD_MODES = { cases: 'conversations', messages: 'feed' }; // views saved b
 const DEFAULT_CONVERSATIONS = { queue: { since: '2026-11-13T00:00:00Z', snooze: { minutes: [15, 60, 180], noon: { hour: 12, until_hour: 11 }, evening: { hour: 18, until_hour: 17 },
   tomorrow_day: { hour: 13, from_hour: 17 }, morning: { hour: 9 } } } };
 
-export function setupFeed({ notify, onQueue, limits, onRender = () => {}, onOpenTask = () => {}, onOpenConversation = () => {}, taskCard = () => null, quick = null, convQuick = null, onMoreLists = () => {}, projectActions = null, goalActions = null, filterActions = null, noteActions = null, onOpenNotes = () => {}, onEdit = null, onReview = null, onMorning = null, onWeek = null }) {
+export function setupFeed({ notify, onQueue, limits, onRender = () => {}, onOpenTask = () => {}, onOpenConversation = () => {}, taskCard = () => null, quick = null, convQuick = null, onMoreLists = () => {}, projectActions = null, goalActions = null, filterActions = null, noteActions = null, onOpenNotes = () => {}, onEdit = null, onReview = null, onMorning = null, onWeek = null, calendar = () => null }) {
   const scroller = document.querySelector('#messages');
   const list = document.querySelector('#feed-list');
   const historyState = document.querySelector('#history-state');
@@ -114,6 +114,14 @@ export function setupFeed({ notify, onQueue, limits, onRender = () => {}, onOpen
   // `keep` — { key, top }: the header that was tapped stays where it was; `quiet` — no animation of new rows;
   // `top` — a list goes to the top (true) or to a remembered position (a number); `pin` — rowOnScreen(): that row stays
   // where it was.
+  // Google Calendar events for «Сегодня», «Завтра», «Запланировано» (boxevents.js); read at most once a minute.
+  const boxCalendar = () => {
+    const cal = ['today', 'tomorrow', 'scheduled'].includes(viewStore.get()?.box) ? calendar() : null;
+    if (!cal) return null;
+    void cal.load();
+    return { events: cal.busy(), titles: cal.titles(), canWrite: cal.canWrite, edit: cal.edit };
+  };
+
   async function render({ bottom = false, keep = null, quiet = false, top = false, pin = null } = {}) {
     const queued = await listEntries();
     // What the journal says (feedmodel.js): rebuilt only when the journal, the outbox or the config changed.
@@ -220,7 +228,7 @@ export function setupFeed({ notify, onQueue, limits, onRender = () => {}, onOpen
         onPick: (id) => setTaskFilter(id), onMore: onMoreLists, onOpen: onOpenTask, quick, showDone, notify,
         isOpenSection: (key) => openSections.has(key), toggle: (key, open) => toggleGroup(key, open, () => { if (open) openSections.delete(key); else openSections.add(key); }),
         flip: (key, hiding) => toggleGroup(key, hiding, () => { if (openSections.has(key)) openSections.delete(key); else openSections.add(key); }),
-        onReview, onMorning, onWeek, keepRows: (key, rows) => groupNodes.set(key, rows), project: currentProject(), projects: projectList, projectActions, goal: currentGoal(), goals: goalsAll, goalActions, onEdit,
+        calendar: boxCalendar(), onReview, onMorning, onWeek, keepRows: (key, rows) => groupNodes.set(key, rows), project: currentProject(), projects: projectList, projectActions, goal: currentGoal(), goals: goalsAll, goalActions, onEdit,
         view: viewStore.get(), people: peopleList, counterparties: counterpartyList, contexts: contextsAll, onResetView: () => viewStore.reset(),
         pulseConfig: limits.pulse, onOpenProject: (id) => setProject(id),
         aiWaiting: convQuick?.acts ? { decisions: aiDecisionsList(asked, proposalList, tasksById), acts: convQuick.acts, keyOf: (id) => convKeys.get(id), open: (key) => onOpenConversation(key), tasksById: tasksById } : null }));

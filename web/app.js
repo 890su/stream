@@ -191,6 +191,7 @@ function setupMessageActions(feed, composer, config, openNote) {
     // The right panel follows the centre (contextpanel.js): the open chat's context and acts, a note edited in place.
     context: () => ({ mode: feed.mode(), conversation: feed.mode() === 'conversations' ? feed.conversation() : null }),
     chat: { quick: () => convActions, person: () => chatView?.person(), leave: () => chatView?.leave() }, openNote });
+  details.calendar.subscribe(() => feed.render()); // new calendar events: the boxes' lists show them (boxevents.js)
   // A note of the list chosen on a wide screen: edited in the right panel instead of the message's action panel (the
   // right button still opens that); a phone keeps its window from the menu. Before the list's own tap (actions.js).
   $('#messages').addEventListener('click', (event) => {
@@ -324,7 +325,7 @@ async function main() {
   const feed = setupFeed({ notify, onQueue, filterActions, limits: config, onOpenTask: (id) => details.openTask(id), onOpenConversation: (key) => goView?.('conversations', key),
     quick: quickRef, convQuick: convQuickRef, onMoreLists: () => drawer?.open('tasks'), onEdit: () => taskMoves?.enter(),
     onOpenNotes: () => goView?.('notes'),
-    onReview: () => reviews.evening(), onMorning: () => reviews.morning(), onWeek: () => reviews.week(),
+    onReview: () => reviews.evening(), onMorning: () => reviews.morning(), onWeek: () => reviews.week(), calendar: () => details?.calendar,
     noteActions: createNoteActions({ queue: (entry) => composerRef.queue(entry), notify, goTo: (key) => goView?.('conversations', key), details: () => details }),
     // The open project (CONCEPT.md §2.11): its changes and a task added to one of its sections.
     projectActions: {

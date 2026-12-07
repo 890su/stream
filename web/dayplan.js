@@ -4,6 +4,7 @@
 // node); dayPlan builds the panel's content.
 import { isOpen, involvesMe } from './taskfold.js';
 import { dayLoad, loadLine } from './dayload.js';
+import { eventDays, eventRow } from './boxevents.js';
 
 const pad = (n) => String(n).padStart(2, '0');
 const dayKey = (date) => `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
@@ -27,15 +28,6 @@ const labelOf = (date, offset) => {
   const name = `${weekday.format(date)} ${dayMonth.format(date)}`;
   return offset === 0 ? `Сегодня, ${name}` : offset === 1 ? `Завтра, ${name}` : name;
 };
-
-// The local days an event covers in the shown ones: all-day — from its start to the day before its (exclusive) end;
-// timed — the day it starts. With its time ('HH:MM' or null).
-function eventDays(event) {
-  if (!event.allDay) { const start = new Date(event.start); return { keys: [dayKey(start)], time: `${pad(start.getHours())}:${pad(start.getMinutes())}` }; }
-  const keys = [];
-  for (let date = new Date(`${event.start}T12:00:00`); dayKey(date) < event.end && keys.length < 60; date.setDate(date.getDate() + 1)) keys.push(dayKey(date));
-  return { keys, time: null };
-}
 
 // { overdue: [{ task, time, key }], days: [{ key, label, items: [{ task, time } | { event, time }] }] } for `days`
 // days from today; `events` — Google Calendar events (/api/calendar), shown among the tasks, never overdue.
@@ -92,17 +84,8 @@ export function dayPlan({ tasks, events = [], calendars = new Map(), now = new D
   }
   box.append(tabs);
   const { overdue, days } = plannerDays(tasks, { now, days: range, events });
-  const eventRow = ({ event, time }) => {
-    const editable = onEvent && canWrite(event.calendar);
-    const node = element(editable ? 'button' : event.link ? 'a' : 'div', 'task-row day-plan-row day-plan-event');
-    if (editable) { node.type = 'button'; node.onclick = () => onEvent(event); }
-    else if (event.link) Object.assign(node, { href: event.link, target: '_blank', rel: 'noopener' });
-    node.append(element('span', 'day-plan-time', time ?? 'весь день'), element('span', 'task-title', event.title),
-      element('span', 'task-meta', calendars.get(event.calendar) ?? ''));
-    return node;
-  };
   const row = (item) => {
-    if (item.event) return eventRow(item);
+    if (item.event) return eventRow(item, { calendars, canWrite, onEvent });
     const { task, time, key } = item;
     const node = element('button', `task-row day-plan-row ${task.status}`);
     node.type = 'button';

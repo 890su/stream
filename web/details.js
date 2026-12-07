@@ -484,5 +484,6 @@ export function setupDetails({ feed, composer, notify, doneCards, config, quick,
   return { render, openTask, addToTask, openMessage, openPerson, openCounterparty, openPanel, editNote, contextChanged, openFor, createFrom, close, closeTask, leaveTask, reopen,
     current: () => (taskId ? { kind: 'task', id: taskId } : current), taskOpen: () => Boolean(taskId), screen,
     panel, isOpen: () => !isWide() && panel.classList.contains('open'), recipientsOfCard, replyIn,
+    calendar, // the Google Calendar events and their window, for the boxes' lists too (boxevents.js)
     planEvents: async () => { await calendar.load(); return calendar.busy(); } }; // the morning planning's free time (morningreview.js)
 }

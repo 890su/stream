@@ -1,11 +1,13 @@
 // The Google Calendar side of «План» (the right panel of a task list, dayplan.js): the events of the visible calendars
 // (/api/calendar, asked at most once a minute and at once on «Обновить сейчас»), which calendars I may change, and the
-// event window's requests — change, delete, add (eventsheet.js, owner 2026-12-06). `redraw()` — the plan again.
+// event window's requests — change, delete, add (eventsheet.js, owner 2026-12-06). `redraw()` — the plan again;
+// `subscribe(fn)` — others redrawn when new events come (the boxes' lists, boxevents.js).
 import { getSetting } from './db.js';
 import { eventSheet } from './eventsheet.js';
 
 export function createPlanCalendar({ notify, redraw }) {
   const state = { events: [], calendars: [], at: 0, busy: false };
+  const listeners = new Set();
   const headers = async (json = false) => ({ Authorization: `Bearer ${await getSetting('ownerToken')}`, ...(json ? { 'Content-Type': 'application/json' } : {}) });
 
   async function load(force = false) {
@@ -19,6 +21,7 @@ export function createPlanCalendar({ notify, redraw }) {
       state.calendars = data.calendars ?? [];
       state.at = Date.now();
       redraw();
+      for (const listener of listeners) listener();
     } catch { /* offline: the plan shows the tasks only */ } finally { state.busy = false; }
   }
   window.addEventListener('calendar-refresh', () => { void load(true); }); // «Обновить сейчас»
@@ -39,6 +42,7 @@ export function createPlanCalendar({ notify, redraw }) {
 
   return {
     load,
+    subscribe: (listener) => { listeners.add(listener); },
     events: () => state.events,
     // What takes time today: the events of the shown calendars, not those of «Stream» (they are the tasks).
     busy: () => state.events.filter((event) => !state.calendars.some((item) => item.id === event.calendar && (item.stream || item.hidden))),

@@ -88,6 +88,8 @@ export function boxChange(task, box, { now = new Date(), date = null, time = tas
 }
 
 const dayName = new Intl.DateTimeFormat('ru', { weekday: 'short', day: 'numeric', month: 'short' });
+// A day's head in «Запланировано»: «пн, 14 дек.».
+export const dayTitle = (day) => (day ? dayName.format(new Date(`${day}T00:00:00`)) : 'Без даты');
 
 // The groups of a box's list: «Сегодня» — ⚡ in work now, what is late (a start or a due before today) and today; «Запланировано» —
 // by the start day (else the due's); other boxes — null (the list keeps its usual grouping). Empty groups left out.
@@ -113,7 +115,7 @@ export function boxGroups(tasks, box, now = new Date()) {
       if (!byDay.has(day)) byDay.set(day, []);
       byDay.get(day).push(task);
     }
-    return [...byDay.entries()].map(([day, list]) => ({ id: `box:${day}`, title: day ? dayName.format(new Date(`${day}T00:00:00`)) : 'Без даты', tasks: list }));
+    return [...byDay.entries()].map(([day, list]) => ({ id: `box:${day}`, title: dayTitle(day), tasks: list }));
   }
   return null;
 }
