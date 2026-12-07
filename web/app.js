@@ -61,8 +61,10 @@ import { setupPlusSheets } from './plussheets.js';
 import { accountTitle } from './tgbubble.js';
 import { openForwardSheet } from './forwardsheet.js';
 import { viewStore } from './viewstore.js';
+import { setupCalendarWire } from './calwire.js';
 
 let details; // right panel «Подробности» (CONCEPT.md §5)
+let calendarScreen; // the calendar view of Сегодня / Завтра / Запланировано (calwire.js)
 let doneCards;
 let taskQuick; // taskquick.js: task actions with «Вернуть»
 let picker;
@@ -192,6 +194,7 @@ function setupMessageActions(feed, composer, config, openNote) {
     context: () => ({ mode: feed.mode(), conversation: feed.mode() === 'conversations' ? feed.conversation() : null }),
     chat: { quick: () => convActions, person: () => chatView?.person(), leave: () => chatView?.leave() }, openNote });
   details.calendar.subscribe(() => feed.render()); // new calendar events: the boxes' lists show them (boxevents.js)
+  calendarScreen = setupCalendarWire({ quick: () => taskQuick, details: () => details, rerender: () => feed.render(), onHeadChange: () => viewSwitch?.update() });
   // A note of the list chosen on a wide screen: edited in the right panel instead of the message's action panel (the
   // right button still opens that); a phone keeps its window from the menu. Before the list's own tap (actions.js).
   $('#messages').addEventListener('click', (event) => {
@@ -325,7 +328,7 @@ async function main() {
   const feed = setupFeed({ notify, onQueue, filterActions, limits: config, onOpenTask: (id) => details.openTask(id), onOpenConversation: (key) => goView?.('conversations', key),
     quick: quickRef, convQuick: convQuickRef, onMoreLists: () => drawer?.open('tasks'), onEdit: () => taskMoves?.enter(),
     onOpenNotes: () => goView?.('notes'),
-    onReview: () => reviews.evening(), onMorning: () => reviews.morning(), onWeek: () => reviews.week(), calendar: () => details?.calendar,
+    onReview: () => reviews.evening(), onMorning: () => reviews.morning(), onWeek: () => reviews.week(), calendar: () => details?.calendar, calendarScreen: () => calendarScreen,
     noteActions: createNoteActions({ queue: (entry) => composerRef.queue(entry), notify, goTo: (key) => goView?.('conversations', key), details: () => details }),
     // The open project (CONCEPT.md §2.11): its changes and a task added to one of its sections.
     projectActions: {

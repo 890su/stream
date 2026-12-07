@@ -1,0 +1,100 @@
+/* The calendar (calview.js, design docs/plans/2026-12-07-calendar-design.md): the day by hours with a side column,
+   the 8-cell week, the top bar's buttons while it is shown. Colours only from the theme's variables (styles.css). */
+
+/* The top bar: the head's own buttons (viewswitch.js); in the calendar the bar keeps notes, contacts, «Сегодня». */
+.view-actions { display: flex; align-items: center; gap: 4px; flex: none; }
+.view-action { padding: 6px 10px; border-radius: 16px; font-size: var(--fs-sm); background: var(--chip); color: var(--chip-text); white-space: nowrap; }
+.view-action.strong { background: var(--accent); color: var(--panel); font-weight: 600; }
+.view-action:active { opacity: .75; }
+@media (max-width: 1099px) { .view-actions .wide-only { display: none; } }
+.view-actions .icon-button { width: 40px; height: 40px; }
+/* A phone's bar in the calendar: the day's title must fit beside «Сегодня» and the three icons. */
+body.calendar-on .topbar .icon-button { width: 40px; }
+body.calendar-on .view-title { font-size: var(--fs-lg); white-space: nowrap; }
+/* The calendar takes the whole centre: no reading column's side padding. */
+body.calendar-on #messages { padding-left: 0; padding-right: 0; }
+body.calendar-on #archive-toggle, body.calendar-on #planner-button, body.calendar-on #list-menu, body.calendar-on #filter-reset { display: none; }
+
+.cal { --cal-gutter: 44px; display: flex; flex-direction: column; overflow: hidden; outline: none; min-height: 320px; }
+.cal > * { flex: 1; min-height: 0; }
+
+/* The day: the hour grid on the left, the side column on the right. */
+.cal-day { display: grid; grid-template-columns: minmax(0, 62fr) minmax(0, 38fr); }
+@media (min-width: 1100px) { .cal-day { grid-template-columns: minmax(0, 1fr) 280px; } }
+.cal-grid { overflow-y: auto; overscroll-behavior: contain; position: relative; }
+.cal-hours { position: relative; margin: 8px 0; }
+.cal-hour { position: absolute; left: 0; right: 0; border-top: 1px solid var(--line); }
+.cal-hour-label { position: absolute; left: 4px; top: -8px; font-size: var(--fs-xs); color: var(--muted); font-variant-numeric: tabular-nums; }
+.cal-now { position: absolute; left: var(--cal-gutter); right: 0; border-top: 2px solid var(--danger); z-index: 2; pointer-events: none; }
+.cal-now::before { content: ''; position: absolute; left: -5px; top: -6px; width: 10px; height: 10px; border-radius: 50%; background: var(--danger); }
+
+.cal-block { position: absolute; display: flex; align-items: flex-start; gap: 4px; padding: 2px 4px; border-radius: 6px; overflow: hidden; font-size: var(--fs-sm); z-index: 1; }
+.cal-block.task { background: color-mix(in srgb, var(--accent) 16%, var(--chat)); border-left: 3px solid var(--accent); }
+.cal-block.event { background: var(--chip); border-left: 3px solid var(--muted); color: var(--chip-text); }
+.cal-block-text { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; padding: 0; text-align: left; color: inherit; }
+.cal-block-title { max-width: 100%; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cal-block-time { font-size: var(--fs-xs); color: var(--muted); white-space: nowrap; }
+.cal-block.done .cal-block-title { text-decoration: line-through; opacity: .6; }
+
+.cal-side { display: flex; flex-direction: column; gap: 6px; min-height: 0; padding: 8px 6px 4px 8px; border-left: 1px solid var(--line); }
+.cal-side-date { font-weight: 600; font-size: var(--fs-sm); }
+.cal-side-date::first-letter { text-transform: uppercase; }
+.cal-side-date.today { color: var(--accent); }
+.cal-side-list { flex: 1; min-height: 0; overflow-y: auto; }
+.cal-side-mini { flex: none; }
+.cal-empty { margin: 4px 0; color: var(--muted); font-size: var(--fs-xs); }
+
+/* A line of a thing: the side column and the week's cells. */
+.cal-line { display: flex; align-items: center; gap: 5px; min-height: 28px; font-size: var(--fs-sm); }
+.cal-line-time { flex: none; min-width: 34px; color: var(--muted); font-size: var(--fs-xs); font-variant-numeric: tabular-nums; }
+.cal-line-title { flex: 1; min-width: 0; padding: 3px 0; text-align: left; color: inherit; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cal-line.event .cal-line-title { color: var(--muted); }
+.cal-line.late .cal-line-title { color: var(--danger); }
+.cal-line.done .cal-line-title { text-decoration: line-through; opacity: .6; }
+.cal-mark { flex: none; width: 8px; height: 8px; border-radius: 2px; background: var(--muted); }
+.cal-mark.task { border-radius: 50%; background: var(--accent); }
+.cal-check { flex: none; width: 18px; height: 18px; padding: 0; border-radius: 50%; border: 1.5px solid var(--accent); display: grid; place-items: center; }
+.cal-check.checked { background: var(--accent); }
+.cal-check.checked::after { content: '✓'; color: var(--panel); font-size: 11px; line-height: 1; }
+
+/* The week: 2 × 4 — seven days and the mini month. */
+.cal-week { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(4, minmax(0, 1fr)); gap: 1px; background: var(--line); }
+@media (min-width: 1100px) { .cal-week { grid-template-columns: repeat(4, minmax(0, 1fr)); grid-template-rows: repeat(2, minmax(0, 1fr)); } }
+.cal-cell { display: flex; flex-direction: column; min-height: 0; overflow: hidden; padding: 4px 6px; background: var(--chat); }
+.cal-cell.chosen { box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--accent) 50%, transparent); }
+.cal-cell-head { display: flex; align-items: baseline; gap: 6px; padding: 2px 0; text-align: left; color: inherit; }
+.cal-cell-weekday { color: var(--muted); font-size: var(--fs-xs); font-weight: 600; }
+.cal-cell.weekend .cal-cell-weekday { color: var(--danger); }
+.cal-cell-date { font-weight: 600; font-variant-numeric: tabular-nums; }
+.cal-cell.today .cal-cell-date { padding: 0 7px; border-radius: 10px; background: var(--accent); color: var(--panel); }
+.cal-cell-body { flex: 1; min-height: 0; overflow: hidden; }
+.cal-cell .cal-line { min-height: 22px; font-size: var(--fs-xs); }
+.cal-cell .cal-line-time { min-width: 30px; }
+.cal-more { padding: 2px 0; color: var(--link); font-size: var(--fs-xs); }
+.cal-cell-mini { justify-content: center; }
+.cal-cell-mini .mini-cal-head { height: 18px; }
+.cal-cell-mini .mini-cal-arrow { height: 18px; }
+.cal-cell-mini .mini-cal-weekday { padding: 0; }
+.cal-cell-mini .mini-cal-day { height: 17px; font-size: 10px; }
+
+/* The mini month inside the calendar: smaller than in the «Когда?» window (editor.css), dots under busy days. */
+.cal .mini-cal { max-width: 260px; }
+.cal .mini-cal-head { margin-bottom: 0; }
+.cal .mini-cal-title { font-size: var(--fs-xs); }
+.cal .mini-cal-arrow { width: 28px; height: 24px; font-size: 18px; }
+.cal .mini-cal-weekday { padding: 1px 0; font-size: 10px; }
+.cal .mini-cal-day { width: 100%; max-width: 30px; height: 22px; font-size: 11px; border-radius: 11px; }
+.mini-cal-day.marked { position: relative; }
+.mini-cal-day.marked::after { content: ''; position: absolute; left: 50%; bottom: 1px; width: 4px; height: 4px; margin-left: -2px; border-radius: 50%; background: var(--accent); }
+.mini-cal-day.on.marked::after { background: var(--panel); }
+
+/* A move: the new day or week slides in from where it comes (the finger's direction). */
+.cal-in-up { animation: cal-from-below .15s ease-out; }
+.cal-in-down { animation: cal-from-above .15s ease-out; }
+.cal-in-toWeek { animation: cal-from-left .15s ease-out; }
+.cal-in-toDay, .cal-in-pick { animation: cal-from-right .15s ease-out; }
+@keyframes cal-from-below { from { transform: translateY(24px); opacity: .4; } }
+@keyframes cal-from-above { from { transform: translateY(-24px); opacity: .4; } }
+@keyframes cal-from-left { from { transform: translateX(-24px); opacity: .4; } }
+@keyframes cal-from-right { from { transform: translateX(24px); opacity: .4; } }
+@media (prefers-reduced-motion: reduce) { .cal-in-up, .cal-in-down, .cal-in-toWeek, .cal-in-toDay, .cal-in-pick { animation: none; } }

@@ -186,6 +186,13 @@ the device (`web/projection.js`, `web/taskfold.js`, `web/conversations.js`) — 
 | `googlebox.js` | Google on the System screen: calendar accounts and their toggles; separate Google Contacts grants, side picker, sync result and disconnect (`calendarToggles`, `googleNotice`) |
 | `taskquick.js` | acting where a task is seen: the «Готово» mark, swipe right (done) / left («Когда?» due chips), every change with «Вернуть» in the toast (`act`, `done`); «▶ В работу» / «Пауза» of the pulse (`start`, `pause` — several tasks, one «Вернуть») |
 | `boxes.js` | pure: the GTD boxes (CONCEPT.md §2.12) — `boxOf` (Входящие · Сегодня · Завтра · Запланировано · Следующие · Когда-нибудь · Жду, computed from status, roles, `start`, due, `someday`; an old deferred task's reminder day is its start), `boxChange` (the change a box makes), `boxGroups` (Сегодня: late and today; Запланировано: by day), `startLabel`, `startsLater` / `startsBy`; a task without a start goes by its due's day |
+| `calitems.js` | pure: the calendar's things of a day — my tasks and Google events as `CalItem` (day, start/end in minutes, done, late) sorted into `DayItems` (all-day, timed, untimed); `taskWhen`, `taskItem`, `eventItem`, `dayItems` |
+| `callayout.js` | pure: timed things in the hour grid, overlapping ones side by side (`layoutTimed` → top, height, col, cols) |
+| `calnav.js` | pure: `CalState` (day or week + day) and its moves by gestures (`move`), `weekDays`, `mondayOf`, the bar's titles `dayHead` / `weekHead` |
+| `calmode.js` | «Список ↔ Календарь» of Сегодня / Завтра / Запланировано on the device (`calendarMode`, `setCalendarMode`), the box's opening day (`boxStartDay`) |
+| `calgesture.js` | swipes, keys and the wheel → calendar moves (`gestureOf` pure, `attachGestures`); a swipe from the screen edge stays the app's, the hour grid scrolls first |
+| `calparts.js` / `calday.js` / `calweek.js` | the calendar's DOM: shared lines, checkbox and mini month (`CalActions`); the day by hours with the side column; the 8-cell week |
+| `calview.js` / `calwire.js` | the calendar: state, drawing, height and the grid's scroll (`createCalendar`); its place in the app — `nodeFor` for feed.js, the top bar's head and buttons, «Календарь» in the boxes' lists |
 | `boxevents.js` | Google Calendar events in Сегодня, Завтра (a block «Календарь» on top) and Запланировано (under each day): `eventDays`, `eventsByDay` (pure), `eventRow` (the plan uses it too) |
 | `whenpicker.js` | the «Когда?» window: boxes left, a day and a time right, the due below (`whenWindow`, `boxOfDay`); opened by a swipe left on a row (taskquick.js) and «🕒 Когда» of the action bar (taskbar.js) |
 | `taskorder.js` | pure: the row like Doit.im — `rowDate` (the start before the title, else «до» the due; late / today / soon / later), the manual order (`byOrder`, `reorder` — one task between its neighbours or the whole group once), `groupDrop` (a drop into a day of «Запланировано» or «Сегодня» moves the start) |
@@ -244,6 +251,7 @@ the device (`web/projection.js`, `web/taskfold.js`, `web/conversations.js`) — 
 | `reviews.js` / `reviewparts.js` | when each review is due (`day_review` by part and day, the week's Monday); the review windows' shared parts |
 | `morningreview.js` / `weekreview.js` | the morning planning (inbox one at a time, «Сегодня» against the free calendar time); the weekly review (projects without a next step, long waits, someday, idle goals) |
 | `itemdrag.js` | the manual order of subtasks (⠿ drag, arrows) as `items_order` |
+| `calendar.css` | the calendar's day, week, mini month and the top bar's buttons while it is shown |
 | `planevents.js` / `eventsheet.js` | the plan's Google events: load, which calendars I may write to, `subscribe` (the boxes' lists redraw); the window to add, change, delete an event |
 | `emaillist.js` / `emailtargets.js` | addresses with marks on a card; where a letter to a person can go (own and their companies') |
 | `mailbox.js` / `mailsubject.js` | «Почта» on «Система» (boxes, unknown senders, add); the subject line of a new letter |

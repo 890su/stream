@@ -18,6 +18,7 @@
   <link rel="stylesheet" href="/v/__BUILD__/notes.css">
   <link rel="stylesheet" href="/v/__BUILD__/composer.css">
   <link rel="stylesheet" href="/v/__BUILD__/forward.css">
+  <link rel="stylesheet" href="/v/__BUILD__/calendar.css">
   <link rel="stylesheet" href="/v/__BUILD__/wide.css">
   <script type="module" src="/v/__BUILD__/app.js"></script>
 </head>
@@ -31,6 +32,8 @@
     <button id="list-menu" type="button" class="icon-button" hidden aria-label="Меню списка: группировка, фильтр по меткам" aria-haspopup="menu">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M18 7h2M4 17h2M11 17h9"/><circle cx="15.5" cy="7" r="2.5"/><circle cx="8.5" cy="17" r="2.5"/></svg>
     </button>
+    <!-- The head's own buttons (viewswitch.js): the calendar's ‹ › «Список» «Сегодня» (calwire.js). -->
+    <div id="view-actions" class="view-actions" hidden></div>
     <button id="filter-reset" type="button" class="filter-reset" hidden aria-label="Сбросить фильтр">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17"/></svg>
       <span id="filter-count"></span>

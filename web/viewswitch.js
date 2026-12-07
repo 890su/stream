@@ -4,6 +4,7 @@
 // (chatview.js). The left panel opens the dashboard, lists and contacts. The top bar says what stands in front, once
 // (owner, 2026-12-03: no heading repeats the mode's name). backTarget, toHome and viewHead are pure.
 import { CONV_FILTERS, convFilter } from './convfilter.js';
+import { icon } from './icons.js';
 
 const TITLES = { now: 'Сейчас', notes: 'Заметки', feed: 'Лента' };
 const SECTIONS = { conversations: 'Чат', tasks: 'Задачи', notes: 'Заметки', plan: 'План' };
@@ -34,6 +35,16 @@ export function viewHead(mode, { section = null, group = null, list = null } = {
 export function setupViewTitle({ feed }) {
   const title = document.querySelector('#view-title');
   const menu = document.querySelector('#list-menu');
+  const actions = document.querySelector('#view-actions');
+  const actionButton = (action) => {
+    const button = Object.assign(document.createElement('button'), { type: 'button', className: `${action.icon ? 'icon-button' : 'view-action'}${action.wide ? ' wide-only' : ''}${action.strong ? ' strong' : ''}` });
+    if (action.icon) button.append(icon(action.icon)); else button.textContent = action.label;
+    button.dataset.action = action.id;
+    const name = action.title ?? (action.icon ? action.label : null);
+    if (name) { button.title = name; button.setAttribute('aria-label', name); }
+    button.onclick = action.onClick;
+    return button;
+  };
   return {
     update(section = null) {
       const head = viewHead(feed.mode(), { section, group: convFilter.get(), list: feed.listHead?.() ?? null });
@@ -42,6 +53,12 @@ export function setupViewTitle({ feed }) {
       title.hidden = !head.title;
       menu.hidden = !head.onMenu;
       menu.onclick = head.onMenu ? () => head.onMenu(menu) : null;
+      // The head's own buttons (`actions: [{ id, label, icon?, title?, wide?, strong?, onClick }]`, the calendar's —
+      // calwire.js; with `icon` the button is that icon, `label` its name);
+      // `calendar: true` hides the bar's buttons that do not belong to it (calendar.css).
+      actions.replaceChildren(...(head.actions ?? []).map(actionButton));
+      actions.hidden = !head.actions?.length;
+      document.body.classList.toggle('calendar-on', Boolean(head.calendar));
     },
   };
 }

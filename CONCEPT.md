@@ -676,7 +676,15 @@ project's «Идеи») · Сегодня (`doing`, a start or a due on or befor
 of Следующие, as an overdue one stays in Сегодня. **Calendar events in the boxes** (owner, 2026-12-07: «пока что
 добавлять события в список», a full calendar to be designed): Сегодня and Завтра show the day's Google events in a
 folding block «Календарь» on top, Запланировано under each day (a day with events only gets its head); grey rows, not
-tasks — not counted, no «Готово»; a tap opens the event window. «Stream» and hidden calendars are left out. A task moves from Запланировано to Завтра and Сегодня by itself. **The start**
+tasks — not counted, no «Готово»; a tap opens the event window. «Stream» and hidden calendars are left out.
+**The calendar** (owner, 2026-12-07, after aCalendar+; design `docs/plans/2026-12-07-calendar-design.md`): the second
+view of Сегодня, Завтра, Запланировано, switched «Список ↔ Календарь» on the device. Tasks and events live together:
+the day by hours (timed things side by side, «Готово» in the grid; on the right the date, all-day events, tasks
+without a time — today also the late and in-work ones — and a mini month), the week of 8 cells (seven days and the
+mini month). A vertical swipe — the next or previous day or week; to the right — the week, to the left — the day; a
+swipe from the screen edge stays the panels'. The bar keeps the day's title, notes, contacts and «Сегодня». A task
+stands on its start, else its due, with its estimate (30 min without one). Stage 2 — editing in the grid (drag to an
+hour, a long press for a task or an event). A task moves from Запланировано to Завтра and Сегодня by itself. **The start**
 (`start`: a date and an optional time) is when to take a task on; the due is what it must be done by; `plan` stays the
 block in the calendar (its day counts as a start). **`deferred` is folded into the start:** «Отложить до…» sets the
 start; an old deferred task reads its `remind_at` day as the start (derived, no events written). **The «Задачи»

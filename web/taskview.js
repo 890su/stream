@@ -83,7 +83,7 @@ export function taskViewNodes(ctx) {
   const shown = chosen.size ? inView.filter((task) => [...chosen].every((tag) => task.tags?.includes(tag))) : inView;
   // A goal's page is named by its own head, any other list by the top bar.
   const title = ctx.goal ? 'Цель' : viewTitle(view, { ...ctx, filters: data.filters });
-  ctx.onHead?.({ title, count: ctx.goal ? 0 : shown.length, onMenu: (anchor) => openListMenu(anchor, { current: grouping, sort, tags: usedTags, active: chosen,
+  ctx.onHead?.({ title, count: ctx.goal ? 0 : shown.length, actions: ctx.calendarAction ? [ctx.calendarAction] : undefined, onMenu: (anchor) => openListMenu(anchor, { current: grouping, sort, tags: usedTags, active: chosen,
     onGroup: own ? (by) => ctx.filterActions?.patch(own.id, { group: by === 'due' ? null : by }) : ctx.onGroup,
     onSort: own ? (by) => ctx.filterActions?.patch(own.id, { order: by === 'manual' ? null : by }) : ctx.onSort,
     onTag: ctx.onTaskTag, onClearTags: ctx.onClearTaskTags, onEdit: ctx.onEdit, onEditFilter: own ? () => ctx.filterActions?.edit(own) : null, onWeek: ctx.onWeek }) });
