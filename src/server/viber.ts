@@ -19,6 +19,8 @@ import type { LiveFeed } from './live.ts';
 
 type Body = Record<string, unknown>;
 const PHONE = /^\+[0-9]{6,15}$/;
+// Viber keeps names wrapped in invisible direction isolates (U+2066–U+2069): not part of the name.
+const ISOLATES = /[\u2066-\u2069]/g;
 // The desktop's states (viber-health) → the System screen's: a QR screen needs the owner, the rest is an error.
 const STATES: Record<string, SourceState> = { ok: 'ok', logged_out: 'login_required' };
 
@@ -49,7 +51,7 @@ function attachments(value: unknown): MediaRef[] {
 // phone — deploy/DESKTOP.md), else the phone when Viber shows it (the same person as their calls and SMS), else
 // the chat's name. With files: kind photo (images) or file; the text is then optional.
 export function viberMessage(body: Body): JournalEvent {
-  const key = str(body.key); const chat = str(body.chat).slice(0, 200); const phone = str(body.phone);
+  const key = str(body.key); const chat = str(body.chat).replace(ISOLATES, '').trim().slice(0, 200); const phone = str(body.phone);
   const mine = body.mine === true;
   const text = typeof body.text === 'string' ? body.text : '';
   const files = attachments(body.media);

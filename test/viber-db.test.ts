@@ -28,6 +28,7 @@ test('a message in a chat with one person: their phone, exact time, the key of V
   const [verdict, message] = of(row());
   assert.equal(verdict, 'post');
   assert.deepEqual(message, { key: 'db|7001', text: 'Добрый день', received_at: new Date((NOW - 60) * 1000).toISOString().replace('.000Z', '+00:00'), chat: 'Пётр', phone: '+375290000001' });
+  assert.equal(of(row({ peer_name: '\u2068Пётр\u2069' }))[1].chat, 'Пётр', 'Viber\'s invisible isolates are not part of the name');
   const [, mine] = of(row({ dir: 1 }));
   assert.equal(mine.mine, true, 'typed on my phone: mine, in the same chat');
   assert.equal(mine.phone, '+375290000001');

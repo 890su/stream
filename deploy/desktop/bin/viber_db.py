@@ -16,6 +16,11 @@ BACKFILL_S = 2 * 86400    # on the first start, catch up on these days (the serv
 # MessageType → what an empty message stands for when its file is not on the desktop (voice, video not downloaded…).
 LABELS = {2: '📷 Фото', 3: '🎬 Видео', 4: '🖼 Стикер', 11: '🎤 Голосовое сообщение', 10: '👤 Контакт', 14: '📍 Место', 15: '📎 Файл'}
 SKIP_TYPES = {72}         # service rows without text (seen 2026-12-10 in both directions)
+ISOLATES = dict.fromkeys(map(ord, '\u2066\u2067\u2068\u2069'))   # Viber wraps names in invisible direction marks
+
+
+def clean(name):
+    return (name or '').translate(ISOLATES).strip()
 
 QUERY = """SELECT e.EventID AS id, e.Token AS token, e.TimeStamp AS ts, e.Direction AS dir, e.Type AS type,
   e.MessageType AS mt, e.Body AS body, e.PayloadPath AS path, ci.Token AS chat_token, ci.Name AS chat_name,
@@ -108,13 +113,13 @@ def message_of(row, state, upload, now=None):
         text = LABELS.get(row.get('mt'), '')
         if not text:
             return 'skip', None
-    if group and not mine and text and row.get('sender'):
-        text = f"{row['sender']}: {text}"
+    if group and not mine and text and clean(row.get('sender')):
+        text = f"{clean(row['sender'])}: {text}"
     message = {'key': f"db|{row['token']}", 'text': text, 'received_at': iso(row['ts'])}
     if group:
-        message.update(chat=(row.get('chat_name') or 'Группа Viber')[:200], group=True)
+        message.update(chat=(clean(row.get('chat_name')) or 'Группа Viber')[:200], group=True)
     else:
-        message['chat'] = (row.get('peer_name') or row.get('peer_phone') or 'Viber')[:200]
+        message['chat'] = (clean(row.get('peer_name')) or row.get('peer_phone') or 'Viber')[:200]
         phone = row.get('peer_phone') or ''
         if phone.startswith('+') and phone[1:].isdigit():
             message['phone'] = phone

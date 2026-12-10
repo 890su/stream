@@ -50,6 +50,8 @@ test('an incoming Viber message is written once; the phone makes its author the 
     const hidden = f.store.getEvent((await unknown.json() as { id: string }).id)!;
     assert.equal(partyOf(hidden.author), 'name:Неизвестно');
 
+    const wrapped = await bridge(f, '/api/viber/messages', { ...message, key: 'n5', chat: '\u2068Пётр\u2069' });
+    assert.equal((f.store.getEvent((await wrapped.json() as { id: string }).id)!.payload.data as any).viber.chat, 'Пётр', 'invisible isolates dropped');
     assert.equal((await bridge(f, '/api/viber/messages', { ...message, key: 'n3', phone: '8029' })).status, 400);
     assert.equal((await bridge(f, '/api/viber/messages', { ...message, key: 'n4', text: ' ' })).status, 400);
     assert.equal((await bridge(f, '/api/viber/messages', { ...message, key: '' })).status, 400);
