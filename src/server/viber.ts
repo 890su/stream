@@ -42,8 +42,9 @@ function attachments(value: unknown): MediaRef[] {
   });
 }
 
-// One message. `key` is the bridge's own idempotent id (a notification, or, for the owner's own messages read
-// back from the chat window, `out|<chat>|<time>|<hash>`), so a retry or a re-read writes nothing new.
+// One message. `key` is the bridge's own idempotent id — `db|<token>` from Viber's database (since 2026-12-10);
+// earlier a notification's id or, for my messages read from the chat window, `out|<chat>|<time>|<hash>` — so a
+// retry or a re-read writes nothing new.
 // The author is `me` when the bridge marks the message as the owner's own (`mine: true`, typed in Viber from the
 // phone — deploy/DESKTOP.md), else the phone when Viber shows it (the same person as their calls and SMS), else
 // the chat's name. With files: kind photo (images) or file; the text is then optional.
@@ -70,17 +71,28 @@ export function viberMessage(body: Body): JournalEvent {
 // How far apart in time my two equal texts in one chat are still one message read twice (the bubble's time is OCR'd,
 // a first read may miss it and stamp the read's time): two identical messages of mine within it become one.
 const MINE_SAME_MS = 3 * 86_400_000;
+// Their message from a notification carries the notification's time, seconds to minutes after Viber's own.
+const THEIRS_SAME_MS = 15 * 60_000;
 
 export async function viber(request: IncomingMessage, response: ServerResponse, path: string, store: JournalStore, live: LiveFeed): Promise<void> {
   const upload = /^media\/([a-f0-9]{64})$/.exec(path);
   if (upload && request.method === 'PUT') return media(request, response, upload[1]!, store);
   if (request.method !== 'POST') throw new HttpError(405, 'Метод не поддерживается');
   if (path === 'messages') {
-    const event = viberMessage(await readJson(request));
-    // My message read back again with its time read differently (another key): the one already written.
+    const body = await readJson(request);
+    const event = viberMessage(body);
     const viber = event.payload.data!.viber as { chat: string; phone?: string };
-    const seen = event.author === 'me' && event.kind === 'text' && !store.getEvent(event.id)
-      ? store.viber.mineSeen({ phone: viber.phone, name: viber.chat }, event.payload.text as string, event.ts, MINE_SAME_MS) : undefined;
+    const chat = { phone: viber.phone, name: viber.chat };
+    // Keys `db|<Viber's message token>` come from Viber's own database: exact, no guessing — except while the reader
+    // catches up on days the old notification bridge already wrote (`backfill: true`): those are matched by text or file.
+    // Other keys: my message read back from the window with its time read differently is the one already written.
+    const exact = str(body.key).startsWith('db|');
+    const text = typeof event.payload.text === 'string' ? event.payload.text : '';
+    const fresh = !store.getEvent(event.id);
+    const seen = !fresh ? undefined
+      : exact && body.backfill === true
+        ? store.viber.backfillSeen(event.author, chat, text, (event.payload.media ?? []).map((file) => file.media_id), event.ts, event.author === 'me' ? MINE_SAME_MS : THEIRS_SAME_MS)
+        : !exact && event.author === 'me' && event.kind === 'text' ? store.viber.mineSeen(chat, text, event.ts, MINE_SAME_MS) : undefined;
     if (seen) { json(response, 200, { id: seen }); return; }
     const result = store.appendEvent(event);
     if (result.created) { live.publish(result.event); store.status.seen(VIBER_CONNECTOR, result.event.received_at!); }

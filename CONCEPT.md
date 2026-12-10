@@ -212,8 +212,10 @@ request and the job given to a partner).
   the messages of the chosen tile's chat; a tap on another tile shows that chat; with the tile switched off — all of them.
   Notes, comments and the number's calls and SMS stay in every view.
   **A Viber chat read without its number** (owner, 2026-12-06: «вообще всей беседы с моей стороны нету»): my messages
-  typed in Viber are read back from the desktop's chat window, sometimes without the number. Such a chat joins the number's
+  typed in Viber were read back from the desktop's chat window, sometimes without the number. Such a chat joins the number's
   conversation when its name has exactly one number among the Viber messages (never a group); it counts as that Viber chat.
+  Since 2026-12-10 Viber messages, mine included, are read from Viber's own database with the chat's number
+  (deploy/DESKTOP.md); the joining stays for the older messages.
   **Remind** (owner, 2026-12-02; on a phone too): a tile with no unread badge (and not in the archive) has a bell in its bottom
   right corner — it opens the same tiles as a long press: put it off or to the archive. «В конец очереди» is no longer among them
   (owner, 2026-12-02); it stays in the open conversation's ⋮.

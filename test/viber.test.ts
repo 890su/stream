@@ -114,6 +114,34 @@ test('my Viber message read again with another time is not written twice; the sa
   } finally { await f.stop(); }
 });
 
+test('database keys are exact; while catching up, a message the old bridge wrote is not written again', async () => {
+  const f = await fixture();
+  try {
+    // Written by the notification bridge (its time — the notification's), then met again in Viber's database.
+    const old = await bridge(f, '/api/viber/messages', { key: 'n77', chat: 'Пётр', phone: '+375290000003', text: 'Да', received_at: '2026-12-09T10:00:20+01:00' });
+    const oldId = (await old.json() as { id: string }).id;
+    const db = (token: string, extra: Record<string, unknown> = {}) => ({ key: `db|${token}`, chat: 'Пётр', phone: '+375290000003', text: 'Да', received_at: '2026-12-09T10:00:05+01:00', ...extra });
+    const caught = await bridge(f, '/api/viber/messages', db('111', { backfill: true }));
+    assert.equal(caught.status, 200, 'the same words from the same person minutes apart: the message already written');
+    assert.equal((await caught.json() as { id: string }).id, oldId);
+    assert.equal((await bridge(f, '/api/viber/messages', db('112'))).status, 201, 'after catching up the same short reply is a new message');
+    assert.equal((await bridge(f, '/api/viber/messages', db('112'))).status, 200, 'the same token is written once');
+    assert.equal((await bridge(f, '/api/viber/messages', db('113', { backfill: true, received_at: '2026-12-09T11:00:00+01:00' }))).status, 201, 'an hour apart: another message');
+    // My own: the old window reader stamped OCR'd times; a database key never merges by text outside catching up.
+    const mine = (token: string, extra: Record<string, unknown> = {}) => ({ ...db(token), mine: true, text: 'Ок', ...extra });
+    assert.equal((await bridge(f, '/api/viber/messages', { ...mine('x'), key: 'out|+375290000003||ok1' })).status, 201);
+    assert.equal((await bridge(f, '/api/viber/messages', mine('201', { backfill: true, received_at: '2026-12-10T09:00:00+01:00' }))).status, 200);
+    assert.equal((await bridge(f, '/api/viber/messages', mine('202', { received_at: '2026-12-10T09:01:00+01:00' }))).status, 201, 'my second «Ок» is mine too');
+    // My reply written in Stream and sent by the bridge comes back from the base as my message: not a second bubble.
+    const reply = { id: randomUUID(), schema_version: 1, source: 'app', author: 'me', ts: '2026-12-09T12:00:00.000Z', kind: 'text',
+      payload: { text: 'Цены прежние', data: { outbound: { connector: 'viber', chat_id: '+375290000003', chat_title: 'Пётр' } } } };
+    assert.equal((await f.request('/api/events', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(reply) })).status, 201);
+    const back = await bridge(f, '/api/viber/messages', mine('301', { backfill: true, text: 'Цены прежние', received_at: '2026-12-09T13:00:30+01:00' }));
+    assert.equal(back.status, 200);
+    assert.equal((await back.json() as { id: string }).id, reply.id);
+  } finally { await f.stop(); }
+});
+
 test('the channel state is a pulse; a change becomes a system event in the feed', async () => {
   const f = await fixture();
   try {

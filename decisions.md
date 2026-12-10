@@ -2261,3 +2261,22 @@ Telegram `up_to`. Telegram (собственная сессия TDLib) сооб�
 **Affected:** `CONCEPT.md` §4/§8.4, `contracts/event.schema.json`, `src/contracts/receipt.ts`, `src/receipts.ts`,
 `src/store/receipts.ts`, `src/telegram/user/client.ts`, `src/whatsapp/socket.ts`, `src/whatsapp/client.ts`,
 `registry/telegram.json`, `web/projection.js`, `web/receipts.js`, `web/bubble.js`, `web/conversations.js`.
+
+## 2026-12-10 — Viber: сообщения читаются из базы Viber, а не из уведомлений и окна
+**What:** Мост берёт сообщения из `viber.db` самого Viber (`deploy/desktop/bin/viber_db.py`): входящие и мои с телефона,
+точное время, номер, файлы, группы. Базу открывает `viber-db` (C++) только для чтения через модуль SQLite самого Viber;
+ключ (`PRAGMA hexkey`, кодек SEE) сохраняет `viber-keyhook.so`, подгруженный в Viber (`LD_PRELOAD`), при каждом запуске.
+Ключ сообщения — `db|<Token>`. При первом запуске догружаются 2 дня; сервер сверяет их со старыми записями (`backfill`).
+**Why:** владелец (2026-12-10): «некоторые сообщения появляются, некоторые не появляются… что-то прочитано, я не вижу».
+Уведомлений нет для открытого чата, чатов без звука и части групп; чтение моих сообщений открывало чаты, и они
+становились прочитанными на телефоне. Официального API для личного номера нет (боты и бизнес-сообщения видят только
+подписчиков); сервисы для CRM (e-chat и др.) тоже держат Viber для компьютера. Открытые разборы базы
+(viber-linux-notifications, GhostingBit/viber-export) показали путь: ключ из работающего Viber, чтение его же модулем.
+**Rejected:** перехват ключа отладчиком (gdb) — нужен перезапуск Viber под отладкой после каждого обновления;
+сторонний сервис — переписка через чужой сервер, та же основа; поиск ключа по формуле — меняется между версиями.
+**Boundary:** только чтение; отправка — по-прежнему `viber-send` с экрана, по одному. Звонки Viber, реакции, правки и
+удаления сообщений не переносятся. Схема базы — Viber 29.4; обновление, сменившее таблицы, проявится ошибкой канала
+«База Viber не читается», а не тихой потерей. Ключ — в томе стола, вне git и журнала.
+**Affected:** `deploy/desktop/` (`Dockerfile`, `supervisord.conf`, `viber-db/`, `bin/viber-bridge`, `bin/viber_db.py`;
+удалены `viber-read-out`, `viber-read-out.py`, `viber_outgoing.py`), `src/server/viber.ts`, `src/store/viber.ts`,
+`test/viber.test.ts`, `test/viber-db.test.ts`, `deploy/DESKTOP.md`.

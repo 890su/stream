@@ -1,0 +1,60 @@
+// Viber's database row → a message for the bridge (deploy/desktop/bin/viber_db.py, 2026-12-10: messages are read
+// from Viber's own base instead of notifications and the chat window). Runs the Python module on fictional rows;
+// skipped where no Python is installed.
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+
+const BIN = fileURLToPath(new URL('../deploy/desktop/bin/', import.meta.url));
+const python = ['python3', 'python'].find((name) => spawnSync(name, ['--version']).status === 0);
+const NOW = 1_800_000_000;
+
+// message_of(row, state) with a fake upload; prints [verdict, message, state].
+function of(row: Record<string, unknown>, state: Record<string, unknown> = {}): [string, any, any] {
+  const script = `import sys, json\nsys.path.insert(0, sys.argv[1])\nimport viber_db as vd\ndata = json.load(sys.stdin)
+up = lambda path: {'media_id': 'f' * 64, 'mime': 'image/jpeg'}
+verdict, message = vd.message_of(data['row'], data['state'], up, ${NOW})
+print(json.dumps([verdict, message, data['state']], ensure_ascii=False))`;
+  const done = spawnSync(python!, ['-c', script, BIN], { input: JSON.stringify({ row, state }), encoding: 'utf8', env: { ...process.env, PYTHONIOENCODING: 'utf-8', PYTHONDONTWRITEBYTECODE: '1' } });
+  assert.equal(done.status, 0, done.stderr);
+  return JSON.parse(done.stdout.trim().split('\n').at(-1)!);
+}
+
+const row = (extra: Record<string, unknown> = {}) => ({ id: 500, token: 7001, ts: (NOW - 60) * 1000, dir: 0, type: 0, mt: 1, body: 'Добрый день',
+  path: null, chat_token: null, chat_name: null, sender: 'Пётр', peer_phone: '+375290000001', peer_name: 'Пётр', others: 1, ...extra });
+
+test('a message in a chat with one person: their phone, exact time, the key of Viber\'s token', { skip: !python }, () => {
+  const [verdict, message] = of(row());
+  assert.equal(verdict, 'post');
+  assert.deepEqual(message, { key: 'db|7001', text: 'Добрый день', received_at: new Date((NOW - 60) * 1000).toISOString().replace('.000Z', '+00:00'), chat: 'Пётр', phone: '+375290000001' });
+  const [, mine] = of(row({ dir: 1 }));
+  assert.equal(mine.mine, true, 'typed on my phone: mine, in the same chat');
+  assert.equal(mine.phone, '+375290000001');
+});
+
+test('a group: the chat by its name, the sender before the text; my notes and calls are skipped', { skip: !python }, () => {
+  const [, group] = of(row({ chat_token: 'g1', chat_name: 'Соседи', others: 5, peer_phone: '+375290000009' }));
+  assert.deepEqual([group.chat, group.group, group.text, group.phone], ['Соседи', true, 'Пётр: Добрый день', undefined]);
+  assert.equal(of(row({ others: 0 }))[0], 'skip', '«Мои заметки»');
+  assert.equal(of(row({ type: 1, mt: null, body: null }))[0], 'skip', 'a call');
+  assert.equal(of(row({ mt: 72, body: null }))[0], 'skip', 'a service row');
+});
+
+test('a photo still downloading waits; later without the file it comes with a label', { skip: !python }, () => {
+  assert.equal(of(row({ mt: 2, body: '', ts: (NOW - 10) * 1000 }))[0], 'wait');
+  const [verdict, late] = of(row({ mt: 2, body: '', ts: (NOW - 600) * 1000 }));
+  assert.equal(verdict, 'post');
+  assert.equal(late.text, '📷 Фото');
+  assert.equal(late.media, undefined);
+});
+
+test('my reply sent from Stream is not posted again; catching-up rows are marked backfill', { skip: !python }, () => {
+  const state = { db_sent: [{ phone: '+375290000001', text: 'Цены прежние', at: NOW - 30 }], db_backfill_to: 600 };
+  const [verdict, , after] = of(row({ dir: 1, body: 'Цены прежние', ts: (NOW - 20) * 1000 }), state);
+  assert.equal(verdict, 'skip');
+  assert.deepEqual(after.db_sent, [], 'matched once');
+  const [, caught] = of(row(), { db_backfill_to: 600 });
+  assert.equal(caught.backfill, true);
+  assert.equal(of(row({ id: 601 }), { db_backfill_to: 600 })[1].backfill, undefined);
+});
