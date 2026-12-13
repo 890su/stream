@@ -36,6 +36,13 @@ export async function syncEntries(repository, token, request = fetch, onAccepted
       await onAccepted(saved);
       await repository.remove(entry.event.id);
     } catch (error) {
+      // Another device may already have linked the chat. Never replay a rejected decision after a later split.
+      if (error.status === 409 && entry.event.kind === 'contact_change' && entry.event.payload.data?.contact?.link && repository.onContactConflict) {
+        await repository.remove(entry.event.id);
+        repository.onContactConflict('Связь не изменена. ' + error.message);
+        success = false;
+        continue;
+      }
       entry.error = error.status === 409
         ? 'Конфликт id. Запись сохранена на устройстве. Нужна проверка владельца'
         : error.status === 401 ? 'Токен не принят. Обновите его в настройках' : error.message;

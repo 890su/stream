@@ -31,6 +31,12 @@ export function buildModel(events, queued, limits = {}) {
   if (aiOff) tasks = tasks.filter((task) => !task.unconfirmed);
   const projects = foldProjects(all);
   const people = foldPeople(all);
+  // Resolve note chips and filters to the main card without rewriting the source ids in the journal.
+  const aliases = new Map(people.flatMap((p) => (p.sources ?? []).map((part) => [part.id, p.id])));
+  if (aliases.size) for (const view of projected) if (view.refs?.people?.length) {
+    view.sourcePeople = view.refs.people.map((id) => ({ id, main: aliases.get(id) ?? id }));
+    view.refs = { ...view.refs, people: [...new Set(view.sourcePeople.map((item) => item.main))] };
+  }
   const counterparties = foldCounterparties(all);
   markCounterparties(tasks, counterparties);
   const contexts = foldContexts(all, limits.contexts ?? []);

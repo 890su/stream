@@ -30,7 +30,7 @@ function element(tag, className, text) {
 // `onContact(key)` — open a conversation; `onPerson(id)` — a person's card on the right; `onTasks()` — show the list
 // of the chosen filter; `onNow()` — the dashboard; `onGroups()` — show the chosen group of conversations (the queue).
 export function setupDrawer({ feed, onContact, onTask = () => {}, onPerson = () => {}, onTasks = () => {}, onNow = () => {}, onNotes = () => {}, onGroups = () => {},
-  pinned = () => [], noteGroups = [], notePageSize, onFilterChange, onCreateProject = () => {}, onCreateGoal = () => {}, filterTools = null, section = () => null }) {
+  pinned = () => [], noteGroups = [], notePageSize, onFilterChange, onCreateProject = () => {}, onCreateGoal = () => {}, filterTools = null, section = () => null, onDuplicates }) {
   const drawer = document.querySelector('#drawer');
   const backdrop = document.querySelector('#drawer-backdrop');
   const bodies = Object.fromEntries(MODES.map((name) => [name, document.querySelector(`#panel-${name}`)]));
@@ -243,7 +243,8 @@ export function setupDrawer({ feed, onContact, onTask = () => {}, onPerson = () 
         pinned: favourites(pinned()).map((item) => ({ ...item, last: known.get(item.key)?.last ?? null })),
         search: (query) => searchConversations(feed.conversations(), query),
         onConversation: (key) => leaveFor(() => onContact(key)),
-        onOpen: (contact) => leaveFor(() => { if (contact.key) onContact(contact.key); if (contact.id) onPerson(contact.id); }) }));
+        onDuplicates,
+        onOpen: (contact) => leaveFor(async () => { if (contact.key) await onContact(contact.key); if (contact.id) onPerson(contact.id); }) }));
     } else if (mode === 'notes') {
       const context = { keys: new Map(feed.views().map((view) => [view.id, feed.keyOf(view.id)])), tasksById: new Map(feed.tasks().map((task) => [task.id, task])),
         people: feed.people(), counterparties: feed.counterparties(), conversations: feed.conversations() };

@@ -4,6 +4,7 @@ import { syncEntries } from './sync.js';
 
 let active;
 let requestTimeoutMs;
+let onContactConflict;
 export async function enqueue(entry) {
   await saveEntry(entry);
   window.dispatchEvent(new Event('queue-change'));
@@ -16,7 +17,7 @@ export function synchronize() {
   active ??= (async () => {
     pending = (await listEntries()).length;
     if (!pending) return true;
-    const run = async () => syncEntries({ list: listEntries, save: saveEntry, remove: removeEntry }, await getSetting('ownerToken'), fetch,
+    const run = async () => syncEntries({ list: listEntries, save: saveEntry, remove: removeEntry, onContactConflict }, await getSetting('ownerToken'), fetch,
       (event) => cacheEvents([event]), requestTimeoutMs);
     return navigator.locks ? navigator.locks.request('stream-sync', run) : run();
   })().finally(() => { active = undefined; if (pending) window.dispatchEvent(new Event('queue-change')); });
@@ -24,6 +25,7 @@ export function synchronize() {
 }
 
 export function startSync(config, showError) {
+  onContactConflict = showError;
   requestTimeoutMs = config.request_timeout_ms;
   let delay = config.retry_initial_ms;
   let timer;

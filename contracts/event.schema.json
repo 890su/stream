@@ -728,6 +728,17 @@
               "additionalProperties": false,
               "properties": {
                 "op": { "enum": ["create", "update"] },
+                "link": {
+                  "description": "Owner-only, standalone update. Other is a person, message proves a direct chat, target names a decision to undo.",
+                  "type": "object", "required": ["action"], "additionalProperties": false,
+                  "properties": {
+                    "action": { "enum": ["merge", "distinct", "bind", "undo"] },
+                    "other": { "type": "string", "format": "uuid" },
+                    "message": { "type": "string", "format": "uuid" },
+                    "chat": { "type": "string", "maxLength": 512 },
+                    "target": { "type": "string", "format": "uuid" }
+                  }
+                },
                 "name": { "type": "string", "pattern": "^\\S[^\\n]{0,119}$" },
                 "phones": { "type": "array", "items": { "type": "string", "maxLength": 200 } },
                 "emails": { "type": "array", "items": { "type": "string", "maxLength": 200 } },

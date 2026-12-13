@@ -3,6 +3,7 @@
 // `tel:+<digits>` from phones, `tg:<id>` from numeric Telegram ids. Pure — tested in node; the server folds the same
 // way (src/contacts/fold.ts).
 import { phoneNumber } from './parties.js';
+import { linkedPeople, personForPoint } from './contactlinks.js';
 
 const order = (a, b) => a.ts.localeCompare(b.ts) || (a.received_at ?? '').localeCompare(b.received_at ?? '');
 const LISTS = ['phones', 'emails', 'telegram', 'addresses'];
@@ -37,7 +38,7 @@ export function foldPeople(events) {
     }
     person.points = pointsOf(person);
   }
-  return [...people.values()];
+  return linkedPeople([...people.values()], events);
 }
 
 export function foldCounterparties(events) {
@@ -60,10 +61,9 @@ export function foldCounterparties(events) {
   return [...counterparties.values()];
 }
 
-// The active person a party belongs to; two with the same point — the first one made.
+// Explicit bindings take priority over the legacy task lookup by creation date.
 export function personOf(party, people) {
-  return people.filter((person) => person.status !== 'deleted' && person.points.includes(party))
-    .sort((a, b) => a.createdAt.localeCompare(b.createdAt))[0] ?? null;
+  return personForPoint(party, people);
 }
 
 // The active people of a counterparty with their job titles.

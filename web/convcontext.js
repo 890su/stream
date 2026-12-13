@@ -1,8 +1,7 @@
 // The right panel beside an open chat (owner, 2026-12-06): who it is — the contact and their organizations, the
 // contact's other channels, the chat's tasks with a field for a new one, and the chat's acts: to the archive, remind and
 // archive (the dials of a tile's long press, snoozetiles.js), to the end of the queue.
-import { personOf } from './contacts.js';
-import { conversationParty } from './cardtalk.js';
+import { chatPerson, chatProof } from './contactlinks.js';
 import { contactActions, contactName, contactWork } from './contactacts.js';
 import { chatTasks } from './chatlinks.js';
 import { snoozeTiles } from './snoozetiles.js';
@@ -27,8 +26,7 @@ function button(className, text, onClick, label) {
 
 // The person of a chat from the directory (null — a group, or nobody known yet) and their counterparties.
 export function chatContact(conversation, { people = [], counterparties = [] } = {}) {
-  const party = conversationParty(conversation) ?? conversation.key;
-  const person = personOf(party, people);
+  const person = chatPerson(people, conversation);
   const ids = new Set((person?.roles ?? []).map((role) => role.counterparty));
   return { person, organizations: counterparties.filter((item) => ids.has(item.id) && item.status !== 'archived') };
 }
@@ -48,11 +46,12 @@ export function convContextNodes(conversation, ctx) {
   // Who: the name opens the contact's card (a chat with nobody known makes one, as the chat head does).
   const who = element('div', 'context-who');
   const name = button('details-title context-name', person ? contactName(person, ctx.counterparties) : conversation.title, () => ctx.onPerson?.(),
-    person ? 'Карточка контакта' : 'Создать контакт из чата');
+    person ? 'Карточка контакта' : 'Выбрать контакт для чата');
   who.append(name);
   const channel = channelOf(conversation);
   if (channel) who.append(element('p', 'details-meta', channel));
   nodes.push(who);
+  if (!person && chatProof(conversation)) nodes.push(button('link-button card-link', 'Привязать к контакту', () => ctx.onPerson?.()));
 
   if (organizations.length) {
     const chips = element('div', 'chips context-orgs');
@@ -68,7 +67,7 @@ export function convContextNodes(conversation, ctx) {
   // The contact's other channels: a call and a first message per number, the other chats (not this one).
   if (person) {
     const others = (ctx.conversations ?? []).filter((item) => item.key !== conversation.key);
-    const reach = contactActions(person, { conversations: others, counterparties: ctx.counterparties, openChat: ctx.openChat, writeTo: ctx.writeTo })
+    const reach = contactActions(person, { conversations: others, people: ctx.people, counterparties: ctx.counterparties, openChat: ctx.openChat, writeTo: ctx.writeTo })
       .filter((node) => !node.classList.contains('reach-work'));
     if (reach.length) nodes.push(element('p', 'picker-section', 'Каналы связи'), ...reach);
   }

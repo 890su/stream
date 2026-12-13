@@ -4,7 +4,7 @@ import { accountTitle } from './tgbubble.js';
 import { accountInfo, channelBadge } from './channels.js';
 import { chatOf, snippet } from './projection.js';
 import { makeTaskChange, makePersonChange, ownTask } from './shared.js';
-import { personOf } from './contacts.js';
+import { chatPerson, chatProof } from './contactlinks.js';
 import { personFromConversation } from './personcard.js';
 import { reveal, conceal } from './motion.js';
 import { setupPeopleRow, conversationTask, viewsOfChat } from './peoplerow.js';
@@ -34,7 +34,7 @@ const $ = (selector) => document.querySelector(selector);
 // the chat of the latest incoming message. With none chosen (switched off, a phone number, a chat with only my
 // messages) the composer continues the conversation's last message, so the note stays in it; own notes («Я») are
 // plain notes. «Не отслеживать» for Telegram conversations.
-export function setupChatView({ feed, composer, correct, notify, openTask = () => {}, openPerson = () => {}, openCounterparty = () => {}, convQuick = null, queueConfig = null, onLeave = () => {}, goTo = () => {}, addToTask = () => {} }) {
+export function setupChatView({ feed, composer, correct, notify, choosePerson, openTask = () => {}, openPerson = () => {}, openCounterparty = () => {}, convQuick = null, queueConfig = null, onLeave = () => {}, goTo = () => {}, addToTask = () => {} }) {
   const bar = $('#chat-bar');
   let key = null;
   let applied = null; // the reply chat this view put into the composer
@@ -220,7 +220,7 @@ export function setupChatView({ feed, composer, correct, notify, openTask = () =
     $('#chat-untrack').hidden = !key.startsWith('tg:');
     // The queue (CONCEPT.md §2.5): «прочитал, но откладываю» — only for a conversation with someone, only in Беседы.
     for (const id of ['#chat-snooze', '#chat-requeue', '#chat-archive']) $(id).hidden = !inList || key === 'me' || key.startsWith('task:');
-    $('#chat-person').hidden = !personFromConversation(conversation ?? { key });
+    $('#chat-person').hidden = !chatProof(conversation);
     const shownTask = rowTask(conversation);
     people.render(conversation, taskPeople(shownTask, conversation, feed.conversations()), addPerson(conversation, shownTask));
     steer();
@@ -279,7 +279,8 @@ export function setupChatView({ feed, composer, correct, notify, openTask = () =
   };
   // «назад», ×, the selected «Беседы» tab: through history when the entry is ours, so the system back stays in step.
   const leave = () => { if (history.state?.conversation) history.back(); else close(); };
-  window.addEventListener('popstate', () => { if (key && !history.state?.conversation) close(); });
+  // Closing a contact dialog can land on the open details panel above this chat.
+  window.addEventListener('popstate', () => { if (key && !history.state?.conversation && !history.state?.details) close(); });
   $('#chat-close').onclick = leave;
   $('#chat-back').onclick = leave;
   // ⏱ ↧ 🗄: the mark goes on the conversation's latest message, then back to the queue. Leaving without them keeps
@@ -299,16 +300,19 @@ export function setupChatView({ feed, composer, correct, notify, openTask = () =
   $('#chat-person').onclick = async () => {
     if (creatingPerson) return;
     const conversation = feed.conversation();
-    const draft = personFromConversation(conversation);
-    if (!draft) { notify('Это не чат с человеком'); return; }
-    const party = conversation.key.startsWith('tel:') ? conversation.key : `tg:${draft.telegram[0]}`;
-    const known = personOf(party, feed.people());
+    if (!chatProof(conversation)) { notify('Это не личный чат'); return; }
+    const known = chatPerson(feed.people(), conversation);
     if (known) { openPerson(known.id); return; }
+    const draft = personFromConversation(conversation);
+    choosePerson(conversation, draft ? () => createPerson(draft) : null);
+  };
+  async function createPerson(draft) {
+    if (creatingPerson) return;
     const id = crypto.randomUUID();
     creatingPerson = true;
     try { await composer.queue(makePersonChange(id, { op: 'create', ...draft })); } catch (error) { notify(error.message); return; } finally { setTimeout(() => { creatingPerson = false; }, 1500); }
     openPerson(id);
-  };
+  }
   // «Не отслеживать»: Stream stops writing this chat; what is already written may go to the archive.
   const dialog = $('#untrack');
   $('#chat-untrack').onclick = () => {

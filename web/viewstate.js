@@ -9,6 +9,7 @@ import { projectGoals } from './goals.js';
 import { boxOf, boxTitle, startsLater, startsBy } from './boxes.js';
 import { doitSort } from './taskorder.js';
 import { matchesFilter } from './filters.js';
+import { personById } from './contactlinks.js';
 import { sortTasks } from './grouping.js';
 import { DEFAULT_BASE } from './userfilters.js';
 
@@ -116,7 +117,7 @@ function whereMatch(task, where, { projects = [], people = [] }) {
   if (where.counterparty && task.counterparty !== where.counterparty) return false;
   if (where.context && task.context !== where.context) return false;
   if (where.person) {
-    const points = new Set(people.find((person) => person.id === where.person)?.points ?? []);
+    const points = new Set(personById(people, where.person)?.points ?? []);
     if (!Object.values(task.roles ?? {}).flat().some((party) => points.has(party))) return false;
   }
   return true;
@@ -163,7 +164,7 @@ export function viewTitle(view, { projects = [], counterparties = [], people = [
   if (goal && view.when === 'all' && !view.box && !where.project && !where.counterparty && !where.person && !where.context) return goal; // a goal's list
   if (view.box) return [boxTitle(view.box), goal, where.project ? `▸ ${projects.find((item) => item.id === where.project)?.title ?? 'проект'}` : '',
     where.counterparty ? `◆ ${counterparties.find((item) => item.id === where.counterparty)?.title ?? 'контрагент'}` : '', context,
-    where.person ? people.find((item) => item.id === where.person)?.name ?? 'человек' : ''].filter(Boolean).join(' · ');
+    where.person ? personById(people, where.person)?.name ?? 'человек' : ''].filter(Boolean).join(' · ');
   if (context && view.when === 'all' && !where.project && !where.counterparty && !where.person) return context; // «@Компьютер» — a context's list
   const panel = !Object.values(where).some(Boolean) && [...MORE_LISTS, ...PANEL_FILTERS].find((item) => item.view.when === view.when && item.view.whose === view.whose);
   if (panel) return panel.title;
@@ -172,7 +173,7 @@ export function viewTitle(view, { projects = [], counterparties = [], people = [
     view.whose !== 'all' ? WHOSE.find((item) => item.id === view.whose)?.title : '', goal,
     where.project ? `▸ ${projects.find((item) => item.id === where.project)?.title ?? 'проект'}` : '',
     where.counterparty ? `◆ ${counterparties.find((item) => item.id === where.counterparty)?.title ?? 'контрагент'}` : '', context,
-    where.person ? people.find((item) => item.id === where.person)?.name ?? 'человек' : '',
+    where.person ? personById(people, where.person)?.name ?? 'человек' : '',
   ].filter(Boolean).join(' · ');
 }
 

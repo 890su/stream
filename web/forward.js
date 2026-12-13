@@ -33,7 +33,7 @@ export function forwardingContacts(query, { people, conversations, counterpartie
   if (!query.trim()) return [];
   return contactList(people, conversations, query, counterparties).map((item) => {
     const person = people.find((each) => each.id === item.id);
-    const reach = person ? reachOptions(person, conversations, counterparties) : null;
+    const reach = person ? reachOptions(person, conversations, counterparties, people) : null;
     const known = reach ? reach.conversations : conversations.filter((each) => each.key === item.key);
     const chats = uniqueChats([...known.flatMap(replyChats), ...(reach?.numbers.flatMap((number) => number.chats) ?? [])], sourceKey);
     return { ...item, chats };

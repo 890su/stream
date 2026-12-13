@@ -12,6 +12,7 @@ import { checkTelegram } from '../contracts/telegram.ts';
 import { checkViber } from '../contracts/viber.ts';
 import { checkWhatsapp } from '../contracts/whatsapp.ts';
 import { checkTask } from '../contracts/task.ts';
+import { checkContactLink } from '../contracts/contactlinks.ts';
 import { checkReview } from '../contracts/review.ts';
 import { checkEmail } from '../contracts/email.ts';
 import { checkReceipt, checkReceiptTarget } from '../contracts/receipt.ts';
@@ -139,6 +140,7 @@ export class JournalStore {
       if (existing.body_hash !== hash) throw new HttpError(409, 'Этот id уже принят с другим содержимым');
       return { created: false, event: fromRow(existing) };
     }
+    checkContactLink(input, () => this.triage.contactEvents(), (id) => this.getEvent(id));
     if (input.kind === 'correction') checkCorrectionTarget(input, this.getEvent(input.payload.ref!.id));
     if (input.kind === 'receipt') checkReceiptTarget(this.getEvent(input.payload.ref!.id));
     for (const target of linkTargets(input)) checkLinkTarget(this.getEvent(target));

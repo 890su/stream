@@ -166,6 +166,19 @@ to do. Messages link them: a task references messages (`add` / `remove`), and a 
 its messages. One conversation can hold several tasks; one task can span several conversations (a client's
 request and the job given to a partner).
 
+**Manual address book (2026-12-13, P7).** Stream can present several source records as one person.
+The owner compares two cards, chooses the main name and confirms a merge, or marks them as different
+people. Matching normalized addresses or a Google duplicate hint only suggest a comparison. The owner
+can also find any two records manually. The combined card keeps source names, fields, organizations,
+tasks and note references. Edit each source separately. Undo removes one specific decision by event id.
+The Google importer still reads the original records. No write to Google, AI or outbound action.
+
+An unassigned private chat can be linked to an existing person from either side. An ambiguous address
+needs an explicit choice in the chat. Binding uses the actual channel key and an existing message,
+never a display-name guess. Group conversations stay separate. This stage leaves the histories,
+archive state, read marks and sending destinations of individual chats intact. A combined conversation
+and a unified channel picker are a later step.
+
 **Conversation** — a projection of the journal with no events of its own.
 - Key — the channel: a personal chat or group in Telegram (per account), a phone number (calls and SMS), the
   task-bot chat. My own records without an addressee are not a conversation but **notes** (§2.13, 2026-12-03; before

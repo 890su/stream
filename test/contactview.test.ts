@@ -48,7 +48,8 @@ test('the card starts with the work, a call and a message per number, and the ch
     conversations: [{ key: 'tel:+375290000001', title: 'Тестовый 001', last: '2026-11-21T10:00:00Z' }],
     writeTo: (chat: any) => written.push(chat.key), openChat: (key: string) => opened.push(key) });
   const nodes = all(box);
-  assert.equal(nodes[1].textContent, 'ВАСИЛЁК — директор');
+  assert.equal(nodes[1].textContent, person(1).name);
+  assert.ok(nodes.some((node) => node.textContent === 'ВАСИЛЁК — директор'));
   const call = nodes.find((node) => node.tag === 'a');
   assert.equal(call.href, 'tel:+375290000001');
   const labelled = (label: string) => nodes.find((node) => node.attributes['aria-label'] === label);
@@ -63,6 +64,17 @@ test('without a Google address book the list says so; once it is read — not', 
   const said = (people: any[]) => texts([(contactsNodes({ people, conversations: [], state: { query: '' }, onOpen: () => {} }) as any[])[2]]).filter((text) => text.startsWith('Адресная книга Google не загружена'));
   assert.equal(said([{ ...person(1), google: undefined }]).length, 1);
   assert.equal(said([person(1)]).length, 0);
+});
+
+test('a contact card opens only its live linked notes', () => {
+  const views = ['Текст', 'Архив', 'Другая запись'].map((text, i) => ({ text, id: String(i), archived: i === 1,
+    refs: { people: [i === 2 ? 'p2' : 'p1'] }, event: { source: 'app', kind: 'text', author: 'me' } }));
+  let opened = '';
+  const nodes = all(personCard(person(1), { counterparties: [], tasks: [], views,
+    openNote: ({ view }: any) => { opened = view.id; } }));
+  assert.ok(!nodes.some((node) => ['Архив', 'Другая запись'].includes(node.textContent)));
+  nodes.find((node) => node.textContent === 'Текст').onclick();
+  assert.equal(opened, '0');
 });
 
 test('a field typed in inside a left panel lets the panel reach down to the keyboard, over the input and the navigation (phone)', () => {

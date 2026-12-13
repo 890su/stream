@@ -5,7 +5,7 @@ import { emailTargets, targetText, boxFor, mailChat } from './emailtargets.js';
 import { mailboxes } from './mailbox.js';
 import { CHANNELS, accountInfo, channelBadge } from './channels.js';
 import { accountTitle } from './tgbubble.js';
-import { conversationParty } from './cardtalk.js';
+import { chatOwners } from './contactlinks.js';
 
 const jobs = (person, counterparties) => {
   const byId = new Map(counterparties.map((item) => [item.id, item.title]));
@@ -35,12 +35,12 @@ export function contactWork(person, counterparties = []) {
 export const numberAccounts = (number) => ['sms', ...(number.startsWith('+') ? [...CHANNELS.map((item) => item.key).filter((key) => key.startsWith('whatsapp_')), 'viber'] : [])];
 
 // { numbers: [{ number, chats — to write to first }], conversations — the contact's existing ones, the newest first }.
-export function reachOptions(person, conversations, counterparties = []) {
+export function reachOptions(person, conversations, counterparties = [], people = [person]) {
   const title = contactName(person, counterparties);
   const numbers = person.points.filter((point) => point.startsWith('tel:')).map((point) => point.slice(4))
     .map((number) => ({ number, chats: numberAccounts(number).map((account) => ({ key: `${account}|${number}`, account, chat_id: number, title, group: false })) }));
-  const points = new Set(person.points);
-  const known = conversations.filter((item) => points.has(conversationParty(item) ?? item.key))
+  const owners = chatOwners(people.length ? people : [person]);
+  const known = conversations.filter((item) => !item.group && owners.get(item.key)?.id === person.id)
     .sort((a, b) => String(b.last ?? '').localeCompare(String(a.last ?? '')));
   return { numbers, conversations: known };
 }
@@ -61,7 +61,7 @@ function chip(tag, info, text, label) {
 
 // The block on top of the person card. ctx: { conversations, counterparties, openChat(key), writeTo(chat) }.
 export function contactActions(person, ctx) {
-  const reach = reachOptions(person, ctx.conversations ?? [], ctx.counterparties);
+  const reach = reachOptions(person, ctx.conversations ?? [], ctx.counterparties, ctx.people);
   const nodes = [];
   const work = contactWork(person, ctx.counterparties);
   if (work) nodes.push(element('p', 'reach-work', work));

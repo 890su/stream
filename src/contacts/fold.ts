@@ -2,6 +2,8 @@
 // folds the same way (web/contacts.js); test/contacts.test.ts checks both on the same events.
 import type { JournalEvent } from '../contracts/validate.ts';
 import { phoneNumber } from '../tasks/parties.ts';
+// @ts-expect-error The same buildless projection runs on both sides.
+import { linkedPeople, personForPoint } from '../../web/contactlinks.js';
 
 export interface Role { counterparty: string; title: string }
 interface GoogleSource {
@@ -28,7 +30,7 @@ export function pointsOf(person: Pick<Person, 'phones' | 'telegram'> & { emails?
   return [...new Set(points)];
 }
 
-export function foldPeople(events: JournalEvent[]): Person[] {
+export function sourcePeople(events: JournalEvent[]): Person[] {
   const people = new Map<string, Person>();
   for (const event of events.filter((item) => item.kind === 'contact_change').sort(order)) {
     const id = event.payload.ref!.id;
@@ -48,6 +50,10 @@ export function foldPeople(events: JournalEvent[]): Person[] {
     person.points = pointsOf(person);
   }
   return [...people.values()];
+}
+
+export function foldPeople(events: JournalEvent[]): Person[] {
+  return linkedPeople(sourcePeople(events), events);
 }
 
 export function foldCounterparties(events: JournalEvent[]): Counterparty[] {
@@ -70,8 +76,7 @@ export function foldCounterparties(events: JournalEvent[]): Counterparty[] {
 }
 
 export function personOf(party: string, people: Person[]): Person | null {
-  return people.filter((person) => person.status !== 'deleted' && person.points.includes(party))
-    .sort((a, b) => a.createdAt.localeCompare(b.createdAt))[0] ?? null;
+  return personForPoint(party, people);
 }
 
 export function peopleOf(counterpartyId: string, people: Person[]): { person: Person; title: string }[] {

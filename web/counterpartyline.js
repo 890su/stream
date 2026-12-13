@@ -50,7 +50,7 @@ export function counterpartyLine(task, ctx) {
     const field = Object.assign(document.createElement('input'), { className: 'details-input', value: counterparty.kind === 'address' ? 'живёт' : '', placeholder: 'должность' });
     field.setAttribute('aria-label', 'Должность');
     choice.replaceChildren(element('span', 'picker-section', `Связать ${author.name} как`), field,
-      button('chip suggest', 'Связать', () => { holding(choice, false); ctx.savePerson(author.id, { op: 'update', roles: [...author.roles, { counterparty: counterparty.id, title: field.value.trim().slice(0, 60) }] }); choice.replaceChildren(); }),
+      button('chip suggest', 'Связать', () => { holding(choice, false); ctx.savePerson(author.id, { op: 'update', roles: [...(author.sources?.[0] ?? author).roles, { counterparty: counterparty.id, title: field.value.trim().slice(0, 60) }] }); choice.replaceChildren(); }),
       button('chip suggest', 'Не надо', () => { holding(choice, false); choice.replaceChildren(); }));
   };
   const choose = (counterparty) => {

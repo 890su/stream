@@ -120,7 +120,8 @@ the device (`web/projection.js`, `web/taskfold.js`, `web/conversations.js`) — 
 | `repeat.ts` | advances dates and derives create, cancel and restore events for the next occurrence; the store writes them with the original task change | `nextOccurrence`, `repeatChange` |
 | `projects.ts` | projects as fold of `project_change` (server side), the default project of a stream (`defaultProject`, by `sources`) | `foldProjects`, `defaultProject` |
 | **contacts/** (P7) | | |
-| `fold.ts` | people and counterparties as folds of `contact_change` / `counterparty_change`; points `tel:` / `tg:` | `foldPeople`, `foldCounterparties`, `personOf`, `peopleOf` |
+| `fold.ts` | original records for Google import and combined contacts for lookups, counterparties and points | `sourcePeople`, `foldPeople`, `foldCounterparties`, `personOf`, `peopleOf` |
+| `src/contracts/contactlinks.ts` | owner-only relationship updates checked against current contacts, previous decisions and direct messages in the insert transaction | `checkContactLink` |
 | `parties.ts` | parties and roles: pattern, author → party, incoming call / SMS → caller, phone number form, default controller (client copy `web/parties.js`) | `isParty`, `partyOf`, `partyOfEvent`, `phoneNumber`, `defaultController` |
 
 ## Client — `web/` (plain ES modules, no bundler; new module → `VERSIONED` in `src/server/static.ts` and `web/sw.js`)
@@ -156,6 +157,9 @@ the device (`web/projection.js`, `web/taskfold.js`, `web/conversations.js`) — 
 | `pulse.js` | pure: the blocks the dashboard draws — in work, paused, today (incl. overdue work), watch with alerts, projects, later; `pulseBlocks`, `importance`, `projectHealth`, `pulseCount` |
 | `focus.js` | pure: one task of mine in work (`inWork`, `isMineToDo`), «▶ В работу» / «Пауза» changes with `resume_note` (`startWork`, `pauseWork`, `resumeNoteOf`), `workedMinutes` from the status history |
 | `contacts.js` | pure: the directory (mirror of `src/contacts/fold.ts`), `markCounterparties` (titles for rows) |
+| `conversationkey.js` | shared, original channel key of one event before conversation splitting and note links, `conversationOf` |
+| `contactlinks.js` | shared pure contact grouping, reversible decisions, duplicate evidence, chat ownership and direct message checks. Used by the server and PWA |
+| `contactdialog.js` | manual comparison, choice of main name, distinct pairs, private chat assignment from either side and undo. Opened from the directory, chat and person card |
 | `counterpartyline.js` | «Контрагент» / «Кто контрагент?» in task details: options, «+ Создать» by the hint, «+ Новый» (organization or address, side), linking the author with a job title |
 | `personcard.js` / `counterpartycard.js` | the directory's cards in the right panel: fields edited in place, job titles, open tasks; side and archive of a counterparty |
 | `projects.js` | pure: projects from `project_change` (`foldProjects`: also `goal`, `start`, `due`, `someday`, `context`), `isInactive` (someday or a start ahead), tree with counts, scope, sections of a project, next actions (`markNext` sets `task.next`, `task.projectTitle`; none in an inactive project) |
@@ -322,6 +326,7 @@ the device (`web/projection.js`, `web/taskfold.js`, `web/conversations.js`) — 
 | `test/catchup.test.ts` | real API and client pager, independent cursors, interrupted reads, status, manual refresh and recovery with a working live subscription |
 | `test/taskchips.test.ts` / `test/repeat.test.ts` | card date labels and recurring task events through the API |
 | `test/participantpicker.test.ts` | picker suggestion ordering, search and supported task participant ids |
+| `test/contactlinks.test.ts` / `test/contactview.test.ts` | manual decisions, chat assignment, source edits, conflict handling and repeat Google imports, task and note links, directory and card controls |
 | `test/chatboard.test.ts` / `test/notebook.test.ts` / `test/organizations.test.ts` | chat search across read/archive/undo/incoming changes, note style validation and folding, board controls, explicit-link notebook facets, search/counts, selection/reset, organization membership/order/search |
 | `golden/` | reference messages (real ones only in `*.local.*`, outside git) |
 | `golden/triage-information.jsonl` | synthetic task versus conversation-only triage cases |

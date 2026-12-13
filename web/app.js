@@ -31,6 +31,7 @@ import { setupSystem } from './system.js';
 import { setAccounts, setSmsDelay, onCancelSend } from './tgbubble.js';
 import { setChannelLooks } from './channels.js';
 import { setupChatView } from './chatview.js';
+import { setupContactDialog } from './contactdialog.js';
 import { setupDetails } from './details.js';
 import { conversationOf } from './conversations.js';
 import { reveal, conceal } from './motion.js';
@@ -187,10 +188,11 @@ function setupMessageActions(feed, composer, config, openNote) {
     notify('Связано', { label: 'Отменить', run: () => correct(view, 'unlink') });
   } });
   bulk = setupBulk(feed, composer, { correct, link, pickLink, notify });
+  const contacts = setupContactDialog({ feed, composer, notify, pageSize: config.default_page_size });
   chatView = setupChatView({ feed, composer, correct, notify, goTo: (key) => goView?.('conversations', key), addToTask: (id, button, options) => details.addToTask(id, button, options), openTask: (id) => details.openTask(id), openPerson: (id) => details.openPerson(id), openCounterparty: (id) => details.openCounterparty(id),
-    convQuick: convActions, queueConfig: () => feed.queueConfig() });
+    choosePerson: contacts.choosePerson, convQuick: convActions, queueConfig: () => feed.queueConfig() });
   details = setupDetails({ feed, composer, notify, doneCards, config, quick: taskQuick, onRender: () => viewSwitch?.update(), openConversation: (key) => goView?.('conversations', key),
-    reach: { openChat: (key) => contactReach.openConversation(key), writeTo: (chat) => contactReach.writeTo(chat) },
+    reach: { contacts, openChat: (key) => contactReach.openConversation(key), writeTo: (chat) => contactReach.writeTo(chat) },
     // The right panel follows the centre (contextpanel.js): the open chat's context and acts, a note edited in place.
     context: () => ({ mode: feed.mode(), conversation: feed.mode() === 'conversations' ? feed.conversation() : null }),
     chat: { quick: () => convActions, person: () => chatView?.person(), leave: () => chatView?.leave() }, openNote });
@@ -201,6 +203,7 @@ function setupMessageActions(feed, composer, config, openNote) {
   onCancelSend((view) => system.cancelSend(view, (text) => composer.prefill(text))); // an SMS in its minute (tgbubble.js)
   filterTools = setupFilters({ feed, queue: composer.queue, notify, store: viewStore, open: (view) => { viewStore.replace(view); goView?.('tasks'); } });
   drawer = setupDrawer({
+    onDuplicates: contacts.duplicates,
     feed, filterTools, noteGroups: config.notes_navigation, notePageSize: config.default_page_size,
     onCreateGoal: (title) => composer.queue(makeGoalChange(crypto.randomUUID(), { op: 'create', title, status: 'active' })).catch((error) => notify(error.message)),
     onCreateProject: (project) => composer.queue(makeProjectChange(crypto.randomUUID(), { op: 'create', status: 'active', ...project })).catch((error) => notify(error.message)),

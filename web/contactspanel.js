@@ -6,6 +6,7 @@
 // and takes the next one when its end comes into view. contactList is pure.
 import { conversationParty } from './cardtalk.js';
 import { contactName, contactWork } from './contactacts.js';
+import { chatOwners, sourceCards } from './contactlinks.js';
 
 const PAGE = 60; // an imported address book holds thousands
 const digits = (text) => String(text).replace(/\D/g, '');
@@ -25,23 +26,24 @@ export function contactList(people, conversations, query = '', counterparties = 
     return words.every((word) => text.includes(word))
       || (number.length >= 3 && points.some((point) => digits(point).includes(number)));
   };
-  const latest = new Map(); // point -> the newest conversation for it
+  const owners = chatOwners(people);
+  const latest = new Map(); // contact -> the newest unambiguous or explicitly bound conversation
   for (const item of conversations) {
-    const party = conversationParty(item) ?? item.key;
-    const known = latest.get(party);
-    if (!known || String(item.last ?? '') > String(known.last ?? '')) latest.set(party, item);
+    const owner = !item.group && owners.get(item.key);
+    if (!owner) continue;
+    const known = latest.get(owner.id);
+    if (!known || String(item.last ?? '') > String(known.last ?? '')) latest.set(owner.id, item);
   }
   const active = people.filter((person) => person.status !== 'deleted');
-  const known = new Set(active.flatMap((person) => person.points));
+  const known = new Set([...owners].filter(([, p]) => p).map(([key]) => key));
   const others = conversations
     .filter((item) => correspondent(item) && !known.has(item.key) && !known.has(conversationParty(item)))
     .filter((item) => !wanted || matches([item.title], item.key.startsWith('tel:') ? [item.key] : []))
     .map((item) => ({ id: null, name: item.title, work: '', phone: item.key.startsWith('tel:') ? item.key.slice(4) : null, key: item.key, last: item.last ?? null }));
   return active
-    .filter((person) => !wanted || matches([contactName(person, counterparties), person.name, contactWork(person, counterparties), ...(person.addresses ?? []), ...(person.emails ?? [])], person.points))
+    .filter((person) => !wanted || matches([contactName(person, counterparties), ...sourceCards(person).map((part) => part.name), contactWork(person, counterparties), ...(person.addresses ?? []), ...(person.emails ?? [])], person.points))
     .map((person) => {
-      const chat = person.points.map((point) => latest.get(point)).filter(Boolean)
-        .sort((a, b) => String(b.last ?? '').localeCompare(String(a.last ?? '')))[0] ?? null;
+      const chat = latest.get(person.id);
       const phone = person.points.find((point) => point.startsWith('tel:'))?.slice(4) ?? null;
       return { id: person.id, name: contactName(person, counterparties), work: contactWork(person, counterparties), phone, key: chat?.key ?? null, last: chat?.last ?? null };
     })
@@ -96,7 +98,7 @@ export function conversationRow({ title, last, preview }, onClick) {
 
 // The search field and the rows; `onOpen(contact)` on a tap. `state` keeps the query between redraws. `pinned` —
 // [{ key, title, last }]; `search(query)` — conversations by name or number; `onConversation(key)` opens one.
-export function contactsNodes({ people, conversations, counterparties = [], state, onOpen, pinned = [], search: findConversations = () => [], onConversation = () => {} }) {
+export function contactsNodes({ people, conversations, counterparties = [], state, onOpen, onDuplicates, pinned = [], search: findConversations = () => [], onConversation = () => {} }) {
   const favourites = element('details', 'drawer-disclosure');
   favourites.open = state.favouritesOpen ?? false;
   favourites.addEventListener('toggle', () => { state.favouritesOpen = favourites.open; });
@@ -130,5 +132,9 @@ export function contactsNodes({ people, conversations, counterparties = [], stat
   };
   search.oninput = () => { state.query = search.value; state.shown = PAGE; draw(); };
   draw();
-  return [favourites, search, rows];
+  if (!onDuplicates) return [favourites, search, rows];
+  const duplicates = element('button', 'link-button directory-duplicates', 'Возможные дубли');
+  duplicates.type = 'button';
+  duplicates.onclick = () => onDuplicates();
+  return [favourites, search, duplicates, rows];
 }

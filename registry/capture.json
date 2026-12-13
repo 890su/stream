@@ -3,6 +3,12 @@
   "max_media_bytes": 67108864,
   "max_share_bytes": 68157440,
   "default_page_size": 50,
+  "contact_links": {
+    "merge": ["other"],
+    "distinct": ["other"],
+    "bind": ["chat", "message"],
+    "undo": ["target"]
+  },
   "max_page_size": 100,
   "retry_initial_ms": 2000,
   "retry_max_ms": 60000,

@@ -8,6 +8,7 @@ export const composerConfig = JSON.parse(readFileSync(new URL('../registry/compo
 export const captureConfig = JSON.parse(readFileSync(new URL('../registry/capture.json', import.meta.url), 'utf8')) as {
   max_event_bytes: number; max_media_bytes: number; max_share_bytes: number;
   default_page_size: number; max_page_size: number; mime_types: string[];
+  contact_links: Record<string, string[]>;
   min_owner_token_length: number;
   burst_gap_min: number; collapse_chars: number; collapse_lines: number;
   sms_delay_s: number; // an SMS reply waits this long before the phone may take it — «Отменить» meanwhile

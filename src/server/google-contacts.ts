@@ -6,7 +6,7 @@ import type { GoogleAccounts, Fetch } from '../google/oauth.ts';
 import { NeedsLogin } from '../google/oauth.ts';
 import { readContactChanges } from '../google/people.ts';
 import { planGoogleImport } from '../google/contact-import.ts';
-import { foldPeople } from '../contacts/fold.ts';
+import { sourcePeople } from '../contacts/fold.ts';
 import { HttpError } from './errors.ts';
 import { json } from './body.ts';
 
@@ -33,7 +33,7 @@ export function createGoogleContacts({ store, live, accounts, fetch, configured,
         if (current !== version(email) || !timer) return;
         const events = store.triage.contactEvents();
         const now = new Date().toISOString();
-        const plan = planGoogleImport(email, changes, foldPeople(events), service.copies(), events, now);
+        const plan = planGoogleImport(email, changes, sourcePeople(events), service.copies(), events, now);
         const saved = store.importGoogleContacts(email, changes.syncToken, now, plan.updates, plan.journal);
         for (const event of saved) live.publish(event);
         errors.delete(email);

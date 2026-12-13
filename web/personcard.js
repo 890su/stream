@@ -8,6 +8,9 @@ import { isOpen } from './taskfold.js';
 import { holding } from './holdrender.js';
 import { pointsOf } from './contacts.js';
 import { contactActions } from './contactacts.js';
+import { sourceCards } from './contactlinks.js';
+import { liveNotes } from './notes.js';
+import { snippet } from './projection.js';
 
 function element(tag, className, text) {
   const node = document.createElement(tag);
@@ -30,7 +33,8 @@ export function personFromConversation(conversation) {
   const key = conversation?.key ?? '';
   const name = String(conversation?.title ?? '').trim().slice(0, 120) || key;
   const draft = key.startsWith('tg:') && !conversation.group ? { name, phones: [], telegram: [key.slice(3)] }
-    : key.startsWith('tel:') ? { name, phones: [key.slice(4)], telegram: [] } : null;
+    : key.startsWith('tel:') ? { name, phones: [key.slice(4)], telegram: [] }
+    : key.startsWith('mail:') ? { name, phones: [], telegram: [], emails: [key.slice(5)] } : null;
   return draft && pointsOf(draft).length ? draft : null;
 }
 
@@ -56,8 +60,7 @@ const FIELDS = [['phones', 'Телефоны'], ['telegram', 'Telegram (id)'], [
 
 // ctx: { counterparties, tasks, savePerson(id, change), onOpenCounterparty(id), onOpenTask(id), conversations,
 //   openChat(key), writeTo(chat) }
-export function personCard(person, ctx) {
-  const box = element('div', 'details-card');
+function fields(box, person, ctx) {
   const save = (change) => ctx.savePerson(person.id, { op: 'update', ...change });
   // One field: shown as text, a tap turns it into an input; Enter or leaving it saves.
   const field = (label, value, onSave, { multiline = false } = {}) => {
@@ -78,14 +81,12 @@ export function personCard(person, ctx) {
     show();
     return row;
   };
-  if (person.status !== 'deleted') box.append(...contactActions(person, ctx));
   box.append(field('Имя', person.name, (name) => { if (name) save({ name: name.slice(0, 120) }); }));
   for (const [key, label] of FIELDS) box.append(field(label, person[key].join(', '), (text) => save({ [key]: splitList(text) }), { multiline: key === 'addresses' }));
   box.append(emailBlock({ emails: person.emails, labels: person.emailLabels ?? {}, suggestions: ctx.emailMarks ?? [], onSave: (change) => save(change) }));
   box.append(field('Заметка', person.note, (note) => save({ note: note.slice(0, 1000) }), { multiline: true }));
 
   const copies = person.google ?? [];
-  const possible = new Set(copies.filter((copy) => !copy.deleted).flatMap((copy) => copy.duplicates ?? []));
   if (copies.length) {
     box.append(element('p', 'picker-section', 'Где хранится'));
     for (const copy of copies) {
@@ -93,16 +94,25 @@ export function personCard(person, ctx) {
       if (!copy.deleted) for (const role of copy.organizations ?? []) parts.push([role.name, role.title].filter(Boolean).join(' — '));
       box.append(element('p', 'system-detail', parts.join(' · ')));
     }
-    const candidates = (ctx.people ?? []).filter((item) => item.status !== 'deleted' && possible.has(item.id) && item.id !== person.id);
-    if (candidates.length) {
-      box.append(element('p', 'picker-section', 'Возможные дубли'));
-      for (const other of candidates) box.append(button('link-button card-link', other.name, () => ctx.onOpenPerson?.(other.id)));
-    }
   }
-  const twins = samePoints(person, ctx.people ?? []).filter((twin) => !possible.has(twin.id));
-  if (twins.length) {
-    box.append(element('p', 'picker-section', 'Тот же номер или Telegram у'));
-    for (const twin of twins) box.append(button('link-button card-link', twin.name, () => ctx.onOpenPerson?.(twin.id)));
+}
+
+export function personCard(person, ctx) {
+  const box = element('div', 'details-card');
+  if (person.status !== 'deleted') {
+    box.append(element('h3', 'contact-name', person.name));
+    if (ctx.contacts) box.append(...ctx.contacts.controls(person));
+    box.append(...contactActions(person, ctx));
+  }
+  if (!person.sources) fields(box, person, ctx);
+  else {
+    box.append(element('p', 'picker-section', 'Исходные карточки · ' + person.sources.length));
+    for (const source of sourceCards(person)) {
+      const part = element('details', 'contact-source');
+      part.append(element('summary', '', source.name + (source.id === person.id ? ' · основная' : '')));
+      fields(part, source, ctx);
+      box.append(part);
+    }
   }
   const byId = new Map(ctx.counterparties.map((item) => [item.id, item]));
   const roles = person.roles.filter((role) => byId.has(role.counterparty));
@@ -115,6 +125,13 @@ export function personCard(person, ctx) {
     box.append(element('p', 'picker-section', 'Открытые задачи'));
     for (const task of tasks) box.append(button('link-button card-link', task.title, () => ctx.onOpenTask(task.id)));
   }
-  if (person.status !== 'deleted') box.append(button('link-button muted', 'Удалить из справочника', () => save({ status: 'deleted' })));
+  const notes = liveNotes((ctx.views ?? []).filter((v) => v.refs?.people?.includes(person.id)));
+  if (notes.length) {
+    box.append(element('p', 'picker-section', 'Связанные заметки · ' + notes.length));
+    for (const view of notes) box.append(button('link-button card-link', snippet(view) || 'Заметка', () => ctx.openNote({ view })));
+  }
+  if (person.status !== 'deleted' && !person.decisions?.some((d) => d.action !== 'distinct')) {
+    box.append(button('link-button muted', 'Удалить из справочника', () => ctx.savePerson(person.id, { op: 'update', status: 'deleted' })));
+  }
   return box;
 }

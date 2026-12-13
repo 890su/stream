@@ -125,7 +125,11 @@ export async function noteEntries(draft, view = null, before = draftOf(view)) {
     }
   }
   if (!sameSet(draft.people, before.people) || !sameSet(draft.counterparties, before.counterparties)) {
-    entries.push(makeCorrection(id, 'refs', { people: draft.people, counterparties: draft.counterparties }));
+    const people = draft.people.flatMap((main) => {
+      const original = view?.sourcePeople?.filter((item) => item.main === main).map((item) => item.id);
+      return original?.length ? original : [main];
+    });
+    entries.push(makeCorrection(id, 'refs', { people, counterparties: draft.counterparties }));
   }
   for (const task of draft.tasks.filter((item) => !before.tasks.includes(item))) entries.push(makeTaskChange(task, { op: 'update', add: [id] }));
   for (const task of before.tasks.filter((item) => !draft.tasks.includes(item))) entries.push(makeTaskChange(task, { op: 'update', remove: [id] }));

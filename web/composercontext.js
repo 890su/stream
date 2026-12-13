@@ -2,6 +2,7 @@
 import { addFields, defaultBox, carriedTask } from './taskadd.js';
 import { parseQuick } from './quickparse.js';
 import { applyView } from './viewstate.js';
+import { personById } from './contactlinks.js';
 
 export function taskFromView(text, { view = {}, filters = [], projects = [], contexts = [], people = [], config, now = new Date() }) {
   const filter = filters.find((item) => item.id === view.filter);
@@ -14,7 +15,7 @@ export function taskFromView(text, { view = {}, filters = [], projects = [], con
   for (const [field, value] of Object.entries(base.where ?? {})) {
     if (['project', 'context', 'counterparty'].includes(field)) fields[field] = value;
     else if (field === 'person' && value) {
-      const person = people.find((item) => item.id === value); const point = person?.points?.[0];
+      const person = personById(people, value); const point = person?.points?.[0];
       if (point) fields.roles.members = [point]; else ambiguous = true;
     }
   }

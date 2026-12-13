@@ -11,6 +11,7 @@ import { placeEdges } from './edges.js';
 import { makeTaskChange, makeCorrection, makePersonChange, makeCounterpartyChange, makeContextChange, ownTask } from './shared.js';
 import { inChat } from './actions.js';
 import { personCard } from './personcard.js';
+import { personById } from './contactlinks.js';
 import { barContext } from './tasksheet.js';
 import { counterpartyCard } from './counterpartycard.js';
 import { snippet, chatOf, sourceKey } from './projection.js';
@@ -334,8 +335,9 @@ export function setupDetails({ feed, composer, notify, doneCards, config, quick,
     if (current.kind === 'person' || current.kind === 'counterparty') {
       // The directory's cards (contacts design §6).
       const dir = directory();
-      const cardCtx = { ...dir, ...reach, notify, emailMarks: config.email_marks ?? [], conversations: feed.conversations(), tasks: feed.tasks(), onOpenPerson: openPerson, onOpenCounterparty: openCounterparty, onOpenTask: openTask };
-      const item = (current.kind === 'person' ? dir.people : dir.counterparties).find((entry) => entry.id === current.id);
+      const cardCtx = { ...dir, ...reach, notify, emailMarks: config.email_marks ?? [], conversations: feed.conversations(), tasks: feed.tasks(),
+        views: feed.views(), openNote, onOpenPerson: openPerson, onOpenCounterparty: openCounterparty, onOpenTask: openTask };
+      const item = current.kind === 'person' ? personById(dir.people, current.id) : dir.counterparties.find((entry) => entry.id === current.id);
       // Just created: the feed folds it on its next render, which redraws this panel.
       if (!item) { heading.textContent = 'Сохраняется…'; body.replaceChildren(); return; }
       heading.textContent = current.kind === 'person' ? 'Контакт' : 'Контрагент'; // the card's first field names them
