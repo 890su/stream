@@ -19,17 +19,22 @@ export function setupStatus() {
   const queueCount = $('#queue-count');
   let queue = { total: 0, failed: 0 };
   const update = () => {
-    const { total, failed } = queue;
+    const { total, failed, sync } = queue;
     const waiting = `${total} ${plural(total, 'запись ждёт', 'записи ждут', 'записей ждут')}`;
-    line.classList.toggle('online', navigator.onLine && !total);
-    line.textContent = !navigator.onLine ? (total ? `нет сети · ${waiting} на телефоне` : 'нет сети · записи сохранятся на телефоне')
-      : failed ? `не отправлено: ${failed}` : total ? `отправка… ${waiting}` : 'в сети';
+    line.classList.toggle('online', navigator.onLine && !total && sync !== 'incomplete');
+    line.textContent = !navigator.onLine ? (total ? `нет сети · ${total}` : 'нет сети')
+      : failed ? `не ушло: ${failed}` : sync === 'incomplete' ? 'сбой ленты'
+      : total ? `отправка: ${total}` : sync === 'loading' ? 'загрузка…' : 'в сети';
+    line.title = !navigator.onLine ? (total ? `Нет сети · ${waiting} на телефоне` : 'Нет сети · записи сохранятся на телефоне')
+      : failed ? `Не отправлено: ${failed}` : sync === 'incomplete' ? 'Лента не обновлена. Повторить можно через меню'
+      : line.textContent;
+    line.setAttribute('aria-label', line.title);
     queueCount.textContent = total ? `На телефоне: ${waiting} отправки.` : 'Все записи отправлены.';
   };
   window.addEventListener('online', update);
   window.addEventListener('offline', update);
   update();
-  return (next) => { queue = next; update(); };
+  return (next) => { queue = { ...queue, ...next }; update(); };
 }
 
 export async function setupSettings(config, feed, onToken, { notify, drawer, system, updateFilter, openFeed, refreshNow = async () => {} }) {

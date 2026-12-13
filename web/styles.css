@@ -64,6 +64,13 @@ svg .fill, svg circle:only-child { fill: currentColor; stroke: none; }
 .title { flex: 1; min-width: 0; }
 #network { margin: 1px 0 0 16px; font-size: var(--fs-xs); color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #network.online { color: var(--link); }
+@media (max-width: 390px) {
+  .topbar { gap: 2px; }
+  .topbar .icon-button { width: 44px; }
+}
+@media (max-width: 340px) {
+  .topbar { gap: 0; }
+}
 .icon-button { flex: none; width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center; color: var(--muted); }
 .icon-button:active, .icon-button[aria-expanded="true"] { background: var(--press); }
 .icon-button, .action-button, .chip, .link-button, .attach-menu button, .play, .file { transition: background-color .12s ease-out, opacity .12s ease-out; }

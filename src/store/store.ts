@@ -167,6 +167,14 @@ export class JournalStore {
     return { events, next_before: rows.length > limit ? events.at(-1)!.received_at! : null };
   }
 
+  // Forward recovery after a disconnect. Only the server's monotonic receipt time orders this walk.
+  eventsAfter(after: string, limit: number): { events: JournalEvent[]; next_after: string | null } {
+    const rows = this.#db.prepare('SELECT * FROM events WHERE received_at > ? ORDER BY received_at LIMIT ?')
+      .all(after, limit + 1) as unknown as EventRow[];
+    const events = rows.slice(0, limit).map(fromRow);
+    return { events, next_after: rows.length > limit ? events.at(-1)!.received_at! : null };
+  }
+
   getEvent(id: string): JournalEvent | undefined {
     const row = this.#db.prepare('SELECT * FROM events WHERE id = ?').get(id) as unknown as EventRow | undefined;
     return row && fromRow(row);

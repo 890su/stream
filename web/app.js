@@ -14,7 +14,7 @@ import { setupFeed } from './feed.js';
 import { startSync, synchronize } from './outbox.js';
 import { refreshNow } from './refreshnow.js';
 import { loadMailboxes } from './mailbox.js';
-import { startLive } from './live.js';
+import { startFeedUpdates } from './live.js';
 import { setupActions } from './actions.js';
 import { makeEntry, makeCorrection, makeProjectChange, makeTaskChange, makePersonChange, makeCounterpartyChange, makeGoalChange } from './shared.js';
 import { setupReviews } from './reviewwire.js';
@@ -524,11 +524,8 @@ async function main() {
     tabs: { index: () => 0, count: () => 1, go: async () => {} },
     openRight: () => details.reopen() }); // what belongs to the centre, or the card open there
   window.addEventListener('queue-change', () => feed.render().catch((error) => notify(error.message)));
-  const live = startLive({
-    getToken: () => getSetting('ownerToken'),
-    onEvent: (event) => feed.receive(event).then(() => composer.refreshTags()).catch((error) => notify(error.message)),
-    onConnect: () => feed.refresh(),
-  });
+  const live = startFeedUpdates({ feed, notify, getToken: () => getSetting('ownerToken'),
+    updated: () => composer.refreshTags(), interval: config.feed_refresh_ms });
   await setupSettings(config, feed, () => live.reconnect(), { notify, drawer: () => drawer, system: () => system, updateFilter, openFeed: () => openFeed(),
     refreshNow: () => refreshNow({ synchronize, live, feed, notify, token: () => getSetting('ownerToken') }) });
   await registerWorker(feed, composer, notify);
@@ -538,8 +535,6 @@ async function main() {
   await feed.refresh();
   composer.refreshTags(); // frequent tags are known once the feed is loaded
   composer.loadRecipients();
-  // Fallback only: while the live stream is up, new messages arrive without polling.
-  setInterval(() => { if (!document.hidden && !live.connected()) feed.refresh(); }, config.feed_refresh_ms);
   // The pulse counts time (waiting hours, minutes in work, midnight): redraw it each minute while it is on screen.
   setInterval(() => {
     if (document.hidden) return;

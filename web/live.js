@@ -3,6 +3,19 @@
 const MIN_DELAY_MS = 1000;
 const MAX_DELAY_MS = 30000;
 
+// Keep recovery independent from the socket. A successful connection only covers future appends.
+export function startFeedUpdates({ feed, getToken, notify, updated, interval, subscribe = startLive, schedule = setInterval }) {
+  const live = subscribe({
+    getToken,
+    onEvent: (event) => feed.receive(event).then(updated).catch((error) => { notify(error.message); return feed.refresh(); }),
+    onConnect: () => feed.refresh(),
+  });
+  schedule(() => {
+    if (!document.hidden && navigator.onLine && (!live.connected() || feed.needsRefresh())) return feed.refresh();
+  }, interval);
+  return live;
+}
+
 export function parseEvents(buffer, onMessage) {
   let index;
   while ((index = buffer.indexOf('\n\n')) >= 0) {

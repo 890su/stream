@@ -41,7 +41,7 @@ the device (`web/projection.js`, `web/taskfold.js`, `web/conversations.js`) — 
 | `tagging.ts` / `phone.ts` / `telegram.ts` / `viber.ts` / `whatsapp.ts` / `task.ts` | kind-specific payload rules (task: closing report by the registry; Viber and WhatsApp: replies by phone only) | `check*`, `whatsappAccountOf` |
 | **server/** | | |
 | `http.ts` | auth, routing (incl. «✨» — `/api/triage/again`, `/api/tasks/:id/recheck`), starts bots, WhatsApp clients and triage | `createApp` |
-| `events.ts` | `/api/events` POST/GET; tells `http.ts` of each new event (a directive tag added after triage reruns its session) | `events` |
+| `events.ts` | `/api/events` POST/GET; descending history with `before`, forward recovery with `after` (exclusive server receipt time), notifies `http.ts` of new events | `events` |
 | `media.ts` | `/api/media/<sha256>` | `media` |
 | `share.ts` | Android share target | `share` |
 | `phone.ts` | `/api/phone/*` calls, SMS, notes (§8.1); SMS out — `actions/next` (held up to 50 s, the phone's pulse; a send not confirmed in 10 min fails) and `actions/<id>` (the phone's report) | `phone`, `phoneEventId` |
@@ -136,7 +136,7 @@ the device (`web/projection.js`, `web/taskfold.js`, `web/conversations.js`) — 
 | `feed.js` | the centre: home (the conversation queue, queuehome.js; back from a conversation on the same tile), «Сейчас» (the dashboard), one conversation (task plaques + messages in a row), Задачи (task rows by the panel's filter), «Заметки» (notesview.js), Лента (bursts, chain lines); the open conversation doubles as the contact filter in Задачи and Лента |
 | `feedmodel.js` | pure: what the centre derives from the journal (views, tasks, projects, directory, goals, reviews, AI proposals, conversation keys), rebuilt only when the journal's generation (db.js), the outbox, the config or the day changed |
 | `dashboard.js` | the dashboard («▶ Сейчас» in the panel's «Задачи»), top-down like the queue: in work on top («Готово», «Пауза») or «Вернуться к…», paused under it, next in the order of «До конца дня» under them (`dashboardOrder`, `dashboardNodes`) |
-| `feedpage.js` | where the centre's messages come from: media files (object URLs) and journal pages (refresh, older history; `fill` back to `queue.since` at once, `hasOlder`) |
+| `feedpage.js` | media files and journal pages: initial directory and history to `queue.since`, separate archive and forward recovery cursors, `needsRefresh` after a failed catch-up |
 | `queuehome.js` | the conversation list on the main screen: the group chosen in the left panel as one flat list, the newest message on top, tiles of conversations that wait for nothing drawn as handled; empty «Непрочитанные» — «Всё распределено ✓ · разобрано сегодня: N»; fired note reminders as one tile on top of «Все» and «Непрочитанные» (`createQueueHome`) |
 | `notes.js` | pure: notes — my records with no addressee (CONCEPT.md §2.13): `isNote`, `liveNotes`, links (`noteLinks`, `linkItems` by name), reminders (`reminderOf`, `firedNotes`, `dueReminders`), the list's filters (`NOTE_FILTERS`, `filterNotes`), the «Заметки N» modes of a chat or task (`NOTE_MODES`, `showNotes`, `noteCount`), a note's draft and the journal entries of its edit (`draftOf`, `noteEntries`) |
 | `notesview.js` / `notemode.js` / `notes.css` | notebook list with independent selection (`createNotesList.selection/show`), links and reminders; filters are rendered by notepanel.js; fired reminder tile/actions, the «Заметки N» chat/card button and pale yellow note bubbles |
@@ -287,7 +287,7 @@ the device (`web/projection.js`, `web/taskfold.js`, `web/conversations.js`) — 
 | `versioncard.js` / `picker.js` | versions of a message (left to right); link picker |
 | `shared.js` | builders of entries: message, share, correction (also `answer_question`: `question`, `option` or `answer` words), task change (both take a stable `id` / `ts`), the owner's own task (`ownTask`); `nameUuid` — a stable id from a key |
 | `outbox.js` / `sync.js` / `db.js` | device queue, sending, IndexedDB |
-| `live.js` | SSE client with reconnect |
+| `live.js` | SSE client with reconnect and the visible tab's retry of an incomplete HTTP sync (`startFeedUpdates`) |
 | `voice.js` | voice recorder |
 | `sw.js` | service worker: shell cache, share target, background sync |
 
@@ -319,6 +319,7 @@ the device (`web/projection.js`, `web/taskfold.js`, `web/conversations.js`) — 
 | `deploy/` | Dockerfile, compose, `install.sh` (agent deploys with `sudo -n`), guides `DEPLOY.md`, `PHONE.md`, `TELEGRAM.md`, `DESKTOP.md`, `WHATSAPP.md` |
 | `deploy/desktop/` | agent desktop on srv-150 (Openbox, noVNC, Viber): image, compose, `viber-send` / `viber-whois` (search by phone or name, the chat checked by its title menu), `viber-selftest`, `viber-health`, `viber-bridge` (Viber ⇄ Stream) + `viber_db.py` (messages from Viber's own database, incoming and mine), `viber-db/` (C++: `viber-db` reads the encrypted base through Viber's Qt SQLite plugin, `viber-keyhook.so` saves its key at Viber's start; built in the image), `notify-log` (desktop notifications → JSON lines, no longer read) |
 | `test/` | `node --test`: one file per area (api, phone, telegram-bot, triage, taskfold, projection, …) |
+| `test/catchup.test.ts` | real API and client pager, independent cursors, interrupted reads, status, manual refresh and recovery with a working live subscription |
 | `test/taskchips.test.ts` / `test/repeat.test.ts` | card date labels and recurring task events through the API |
 | `test/participantpicker.test.ts` | picker suggestion ordering, search and supported task participant ids |
 | `test/notebook.test.ts` / `test/organizations.test.ts` | explicit-link notebook facets, search/counts, independent selection/reset, organization membership/order/search without directory mutation |

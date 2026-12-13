@@ -18,57 +18,100 @@ export function createMediaLoader() {
   };
 }
 
-// `render` redraws the centre and keeps the reader's place (feed.js); `fillSince()` — how far back the history must
-// reach right away (the queue's start: a conversation waiting since then must not wait for a scroll to show up).
-// Pages of older history arrive at the top of a chat; in the queue they would add tiles anywhere — so the queue is
-// filled once, quietly, and its scroll no longer pulls history (only the opened archive does, through loadOlder).
-export function createPager({ scroller, historyState, notify, render, fillSince = () => null }) {
+// The first read fills the queue back to its start. Older history and missed appends then have
+// independent cursors. Neither live messages nor the directory prove that a range is complete.
+export function createPager({ scroller, historyState, notify, render, fillSince = () => null,
+  limits = {}, onState = () => {}, request = fetch, save = cacheEvents,
+  readToken = () => getSetting('ownerToken'), online = () => navigator.onLine }) {
   let before;
+  let after;
   let loadingOlder = false;
   let refreshing;
+  let again = false;
+  let incomplete = false;
 
-  async function fetchPage(older, limit = null) {
-    const token = await getSetting('ownerToken');
-    if (!token || !navigator.onLine) return false;
-    const params = new URLSearchParams();
-    if (older && before) params.set('before', before);
-    if (limit) params.set('limit', String(limit));
-    const query = params.size ? `?${params}` : '';
-    const response = await fetch(`/api/events${query}`, { headers: { Authorization: `Bearer ${token}` } });
-    if (!response.ok) throw new Error(response.status === 401 ? 'Токен не принят. Откройте ⋮ → Доступ' : 'Лента временно недоступна');
-    const page = await response.json();
-    await cacheEvents(page.events);
-    // People, counterparties, projects and task changes in full: older ones may lie beyond the first page.
-    if (!older) {
-      const directory = await fetch('/api/directory', { headers: { Authorization: `Bearer ${token}` } });
-      if (directory.ok) await cacheEvents((await directory.json()).events);
+  async function read(path, token) {
+    const response = await request(path, {
+      headers: { Authorization: `Bearer ${token}` }, cache: 'no-store',
+      ...(limits.request_timeout_ms ? { signal: AbortSignal.timeout(limits.request_timeout_ms) } : {}),
+    });
+    if (!response.ok) throw new Error(response.status === 401 ? 'Токен не принят. Откройте настройки' : 'Лента временно недоступна');
+    return response.json();
+  }
+
+  function page(token, cursor) {
+    const params = new URLSearchParams(cursor);
+    if (limits.max_page_size) params.set('limit', String(limits.max_page_size));
+    return read(`/api/events?${params}`, token);
+  }
+
+  async function initial(token) {
+    const latest = await read('/api/events', token);
+    await save(latest.events);
+    const directory = await read('/api/directory', token);
+    await save(directory.events);
+    let cursor = latest.next_before;
+    const since = fillSince();
+    if (cursor && since && Date.parse(cursor) > Date.parse(since)) {
+      await render();
+      do {
+        const older = await page(token, { before: cursor });
+        await save(older.events);
+        cursor = older.next_before;
+      } while (cursor && Date.parse(cursor) > Date.parse(since));
     }
-    if (older || before === undefined) before = page.next_before;
+    before = cursor;
+    after = latest.events[0]?.received_at;
+  }
+
+  async function catchUp(token) {
+    if (!after) return initial(token);
+    for (;;) {
+      const newer = await page(token, { after });
+      // During a rollback the old server ignores "after" and sends a descending page.
+      if (!('next_after' in newer)) return initial(token);
+      const last = newer.events.at(-1)?.received_at;
+      if ((newer.events.length && !(last > after)) || (newer.next_after && newer.next_after !== last)) {
+        throw new Error('Не удалось проверить порядок записей');
+      }
+      await save(newer.events);
+      if (last) after = last; // durable prefix only: a broken next page resumes right here
+      if (!newer.next_after) return;
+    }
+  }
+
+  async function round() {
+    const token = await readToken();
+    if (!token || !online()) {
+      await render();
+      return false;
+    }
+    onState('loading');
+    await catchUp(token);
+    await render({ quiet: true });
+    if (before && scroller.scrollHeight <= scroller.clientHeight) await loadOlder();
     return true;
   }
 
   function refresh() {
-    refreshing ??= (async () => {
-      try { await fetchPage(false); } catch (error) { notify(error.message); }
-      await render();
-      await fill();
-      // A short chat cannot be scrolled to the top, so fetch older history right away.
-      if (before && scroller.scrollHeight <= scroller.clientHeight) await loadOlder();
+    // A reconnect may overlap a request started before the subscription. Read once more
+    // after that request, or events between its snapshot and the subscription would be missed.
+    if (refreshing) { again = true; return refreshing; }
+    refreshing = (async () => {
+      do {
+        again = false;
+        try {
+          incomplete = !await round();
+        } catch (error) {
+          incomplete = true;
+          notify(error.message);
+          await render({ quiet: true });
+        }
+      } while (again);
+      onState(incomplete ? 'incomplete' : 'current');
+      return !incomplete;
     })().finally(() => { refreshing = undefined; });
     return refreshing;
-  }
-
-  // Older pages back to `fillSince()`, in big pages and with one redraw at the end.
-  async function fill() {
-    const since = fillSince();
-    if (!since || loadingOlder) return;
-    loadingOlder = true;
-    let fetched = false;
-    try {
-      while (before && Date.parse(before) > Date.parse(since)) { if (!await fetchPage(true, 100)) break; fetched = true; }
-    } catch (error) { notify(error.message); }
-    finally { loadingOlder = false; }
-    if (fetched) await render({ quiet: true });
   }
 
   async function loadOlder() {
@@ -77,11 +120,15 @@ export function createPager({ scroller, historyState, notify, render, fillSince 
     historyState.hidden = false;
     historyState.textContent = 'Загружаем раньше…';
     try {
-      await fetchPage(true);
+      const token = await readToken();
+      if (!token || !online()) return;
+      const older = await page(token, { before });
+      await save(older.events);
+      before = older.next_before;
       await render({ quiet: true });
     } catch (error) { notify(error.message); }
     finally { loadingOlder = false; historyState.hidden = true; }
   }
 
-  return { refresh, loadOlder, hasOlder: () => Boolean(before) };
+  return { refresh, loadOlder, hasOlder: () => Boolean(before), needsRefresh: () => incomplete && !refreshing };
 }

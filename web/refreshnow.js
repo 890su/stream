@@ -5,10 +5,17 @@ export async function refreshNow({ synchronize, live, feed, notify, token, reque
   try {
     const sent = await synchronize();
     live.reconnect();
-    await feed.refresh();
+    if (await feed.refresh() === false) {
+      notify('Лента не обновлена. Проверьте сеть и доступ');
+      return false;
+    }
     const key = await token();
-    if (key) await request('/api/google/refresh', { method: 'POST', headers: { Authorization: `Bearer ${key}` } }).catch(() => null);
+    const calendar = key && await request('/api/google/refresh', { method: 'POST', headers: { Authorization: `Bearer ${key}` } }).catch(() => null);
     signal('calendar-refresh'); // the plan asks for the events again (details.js)
+    if (!calendar?.ok) {
+      notify(sent === false ? 'Часть записей ждёт отправки, календарь не обновлён' : 'Лента обновлена, календарь недоступен');
+      return false;
+    }
     notify(sent === false ? 'Обновлено, но часть записей ещё ждёт сети' : 'Обновлено');
     return true;
   } catch (error) {

@@ -37,7 +37,7 @@ test('the journal is read from the device once; new events join the copy in memo
   const fake = fakeIndexedDB();
   (globalThis as { indexedDB?: unknown }).indexedDB = fake;
   // @ts-expect-error Browser modules are deliberately buildless JavaScript.
-  const { cachedEvents, cacheEvents } = await import('../web/db.js');
+  const { cachedEvents, cacheEvents, cachedJournal } = await import('../web/db.js');
   await cacheEvents([{ id: 'a', ts: '2026-11-24T09:00:00Z' }]);
   assert.deepEqual((await cachedEvents()).map((event: { id: string }) => event.id), ['a']);
   await cacheEvents([{ id: 'b', ts: '2026-11-24T09:01:00Z' }, { id: 'a', ts: '2026-11-24T09:00:00Z', edited: true }]);
@@ -46,4 +46,10 @@ test('the journal is read from the device once; new events join the copy in memo
   assert.equal(events.find((event: { id: string }) => event.id === 'a').edited, true, 'a newer copy of an event replaces the old');
   await cachedEvents();
   assert.equal(fake.counts.getAll, 1, 'the device store is read once, not on every redraw');
+  const row = { id: 'c', received_at: '2026-12-13T10:00:00.000Z' };
+  await cacheEvents([row]);
+  const { generation } = await cachedJournal();
+  await cacheEvents([]);
+  await cacheEvents([{ ...row }]);
+  assert.equal((await cachedJournal()).generation, generation, 'replaying HTTP over SSE keeps the same model');
 });

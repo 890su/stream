@@ -794,6 +794,10 @@ Closed lists (done, cancelled, the bin) read by the day they were closed — «�
 receiving tasks, a desktop capture hotkey, tasks by e-mail, native apps. Done in order:
 - **Manual sync** beside the automatic one: ⋮ → «Обновить сейчас» sends the device's queue, reconnects the live stream,
   reloads the journal and reads the Google calendars again.
+  On return from the background the app catches up from its last continuous journal position, even across many
+  pages. A live message alone cannot advance that position. The status line distinguishes catching up and an
+  incomplete refresh from being online. A failed catch-up retries while visible, including with a working live
+  connection. Manual refresh must report incomplete reads, and cached content stays available on failure.
 - **The day's load** (Daily Plan): «Сегодня» and each day of the plan say «Оценка 3 ч 20 мин · в работе 45 мин · без
   оценки 2» — the estimates of the open tasks, the time in work, how many have none.
 - **Subtasks in a manual order:** ⠿ on a checklist item drags it (↑ ↓ on the focused handle); `items_order` in a

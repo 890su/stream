@@ -39,7 +39,7 @@ let memory;
 const loaded = () => (memory ??= transact('feed', 'readonly', (store) => store.getAll())
   .then((list) => new Map(list.map((event) => [event.id, event])), (error) => { memory = undefined; throw error; }));
 export const cachedEvents = async () => [...(await loaded()).values()];
-// The journal's generation: it grows with every write, so a redraw knows whether what it derived is still true
+// The journal's generation grows only for new data, so a redraw knows whether what it derived is still true
 // (feedmodel.js) without copying the journal; `events()` copies it only when asked.
 let generation = 0;
 export async function cachedJournal() {
@@ -47,7 +47,12 @@ export async function cachedJournal() {
   return { generation, events: () => [...map.values()] };
 }
 export async function cacheEvents(events) {
-  await transact('feed', 'readwrite', (store) => { for (const event of events) store.put(event); });
-  if (memory) { const copy = await memory; for (const event of events) copy.set(event.id, event); }
+  if (!events.length) return;
+  const copy = await loaded();
+  // Authoritative events are immutable. SSE and HTTP can both deliver the same event.
+  const fresh = events.filter((event) => !event.received_at || copy.get(event.id)?.received_at !== event.received_at);
+  if (!fresh.length) return;
+  await transact('feed', 'readwrite', (store) => { for (const event of fresh) store.put(event); });
+  for (const event of fresh) copy.set(event.id, event);
   generation += 1;
 }

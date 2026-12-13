@@ -26,6 +26,12 @@ export async function events(request: IncomingMessage, response: ServerResponse,
   const limit = Number(limitText);
   if (!/^\d+$/.test(limitText) || limit < 1 || limit > captureConfig.max_page_size) throw new HttpError(400, 'Некорректный limit');
   const before = url.searchParams.get('before') ?? undefined;
+  const after = url.searchParams.get('after');
+  if (after !== null) {
+    if (before !== undefined || !isDateTime(after)) throw new HttpError(400, 'Некорректный after или одновременно задан before');
+    json(response, 200, store.eventsAfter(new Date(after).toISOString(), limit));
+    return;
+  }
   if (before !== undefined && !isDateTime(before)) throw new HttpError(400, 'Некорректный before');
   json(response, 200, store.listEvents({ before: before === undefined ? undefined : new Date(before).toISOString(), limit }));
 }
