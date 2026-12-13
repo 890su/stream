@@ -168,6 +168,7 @@ export function project(events, pendingIds = new Set()) {
       case 'refs': view.refs = { people: correction.payload.data.people ?? [], counterparties: correction.payload.data.counterparties ?? [] }; break;
       case 'remind': view.remind = { until: correction.payload.data.until }; break;
       case 'unremind': view.remind = null; break;
+      case 'note_style': view.noteStyle = { ...view.noteStyle, ...correction.payload.data.note_style }; break;
       // «Прочитано» (CONCEPT.md §2.5): the owner has seen incoming up to this message.
       case 'read': view.read = true; view.readAt = correction.ts; break;
       // My answer to the AI's question (askline.js) names its latest message: it and what came before are dealt with.

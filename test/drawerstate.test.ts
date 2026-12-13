@@ -5,15 +5,18 @@ import { test } from 'node:test';
 import { panelMode, modePress, sectionMode, TODAY_VIEW } from '../web/drawer.js';
 // @ts-expect-error Browser modules are deliberately buildless JavaScript.
 import { boxShortcuts } from '../web/viewpanel.js';
+// @ts-expect-error Browser modules are deliberately buildless JavaScript.
+import { panelForView } from '../web/panelnav.js';
 
-// The left panel's mode, kept on the device (design 2026-11-21).
-test('panel mode: the stored value or tasks', () => {
+test('panel follows the active section and starts with chats on the home screen', () => {
   assert.equal(panelMode('contacts'), 'conversations', 'the old standalone directory moves into Chat');
   assert.equal(panelMode('notes'), 'notes');
   assert.equal(panelMode('tasks'), 'tasks');
-  assert.equal(panelMode(null), 'tasks');
+  assert.equal(panelMode(null), 'conversations');
   assert.equal(panelMode('conversations'), 'conversations');
-  assert.equal(panelMode('unknown'), 'tasks');
+  assert.equal(panelMode('unknown'), 'conversations');
+  assert.deepEqual(['home', 'conversations', 'tasks', 'now', 'notes', 'feed', 'home'].map(panelForView),
+    ['conversations', 'conversations', 'tasks', 'tasks', 'notes', 'tasks', 'conversations']);
 });
 
 // Section buttons (owner, 2026-12-06): another section opens its default in the centre at once; the section in front

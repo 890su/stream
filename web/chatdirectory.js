@@ -1,6 +1,10 @@
-// Places the contact/organization switch below chat filters, preserving search, expansion and contact navigation.
+// Live conversation rows and the separate contact and organization tabs below chat filters.
 import { contactsNodes, contactRow } from './contactspanel.js';
 import { organizationList } from './organizations.js';
+import { filterConversations } from './convfilter.js';
+import { searchConversations } from './favourites.js';
+import { snippet } from './projection.js';
+import { channelBadge, channelInfo } from './channels.js';
 
 const PAGE = 60;
 const node = (tag, className, text) => {
@@ -10,16 +14,68 @@ const node = (tag, className, text) => {
   return item;
 };
 
+export function sidebarChats(conversations, group = 'all', tags = [], query = '') {
+  const rows = filterConversations(conversations.filter((item) =>
+    item.views.some((view) => tags.every((tag) => view.tags.includes(tag)))), group);
+  if (!query.trim()) return rows;
+  const matches = new Set(searchConversations(rows, query).map((item) => item.key));
+  return rows.filter((item) => matches.has(item.key));
+}
+
+function chatRows({ state, readChats, onConversation }) {
+  const search = node('input', 'view-search contacts-search chat-search');
+  search.type = 'search';
+  search.placeholder = 'Найти чат';
+  search.setAttribute('aria-label', search.placeholder);
+  search.value = state.chatQuery ?? '';
+  const list = node('div', 'sidebar-chats');
+  const draw = () => {
+    const { conversations, group, tags, current } = readChats();
+    const items = sidebarChats(conversations, group, tags, search.value);
+    const limit = state.chatShown ?? PAGE;
+    const rows = items.slice(0, limit).map((item) => {
+      const count = item.queue?.unread ?? 0;
+      const row = node('button', 'drawer-contact sidebar-chat' + (count ? ' unread' : '') + (current === item.key ? ' on' : ''));
+      row.type = 'button';
+      row.dataset.chatKey = item.key;
+      if (current === item.key) row.setAttribute('aria-current', 'true');
+      const last = item.views.at(-1);
+      const head = node('span', 'sidebar-chat-head');
+      head.append(channelBadge(channelInfo(last.event), undefined, 17), node('span', 'drawer-title', item.title));
+      if (count) {
+        const badge = node('span', 'sidebar-unread', String(count));
+        badge.setAttribute('aria-label', 'Непрочитанных: ' + count);
+        head.append(badge);
+      }
+      row.append(head, node('span', 'drawer-preview', snippet(last)));
+      row.onclick = () => onConversation(item.key);
+      return row;
+    });
+    if (!rows.length) rows.push(node('p', 'drawer-empty', search.value ? 'Чаты не найдены' : 'В этой группе нет чатов'));
+    if (items.length > limit) {
+      const more = node('button', 'link-button contacts-more', 'Ещё чаты · ' + (items.length - limit));
+      more.type = 'button';
+      more.onclick = () => { state.chatShown = limit + PAGE; draw(); };
+      rows.push(more);
+    }
+    list.replaceChildren(...rows);
+  };
+  search.oninput = () => { state.chatQuery = search.value; state.chatShown = PAGE; draw(); };
+  list.refresh = draw;
+  draw();
+  return [search, list];
+}
+
 export function chatDirectoryNodes(options) {
   const { state, people, conversations, counterparties, onOpen } = options;
-  state.directoryMode ??= 'contacts';
+  state.directoryMode ??= 'chats';
   state.organizationOpen ??= new Set();
   state.organizationPages ??= new Map();
   const section = node('section', 'chat-directory');
-  section.setAttribute('aria-label', 'Адресная книга чата');
+  section.setAttribute('aria-label', 'Беседы и адресная книга');
   const tabs = node('div', 'directory-tabs');
   tabs.setAttribute('role', 'group');
-  tabs.setAttribute('aria-label', 'Контакты или организации');
+  tabs.setAttribute('aria-label', 'Чаты, контакты или организации');
   const body = node('div', 'directory-body');
 
   function organizations() {
@@ -73,14 +129,15 @@ export function chatDirectoryNodes(options) {
   }
 
   function render() {
-    tabs.replaceChildren(...[['contacts', 'Контакты'], ['organizations', 'Организации']].map(([id, title]) => {
+    tabs.replaceChildren(...[['chats', 'Чаты'], ['contacts', 'Контакты'], ['organizations', 'Организации']].map(([id, title]) => {
       const button = node('button', 'directory-tab', title);
       button.type = 'button';
       button.setAttribute('aria-pressed', String(state.directoryMode === id));
       button.onclick = () => { state.directoryMode = id; render(); };
       return button;
     }));
-    body.replaceChildren(...(state.directoryMode === 'organizations' ? organizations() : contactsNodes(options)));
+    body.replaceChildren(...(state.directoryMode === 'organizations' ? organizations()
+      : state.directoryMode === 'chats' ? chatRows(options) : contactsNodes(options)));
   }
   render();
   section.append(tabs, body);

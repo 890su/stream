@@ -71,7 +71,7 @@ export function setupActions({ list, getView, onAction }) {
     selected = undefined;
   }
 
-  const bubbleOf = (target) => target.closest('.bubble');
+  const bubbleOf = (target) => target.closest('.bubble, .note-card');
   const isControl = (target) => target.closest('button, a, audio, input, [data-viewer]');
   let lastPointer = 'mouse';
   const selecting = () => document.body.classList.contains('selecting');
@@ -125,6 +125,7 @@ export function setupActions({ list, getView, onAction }) {
     const view = viewOf(bubble);
     if (!view) return;
     if (selecting() || event.ctrlKey || event.metaKey || event.shiftKey) { event.preventDefault(); onAction(selecting() ? 'toggle' : 'select', view); return; }
+    if (bubble.matches('.note-card')) { onAction('note-open', view); return; }
     if (bubble.dataset.systemOpen !== undefined) { onAction('system', view); return; }
     open(bubble);
   }, true);
@@ -136,7 +137,12 @@ export function setupActions({ list, getView, onAction }) {
     if (selected !== bubble) open(bubble);
   });
   list.addEventListener('keydown', (event) => {
-    const bubble = event.target.classList?.contains('bubble') ? event.target : null;
+    const bubble = event.target.matches?.('.bubble, .note-card') ? event.target : null;
+    if (bubble?.matches('.note-card') && ['Enter', ' '].includes(event.key)) {
+      event.preventDefault();
+      bubble.click();
+      return;
+    }
     if (bubble && (event.key === 'ContextMenu' || event.key === 'Enter' || (event.shiftKey && event.key === 'F10'))) {
       event.preventDefault();
       open(bubble);

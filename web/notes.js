@@ -9,6 +9,21 @@ export const isNote = (view) => Boolean(view?.event) && conversationOf(view.even
 
 const newest = (a, b) => Date.parse(b.event.ts) - Date.parse(a.event.ts) || a.id.localeCompare(b.id);
 
+export function styleEntry(id, change) {
+  const entry = makeCorrection(id, 'note_style');
+  entry.event.payload.data.note_style = change;
+  return entry;
+}
+
+// Keep reminder time ordering intact, even if a later reminder is pinned.
+export function noteSections(notes, filter) {
+  const split = filter === 'all' || filter === 'free';
+  const pinned = split ? notes.filter((note) => note.noteStyle?.pinned) : [];
+  if (!pinned.length) return [{ title: '', notes }];
+  const rest = notes.filter((note) => !note.noteStyle?.pinned);
+  return [{ title: 'Закреплённые', notes: pinned }, ...(rest.length ? [{ title: 'Остальные', notes: rest }] : [])];
+}
+
 // Every note on the list, newest first: not deleted, not archived.
 export const liveNotes = (views) => views.filter((view) => isNote(view) && !view.deleted && !view.archived).sort(newest);
 

@@ -110,7 +110,8 @@ export function setupFeed({ notify, onQueue, limits, onRender = () => {}, onOpen
   const pinRow = (node) => rowOnScreen(scroller, list, node);
   const home = createQueueHome({ scroller, list, render: (options) => draw(options), active: atQueue, hasOlder, loadOlder, convQuick, limits,
     open: (key) => onOpenConversation(key), openReminders: () => { notesList.show('fired'); onOpenNotes(); } });
-  const notesList = createNotesList({ redraw: () => render({ quiet: true }), actions: noteActions, queueConfig: () => queueConfig(), hasOlder, loadOlder });
+  const notesList = createNotesList({ redraw: () => render({ quiet: true }), actions: noteActions, queueConfig: () => queueConfig(),
+    colors: limits.notebook?.colors, hasOlder, loadOlder });
 
   // `keep` — { key, top }: the header that was tapped stays where it was; `quiet` — no animation of new rows;
   // `top` — a list goes to the top (true) or to a remembered position (a number); `pin` — rowOnScreen(): that row stays
@@ -171,11 +172,12 @@ export function setupFeed({ notify, onQueue, limits, onRender = () => {}, onOpen
       const chain = first ? chainOf.get(view.id) : undefined;
       const next = nextOf.get(view.id); // the message that continues this one, for "unlink" under it
       const faded = Boolean(view.archived || inArchivedTopic(view));
-      const signature = bubbleSignature(view, queuedEntry, chain) + (next ?? '') + faded;
+      const notebook = mode === 'notes';
+      const signature = bubbleSignature(view, queuedEntry, chain) + (next ?? '') + faded + notebook;
       let cached = nodes.get(view.id);
       if (!cached && rendered) newcomers.push(view.id);
       if (!cached || cached.signature !== signature) {
-        cached = { signature, node: createBubble(view, queuedEntry, { load: (reference) => load(reference, queuedEntry), notify, jump, chain, limits, next, faded }) };
+        cached = { signature, node: createBubble(view, queuedEntry, { load: (reference) => load(reference, queuedEntry), notify, jump, chain, limits, next, faded, notebook }) };
         nodes.set(view.id, cached);
       }
       return cached.node;
@@ -263,6 +265,7 @@ export function setupFeed({ notify, onQueue, limits, onRender = () => {}, onOpen
     // Off the bottom, a redraw (a live message, older history, the archive) keeps the row on screen where it was.
     const held = rendered && !pin && (readsDown() ? atQueue() && top === false && scroller.scrollTop > NEAR_BOTTOM : !nearBottom) ? pinRow() : null;
     list.replaceChildren(...children);
+    notesList.layout(list);
     const chipsRow = list.querySelector('.task-lists');
     if (chipsRow) chipsRow.scrollLeft = chipsLeft;
     list.classList.toggle('reads-down', readsDown()); // a list starts at the top, a chat at the bottom

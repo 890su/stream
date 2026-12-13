@@ -1,8 +1,10 @@
+// Validate append-only changes and their original message targets.
 import { HttpError } from '../server/errors.ts';
+import { captureConfig } from '../config.ts';
 import type { JournalEvent } from './validate.ts';
 
 // Owner actions on a message are new journal events (CONCEPT.md §2.4); the original never changes.
-export const CORRECTION_OPS = ['edit', 'archive', 'unarchive', 'delete', 'restore', 'link', 'unlink', 'topic', 'topic_archive', 'topic_unarchive', 'untrack', 'track', 'remote_delete', 'pin', 'unpin', 'answered', 'unanswered', 'split', 'unsplit', 'snooze', 'unsnooze', 'requeue', 'unrequeue', 'read', 'reject_proposal', 'answer_question', 'refs', 'remind', 'unremind'] as const;
+export const CORRECTION_OPS = ['edit', 'archive', 'unarchive', 'delete', 'restore', 'link', 'unlink', 'topic', 'topic_archive', 'topic_unarchive', 'untrack', 'track', 'remote_delete', 'pin', 'unpin', 'answered', 'unanswered', 'split', 'unsplit', 'snooze', 'unsnooze', 'requeue', 'unrequeue', 'read', 'reject_proposal', 'answer_question', 'refs', 'remind', 'unremind', 'note_style'] as const;
 
 // Shape rules that need no database. `target` is checked separately, inside the write transaction.
 export function checkCorrectionShape(event: JournalEvent): void {
@@ -15,6 +17,13 @@ export function checkCorrectionShape(event: JournalEvent): void {
     throw new HttpError(400, `Неизвестное действие правки. Допустимо: ${CORRECTION_OPS.join(', ')}`);
   }
   if (op === 'edit' && typeof event.payload.text !== 'string') throw new HttpError(400, 'Правка текста должна содержать text');
+  if (op === 'note_style') {
+    const style = event.payload.data?.note_style as { pinned?: boolean; color?: string } | undefined;
+    if (!style || (style.pinned === undefined && style.color === undefined)
+      || (style.color !== undefined && !captureConfig.notebook.colors.some((entry) => entry.id === style.color))) {
+      throw new HttpError(400, 'Выберите цвет или закрепление заметки');
+    }
+  }
   if (op === 'topic') {
     const title = event.payload.data?.title;
     if (typeof title !== 'string' || !title.trim() || title.length > 80) throw new HttpError(400, 'Название темы — от 1 до 80 знаков');
@@ -77,6 +86,10 @@ export function checkCorrectionTarget(event: JournalEvent, target: JournalEvent 
   if (event.kind !== 'correction') return;
   if (!target) throw new HttpError(422, 'Исходное сообщение ещё не принято. Правка будет отправлена позже');
   if (target.kind === 'correction') throw new HttpError(400, 'Правку нельзя править');
+  if (event.payload.data?.op === 'note_style' && (target.author !== 'me' || target.payload.data?.outbound
+    || !['app', 'share', 'android_phone'].includes(target.source) || !['text', 'photo', 'voice', 'file', 'link'].includes(target.kind))) {
+    throw new HttpError(400, 'Оформление доступно только для заметок');
+  }
   // "Не отслеживать" / back (CONCEPT.md §8.2) name a chat through one of its messages.
   const op = event.payload.data?.op;
   if ((op === 'untrack' || op === 'track') && !target.payload.data?.telegram) throw new HttpError(400, 'Не отслеживать можно только чат мессенджера');

@@ -1,5 +1,4 @@
-// «Беседы» in the left panel (owner, 2026-12-02): not the conversations but their groups — Все · Непрочитанные · Ждут
-// решения · С задачами · Прочитанные · Архив — each with its count; a tap shows the group in the centre (convfilter.js).
+// Renders the counted groups above the chat list, shared with the centre (convfilter.js).
 import { CONV_FILTERS, filterCounts } from './convfilter.js';
 import { icon } from './icons.js';
 import { dueReminders } from './notes.js';

@@ -216,11 +216,18 @@ function topicLine(chain, jump) {
   return line;
 }
 
-export function createBubble(view, queued, { load, notify, jump, chain, limits, next, faded }) {
+export function createBubble(view, queued, { load, notify, jump, chain, limits, next, faded, notebook = false }) {
   const event = view.event;
   const payload = event.payload ?? {};
   const media = payload.media ?? [];
   const photos = media.filter((item) => item.mime.startsWith('image/'));
+  if (notebook) {
+    const preview = element('div', 'note-preview');
+    appendContent(preview, view, { load, notify, media, photos, limits, notebook });
+    if (view.question) preview.append(questionBlock(view));
+    if (queued) preview.append(element('div', queued.error ? 'error-text' : 'note-pending', queued.error || 'На устройстве'));
+    return preview;
+  }
   const bubble = element('div', 'bubble');
   bubble.dataset.id = event.id;
   bubble.tabIndex = 0;
@@ -261,13 +268,39 @@ export function createBubble(view, queued, { load, notify, jump, chain, limits, 
   }
   if (isPhoneEvent(event)) bubble.append(phoneBlock(view));
   if (isMessenger(event)) bubble.append(messengerBlock(view));
+  appendContent(bubble, view, { load, notify, media, photos, limits });
+  const onlyPhoto = photos.length && !view.text && !payload.url && !view.tags.length && !view.replyTo && !chain;
+  if (view.delivery) bubble.append(deliveryLine(view));
+  else if (view.receipt) bubble.append(receiptLine(view)); // a message written on the phone
+  if (view.question) bubble.append(questionBlock(view));
+  if (next) bubble.dataset.next = next;
+  bubble.append(meta(view, queued, onlyPhoto ? 'photo-meta' : '', Boolean(view.edited || view.replyTo || view.replies || chain)));
+  if (queued?.error) bubble.append(element('div', 'error-text', queued.error));
+  return bubble;
+}
+
+// Reuse media controls and rich content without adding chat metadata to the notebook.
+function appendContent(bubble, view, { load, notify, media, photos, limits, notebook }) {
+  const event = view.event;
+  const payload = event.payload;
   if (photos.length) bubble.append(gallery(photos, load, notify, view));
   for (const reference of media) {
     if (reference.mime.startsWith('image/')) continue;
     bubble.append(event.kind === 'voice' || reference.mime.startsWith('audio/') ? voice(reference, load, notify) : file(reference, load, notify));
   }
-  if (view.tags.length) bubble.append(element('div', 'tags', view.tags.join(' ')));
-  if (view.text) { const rich = view.richText ?? (!view.edited ? payload.data?.rich_text : null); const content = rich ? renderDocument(rich) : textBlock(view.text, limits); if (rich) content.className = 'rich-document'; bubble.append(content); }
+  if (!notebook && view.tags.length) bubble.append(element('div', 'tags', view.tags.join(' ')));
+  if (view.text) {
+    const rich = view.richText ?? (!view.edited ? payload.data?.rich_text : null);
+    if (rich) {
+      const content = renderDocument(rich);
+      content.className = 'rich-document';
+      bubble.append(content);
+    } else if (notebook) {
+      const [first, ...rest] = view.text.trim().split(/\r?\n/);
+      bubble.append(element('div', 'note-title', first));
+      if (rest.length) bubble.append(element('div', 'note-copy', rest.join('\n').trim()));
+    } else bubble.append(textBlock(view.text, limits));
+  }
   if (payload.url) {
     try {
       const parsed = new URL(payload.url);
@@ -280,12 +313,4 @@ export function createBubble(view, queued, { load, notify, jump, chain, limits, 
       }
     } catch { /* malformed URLs stay in the journal payload */ }
   }
-  const onlyPhoto = photos.length && !view.text && !payload.url && !view.tags.length && !view.replyTo && !chain;
-  if (view.delivery) bubble.append(deliveryLine(view));
-  else if (view.receipt) bubble.append(receiptLine(view)); // a message written on the phone, read or delivered (CONCEPT.md §8.4)
-  if (view.question) bubble.append(questionBlock(view));
-  if (next) bubble.dataset.next = next; // «Отвязать следующее» in the action panel (actions.js)
-  bubble.append(meta(view, queued, onlyPhoto ? 'photo-meta' : '', Boolean(view.edited || view.replyTo || view.replies || chain)));
-  if (queued?.error) bubble.append(element('div', 'error-text', queued.error));
-  return bubble;
 }

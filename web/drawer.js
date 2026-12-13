@@ -8,14 +8,13 @@ import { isWide, onWideChange } from './layout.js';
 import { holdRender } from './holdrender.js';
 import { chatDirectoryNodes } from './chatdirectory.js';
 import { notePanelNodes } from './notepanel.js';
-import { panelMode, modePress, fieldScroll } from './panelnav.js';
+import { panelMode, panelForView, modePress, fieldScroll } from './panelnav.js';
 export { panelMode, modePress, sectionMode } from './panelnav.js';
 import { favourites, searchConversations } from './favourites.js';
 import { convGroupNodes } from './convgroups.js';
 import { convFilter } from './convfilter.js';
 
 const MODES = ['conversations', 'tasks', 'notes'];
-const MODE_KEY = 'stream.panelMode';
 const TITLES = { conversations: 'Чат', notes: 'Заметки', tasks: 'Задачи' };
 
 // The default of «Задачи»: the box «Сегодня» (the default of «Чат» is the group «Все»).
@@ -31,7 +30,7 @@ function element(tag, className, text) {
 // `onContact(key)` — open a conversation; `onPerson(id)` — a person's card on the right; `onTasks()` — show the list
 // of the chosen filter; `onNow()` — the dashboard; `onGroups()` — show the chosen group of conversations (the queue).
 export function setupDrawer({ feed, onContact, onTask = () => {}, onPerson = () => {}, onTasks = () => {}, onNow = () => {}, onNotes = () => {}, onGroups = () => {},
-  pinned = () => [], noteGroups = [], notePageSize, onFilterChange, onCreateProject = () => {}, onCreateGoal = () => {}, filterTools = null, defaultMode = () => null, section = () => null }) {
+  pinned = () => [], noteGroups = [], notePageSize, onFilterChange, onCreateProject = () => {}, onCreateGoal = () => {}, filterTools = null, section = () => null }) {
   const drawer = document.querySelector('#drawer');
   const backdrop = document.querySelector('#drawer-backdrop');
   const bodies = Object.fromEntries(MODES.map((name) => [name, document.querySelector(`#panel-${name}`)]));
@@ -42,7 +41,8 @@ export function setupDrawer({ feed, onContact, onTask = () => {}, onPerson = () 
   const modeBox = document.querySelector('#drawer-mode');
   const expanded = new Map();
   const contactsState = { query: '' };
-  let mode = panelMode((() => { try { return localStorage.getItem(MODE_KEY); } catch { return null; } })());
+  let sectionPanel = panelForView(feed.mode());
+  let mode = sectionPanel;
 
   // The drawer sits between the top bar and the composer; both stay visible and usable (edges.js keeps it there).
   const place = placeEdges;
@@ -89,12 +89,18 @@ export function setupDrawer({ feed, onContact, onTask = () => {}, onPerson = () 
   function setMode(next, draw = true) {
     if (next !== mode) scroll.scrollTop = 0;
     mode = panelMode(next);
-    try { localStorage.setItem(MODE_KEY, mode); } catch { /* storage may be blocked */ }
     if (draw) render();
   }
   // The same as picking the default row; opening the notebook resets only its own filters.
+  function showGroup(id) {
+    contactsState.directoryMode = 'chats';
+    contactsState.chatQuery = '';
+    contactsState.chatShown = undefined;
+    convFilter.set(id);
+    render();
+  }
   const openDefault = {
-    conversations: () => { convFilter.set('all'); render(); onGroups(); },
+    conversations: () => { showGroup('all'); onGroups(); },
     tasks: () => { viewStore.replace(TODAY_VIEW); onTasks(); },
     notes: () => { feed.noteFilter('all'); onNotes(); },
   };
@@ -220,6 +226,9 @@ export function setupDrawer({ feed, onContact, onTask = () => {}, onPerson = () 
     }));
   }
 
+  const groupNodes = () => convGroupNodes({ conversations: feed.conversations(), views: feed.views(), tags: feed.tagFilter(), active: convFilter.get(),
+    onPick: (id) => { showGroup(id); leaveFor(() => onGroups()); } });
+
   function render() {
     for (const [key, node] of Object.entries(bodies)) node.hidden = key !== mode;
     for (const button of drawer.querySelectorAll('.panel-modes [data-panel]')) button.setAttribute('aria-pressed', String(button.dataset.panel === mode));
@@ -227,10 +236,10 @@ export function setupDrawer({ feed, onContact, onTask = () => {}, onPerson = () 
     drawer.setAttribute('aria-label', mode === 'tasks' && inFeed ? 'Фильтры ленты' : TITLES[mode]);
     if (drawer.hidden) return; // drawn when it opens
     if (mode === 'conversations') {
-      bodies.conversations.replaceChildren(...convGroupNodes({ conversations: feed.conversations(), views: feed.views(), tags: feed.tagFilter(), active: convFilter.get(),
-        onPick: (id) => { convFilter.set(id); render(); leaveFor(() => onGroups()); } }));
+      bodies.conversations.replaceChildren(...groupNodes());
       const known = new Map(feed.conversations().map((item) => [item.key, item]));
       bodies.conversations.append(...chatDirectoryNodes({ people: feed.people(), conversations: feed.conversations(), counterparties: feed.counterparties(), state: contactsState,
+        readChats: () => ({ conversations: feed.conversations(), group: convFilter.get(), tags: feed.tagFilter(), current: feed.conversationKey() }),
         pinned: favourites(pinned()).map((item) => ({ ...item, last: known.get(item.key)?.last ?? null })),
         search: (query) => searchConversations(feed.conversations(), query),
         onConversation: (key) => leaveFor(() => onContact(key)),
@@ -251,7 +260,7 @@ export function setupDrawer({ feed, onContact, onTask = () => {}, onPerson = () 
     if (!drawer.hidden && mode === 'tasks' && feed.mode() !== 'feed') render();
     onFilterChange();
   });
-  document.querySelector('#drawer-button').onclick = () => (isOpen() ? close() : open(defaultMode()));
+  document.querySelector('#drawer-button').onclick = () => (isOpen() ? close() : open(panelForView(feed.mode())));
   backdrop.onclick = close;
   window.addEventListener('popstate', () => { if (isOpen() && !history.state?.drawer) show(false); });
   const dock = (wide) => {
@@ -265,5 +274,20 @@ export function setupDrawer({ feed, onContact, onTask = () => {}, onPerson = () 
   const held = holdRender(drawer, () => { if (!drawer.hidden) render(); });
   // The screen swipe from the left (swipezones.js) opens the panel following the finger.
   const swipeDrag = { begin: (point) => begin(point, true, true), move, end };
-  return { render: held, close, open, press, isOpen, drag: swipeDrag, mode: () => mode };
+  function refresh() {
+    const next = panelForView(feed.mode());
+    if (sectionPanel !== next) {
+      sectionPanel = next;
+      if (next === 'conversations') contactsState.directoryMode = 'chats';
+      setMode(next, false);
+    }
+    // Keep the focused search field and its caret, but never freeze chat rows or counts.
+    if (!drawer.hidden && mode === 'conversations' && bodies.conversations.contains(document.activeElement)
+      && document.activeElement.matches('input[type="search"]')) {
+      bodies.conversations.querySelector('.conv-groups')?.replaceWith(...groupNodes());
+      bodies.conversations.querySelector('.sidebar-chats')?.refresh();
+    }
+    held();
+  }
+  return { render: refresh, close, open, press, isOpen, drag: swipeDrag, mode: () => mode };
 }

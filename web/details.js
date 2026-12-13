@@ -354,7 +354,10 @@ export function setupDetails({ feed, composer, notify, doneCards, config, quick,
   function drawBase() {
     const { mode, conversation } = context();
     if (mode !== 'notes') noteId = null;
-    if (noteId && !feed.view(noteId)) noteId = null;
+    if (noteId && (!feed.view(noteId) || feed.view(noteId).deleted || feed.view(noteId).archived)) noteId = null;
+    if (mode === 'notes') {
+      for (const card of document.querySelectorAll('.note-card')) card.classList.toggle('chosen', card.dataset.note === noteId);
+    }
     const next = contextOf({ mode, task: taskId, conversation: conversation?.key ?? null, note: noteId, wide: isWide() });
     const same = sameContext(base, next);
     heading.textContent = next.kind === 'hint' ? HINT_HEADINGS[next.id] : HEADINGS[next.kind];

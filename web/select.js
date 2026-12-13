@@ -5,11 +5,11 @@ export function setupSelection({ getView, actions, onChange = () => {} }) {
   const count = document.querySelector('#select-count');
   const ids = new Set();
 
-  const node = (id) => document.querySelector(`.bubble[data-id="${CSS.escape(id)}"]`);
+  const node = (id) => document.querySelector(`:is(.bubble,.note-card)[data-id="${CSS.escape(id)}"]`);
   const selected = () => [...ids].map(getView).filter(Boolean).sort((a, b) => Date.parse(a.event.ts) - Date.parse(b.event.ts));
 
   function paint() {
-    for (const element of document.querySelectorAll('.bubble.picked')) if (!ids.has(element.dataset.id)) element.classList.remove('picked');
+    for (const element of document.querySelectorAll('.bubble.picked, .note-card.picked')) if (!ids.has(element.dataset.id)) element.classList.remove('picked');
     for (const id of ids) node(id)?.classList.add('picked');
     count.textContent = `Выбрано: ${ids.size}`;
     onChange(ids.size ? selected() : null);

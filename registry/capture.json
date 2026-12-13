@@ -19,6 +19,17 @@
   "collapse_chars": 600,
   "collapse_lines": 12,
   "sms_delay_s": 60,
+  "notebook": {
+    "colors": [
+      { "id": "plain", "label": "Без цвета" },
+      { "id": "lemon", "label": "Лимонный" },
+      { "id": "peach", "label": "Персиковый" },
+      { "id": "rose", "label": "Розовый" },
+      { "id": "mint", "label": "Мятный" },
+      { "id": "sky", "label": "Голубой" },
+      { "id": "lilac", "label": "Сиреневый" }
+    ]
+  },
   "notes_navigation": [
     { "field": "tags", "title": "Метки", "icon": "tag" },
     { "field": "people", "kind": "person", "title": "Контакты", "icon": "person" },

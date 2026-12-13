@@ -197,16 +197,6 @@ function setupMessageActions(feed, composer, config, openNote) {
   details.calendar.subscribe(() => feed.render()); // new calendar events: the boxes' lists show them (boxevents.js)
   calendarScreen = setupCalendarWire({ quick: () => taskQuick, details: () => details, rerender: () => feed.render(), onHeadChange: () => viewSwitch?.update(),
     addTask: (prefix) => taskAddRef?.open({ prefix }) });
-  // A note of the list chosen on a wide screen: edited in the right panel instead of the message's action panel (the
-  // right button still opens that); a phone keeps its window from the menu. Before the list's own tap (actions.js).
-  $('#messages').addEventListener('click', (event) => {
-    const card = event.target.closest('.note-card');
-    if (!isWide() || !card || document.body.classList.contains('selecting') || event.target.closest('button, a, input, textarea, .note-link')) return;
-    event.stopPropagation();
-    for (const other of document.querySelectorAll('.note-card.chosen')) other.classList.remove('chosen');
-    card.classList.add('chosen');
-    details.editNote(card.dataset.note);
-  }, true);
   system = setupSystem({ notify, onTrack: (messageId) => composer.queue(makeCorrection(messageId, 'track')).catch((error) => notify(error.message)) });
   onCancelSend((view) => system.cancelSend(view, (text) => composer.prefill(text))); // an SMS in its minute (tgbubble.js)
   filterTools = setupFilters({ feed, queue: composer.queue, notify, store: viewStore, open: (view) => { viewStore.replace(view); goView?.('tasks'); } });
@@ -226,8 +216,6 @@ function setupMessageActions(feed, composer, config, openNote) {
     onGroups: async () => { await goView?.('home'); await feed.render({ top: true, quiet: true }); },
     pinned: () => composer.pinned(),
     onFilterChange: updateFilter,
-    // ▯ on a phone opens what fits the section: the task filters in Задачи, the conversations elsewhere.
-    defaultMode: () => feed.mode() === 'notes' ? 'notes' : ['tasks', 'now'].includes(feed.mode()) ? 'tasks' : 'conversations',
   });
   // «☑+» under a message (msgtask.js): a task with this message, its interlocutor and their counterparty.
   const quickTask = (view) => {
@@ -331,7 +319,8 @@ async function main() {
     quick: quickRef, convQuick: convQuickRef, onMoreLists: () => drawer?.open('tasks'), onEdit: () => taskMoves?.enter(),
     onOpenNotes: () => goView?.('notes'),
     onReview: () => reviews.evening(), onMorning: () => reviews.morning(), onWeek: () => reviews.week(), calendar: () => details?.calendar, calendarScreen: () => calendarScreen,
-    noteActions: createNoteActions({ queue: (entry) => composerRef.queue(entry), notify, goTo: (key) => goView?.('conversations', key), details: () => details }),
+    noteActions: createNoteActions({ queue: (entry) => composerRef.queue(entry), notify, goTo: (key) => goView?.('conversations', key), details: () => details,
+      create: ({ tags, facet }) => openNote({ seed: { tags, facet } }) }),
     // The open project (CONCEPT.md §2.11): its changes and a task added to one of its sections.
     projectActions: {
       saveProject: (change) => { const project = feedRef.project(); if (project) composerRef.queue(makeProjectChange(project.id, { op: 'update', ...change })).catch((error) => notify(error.message)); },

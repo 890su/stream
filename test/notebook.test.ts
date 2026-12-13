@@ -66,6 +66,21 @@ test('notebook selection survives list redraws, ignores chat tags and resets com
   assert.deepEqual(list.selection(), { filter: 'all', tags: [], facet: null, query: '' });
 });
 
+test('board uses independent cards, pin actions and a creation control with the active filters', () => {
+  const calls: any[] = [];
+  const actions = { create: (selection: any) => calls.push(selection.tags), style: (view: any, change: any) => calls.push([view.id, change]) };
+  const list = createNotesList({ redraw() {}, actions, queueConfig: () => ({}), hasOlder: () => false, loadOlder() {} });
+  list.show({ tags: ['#дом'] });
+  const nodes = list.nodes({ views, context, node: () => new Node() }).flatMap(all);
+  const find = (name: string) => nodes.find((node: Node) => node.className.split(' ').includes(name));
+  assert.ok(find('note-board'));
+  assert.equal(find('note-card').dataset.note, first.id);
+  assert.equal(find('date-pill'), undefined);
+  find('note-create').onclick();
+  find('note-pin').onclick();
+  assert.deepEqual(calls, [['#дом'], [first.id, { pinned: true }]]);
+});
+
 test('sidebar reset and Enter search produce the selections the centre consumes', () => {
   const picked: any[] = [];
   const nodes = notePanelNodes({ views, context, groups, state: { filter: 'all', tags: ['#дом'], facet: null, query: '' }, expanded: new Map(), pageSize: 50,

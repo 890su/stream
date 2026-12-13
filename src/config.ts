@@ -12,6 +12,7 @@ export const captureConfig = JSON.parse(readFileSync(new URL('../registry/captur
   burst_gap_min: number; collapse_chars: number; collapse_lines: number;
   sms_delay_s: number; // an SMS reply waits this long before the phone may take it — «Отменить» meanwhile
   notes_navigation: { field: string; kind?: string; title: string; icon: string }[];
+  notebook: { colors: { id: string; label: string }[] };
 };
 
 // Tag dictionary (CONCEPT.md §2.2): suggestion hints, auto-activation threshold, engine version.

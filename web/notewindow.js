@@ -42,8 +42,9 @@ export function withoutTarget(draft, { kind, id }) {
 }
 
 // The draft of a new note: the typed text and tags, linked to the chat or the task it was opened from.
-export function noteSeed({ text = '', tags = [], chat = null, task = null } = {}, context = {}) {
+export function noteSeed({ text = '', tags = [], chat = null, task = null, facet = null } = {}, context = {}) {
   let draft = { ...draftOf(null), text, tags: [...tags] };
+  if (facet && Object.values(FIELD).includes(facet.field)) draft[facet.field] = [facet.id];
   if (chat) draft = withTarget(draft, { kind: 'chat', id: chat }, context);
   if (task) draft = withTarget(draft, { kind: 'task', id: task }, context);
   return draft;

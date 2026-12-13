@@ -834,6 +834,13 @@ stable ids in the journal and one condition language; the journal's order is the
 
 ### 2.13 Notes (2026-12-03)
 
+**Notebook board (owner, 2026-12-13).** The centre shows a responsive board of independent notes, two columns
+on phones with sufficient width and more as space permits. No day separators, chat timestamps or delivery marks.
+Tap a card to edit it, including on a phone. Keep media, links, tags, reminder actions and the existing input.
+A quick-create control opens a new note. Pinning and background colours belong to the note across devices
+(`note_style` corrections, no edits to the source message). Pinned cards precede the rest except in reminder
+views, which keep their time order. Notes inside a conversation or task remain comments.
+
 **Notebook navigation (owner, 2026-12-03).** «Заметки» replaces the standalone «Контакты» navigation button.
 Its left panel contains note filters: «Все», «Без связей», «С напоминанием», due reminders when present,
 then collapsible facets for tags, linked contacts, organizations and tasks. A text search narrows notes.
@@ -984,8 +991,11 @@ message card opens over that context: back, the system back or a press anywhere 
 so does a change of the centre. On a phone the centre stays as it was and the panel slides out by a swipe from the
 right or the top bar's panel button.
 
-«Контакты» is no longer a top-level mode. After all existing chat group/filter rows, a thin divider precedes
-the switch «Контакты | Организации», initially «Контакты». Contacts keep their latest-message order and search.
+**Left chat list (owner, 2026-12-13).** The left panel starts on Chat with the home screen and follows
+section changes, including Back. After the group filters the default tab is «Чаты», followed by
+«Контакты» and «Организации». The list uses the same group, tags and ordering as the centre. «Все» excludes
+archived and snoozed conversations. Archive, undo, new incoming and read marks immediately update both lists
+and counts, including during search. Unread rows use stronger type and a count. Contacts keep their latest-message order and search.
 Organizations expand/collapse to their contacts, ordered by the newest message among those contacts;
 contacts inside a group use the same order. Equal times use the displayed name, missing times go last.
 Use explicit counterparty roles and active Google organization fields; group Google-only company names for display,

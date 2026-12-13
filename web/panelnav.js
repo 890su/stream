@@ -1,7 +1,8 @@
-// Resolves persisted panel modes and docked versus overlay navigation button transitions.
+// Resolves section defaults and docked versus overlay navigation button transitions.
 const MODES = ['conversations', 'tasks', 'notes'];
 
-export const panelMode = (stored) => stored === 'contacts' ? 'conversations' : MODES.includes(stored) ? stored : 'tasks';
+export const panelMode = (mode) => MODES.includes(mode) ? mode : 'conversations';
+export const panelForView = (view) => ['now', 'feed'].includes(view) ? 'tasks' : panelMode(view);
 
 // The section in front (bottomnav.js `navActive`: home, tasks, notes, plan) in the panel's terms.
 export const sectionMode = (active) => active === 'home' ? 'conversations' : active;
