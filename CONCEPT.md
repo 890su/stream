@@ -959,6 +959,23 @@ bot (`it890-orders`): Telegram group, accepting, the timer and the Google sheet 
 - **Stream does not accept, close or time an order.** Closing a task here leaves its order as it is — that is for the
   partners' app. The bot without the key knows nothing of Stream and works as before.
 
+### 2.16 The tasks app: other people's own spaces (2026-12-14)
+
+Owner: «чтобы пользователь мог им пользоваться как менеджером задач для своих задач … база кода была одна и та же». Design with the
+screens and the five stages: `docs/plans/2026-12-14-tasks-app-design.md`.
+
+- **A space per person.** An invited person has a journal of their own (`data/people/<id>/`), the same model and the same `me`.
+  The owner's journal stays where it was. One process serves both.
+- **One client.** `web/` is shared; the server says which features are on (`web/features.js`). The tasks app has «Задачи» and
+  «Заметки» and opens on «Сегодня»; no chats, channels, the owner's contacts, Google or AI.
+- **An entrance of its own.** The people's server listens on another port with a router of its own: the owner's routes are not there.
+  Sign-in is a one-time link from the owner, then a token per device; a short code adds a device (an installed iPhone app does not
+  see the browser's sign-in). No passwords, no open registration.
+- **A shared task is stored once**, with the one who keeps it (stage 2). Others get its state built from a list of allowed fields,
+  never the events; what they change is written to the keeper's journal in their name, their own fields — to their own journal.
+- **Privacy.** The owner does not see personal tasks in Stream; the app says plainly that the data lie on the owner's server. A person
+  downloads or deletes their data by themselves, even after the access is closed.
+
 ## 3. Pipeline
 
 A message is saved first and processed after: if AI is down or wrong, nothing is lost.
