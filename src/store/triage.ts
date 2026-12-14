@@ -18,7 +18,7 @@ export class TriageStore {
   // Messages received since `since` that the triage has not looked at, oldest first.
   pending(since: string): JournalEvent[] {
     const rows = this.#db.prepare(`SELECT * FROM events e WHERE e.received_at >= ? AND e.kind IN (${MESSAGE_KINDS.map(() => '?').join(',')})
-        AND e.author != 'system' AND NOT EXISTS (SELECT 1 FROM triaged t WHERE t.event_id = e.id) ORDER BY e.received_at`)
+        AND e.author != 'system' AND json_extract(e.payload, '$.data.comment') IS NULL AND NOT EXISTS (SELECT 1 FROM triaged t WHERE t.event_id = e.id) ORDER BY e.received_at`)
       .all(since, ...MESSAGE_KINDS) as unknown as Row[];
     return rows.map(fromRow);
   }
@@ -26,7 +26,7 @@ export class TriageStore {
   // Messages the triage has already looked at, received since `since`, oldest first (context for a batch).
   triaged(since: string): JournalEvent[] {
     const rows = this.#db.prepare(`SELECT * FROM events e WHERE e.received_at >= ? AND e.kind IN (${MESSAGE_KINDS.map(() => '?').join(',')})
-        AND e.author != 'system' AND EXISTS (SELECT 1 FROM triaged t WHERE t.event_id = e.id) ORDER BY e.received_at`)
+        AND e.author != 'system' AND json_extract(e.payload, '$.data.comment') IS NULL AND EXISTS (SELECT 1 FROM triaged t WHERE t.event_id = e.id) ORDER BY e.received_at`)
       .all(since, ...MESSAGE_KINDS) as unknown as Row[];
     return rows.map(fromRow);
   }
@@ -34,7 +34,7 @@ export class TriageStore {
   // Every message received since `since`, looked at or not, oldest first: a conversation's sessions (triage-ai-v19).
   messages(since: string): JournalEvent[] {
     const rows = this.#db.prepare(`SELECT * FROM events e WHERE e.received_at >= ? AND e.kind IN (${MESSAGE_KINDS.map(() => '?').join(',')})
-        AND e.author != 'system' ORDER BY e.received_at`)
+        AND e.author != 'system' AND json_extract(e.payload, '$.data.comment') IS NULL ORDER BY e.received_at`)
       .all(since, ...MESSAGE_KINDS) as unknown as Row[];
     return rows.map(fromRow);
   }
@@ -63,6 +63,14 @@ export class TriageStore {
     // One task's changes: by its reference (events_ref); `+kind` keeps the planner off the wider kind index.
     const statement = this.#db.prepare(`SELECT * FROM events WHERE ${id ? '+kind' : 'kind'} = 'task_change'${where} ORDER BY ts, received_at`);
     return ((id ? statement.all(id) : statement.all()) as unknown as Row[]).map(fromRow);
+  }
+
+  // Tasks ever given to someone in the tasks app (CONCEPT.md §2.16), and the shared comments of one.
+  sharedTaskIds(): string[] {
+    return (this.#db.prepare(`SELECT DISTINCT json_extract(payload, '$.ref.id') AS id FROM events WHERE kind = 'task_change' AND json_extract(payload, '$.data.task.share_set') IS NOT NULL`).all() as { id: string }[]).map((row) => row.id);
+  }
+  comments(taskId: string): JournalEvent[] {
+    return (this.#db.prepare(`SELECT * FROM events WHERE json_extract(payload, '$.data.comment.task') = ? ORDER BY ts, received_at`).all(taskId) as unknown as Row[]).map(fromRow);
   }
 
   results(): JournalEvent[] {

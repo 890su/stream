@@ -55,6 +55,19 @@ export function foldWorks(task, change) {
   task.works = [...kept.map((line) => set.get(line.id) ?? line), ...[...set.values()].filter((line) => !known.has(line.id))];
 }
 
+// Who the task is given to in the tasks app (CONCEPT.md §2.16): { mode, client, people: [{ user, state, reason, at, since }] }; `since` — when
+// it was offered. In place.
+export function foldShare(task, change, ts) {
+  if (change.share) task.share = { people: [], client: null, ...task.share, mode: change.share.mode, ...(change.share.client !== undefined ? { client: change.share.client } : {}) };
+  for (const { user, state, reason } of change.share_set ?? []) {
+    task.share ??= { mode: 'one', client: null, people: [] };
+    const known = task.share.people.find((item) => item.user === user);
+    const next = { user, state, reason: reason ?? '', at: ts, since: state === 'offered' || !known ? ts : known.since };
+    task.share.people = known ? task.share.people.map((item) => (item === known ? next : item)) : [...task.share.people, next];
+  }
+}
+export const sharedWith = (task) => (task?.share?.people ?? []).filter((item) => item.state === 'offered' || item.state === 'accepted');
+
 // The task's own tags (CONCEPT.md §2.12): add (once each, at most five), remove. In place.
 export function foldTags(task, change) {
   if (!change.tags_add?.length && !change.tags_remove?.length) return;
@@ -70,9 +83,10 @@ export const PRIORITIES = ['Без приоритета', 'Низкий', 'Ср�
 export const itemsProgress = (task) => (task.items?.length ? `${task.items.filter((item) => item.done).length}/${task.items.length}` : '');
 
 // `filedTemplates` — names of templates marked `filed` in the config: such tasks are filed away, not worked on.
-export function foldTasks(events, { filedTemplates = [] } = {}) {
-  const tasks = new Map();
-  const hasRoles = new Set();
+// `given` — tasks other people gave me, as the server shows them (given.js): my own changes — a day, a context — lie over them.
+export function foldTasks(events, { filedTemplates = [], given = [] } = {}) {
+  const tasks = new Map(given.map((task) => [task.id, structuredClone(task)]));
+  const hasRoles = new Set(tasks.keys());
   const filedGiven = new Set();
   for (const event of events.filter((item) => item.kind === 'task_change').sort(order)) {
     const id = event.payload?.ref?.id;
@@ -105,6 +119,7 @@ export function foldTasks(events, { filedTemplates = [] } = {}) {
     foldTags(task, change);
     foldItems(task.items, change);
     foldWorks(task, change);
+    foldShare(task, change, event.ts);
     if (change.op === 'update' && change.title !== undefined && event.author === 'me' && !change.proposal) task.ownerTitled = true; // an accepted AI rename stays the AI's
     // Unconfirmed (design 2026-11-21): set by the AI's create; any owner change except legacy kind/offer/proposal confirms.
     if (change.unconfirmed !== undefined) task.unconfirmed = change.unconfirmed;
@@ -158,6 +173,7 @@ export function describeChange(change) {
   if (change.remote) parts.push(`заявка ${change.remote.number}: ${{ open: 'свободна', accepted: 'в работе', paused: 'приостановлена', done: 'выполнена', cancelled: 'отменена', deleted: 'удалена' }[change.remote.status] ?? change.remote.status}`);
   if (change.works_set?.length) { const [first] = change.works_set; parts.push(`работы: ${first.text.slice(0, 60) || 'запись'}${change.works_set.length > 1 ? ` и ещё ${change.works_set.length - 1}` : ''}`); }
   else if (change.works_remove?.length) parts.push(`−${change.works_remove.length} из журнала работ`);
+  for (const { state, reason } of change.share_set ?? []) parts.push({ offered: 'поручена', accepted: 'принята', declined: `отказ${reason ? `: ${reason}` : ''}`, revoked: 'забрана обратно' }[state]);
   if (change.proposed === 'done') parts.push('похоже, готово');
   if (change.proposed === null) parts.push('вопрос снят');
   if (change.report) parts.push('отчёт');

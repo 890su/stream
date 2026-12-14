@@ -29,15 +29,19 @@ export interface Task {
   repeat_of?: string; // a closed record this one repeats (triage-ai-v21): never a reopen
   note?: string;
   draft?: string; // #поручить: the assignment text for the executor, shown in the input of their conversation until sent or cleared (''), never sent by the server
-  items: ChecklistItem[]; owner_titled: boolean; works?: WorkLine[]; remote?: Remote | null; // the checklist (CONCEPT.md §2.8); the owner gave the title
+  items: ChecklistItem[]; owner_titled: boolean; works?: WorkLine[]; remote?: Remote | null; share?: Share; // the checklist (CONCEPT.md §2.8); the owner gave the title
 }
 
 // The task's order in a bot (CONCEPT.md §2.15) as it was seen last; `text` and `works` are short hashes of what came from there.
 export interface Remote { connector: string; id: number; number: string; status: string; title: string; text: string; works: string; url?: string; executor?: string; executor_id?: number; accepted_at?: string; closed_at?: string }
 
+// Who the task is given to in the tasks app (CONCEPT.md §2.16).
+export interface SharePerson { user: string; state: 'offered' | 'accepted' | 'declined' | 'revoked'; reason: string; at: string; since: string }
+export interface Share { mode: string; client: { name?: string; phone?: string; address?: string } | null; people: SharePerson[] }
+
 // A line of the work log (CONCEPT.md §2.14): the money is for the whole line.
 export interface WorkLine { id: string; at: string; type: string | null; text: string; qty?: number | null; unit?: string | null; cost?: number | null; price?: number | null; currency?: string | null;
-  act?: boolean; fields?: Record<string, string | number | boolean>; said?: string; ai?: boolean }
+  act?: boolean; fields?: Record<string, string | number | boolean>; said?: string; ai?: boolean; by?: string; type_name?: string }
 
 export interface ChecklistItem { id: string; text: string; done: boolean }
 
@@ -86,6 +90,17 @@ export function foldWorks(task: { works?: WorkLine[] }, change: Record<string, a
   task.works = [...kept.map((line) => set.get(line.id) ?? line), ...[...set.values()].filter((line) => !known.has(line.id))];
 }
 
+// Who the task is given to (CONCEPT.md §2.16), as web/taskfold.js foldShare.
+export function foldShare(task: { share?: Share }, change: Record<string, any>, ts: string): void {
+  if (change.share) task.share = { people: [], client: null, ...task.share, mode: change.share.mode, ...(change.share.client !== undefined ? { client: change.share.client } : {}) };
+  for (const { user, state, reason } of change.share_set ?? []) {
+    const share = (task.share ??= { mode: 'one', client: null, people: [] });
+    const known = share.people.find((item) => item.user === user);
+    const next: SharePerson = { user, state, reason: reason ?? '', at: ts, since: state === 'offered' || !known ? ts : known.since };
+    share.people = known ? share.people.map((item) => (item === known ? next : item)) : [...share.people, next];
+  }
+}
+
 // The task's own tags: add (once each, at most five), remove.
 export function foldTags(task: { tags?: string[] }, change: Record<string, any>): void {
   if (!change.tags_add?.length && !change.tags_remove?.length) return;
@@ -127,6 +142,7 @@ export function foldTasks(events: JournalEvent[], { filedTemplates = [] as strin
     foldTags(task, change);
     foldItems(task.items, change);
     foldWorks(task, change);
+    foldShare(task, change, event.ts);
     if (change.op === 'update' && change.title !== undefined && event.author === 'me' && !change.proposal) task.owner_titled = true; // an accepted AI rename stays the AI's
     // Unconfirmed (design 2026-11-21): set by the AI's create; any owner change except legacy kind/offer/proposal confirms.
     if (change.unconfirmed !== undefined) task.unconfirmed = change.unconfirmed;

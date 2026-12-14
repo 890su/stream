@@ -5,6 +5,7 @@ import type { JournalStore } from '../store/store.ts';
 import { captureConfig } from '../config.ts';
 import { ownerClientConfig } from './clientconfig.ts';
 import { peopleAdmin, type PeopleOptions } from './people-admin.ts';
+import { shareRoutes, type ShareOptions } from './shareroutes.ts';
 import { HttpError } from './errors.ts';
 import { json, readBody } from './body.ts';
 import { events } from './events.ts';
@@ -47,7 +48,7 @@ const bearer = (value: string) => createHash('sha256').update(`Bearer ${value}`)
 // secrets (optional) — keys entered on the System screen (src/secrets.ts): the Google client, the bot tokens, the AI
 // key, used over .env and applied at once. switches (optional) — connections switched off there (src/switches.ts).
 // The connections themselves run in src/server/connectors.ts.
-export function createApp({ store, ownerToken, phoneToken, viberToken, telegram, telegramUser, triage, whatsapp, google, email, orders, secrets, switches, settings, people, live: liveFeed }: {
+export function createApp({ store, ownerToken, phoneToken, viberToken, telegram, telegramUser, triage, whatsapp, google, email, orders, secrets, switches, settings, people, giving, live: liveFeed }: {
   store: JournalStore; ownerToken: string; phoneToken?: string; viberToken?: string; telegram?: { tokens: Record<string, string>; apiBase?: string };
   triage?: TriageOptions;
   whatsapp?: { accounts: string[]; authRoot: string; factory?: SocketFactory; retryMs?: number };
@@ -57,6 +58,7 @@ export function createApp({ store, ownerToken, phoneToken, viberToken, telegram,
   orders?: OrdersOptions; // order bots a project can be handled by (CONCEPT.md §2.15); absent — none run
   secrets?: SecretStore;
   switches?: ConnectorSwitches;
+  giving?: ShareOptions & { owner: string }; // tasks given both ways and notifications (CONCEPT.md §2.16); `owner` — the owner's user id
   people?: PeopleOptions; // the people of the tasks app (CONCEPT.md §2.16); absent — nobody can be invited
   live?: LiveFeed; // shared with the start-up migration (src/tasks/topicsgone.ts); one is made when absent
   settings?: OwnerSettings; // the owner's settings from the System screen (src/ownersettings.ts)
@@ -105,6 +107,7 @@ export function createApp({ store, ownerToken, phoneToken, viberToken, telegram,
         }
         // The tasks app's people (CONCEPT.md §2.16); the app itself listens elsewhere (src/server/people/app.ts).
         if (people && (url.pathname === '/api/people' || url.pathname.startsWith('/api/people/'))) return await peopleAdmin(request, response, url.pathname.slice('/api/people'.length), people);
+        if (giving && await shareRoutes(request, response, url.pathname, giving.owner, giving)) return;
         const toggle = /^\/api\/connectors\/([a-z_]+)$/.exec(url.pathname);
         if (toggle && request.method === 'POST') {
           if (!switches || !ConnectorSwitches.known(toggle[1]!)) throw new HttpError(404, 'Неизвестное подключение');
@@ -234,13 +237,13 @@ export function createApp({ store, ownerToken, phoneToken, viberToken, telegram,
           const answered = on ? ownerAnswerOf(store, event) : null;
           const message = answered?.message ?? (on ? directiveAdded(store, event) : null);
           if (message) connections.triage!.rerun(message, event.id, answered ? [answered.answer] : []).catch((error) => console.error('Triage rerun failed', error instanceof Error ? error.message : error));
-        });
+        }, undefined, giving && ((event) => giving.hub.route(giving.owner, event)));
         // Long-lived records whole — people, counterparties, projects, the owner's dictionaries, task changes and triage results: a new device needs all of them,
         // not just the latest feed page (messages stay paged).
         if (url.pathname === '/api/directory' && request.method === 'GET') {
           json(response, 200, { events: [...store.triage.contactEvents(), ...store.triage.projectEvents(), ...store.triage.dictionaryEvents(), ...store.triage.taskEvents(), ...store.triage.results()] }); return;
         }
-        if (url.pathname.startsWith('/api/media/')) return await media(request, response, url.pathname.slice('/api/media/'.length), store);
+        if (url.pathname.startsWith('/api/media/')) return await media(request, response, url.pathname.slice('/api/media/'.length), store, giving && ((id) => giving.hub.media(giving.owner, id)));
         const qr = /^\/api\/whatsapp\/([a-z]{2,8})\/qr$/.exec(url.pathname);
         if (qr && request.method === 'GET') return await whatsappQr(response, whatsappClients.find((client) => client.account === qr[1]));
         const session = /^\/api\/telegram-user\/([a-z]{2,8})\/(qr|password)$/.exec(url.pathname);

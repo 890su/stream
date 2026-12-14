@@ -11,15 +11,16 @@ import { peopleConfig } from '../../config.ts';
 import type { AccessStore } from '../../people/access.ts';
 import type { Spaces } from '../../people/spaces.ts';
 import { guardEvent } from './guard.ts';
+import { shareRoutes, type ShareOptions } from '../shareroutes.ts';
 import { me } from './me.ts';
 
-export interface PeopleApp { access: AccessStore; spaces: Spaces }
+export interface PeopleApp { access: AccessStore; spaces: Spaces; share?: ShareOptions }
 
 // Behind the tunnel every connection comes from loopback; Cloudflare names the real address. The port is published on
 // loopback only (deploy/docker-compose.yml), so nobody else can set this header.
 const addressOf = (request: IncomingMessage) => String(request.headers['cf-connecting-ip'] ?? request.socket.remoteAddress ?? '');
 
-export function createPeopleApp({ access, spaces }: PeopleApp): Server {
+export function createPeopleApp({ access, spaces, share }: PeopleApp): Server {
   return createServer(async (request, response) => {
     response.setHeader('X-Content-Type-Options', 'nosniff');
     response.setHeader('Referrer-Policy', 'no-referrer');
@@ -33,24 +34,26 @@ export function createPeopleApp({ access, spaces }: PeopleApp): Server {
           let body: { code?: unknown };
           try { body = JSON.parse((await readBody(request, 1024)).toString('utf8')) ?? {}; } catch (error) { if (error instanceof HttpError) throw error; throw new HttpError(400, 'Некорректный JSON'); }
           const { person, token } = access.join(body.code, { address: addressOf(request), agent: request.headers['user-agent'] });
+          share?.hub.watch(person.id);
           json(response, 201, { token, id: person.id, name: person.name });
           return;
         }
         const entered = access.auth(request.headers.authorization);
         if (!entered) { response.setHeader('WWW-Authenticate', 'Bearer'); throw new HttpError(401, 'Войдите по ссылке или коду'); }
         const { person } = entered;
-        if (path === '/api/me' || path.startsWith('/api/me/')) return await me(request, response, path.slice('/api/me'.length), { access, spaces, ...entered });
+        if (path === '/api/me' || path.startsWith('/api/me/')) return await me(request, response, path.slice('/api/me'.length), { access, spaces, share, ...entered });
         if (person.state !== 'active') throw new HttpError(403, 'Доступ закрыт');
         const { store, live } = spaces.of(person.id);
+        if (share && await shareRoutes(request, response, path, person.id, share)) return;
         if (path === '/api/live' && request.method === 'GET') return live.subscribe(request, response);
-        if (path === '/api/events') return await events(request, response, url, store, live, undefined, guardEvent);
+        if (path === '/api/events') return await events(request, response, url, store, live, undefined, guardEvent, share && ((event) => share.hub.route(person.id, event)));
         if (path === '/api/directory' && request.method === 'GET') {
           json(response, 200, { events: [...store.triage.contactEvents(), ...store.triage.projectEvents(), ...store.triage.dictionaryEvents(), ...store.triage.taskEvents()] });
           return;
         }
         if (path.startsWith('/api/media/')) {
           if (request.method === 'PUT' && store.mediaBytes() >= peopleConfig.max_bytes_per_person) throw new HttpError(413, 'Место для файлов закончилось');
-          return await media(request, response, path.slice('/api/media/'.length), store);
+          return await media(request, response, path.slice('/api/media/'.length), store, share && ((id) => share.hub.media(person.id, id)));
         }
         throw new HttpError(404, 'Маршрут не найден');
       }

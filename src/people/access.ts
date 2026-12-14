@@ -15,6 +15,7 @@ PRAGMA synchronous = FULL;
 PRAGMA foreign_keys = ON;
 PRAGMA busy_timeout = 5000;
 CREATE TABLE IF NOT EXISTS people (id TEXT PRIMARY KEY, name TEXT NOT NULL, contact TEXT UNIQUE, state TEXT NOT NULL, created_at TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS codes (hash TEXT PRIMARY KEY, person TEXT NOT NULL REFERENCES people(id) ON DELETE CASCADE, kind TEXT NOT NULL, expires_at INTEGER NOT NULL, used_at INTEGER);
 CREATE TABLE IF NOT EXISTS devices (id TEXT PRIMARY KEY, person TEXT NOT NULL REFERENCES people(id) ON DELETE CASCADE, hash TEXT NOT NULL UNIQUE, title TEXT NOT NULL, created_at TEXT NOT NULL, seen_at TEXT NOT NULL);
 `;
@@ -47,6 +48,21 @@ export class AccessStore {
   }
   close(): void { this.#db.close(); }
   backupTo(file: string): void { this.#db.prepare('VACUUM INTO ?').run(file); }
+
+  // The owner is a user too, for the tasks they give and are given: an id made once and the name people see.
+  #meta(key: string, make: () => string): string {
+    const row = this.#db.prepare('SELECT value FROM meta WHERE key = ?').get(key) as { value: string } | undefined;
+    if (row) return row.value;
+    const value = make();
+    this.#db.prepare('INSERT INTO meta (key, value) VALUES (?, ?)').run(key, value);
+    return value;
+  }
+  ownerId(): string { return this.#meta('owner_id', randomUUID); }
+  ownerName(): string { return (this.#db.prepare("SELECT value FROM meta WHERE key = 'owner_name'").get() as { value: string } | undefined)?.value ?? ''; }
+  setOwnerName(name: unknown): string {
+    this.#db.prepare("INSERT INTO meta (key, value) VALUES ('owner_name', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value").run(cleanName(name));
+    return this.ownerName();
+  }
 
   get(id: string): Person | null {
     return (this.#db.prepare('SELECT * FROM people WHERE id = ?').get(id) as unknown as Person | undefined) ?? null;

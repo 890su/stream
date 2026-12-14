@@ -9,6 +9,7 @@ const RETRY_MS = 3_000;
 // In-process only: one server, one owner (CONTEXT.md, rule 10).
 export class LiveFeed {
   #clients = new Set<ServerResponse>();
+  #listeners = new Set<(event: JournalEvent) => void>();
   #heartbeat: NodeJS.Timeout | undefined;
 
   subscribe(request: IncomingMessage, response: ServerResponse): void {
@@ -27,9 +28,16 @@ export class LiveFeed {
     });
   }
 
+  // Told of every event that reaches this journal's readers, whoever wrote it (src/share/hub.ts).
+  onPublish(listener: (event: JournalEvent) => void): void { this.#listeners.add(listener); }
+
+  // «Something besides the journal changed, ask again»: the tasks others gave (CONCEPT.md §2.16).
+  signal(name: string): void { for (const client of this.#clients) client.write(`event: ${name}\ndata: {}\n\n`); }
+
   publish(event: JournalEvent): void {
     const message = `event: append\ndata: ${JSON.stringify(event)}\n\n`;
     for (const client of this.#clients) client.write(message);
+    for (const listener of this.#listeners) listener(event);
   }
 
   // Ends every connection: the access behind them is gone (the tasks app, CONCEPT.md §2.16).

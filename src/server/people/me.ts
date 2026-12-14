@@ -6,12 +6,13 @@ import { json, readBody } from '../body.ts';
 import { exportOf } from '../../people/export.ts';
 import type { AccessStore, Person } from '../../people/access.ts';
 import type { Spaces } from '../../people/spaces.ts';
+import type { ShareOptions } from '../shareroutes.ts';
 
 const bodyOf = async (request: IncomingMessage): Promise<Record<string, unknown>> => {
   try { return JSON.parse((await readBody(request, 4096)).toString('utf8') || '{}') ?? {}; } catch (error) { if (error instanceof HttpError) throw error; throw new HttpError(400, 'Некорректный JSON'); }
 };
 
-export async function me(request: IncomingMessage, response: ServerResponse, rest: string, { access, spaces, person, device }: { access: AccessStore; spaces: Spaces; person: Person; device: string }): Promise<void> {
+export async function me(request: IncomingMessage, response: ServerResponse, rest: string, { access, spaces, share, person, device }: { access: AccessStore; spaces: Spaces; share?: ShareOptions; person: Person; device: string }): Promise<void> {
   const { method } = request;
   if (rest === '' && method === 'GET') {
     json(response, 200, { name: person.name, state: person.state, bytes: spaces.bytes(person.id), devices: access.devices(person.id).map((item) => ({ ...item, current: item.id === device })) });
@@ -19,6 +20,8 @@ export async function me(request: IncomingMessage, response: ServerResponse, res
   }
   if (rest === '' && method === 'DELETE') {
     if ((await bodyOf(request)).confirm !== true) throw new HttpError(400, 'Удаление нужно подтвердить');
+    share?.hub.forget(person.id); // the tasks they held go back while their name is still known
+    share?.pusher.store.forget(person.id);
     spaces.remove(person.id);
     access.remove(person.id);
     json(response, 200, { ok: true });

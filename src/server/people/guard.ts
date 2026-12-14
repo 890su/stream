@@ -15,5 +15,7 @@ export function guardEvent(event: JournalEvent): void {
   const data = event.payload.data ?? {};
   if (event.kind !== 'correction') for (const key of CHANNEL_DATA) if (data[key] !== undefined) refuse('события каналов');
   if (event.kind === 'correction' && (CHANNEL_CORRECTIONS.has(String(data.op)) || data.outbound !== undefined)) refuse('действия в каналах');
+  const comment = data.comment as { name?: string } | undefined;
+  if (comment?.name !== undefined) refuse('чужие подписи');
   if ((data.task as { remote?: unknown } | undefined)?.remote !== undefined || (data.project as { handler?: unknown } | undefined)?.handler !== undefined) refuse('связи с другими сервисами');
 }

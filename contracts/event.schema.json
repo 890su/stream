@@ -624,6 +624,17 @@
                 }
               }
             },
+            "comment": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["task", "shared"],
+              "description": "A comment in a task given to people (CONCEPT.md 2.16): seen by everyone the task is given to. `name` - the writer's, set by the server. A record without it stays private.",
+              "properties": {
+                "task": { "type": "string", "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$" },
+                "shared": { "const": true },
+                "name": { "type": "string", "maxLength": 80 }
+              }
+            },
             "receipt": {
               "type": "object",
               "description": "On kind: receipt (CONCEPT.md 8.4) — the other side got or read the owner's message (payload.ref → that message's event). One event per message and state; never shown as a message.",
@@ -1108,7 +1119,7 @@
                 "counterparty_hint": { "type": ["string", "null"], "maxLength": 120, "description": "The triage's name for a new counterparty: a firm or an address." },
                 "repeat": { "type": ["object", "null"], "additionalProperties": false, "required": ["every", "n"], "description": "A repeating task (2026-11-20): closing it makes the next one, its dates moved by the step.",
                   "properties": { "every": { "enum": ["day", "week", "month", "year"] }, "n": { "type": "integer", "minimum": 1, "maximum": 30 } } },
-                "muted": { "type": "array", "description": "Participants switched off in the task card: answers from the task do not go to them (2026-11-19).", "items": { "type": "string", "pattern": "^(?=.{1,120}$)(?:me|ai|system|tg:\\d+|tel:\\+\\d+|group:tg:-?\\d+|mail:[^\\s@]+@[^\\s@]+|name:\\S.*)$" } },
+                "muted": { "type": "array", "description": "Participants switched off in the task card: answers from the task do not go to them (2026-11-19).", "items": { "type": "string", "pattern": "^(?=.{1,120}$)(?:me|ai|system|tg:\\d+|tel:\\+\\d+|group:tg:-?\\d+|mail:[^\\s@]+@[^\\s@]+|user:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|name:\\S.*)$" } },
                 "report": {
                   "type": "object",
                   "description": "What the owner reported on closing: fields from registry/tasks.json report_fields, currency, missing (fields left empty)."
@@ -1123,20 +1134,20 @@
                         "string",
                         "null"
                       ],
-                      "pattern": "^(?=.{1,120}$)(?:me|ai|system|tg:\\d+|tel:\\+\\d+|group:tg:-?\\d+|mail:[^\\s@]+@[^\\s@]+|name:\\S.*)$"
+                      "pattern": "^(?=.{1,120}$)(?:me|ai|system|tg:\\d+|tel:\\+\\d+|group:tg:-?\\d+|mail:[^\\s@]+@[^\\s@]+|user:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|name:\\S.*)$"
                     },
                     "responsible": {
                       "type": [
                         "string",
                         "null"
                       ],
-                      "pattern": "^(?=.{1,120}$)(?:me|ai|system|tg:\\d+|tel:\\+\\d+|group:tg:-?\\d+|mail:[^\\s@]+@[^\\s@]+|name:\\S.*)$"
+                      "pattern": "^(?=.{1,120}$)(?:me|ai|system|tg:\\d+|tel:\\+\\d+|group:tg:-?\\d+|mail:[^\\s@]+@[^\\s@]+|user:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|name:\\S.*)$"
                     },
                     "executors": {
                       "type": "array",
                       "items": {
                         "type": "string",
-                        "pattern": "^(?=.{1,120}$)(?:me|ai|system|tg:\\d+|tel:\\+\\d+|group:tg:-?\\d+|mail:[^\\s@]+@[^\\s@]+|name:\\S.*)$"
+                        "pattern": "^(?=.{1,120}$)(?:me|ai|system|tg:\\d+|tel:\\+\\d+|group:tg:-?\\d+|mail:[^\\s@]+@[^\\s@]+|user:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|name:\\S.*)$"
                       }
                     },
                     "controller": {
@@ -1144,20 +1155,20 @@
                         "string",
                         "null"
                       ],
-                      "pattern": "^(?=.{1,120}$)(?:me|ai|system|tg:\\d+|tel:\\+\\d+|group:tg:-?\\d+|mail:[^\\s@]+@[^\\s@]+|name:\\S.*)$"
+                      "pattern": "^(?=.{1,120}$)(?:me|ai|system|tg:\\d+|tel:\\+\\d+|group:tg:-?\\d+|mail:[^\\s@]+@[^\\s@]+|user:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|name:\\S.*)$"
                     },
                     "watchers": {
                       "type": "array",
                       "items": {
                         "type": "string",
-                        "pattern": "^(?=.{1,120}$)(?:me|ai|system|tg:\\d+|tel:\\+\\d+|group:tg:-?\\d+|mail:[^\\s@]+@[^\\s@]+|name:\\S.*)$"
+                        "pattern": "^(?=.{1,120}$)(?:me|ai|system|tg:\\d+|tel:\\+\\d+|group:tg:-?\\d+|mail:[^\\s@]+@[^\\s@]+|user:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|name:\\S.*)$"
                       }
                     },
                     "members": {
                       "type": "array",
                       "items": {
                         "type": "string",
-                        "pattern": "^(?=.{1,120}$)(?:me|ai|system|tg:\\d+|tel:\\+\\d+|group:tg:-?\\d+|mail:[^\\s@]+@[^\\s@]+|name:\\S.*)$"
+                        "pattern": "^(?=.{1,120}$)(?:me|ai|system|tg:\\d+|tel:\\+\\d+|group:tg:-?\\d+|mail:[^\\s@]+@[^\\s@]+|user:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|name:\\S.*)$"
                       }
                     },
                     "counterparty": {
@@ -1165,7 +1176,7 @@
                         "string",
                         "null"
                       ],
-                      "pattern": "^(?=.{1,120}$)(?:me|ai|system|tg:\\d+|tel:\\+\\d+|group:tg:-?\\d+|mail:[^\\s@]+@[^\\s@]+|name:\\S.*)$"
+                      "pattern": "^(?=.{1,120}$)(?:me|ai|system|tg:\\d+|tel:\\+\\d+|group:tg:-?\\d+|mail:[^\\s@]+@[^\\s@]+|user:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|name:\\S.*)$"
                     }
                   }
                 },
@@ -1183,7 +1194,7 @@
                   "properties": {
                     "party": {
                       "type": "string",
-                      "pattern": "^(?=.{1,120}$)(?:me|ai|system|tg:\\d+|tel:\\+\\d+|group:tg:-?\\d+|mail:[^\\s@]+@[^\\s@]+|name:\\S.*)$"
+                      "pattern": "^(?=.{1,120}$)(?:me|ai|system|tg:\\d+|tel:\\+\\d+|group:tg:-?\\d+|mail:[^\\s@]+@[^\\s@]+|user:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|name:\\S.*)$"
                     },
                     "since": {
                       "type": "string",
@@ -1265,7 +1276,9 @@
                       "act": { "type": "boolean" },
                       "fields": { "type": "object" },
                       "said": { "type": "string", "maxLength": 1000 },
-                      "ai": { "type": "boolean" }
+                      "ai": { "type": "boolean" },
+                      "by": { "type": "string", "pattern": "^user:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$", "description": "Who wrote the line when it is not the keeper of the task (CONCEPT.md 2.16); set by the server." },
+                      "type_name": { "type": "string", "maxLength": 60, "description": "The title of a type only the writer has (CONCEPT.md 2.16); `type` is null then." }
                     }
                   }
                 },
@@ -1289,7 +1302,7 @@
                   "properties": {
                     "by": {
                       "type": "string",
-                      "pattern": "^(?=.{1,120}$)(?:me|ai|system|tg:\\d+|tel:\\+\\d+|group:tg:-?\\d+|mail:[^\\s@]+@[^\\s@]+|name:\\S.*)$"
+                      "pattern": "^(?=.{1,120}$)(?:me|ai|system|tg:\\d+|tel:\\+\\d+|group:tg:-?\\d+|mail:[^\\s@]+@[^\\s@]+|user:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|name:\\S.*)$"
                     },
                     "due": {
                       "type": "string",
@@ -1304,6 +1317,39 @@
                 "filed": {
                   "type": "boolean",
                   "description": "The task is filed away (hidden from lists, not closed)."
+                },
+                "share": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["mode"],
+                  "description": "The task is given to people of the tasks app (CONCEPT.md 2.16): how, and what of the client they see - only what the giver ticked.",
+                  "properties": {
+                    "mode": { "enum": ["one"] },
+                    "client": {
+                      "type": ["object", "null"],
+                      "additionalProperties": false,
+                      "properties": {
+                        "name": { "type": "string", "maxLength": 200 },
+                        "phone": { "type": "string", "maxLength": 40 },
+                        "address": { "type": "string", "maxLength": 300 }
+                      }
+                    }
+                  }
+                },
+                "share_set": {
+                  "type": "array",
+                  "maxItems": 20,
+                  "description": "The state of each person the task is given to: the keeper writes offered and revoked, the person - their own accepted and declined.",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": ["user", "state"],
+                    "properties": {
+                      "user": { "type": "string", "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$" },
+                      "state": { "enum": ["offered", "accepted", "declined", "revoked"] },
+                      "reason": { "type": "string", "maxLength": 500 }
+                    }
+                  }
                 }
               }
             }

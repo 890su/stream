@@ -17,6 +17,8 @@ function advance(value: string, repeat: Repeat): Date {
   return date;
 }
 
+const stillTheirs = (person: { state: string }) => person.state === 'accepted' || person.state === 'offered';
+
 export function nextOccurrence(task: Task, closedAt: Date): Record<string, unknown> | null {
   const repeat = task.repeat;
   if (!repeat) return null;
@@ -27,6 +29,8 @@ export function nextOccurrence(task: Task, closedAt: Date): Record<string, unkno
     ...(task.counterparty ? { counterparty: task.counterparty } : {}),
     ...(task.note ? { note: task.note } : {}),
     ...(task.muted?.length ? { muted: task.muted } : {}),
+    // Given to someone, the next one is theirs at once (CONCEPT.md §2.16).
+    ...(task.share?.people.some(stillTheirs) ? { share: { mode: task.share.mode, client: task.share.client }, share_set: task.share.people.filter(stillTheirs).map(({ user, state }) => ({ user, state })) } : {}),
   };
   if (task.items.length) change.items_add = task.items.map(({ id, text }) => ({ id, text }));
   if (task.plan) {

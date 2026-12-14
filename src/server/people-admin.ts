@@ -15,8 +15,10 @@ export async function peopleAdmin(request: IncomingMessage, response: ServerResp
   };
   // The code stands after `#`: browsers do not send that part to any server, so it is in no log on the way.
   const invitation = ({ person, code, expires_at }: ReturnType<AccessStore['link']>) => ({ id: person.id, name: person.name, link: `${url}/#join=${code}`, expires_at });
-  if (rest === '' && method === 'GET') { json(response, 200, { url, people: access.list().map((person) => ({ ...person, bytes: spaces.bytes(person.id) })) }); return; }
+  if (rest === '' && method === 'GET') { json(response, 200, { url, owner: access.ownerName(), people: access.list().map((person) => ({ ...person, bytes: spaces.bytes(person.id) })) }); return; }
   if (rest === '' && method === 'POST') { const { name, contact } = await body(); json(response, 201, invitation(access.invite({ name, contact }))); return; }
+  // The name people see on what the owner gives them.
+  if (rest === '/owner' && method === 'PUT') { json(response, 200, { owner: access.setOwnerName((await body()).name) }); return; }
   const match = /^\/([0-9a-f-]{36})(?:\/(link|state|devices\/([0-9a-f-]{36})))?$/.exec(rest);
   if (!match) throw new HttpError(404, 'Маршрут не найден');
   const [, id, action, device] = match as unknown as [string, string, string | undefined, string | undefined];

@@ -5,7 +5,7 @@ import { captureConfig } from '../config.ts';
 import { HttpError } from './errors.ts';
 import { json, readBody } from './body.ts';
 
-export async function media(request: IncomingMessage, response: ServerResponse, id: string, store: JournalStore): Promise<void> {
+export async function media(request: IncomingMessage, response: ServerResponse, id: string, store: JournalStore, shared?: (id: string) => JournalStore | null): Promise<void> {
   if (!/^[a-f0-9]{64}$/.test(id)) throw new HttpError(400, 'Некорректный sha256');
   if (request.method === 'PUT') {
     const result = store.putMedia(id, request.headers['content-type'] ?? 'application/octet-stream', await readBody(request, captureConfig.max_media_bytes));
@@ -14,7 +14,7 @@ export async function media(request: IncomingMessage, response: ServerResponse, 
     return;
   }
   if (request.method !== 'GET') throw new HttpError(405, 'Метод не поддерживается');
-  const result = store.readMedia(id);
+  const result = store.readMedia(id) ?? shared?.(id)?.readMedia(id); // or a file of a comment in a given task
   if (!result) throw new HttpError(404, 'Файл не найден');
   const { bytes, media: metadata } = result;
   const headers = { 'Content-Type': metadata.mime, 'Cache-Control': 'no-store', 'Accept-Ranges': 'bytes', 'Content-Disposition': `inline; filename="${id}"`, 'Content-Security-Policy': 'sandbox' };

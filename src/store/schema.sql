@@ -25,6 +25,7 @@ CREATE INDEX IF NOT EXISTS events_telegram_chat ON events(json_extract(payload, 
 CREATE INDEX IF NOT EXISTS events_telegram_from ON events(json_extract(payload, '$.data.telegram.from_id'), json_extract(payload, '$.data.telegram.sent_at')) WHERE source = 'telegram';
 CREATE INDEX IF NOT EXISTS events_email_message ON events(json_extract(payload, '$.data.email.message_id')) WHERE source = 'email';
 CREATE INDEX IF NOT EXISTS events_viber_chat ON events(json_extract(payload, '$.data.viber.phone'), json_extract(payload, '$.data.viber.chat')) WHERE source = 'viber';
+CREATE INDEX IF NOT EXISTS events_comment ON events(json_extract(payload, '$.data.comment.task')) WHERE json_extract(payload, '$.data.comment.task') IS NOT NULL;
 CREATE TRIGGER IF NOT EXISTS events_no_update BEFORE UPDATE ON events
 BEGIN SELECT RAISE(ABORT, 'events are append-only'); END;
 CREATE TRIGGER IF NOT EXISTS events_no_delete BEFORE DELETE ON events

@@ -9,13 +9,17 @@ import { HttpError } from './errors.ts';
 import { json, readBody } from './body.ts';
 import type { LiveFeed } from './live.ts';
 
-export async function events(request: IncomingMessage, response: ServerResponse, url: URL, store: JournalStore, live: LiveFeed, appended?: (event: JournalEvent) => void, guard?: (event: JournalEvent) => void): Promise<void> {
+export async function events(request: IncomingMessage, response: ServerResponse, url: URL, store: JournalStore, live: LiveFeed, appended?: (event: JournalEvent) => void, guard?: (event: JournalEvent) => void,
+  route?: (event: JournalEvent) => { event: JournalEvent | null } | null): Promise<void> {
   if (request.method === 'POST') {
     let input: unknown;
     try { input = JSON.parse((await readBody(request, captureConfig.max_event_bytes)).toString('utf8')); }
     catch (error) { if (error instanceof HttpError) throw error; throw new HttpError(400, 'Некорректный JSON'); }
     validateEvent(input);
     guard?.(input);
+    // A change of a task someone gave goes to its keeper (src/share/hub.ts); the device keeps only the personal part.
+    const routed = route?.(input);
+    if (routed) { json(response, 201, { routed: true, event: routed.event }); return; }
     const result = store.appendEvent(input);
     if (result.created) live.publish(result.event);
     if (result.related) live.publish(result.related);

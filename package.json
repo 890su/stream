@@ -19,6 +19,7 @@
     "@types/node": "^24",
     "@types/nodemailer": "^8.0.2",
     "@types/qrcode": "1.5.6",
+    "@types/web-push": "3.6.4",
     "typescript": "^5.9"
   },
   "dependencies": {
@@ -29,7 +30,8 @@
     "nodemailer": "10.6.4",
     "prebuilt-tdlib": "^0.1008071.0",
     "qrcode": "1.5.4",
-    "tdl": "8.1.0"
+    "tdl": "8.1.0",
+    "web-push": "3.6.7"
   },
   "pnpm": {
     "packageExtensions": {
