@@ -1,4 +1,5 @@
 // Message actions from tap, right click or long press in chats. Elsewhere holding starts bulk selection.
+import { settled } from './plusmenu.js';
 import { backStack } from './backclose.js';
 import { isNote } from './notes.js';
 
@@ -114,6 +115,10 @@ export function setupActions({ list, getView, onAction }) {
   list.addEventListener('pointercancel', end);
   list.addEventListener('click', (event) => {
     if (suppressClick) { event.preventDefault(); event.stopPropagation(); return; }
+    if (selecting() && event.target.closest('[data-chat-open]')) {
+      const target = viewOf(bubbleOf(event.target));
+      if (target) { event.preventDefault(); event.stopPropagation(); onAction('toggle', target); return; }
+    }
     if (event.target.closest('[data-actions]')) { event.stopPropagation(); open(bubbleOf(event.target)); }
     // Choosing a message to connect the draft to (composer "Связать"): the next tap on a message picks it.
     if (document.body.classList.contains('picking')) {
@@ -170,9 +175,12 @@ export function setupActions({ list, getView, onAction }) {
     }
   });
   for (const button of panel.querySelectorAll('[data-op]')) {
-    button.addEventListener('click', () => {
+    button.addEventListener('click', async () => {
       const view = selected && getView(selected.dataset.id);
+      // Do not push selection's history entry until the menu's own back has landed.
+      const wait = button.dataset.op === 'select' && history.state?.overlay ? settled() : null;
       close();
+      if (wait) await wait;
       if (view) onAction(button.dataset.op, view);
     });
   }

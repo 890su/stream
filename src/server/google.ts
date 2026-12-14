@@ -41,7 +41,7 @@ export function createGoogle({ store, live, ownerToken, options }: { store: Jour
     const previous = store.status.pulse(GOOGLE_SOURCE, state, detail, {}, new Date().toISOString());
     stateChanged(store, live, GOOGLE_SOURCE, state, previous, detail);
   };
-  const issued = new Map<string, { until: number; contacts: boolean }>(); // one-use nonces bind the requested Google scope
+  const issued = new Map<string, { until: number; contacts: boolean; write: boolean }>(); // one-use nonces bind the requested Google scope
   const writer = new CalendarWriter({ accounts, fetch });
   // The «Stream» calendar ⇄ my tasks (stage 2): a round after every reading of the calendars.
   let poller: CalendarPoller;
@@ -81,9 +81,9 @@ export function createGoogle({ store, live, ownerToken, options }: { store: Jour
     if (!code) result = 'error';
     else {
       try {
-        const tokens = await exchangeCode({ code, clientId, clientSecret, redirectUri, fetch, contacts: grant.contacts });
+        const tokens = await exchangeCode({ code, clientId, clientSecret, redirectUri, fetch, contacts: grant.contacts, write: grant.write });
         if (grant.contacts) {
-          contactAccounts.save(tokens.email, tokens.refresh_token);
+          contactAccounts.save(tokens.email, tokens.refresh_token, grant.write);
           void contacts.linked(tokens.email);
         } else {
           accounts.save(tokens.email, tokens.refresh_token);
@@ -107,8 +107,9 @@ export function createGoogle({ store, live, ownerToken, options }: { store: Jour
       const now = Date.now();
       for (const [nonce, { until }] of issued) if (until < now) issued.delete(nonce);
       const state = signState(key, now);
-      issued.set(stateNonce(state)!, { until: now + 10 * 60_000, contacts: contactsGrant });
-      json(response, 200, { url: authUrl({ clientId, redirectUri, state, contacts: contactsGrant }) });
+      const write = contactsGrant && url.searchParams.get('access') === 'write';
+      issued.set(stateNonce(state)!, { until: now + 10 * 60_000, contacts: contactsGrant, write });
+      json(response, 200, { url: authUrl({ clientId, redirectUri, state, contacts: contactsGrant, write }) });
       return true;
     }
     if (url.pathname === '/api/calendar' && request.method === 'GET') {

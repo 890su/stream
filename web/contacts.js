@@ -31,6 +31,7 @@ export function foldPeople(events) {
       people.set(id, person);
     }
     for (const key of ['name', 'note', 'status', 'roles', ...LISTS]) if (change[key] !== undefined) person[key] = change[key];
+    if (change.profile) person.profile = { ...person.profile, ...change.profile };
     if (change.email_labels !== undefined) person.emailLabels = change.email_labels;
     if (change.google && event.source === 'google_contacts') {
       const next = change.google;

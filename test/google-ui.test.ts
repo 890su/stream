@@ -1,7 +1,32 @@
+// Verify the Google connection controls on the System screen.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 // @ts-expect-error Browser modules are deliberately buildless JavaScript.
-import { calendarToggles, googleNotice } from '../web/googlebox.js';
+import { calendarToggles, googleBox, googleNotice } from '../web/googlebox.js';
+
+test('contact write permission appears once under contacts and requests only the contacts flow', async () => {
+  const mock = globalThis as unknown as { document?: unknown; location?: { href: string } };
+  const requests: string[] = [];
+  mock.document = { createElement: () => ({ append() {} }) };
+  mock.location = { href: '' };
+  try {
+    const call = async (path: string) => {
+      requests.push(path);
+      return { configured: true, accounts: [], calendars: [], secrets: [], url: 'https://example.org/consent' };
+    };
+    const nodes: { textContent: string; onclick: () => Promise<void> }[] = await googleBox({ call });
+    const section = nodes.findIndex((n) => n.textContent === 'Google Контакты');
+    const buttons = nodes.filter((n) => n.textContent === 'Разрешить запись в Google Контакты');
+    assert.equal(buttons.length, 1);
+    assert.ok(section >= 0 && nodes.indexOf(buttons[0]!) > section);
+    await buttons[0]!.onclick();
+    assert.equal(requests.at(-1), '/api/google/contacts/connect?access=write');
+    assert.equal(mock.location.href, 'https://example.org/consent');
+  } finally {
+    delete mock.document;
+    delete mock.location;
+  }
+});
 
 // Google on the System screen (docs/plans/2026-11-20-google-calendar-design.md, stage 1). Names are made up.
 test('calendar switches: by account, the account\'s own calendar first, then by title; on = shown in «План»', () => {

@@ -29,6 +29,23 @@ body.selecting .composer-area > :not(#select-bar):not(#tag-row), body.selecting 
   content: '✓'; position: absolute; left: -30px; top: 50%; transform: translateY(-50%); width: 22px; height: 22px; border-radius: 50%;
   display: grid; place-items: center; font-size: var(--fs-sm); background: var(--accent-strong); color: #fff;
 }
+/* Contact editing, sync comparison and task history. */
+.profile-sheet { width: min(94vw, 540px); color: var(--bar-text); background: var(--panel); }
+.profile-body, .profile-group { display: flex; flex-direction: column; gap: 10px; }
+.profile-body { padding: 18px; max-height: 88dvh; overflow-y: auto; }
+.profile-body h2 { font-size: var(--fs-lg); margin: 0; }
+.profile-line { display: flex; gap: 10px; justify-content: space-between; align-items: center; }
+.profile-input { flex: 1; min-width: 0; font-size: var(--fs-sm); color: var(--muted); }
+.profile-input .details-input { margin-top: 5px; width: 100%; color: var(--bar-text); min-height: 42px; }
+.profile-body button { min-height: 40px; }
+.profile-body > .link-button { text-align: left; }
+.profile-compare { display: flex; align-items: center; gap: 12px; border-bottom: 1px solid var(--line); padding: 10px 0; overflow-wrap: anywhere; }
+.profile-sheet .profile-compare input[type=checkbox] { width: 22px; min-width: 22px; height: 22px; flex: none; margin: 0; accent-color: var(--accent); }
+.profile-compare > span { min-width: 0; flex: 1; }
+.profile-compare small { display: block; color: var(--muted); margin-top: 4px; }
+.profile-tabs { flex-wrap: wrap; }
+.profile-tabs [aria-pressed=true] { color: var(--panel); background: var(--accent); }
+.profile-tasks .card-link { display: block; text-align: left; }
 .select-bar { padding: 2px 4px 4px; }
 .select-head { display: flex; align-items: center; gap: 4px; }
 .select-count { font-size: var(--fs-md); font-weight: 500; }

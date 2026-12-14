@@ -9,6 +9,7 @@ import type { TelegramQueries } from './telegram.ts';
 
 export interface Recipient {
   key: string; account: string; chat_id: string; title: string; group: boolean;
+  phone?: string; // visible to this account in a private Telegram profile, not stored in events
   count: number; last_at: string | null; pinned: boolean; window_open: boolean;
   anchor: string | null; // a message of the chat: pin / unpin corrections name the chat through it
 }

@@ -2,7 +2,7 @@
 import type { Fetch } from './oauth.ts';
 
 const CONNECTIONS = 'https://people.googleapis.com/v1/people/me/connections';
-const CONTACT_FIELDS = 'metadata,names,phoneNumbers,emailAddresses,addresses,organizations,biographies,userDefined';
+export const CONTACT_FIELDS = 'metadata,names,phoneNumbers,emailAddresses,addresses,organizations,biographies,userDefined';
 
 export interface GoogleContact {
   resourceName: string;
@@ -12,7 +12,7 @@ export interface GoogleContact {
     previousResourceNames?: string[];
     sources?: { type: string; id: string; etag?: string; updateTime?: string }[];
   };
-  names?: { displayName?: string }[];
+  names?: { displayName?: string; givenName?: string; familyName?: string; middleName?: string }[];
   phoneNumbers?: { value?: string; canonicalForm?: string }[];
   emailAddresses?: { value?: string }[];
   addresses?: { formattedValue?: string }[];

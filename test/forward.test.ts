@@ -6,7 +6,7 @@ import { validateEvent } from '../src/contracts/validate.ts';
 import { hasForwardOrigin } from '../src/tasks/messages.ts';
 import { event } from './helpers.ts';
 // @ts-ignore Browser modules run directly without a build step.
-import { forwardingTasks, neighboringChats, forwardingContacts, forwardingProblem, forwardMessage } from '../web/forward.js';
+import { forwardingTasks, neighboringChats, forwardingContacts, forwardingProblem, forwardMessage, forwardGroups, forwardBatch } from '../web/forward.js';
 // @ts-ignore Browser module.
 import { messageActionOps } from '../web/actions.js';
 
@@ -22,6 +22,30 @@ const source = message();
 const peer = message('502');
 const chat = { key: 'by|502', account: 'by', chat_id: '502', title: 'Test Recipient', group: false };
 const config = { telegram: { accounts: { by: { connector: 'telegram_by' } } } };
+
+test('other routes of this person and the counterparty precede neighbors and keep mail senders separate', () => {
+  const people = [{ id: 'a', name: 'Пример', points: ['tg:501', 'tel:+12025550129'], roles: [{ counterparty: 'c' }] },
+    { id: 'b', name: 'Участник', points: ['tg:502'], roles: [{ counterparty: 'c' }] }];
+  const ctx = { people, conversations: [conversation('tg:501', [source, message('501', 'pl')]), conversation('tg:502', [peer])],
+    counterparties: [{ id: 'c', title: 'Фирма', emails: ['office@example.org'] }], boxes: [{ key: 'email_a' }, { key: 'email_b' }] };
+  const groups = forwardGroups([source], null, ctx);
+  assert.equal(groups.length, 2);
+  const keys = (row: any) => row.chats.map((c: any) => c.key);
+  assert.ok(keys(groups[0]).includes('pl|501'));
+  assert.ok(keys(groups[0]).includes('sms|+12025550129'));
+  assert.ok(!keys(groups[0]).includes('by|501'));
+  assert.deepEqual(keys(groups[1]), ['email_a|office@example.org', 'email_b|office@example.org', 'by|502']);
+  assert.equal(forwardGroups([source, peer], null, ctx).length, 0);
+});
+
+test('a partially queued selection resumes at the first unsaved message without duplicates', async () => {
+  const sent = new Set();
+  const calls: string[] = [];
+  const send = async (item: any) => { calls.push(item.id); return calls.length !== 2; };
+  assert.equal(await forwardBatch([source, peer], sent, send), false);
+  assert.equal(await forwardBatch([source, peer], sent, send), true);
+  assert.deepEqual(calls, [source.id, peer.id, peer.id]);
+});
 
 test('message actions replace Continue with Forward and remove split/link/archive without changing bulk commands', () => {
   const ops = messageActionOps(source, { hasNext: true });

@@ -1,5 +1,7 @@
 // Selection mode: a long press selects a message, then taps add or remove more; a bar replaces the composer
 // with bulk actions. Back or × leaves the mode.
+import { settled } from './plusmenu.js';
+
 export function setupSelection({ getView, actions, onChange = () => {} }) {
   const bar = document.querySelector('#select-bar');
   const count = document.querySelector('#select-count');
@@ -45,7 +47,9 @@ export function setupSelection({ getView, actions, onChange = () => {} }) {
   for (const button of bar.querySelectorAll('[data-bulk]')) {
     button.onclick = async () => {
       const views = selected();
+      const wait = button.dataset.bulk === 'forward' && history.state?.selecting ? settled() : null;
       leave();
+      if (wait) await wait;
       if (views.length) await actions[button.dataset.bulk](views);
     };
   }

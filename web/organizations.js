@@ -1,4 +1,5 @@
 // Groups contacts by explicit company membership without merging directory records, ordered by latest chat activity.
+import { jobsOf } from './contactlinks.js';
 import { contactList } from './contactspanel.js';
 
 const normal = (text) => String(text ?? '').trim().toLowerCase().replaceAll('ё', 'е').replace(/\s+/g, ' ');
@@ -25,14 +26,12 @@ export function organizationList(people, conversations, counterparties = [], que
       const company = byId.get(role.counterparty);
       if (company) memberships.set(company.id, company.title);
     }
-    for (const copy of (person.google ?? []).filter((item) => !item.deleted)) {
-      for (const org of copy.organizations ?? []) {
-        const title = org.name?.trim();
-        if (!title) continue;
-        const known = byName.get(normal(title));
-        const company = known?.length === 1 ? known[0] : null;
-        memberships.set(company?.id ?? `google:${normal(title)}`, company?.title ?? title);
-      }
+    for (const org of jobsOf(person)) {
+      const title = org.name?.trim();
+      if (!title) continue;
+      const known = byName.get(normal(title));
+      const company = known?.length === 1 ? known[0] : null;
+      memberships.set(company?.id ?? `google:${normal(title)}`, company?.title ?? title);
     }
     for (const [id, title] of memberships) {
       if (!groups.has(id)) groups.set(id, { id, title, contacts: [] });

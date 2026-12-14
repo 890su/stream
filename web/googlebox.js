@@ -19,7 +19,7 @@ export function googleNotice(search) {
   const query = new URLSearchParams(search);
   const contacts = query.get('google_contacts');
   if (contacts === 'ok') return 'Google Контакты подключены, читаю аккаунт. Результат — на «Системе».';
-  if (contacts === 'scope') return 'Разрешите чтение Google Контактов при повторном входе.';
+  if (contacts === 'scope') return 'Разрешите запрошенный доступ к контактам при повторном входе.';
   if (contacts === 'error') return 'Не удалось подключить Google Контакты. Попробуйте ещё раз на «Системе».';
   const result = query.get('google');
   if (result === 'ok') return 'Google подключён: календари появятся в «Плане» через минуту';
@@ -60,13 +60,16 @@ async function contactsBox({ call, notify, rerender }) {
     refresh.disabled = account.pending;
     row.append(element('span', '', account.email), refresh,
       button('link-button', 'Отключить', () => {
-        if (confirm(`Отключить чтение Google Контактов из ${account.email}?`)) return mutate(path, { method: 'DELETE' }, 'Чтение контактов отключено');
+        if (confirm(`Отключить Google Контакты для ${account.email}?`)) return mutate(path, { method: 'DELETE' }, 'Google Контакты отключены');
       }));
     nodes.push(row);
     const state = account.error || (account.pending ? 'Читаю контакты…' : account.syncedAt
       ? `Последнее чтение: ${new Date(account.syncedAt).toLocaleString('ru')}` : 'Ожидает первого чтения');
-    nodes.push(element('p', 'system-detail', state));
+    nodes.push(element('p', 'system-detail', state + (account.writable ? ' · Чтение и запись' : ' · Только чтение')));
   }
+  nodes.push(button('link-button system-google-connect', 'Разрешить запись в Google Контакты', async () => {
+    try { const { url } = await call('/api/google/contacts/connect?access=write'); location.href = url; } catch (error) { notify(error.message); }
+  }));
   nodes.push(button('link-button system-google-connect', data.accounts.length ? '+ Подключить ещё аккаунт Google Контактов' : 'Подключить Google Контакты', async () => {
     try { const { url } = await call('/api/google/contacts/connect'); location.href = url; } catch (error) { notify(error.message); }
   }));

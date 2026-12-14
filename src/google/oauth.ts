@@ -10,6 +10,7 @@ import { join } from 'node:path';
 export type Fetch = (url: string | URL | Request, init?: RequestInit) => Promise<Response>;
 export const SCOPES = 'openid email https://www.googleapis.com/auth/calendar';
 export const CONTACTS_SCOPE = 'https://www.googleapis.com/auth/contacts.readonly';
+export const CONTACTS_WRITE = 'https://www.googleapis.com/auth/contacts';
 const AUTH = 'https://accounts.google.com/o/oauth2/v2/auth';
 const TOKEN = 'https://oauth2.googleapis.com/token';
 const STATE_MS = 10 * 60_000;
@@ -39,9 +40,9 @@ export function checkState(key: string, state: string, now = Date.now()): boolea
   return want.length === got.length && timingSafeEqual(want, got);
 }
 
-export function authUrl({ clientId, redirectUri, state, contacts = false }: { clientId: string; redirectUri: string; state: string; contacts?: boolean }): string {
+export function authUrl({ clientId, redirectUri, state, contacts = false, write = false }: { clientId: string; redirectUri: string; state: string; contacts?: boolean; write?: boolean }): string {
   const url = new URL(AUTH);
-  const scope = contacts ? `openid email ${CONTACTS_SCOPE}` : SCOPES;
+  const scope = contacts ? `openid email ${write ? CONTACTS_WRITE : CONTACTS_SCOPE}` : SCOPES;
   for (const [key, value] of Object.entries({ client_id: clientId, redirect_uri: redirectUri, response_type: 'code', scope, access_type: 'offline', prompt: 'consent', include_granted_scopes: String(!contacts), state })) {
     url.searchParams.set(key, value);
   }
@@ -62,12 +63,12 @@ const emailOf = (idToken: string): string => {
   return payload.email.toLowerCase();
 };
 
-export async function exchangeCode({ code, clientId, clientSecret, redirectUri, fetch, contacts = false }: {
-  code: string; clientId: string; clientSecret: string; redirectUri: string; fetch: Fetch; contacts?: boolean;
+export async function exchangeCode({ code, clientId, clientSecret, redirectUri, fetch, contacts = false, write = false }: {
+  code: string; clientId: string; clientSecret: string; redirectUri: string; fetch: Fetch; contacts?: boolean; write?: boolean;
 }) {
   const body = await token(fetch, { grant_type: 'authorization_code', code, client_id: clientId, client_secret: clientSecret, redirect_uri: redirectUri });
   if (!body.refresh_token) throw new Error('Google не выдал ключ для работы без входа — отключите Stream в аккаунте Google и подключите снова');
-  const required = contacts ? CONTACTS_SCOPE : 'https://www.googleapis.com/auth/calendar';
+  const required = contacts ? (write ? CONTACTS_WRITE : CONTACTS_SCOPE) : 'https://www.googleapis.com/auth/calendar';
   if (!String(body.scope ?? '').split(' ').includes(required)) {
     const service = contacts ? 'контактам' : 'календарю';
     throw Object.assign(new Error(`Google: не разрешён доступ к ${service} — подключите снова и разрешите доступ к ${service}`), { code: 'scope' });
@@ -97,9 +98,14 @@ export class GoogleAccounts {
       .map((name) => ({ email: name.slice(0, -5) })).sort((a, b) => a.email.localeCompare(b.email));
   }
 
-  save(email: string, refreshToken: string): void {
+  writable(email: string): boolean {
+    try { return JSON.parse(readFileSync(join(this.#dir, `${safe(email)}.json`), 'utf8')).contact_write === true; }
+    catch { return false; }
+  }
+
+  save(email: string, refreshToken: string, contactWrite = false): void {
     const file = join(this.#dir, `${safe(email)}.json`);
-    writeFileSync(file, JSON.stringify({ email, refresh_token: refreshToken }), { mode: 0o600 });
+    writeFileSync(file, JSON.stringify({ email, refresh_token: refreshToken, ...(contactWrite ? { contact_write: true } : {}) }), { mode: 0o600 });
     try { chmodSync(file, 0o600); } catch { /* not on every file system */ }
     this.#cache.delete(email);
   }

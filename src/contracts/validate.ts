@@ -55,7 +55,7 @@ export function isDateTime(value: string): boolean {
 }
 
 // This interpreter supports the vocabulary used by the v1 event contract.
-function check(value: unknown, rule: Schema, path: string): void {
+export function check(value: unknown, rule: Schema, path: string): void {
   const fail = (reason: string): never => { throw new HttpError(400, `${path} ${reason}`); };
   const actualType = value === null ? 'null' : Array.isArray(value) ? 'array' : typeof value;
   const types = Array.isArray(rule.type) ? rule.type : [rule.type];

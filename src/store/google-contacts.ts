@@ -6,7 +6,7 @@ export interface ContactFields {
 }
 export interface GoogleCopy {
   identity: string; resourceName: string; personId: string | null; fields: ContactFields; deleted: boolean;
-  etag?: string; organizations?: { name?: string; title?: string }[]; duplicates?: string[];
+  etag?: string; given?: string; family?: string; organizations?: { name?: string; title?: string }[]; duplicates?: string[];
 }
 interface AccountState { cursor: string | null; syncedAt: string | null }
 

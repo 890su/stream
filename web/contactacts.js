@@ -5,12 +5,12 @@ import { emailTargets, targetText, boxFor, mailChat } from './emailtargets.js';
 import { mailboxes } from './mailbox.js';
 import { CHANNELS, accountInfo, channelBadge } from './channels.js';
 import { accountTitle } from './tgbubble.js';
-import { chatOwners } from './contactlinks.js';
+import { chatOwners, jobsOf } from './contactlinks.js';
 
 const jobs = (person, counterparties) => {
   const byId = new Map(counterparties.map((item) => [item.id, item.title]));
   return [
-    ...(person.google ?? []).filter((copy) => !copy.deleted).flatMap((copy) => copy.organizations ?? []).map(({ name, title }) => ({ company: name ?? '', title: title ?? '' })),
+    ...jobsOf(person).map(({ name, title }) => ({ company: name ?? '', title: title ?? '' })),
     ...(person.roles ?? []).filter((role) => byId.has(role.counterparty)).map((role) => ({ company: byId.get(role.counterparty), title: role.title ?? '' })),
   ];
 };

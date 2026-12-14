@@ -24,6 +24,7 @@ import { holdRender } from './holdrender.js';
 import { dayKey, dayLabel } from './days.js';
 import { conversations } from './conversations.js';
 import { seriesHeads } from './chathead.js';
+import { telegramPeople } from './contactlinks.js';
 import { personThreads } from './personthreads.js';
 import { waitingCount } from './queue.js';
 import { convFilter } from './convfilter.js';
@@ -39,7 +40,7 @@ const OLD_MODES = { cases: 'conversations', messages: 'feed' }; // views saved b
 const DEFAULT_CONVERSATIONS = { queue: { since: '2026-11-13T00:00:00Z', snooze: { minutes: [15, 60, 180], noon: { hour: 12, until_hour: 11 }, evening: { hour: 18, until_hour: 17 },
   tomorrow_day: { hour: 13, from_hour: 17 }, morning: { hour: 9 } } } };
 
-export function setupFeed({ notify, onQueue, limits, onRender = () => {}, onOpenTask = () => {}, onOpenConversation = () => {}, taskCard = () => null, quick = null, convQuick = null, onMoreLists = () => {}, projectActions = null, goalActions = null, filterActions = null, noteActions = null, onOpenNotes = () => {}, onEdit = null, onReview = null, onMorning = null, onWeek = null, calendar = () => null, calendarScreen = () => null }) {
+export function setupFeed({ notify, onQueue, limits, recipients = () => [], onRender = () => {}, onOpenTask = () => {}, onOpenConversation = () => {}, taskCard = () => null, quick = null, convQuick = null, onMoreLists = () => {}, projectActions = null, goalActions = null, filterActions = null, noteActions = null, onOpenNotes = () => {}, onEdit = null, onReview = null, onMorning = null, onWeek = null, calendar = () => null, calendarScreen = () => null }) {
   const scroller = document.querySelector('#messages');
   const list = document.querySelector('#feed-list');
   const historyState = document.querySelector('#history-state');
@@ -131,7 +132,7 @@ export function setupFeed({ notify, onQueue, limits, onRender = () => {}, onOpen
     const journal = await cachedJournal();
     const model = modelCache.get(journal.events, journal.generation, queued, limits);
     const { pending, projected, tasksById, aiOff, allChains } = model;
-    taskList = model.tasks; projectList = model.projects; peopleList = model.people; counterpartyList = model.counterparties;
+    taskList = model.tasks; projectList = model.projects; counterpartyList = model.counterparties;
     contextsAll = model.contexts; goalsAll = model.goals; reviewsAll = model.reviews; partsAll = model.parts; filtersAll = model.filters;
     proposalList = model.proposals; asked = model.asked; rechecks = model.rechecks; views = model.views; viewList = projected; convKeys = model.convKeys;
     const proposals = model.proposals;
@@ -149,8 +150,11 @@ export function setupFeed({ notify, onQueue, limits, onRender = () => {}, onOpen
     // The queue moves with the clock (snoozes, quiet days): rebuilt once a minute, or when the journal, the queue
     // settings (settings.js replaces them) or the archive switch changed; a tap in between reuses it.
     const convStamp = [Math.floor(now.getTime() / 60_000), showArchive];
-    if (convCache.model !== model || convCache.config !== queueConfig() || convCache.stamp?.join() !== convStamp.join()) {
+    const known = recipients();
+    if (convCache.known !== known || convCache.model !== model || convCache.config !== queueConfig() || convCache.stamp?.join() !== convStamp.join()) {
       convCache = { model, config: queueConfig(), stamp: convStamp, list: conversations(forQueue, taskList, { now, config: { ...queueConfig(), ai_off: aiOff }, keys: convKeys, questions: asked, proposals }) };
+      convCache.known = known;
+      peopleList = telegramPeople(model.people, known);
       convCache.threads = personThreads(convCache.list, peopleList);
     }
     convList = convCache.list;

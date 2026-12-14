@@ -71,6 +71,13 @@ export class TelegramUser {
   get qr(): string | null { return this.#qr; }
   // True while the session can send: the bot then leaves the replies to it.
   get ready(): boolean { return this.#ready; }
+
+  async visiblePhone(id: number): Promise<string | undefined> {
+    const directory = this.#directory;
+    if (!this.#ready || !directory) return;
+    const number = await directory.visiblePhone(id);
+    return this.#ready && this.#directory === directory ? number : undefined;
+  }
   // The signed-in Telegram user, or ''.
   get me(): string { return this.#me; }
 

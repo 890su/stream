@@ -728,6 +728,17 @@
               "additionalProperties": false,
               "properties": {
                 "op": { "enum": ["create", "update"] },
+                "profile": {
+                  "type": "object", "additionalProperties": false,
+                  "properties": {
+                    "given": { "type": "string", "maxLength": 120 },
+                    "family": { "type": "string", "maxLength": 120 },
+                    "organizations": { "type": "array", "items": {
+                      "type": "object", "additionalProperties": false,
+                      "properties": { "name": { "type": "string", "maxLength": 200 }, "title": { "type": "string", "maxLength": 200 } }
+                    } }
+                  }
+                },
                 "link": {
                   "description": "Owner-only, standalone update. Other is a person, message proves a direct chat, target names a decision to undo.",
                   "type": "object", "required": ["action"], "additionalProperties": false,
@@ -754,6 +765,8 @@
                   "properties": {
                     "account": { "type": "string", "minLength": 3, "maxLength": 254 },
                     "identity": { "type": "string", "minLength": 1, "maxLength": 300 },
+                    "given": { "type": "string", "maxLength": 120 },
+                    "family": { "type": "string", "maxLength": 120 },
                     "deleted": { "type": "boolean" },
                     "duplicates": { "type": "array", "items": { "type": "string", "format": "uuid" } },
                     "organizations": {

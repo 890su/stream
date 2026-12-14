@@ -3,7 +3,7 @@
 import { makeCorrection } from './shared.js';
 import { setupSelection } from './select.js';
 
-export function setupBulk(feed, composer, { correct, link, pickLink, notify }) {
+export function setupBulk(feed, composer, { correct, link, pickLink, notify, forward }) {
   const each = (views, op) => Promise.all(views.map((view) => correct(view, op)));
   // The tag row acts on the selection: link (one topic, or the picker for one message), unlink, toggle a tag.
   let selection;
@@ -37,6 +37,7 @@ export function setupBulk(feed, composer, { correct, link, pickLink, notify }) {
       stateOf: (tag) => selection.selected().every((view) => view.tags.includes(tag)),
     }),
     actions: {
+      forward,
       copy: async (views) => {
         try { await navigator.clipboard.writeText(views.map((view) => view.text).filter(Boolean).join(String.fromCharCode(10, 10))); notify(`Скопировано: ${views.length}`); }
         catch { notify('Не удалось скопировать: браузер не дал доступ к буферу обмена'); }

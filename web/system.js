@@ -236,5 +236,5 @@ export function setupSystem({ notify, onTrack }) {
   document.querySelector('#system-close').onclick = () => dialog.close();
   dialog.addEventListener('close', stopQr);
   document.querySelector('#system-refresh').onclick = render;
-  return { open: () => { dialog.showModal(); render(); }, retry: retryAction, cancelSend };
+  return { call, open: () => { dialog.showModal(); render(); }, retry: retryAction, cancelSend };
 }

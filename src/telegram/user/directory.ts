@@ -1,3 +1,4 @@
+// Resolve personal Telegram profiles and chat metadata available to the signed-in account.
 import type { ChatInfo, Names, TdObject, TgApi } from './types.ts';
 
 // What the session knows about chats and people, asked from TDLib once and kept for a while (names change rarely).
@@ -26,6 +27,17 @@ export class Directory implements Names {
     const user = await this.#api.invoke({ _: 'getUser', user_id: id });
     this.#people.set(id, { at: Date.now(), user });
     return user;
+  }
+
+  // Only private peers already present in the owner's correspondence. Never parse shared contact cards.
+  async visiblePhone(id: number): Promise<string | undefined> {
+    if (!Number.isSafeInteger(id) || id <= 0 || id === this.#me || id === SERVICE_USER) return;
+    try {
+      const user = await this.person(id);
+      if (user.type?._ !== 'userTypeRegular' || user.id !== id) return;
+      const number = String(user.phone_number ?? '').replace(/^\+/, '');
+      return /^[1-9]\d{5,14}$/.test(number) ? '+' + number : undefined;
+    } catch { return undefined; }
   }
 
   async user(id: number): Promise<string> { try { return fullName(await this.person(id)); } catch { return ''; } }

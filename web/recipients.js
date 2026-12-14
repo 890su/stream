@@ -11,7 +11,7 @@ const GROUP = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8.
 
 const short = (account) => accountTitle(account).replace(/^Telegram\s*/, '');
 const readCache = () => { try { return JSON.parse(localStorage.getItem(CACHE) ?? '[]'); } catch { return []; } };
-const writeCache = (list) => { try { localStorage.setItem(CACHE, JSON.stringify(list)); } catch { /* private mode: the list is fetched again */ } };
+const writeCache = (list) => { try { localStorage.setItem(CACHE, JSON.stringify(list.map(({ phone, ...item }) => item))); } catch { /* private mode: the list is fetched again */ } };
 
 export function createRecipients({ getViews, notify, queue, onChange }) {
   let list = readCache();

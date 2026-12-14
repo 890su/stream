@@ -35,6 +35,20 @@ async function ready(api: FakeTg) {
 }
 const waitReady = async (f: F) => waitFor(() => status(f)?.state === 'ok');
 
+test('the owner directory returns the visible number for an existing private chat without rewriting history', async () => {
+  const { f, api } = await session();
+  try {
+    await ready(api);
+    await waitReady(f);
+    api.answers.set('getUser', (r) => ({ id: r.user_id, first_name: 'Тест', type: { _: 'userTypeRegular' }, phone_number: '12025550129' }));
+    api.emit({ _: 'updateNewMessage', message: text(121) });
+    await waitFor(() => tgEvents(f).length === 1);
+    const result = await (await f.request('/api/recipients')).json() as { recipients: { phone?: string }[] };
+    assert.equal(result.recipients[0]?.phone, '+12025550129');
+    assert.ok(!JSON.stringify(tgEvents(f)).includes('12025550129'));
+  } finally { await f.stop(); }
+});
+
 test('sign-in by QR: parameters, the QR image, the password, then ready', async () => {
   const { f, api } = await session();
   try {

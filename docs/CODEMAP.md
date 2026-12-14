@@ -50,7 +50,7 @@ the device (`web/projection.js`, `web/taskfold.js`, `web/conversations.js`) — 
 | `secrets.ts` | `/api/secrets`: the keys of the System screen — list what is set (never a value), set one, remove one | `secretsRoute` |
 | `connectors.ts` | the connections running in the server — Telegram bots, WhatsApp clients, the triage, Google — started, stopped and restarted by keys and switches; switching is written to the feed | `createConnections` |
 | `google.ts` | Google Calendar routes and signed OAuth callback shared with Google Contacts; distinct grants and token stores; calendar events for «План», show/hide, disconnect and health | `createGoogle` |
-| `google-contacts.ts` | Google Contacts account setup (accounts told apart by e-mail, no side) and read-only polling; prepares and commits imports and publishes new journal events | `createGoogleContacts` |
+| `google-contacts.ts` | Google Contacts account setup (accounts told apart by e-mail, no side) and polling. Serializes per-account sync confirmations and publishes new journal events | `createGoogleContacts` |
 | `telegramuser.ts` | `/api/telegram-user/<account>/qr` (the sign-in QR as a PNG) and `/password` (the cloud password, once, never kept) | `telegramUserRoute` |
 | `whatsapp.ts` | `/api/whatsapp/<account>/qr`: the linking QR as a PNG while WhatsApp waits (System screen) | `whatsappQr` |
 | `system.ts` | `/api/system`, retries, trust; state notes | `system`, `stateChanged`, `actionChanged`, `watchSilence` |
@@ -92,6 +92,7 @@ the device (`web/projection.js`, `web/taskfold.js`, `web/conversations.js`) — 
 | `types.ts` | the narrow shapes the rest works with (`WaSocket`, `WaMessage`, `WaItem`) | types |
 | **google/** (deploy/GOOGLE.md) | Google Calendar and Contacts using the owner's Google client | |
 | `people.ts` | Google Contacts read client (P7 stage 2): complete paginated change sets, deletion notices, and full sync after cursor expiration | `readContactChanges` |
+| `contact-sync.ts` | Compare an existing Google contact and a source record. Validate `contracts/contact-sync.schema.json`, gate PATCH by grant and fresh source etag, append selected imports. Tests in `test/contact-sync.test.ts` | `compareContact`, `syncContact` |
 | `contact-import.ts` | matches Google copies by identity, phone or email; guards manual fields and produces contact changes and candidates for review | `planGoogleImport` |
 | `src/store/google-contacts.ts` | per-account cursors and source copies; JournalStore commits them with derived contact events in a single transaction | `GoogleContactStore` |
 | `oauth.ts` | signed state, sign-in URL, code → tokens, refresh tokens per account in the data volume (mode 600), access tokens cached; revoked → `NeedsLogin` | `GoogleAccounts`, `authUrl`, `exchangeCode`, `signState` |
@@ -160,10 +161,11 @@ the device (`web/projection.js`, `web/taskfold.js`, `web/conversations.js`) — 
 | `conversationkey.js` | shared, original channel key of one event before conversation splitting and note links, `conversationOf` |
 | `personthreads.js` | Group unambiguous private chats for both lists. Resolve original keys to full history and derive separate anchors for read, archive, snooze and undo. Covered by `test/personthreads.test.ts` |
 | `channelpicker.js` | Concrete recipient routes, local preference per contact, account and address selector for the open conversation. Uses existing phone channels, Telegram recipients and configured mailboxes. |
-| `contactlinks.js` | shared pure contact grouping, reversible decisions, duplicate evidence, chat ownership and direct message checks. Used by the server and PWA |
+| `contactlinks.js` | shared pure contact grouping, reversible decisions, duplicate evidence, chat ownership, visible Telegram phone matching and direct message checks. Used by the server and PWA |
 | `contactdialog.js` | manual comparison, choice of main name, distinct pairs, private chat assignment from either side and undo. Opened from the directory, chat and person card |
 | `counterpartyline.js` | «Контрагент» / «Кто контрагент?» in task details: options, «+ Создать» by the hint, «+ Новый» (organization or address, side), linking the author with a job title |
-| `personcard.js` / `counterpartycard.js` | the directory's cards in the right panel: fields edited in place, job titles, open tasks; side and archive of a counterparty |
+| `personcard.js` / `counterpartycard.js` | Directory cards and related tasks. Person scopes include role and message matches, with active, completed and all views. |
+| `contactprofile.js` / `contactsync.js` | Structured source editing, field diff and selected one-way transfers in either direction between a source and an existing Google contact. |
 | `projects.js` | pure: projects from `project_change` (`foldProjects`: also `goal`, `start`, `due`, `someday`, `context`), `isInactive` (someday or a start ahead), tree with counts, scope, sections of a project, next actions (`markNext` sets `task.next`, `task.projectTitle`; none in an inactive project) |
 | `projectview.js` / `projectpanel.js` | one project's header (kind, status, «Нет следующего шага», «Изменить») and section heads with «+»; the project tree in the left panel and «Проект» in task details |
 | `checklist.js` | checklist editing, circled add button and «Отдельной задачей» |
@@ -270,8 +272,8 @@ the device (`web/projection.js`, `web/taskfold.js`, `web/conversations.js`) — 
 | `composercontext.js` | derive task fields from the selected view and filter; verify membership, fall back to review for ambiguous conditions |
 | `composeractions.js` | unified create/send click and hold menu; future local datetime picker |
 | `composer.js` / `draftfiles.js` | contextual input: text, voice, tags, recipient (`chooseMany` — several chats), modes (reply, edit, continue); attachments of the draft (checks, previews) |
-| `forward.js` | pure forwarding task resolution, related channels, directory search, outbound copy with source `payload.ref` and task linkage; never changes the composer draft |
-| `forwardsheet.js` / `forward.css` | forwarding modal: preview, contact search, task selector when ambiguous, explicit channel and send confirmation, inline errors and paging |
+| `forward.js` | forwarding task resolution, same-person and counterparty routes, related channels, directory search, resumable in-dialog selections and outbound copy with source `payload.ref` and task linkage; never changes the composer draft |
+| `forwardsheet.js` / `forward.css` | forwarding modal for one or more texts. Preview, contacts, counterparty and task channels, destination confirmation and partial progress |
 | `outsend.js` | send to one or several chats: per-chat checks, `broadcastEntries` (one entry per chat, shared `outbound.broadcast`), `sendToChats` |
 | `outbound.js` | pure: reply data for Telegram (24 h window), Viber, WhatsApp and SMS (by phone only, `phoneAnswerable`; an SMS is sent by the phone companion) |
 | `tagrow.js` / `suggest.js` | tags in the row above the input (`ordered()` for the link window); with `input_suggestions` off in `registry/tags.json` only what the owner chose is shown; tag suggestions |

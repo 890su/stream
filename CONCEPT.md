@@ -166,12 +166,21 @@ to do. Messages link them: a task references messages (`add` / `remove`), and a 
 its messages. One conversation can hold several tasks; one task can span several conversations (a client's
 request and the job given to a partner).
 
+**Working contact card (2026-12-14, P7).** For existing private Telegram chats, use a visible phone
+from the owner's session to resolve a single directory owner. Explicit Telegram links take priority.
+Shared numbers, conflicting phones and groups never imply a match. This derived association creates no
+merge and is recomputed when the directory or Telegram data changes. Edit names, employment and
+addresses on the source card in Stream. Google sync is two-way for linked cards. Keep reading existing accounts. An owner with a write grant
+can compare an individual source with Google and choose the direction for each differing field. Add new IDs as user-defined Telegram values without deleting existing IDs. No silent push, account fan-out, delete or merge in Google.
+Recheck the source and version on confirmation. Preserve unrelated custom fields and original labels. View active,
+completed or all non-trashed tasks linked by a role or correspondence with the person.
+
 **Manual address book (2026-12-13, P7).** Stream can present several source records as one person.
 The owner compares two cards, chooses the main name and confirms a merge, or marks them as different
 people. Matching normalized addresses or a Google duplicate hint only suggest a comparison. The owner
 can also find any two records manually. The combined card keeps source names, fields, organizations,
 tasks and note references. Edit each source separately. Undo removes one specific decision by event id.
-The Google importer still reads the original records. No write to Google, AI or outbound action.
+The Google importer still reads the original records. Merging alone never writes to Google or sends anything.
 
 An unassigned private chat can be linked to an existing person from either side. An ambiguous address
 needs an explicit choice in the chat. Binding uses the actual channel key and an existing message,
@@ -350,8 +359,7 @@ and lets the panel reach down to the keyboard, so the results stay in sight; whi
 each contact with the company and job and finds
 them by name, company, job, address, e-mail or number; the person card starts with a call and a first message (SMS,
 WhatsApp, Viber) per number and the contact's chats; a company the name already carries is not repeated. A contact Google knows only by a company is shown under that
-name. Next steps: the Google accounts both ways («Где хранится»; an account is told apart by its name — the e-mail — not by a PL / BY side, any number of them), phone
-contacts, the task card for partners. Until then a "person" from chats is also a minimal record (name, Telegram user
+name. Google accounts sync individually («Где хранится»; an account is told apart by its name — the e-mail — not by a PL / BY side, any number of them). Phone contacts and the task card for partners remain separate work. Until then a "person" from chats is also a minimal record (name, Telegram user
 id, number). Matching by content: one
 candidate — linked; two or three — offered to choose; ambiguous or not found — stored as said (name or number);
 an unknown number creates a new person.
@@ -1299,6 +1307,11 @@ before: four rows over the messages, three under them, a row of icons under ever
   («→ Анна Тестова · TG PL») · ✨ · send or voice. The tile of the interlocutor shows only when there is a choice
   (two chats or more) or the reply is switched off (a tap on the chosen tile); the tag row only when it carries chips.
 
+**Forward selected messages** (2026-12-14). Offer other routes to the current person, the selected
+task's or person's counterparty and its contacts, neighboring chats and directory search. Choose one
+explicit account and destination. Show all selected texts and confirm once. Queue separate copies in time
+order, stop on a failure, never repeat already queued copies on retry. Do not silently link unrelated tasks.
+
 **Forward a message** (2026-12-04): «Переслать» opens a modal with contact search, the source text preview and the other chats linked to the source message's task. Show each channel/account explicitly, without merging BY/PL. A source's direct task links take priority over the conversation's current task; multiple tasks offer a selector. The source chat itself is excluded. Without a task show a clear empty state and contact search. Search uses the existing directory matching (name, company, job, number, address, email); a contact without a usable channel remains visible with an explanation. Selection alone does not send: the owner confirms «Переслать». No unsent composer draft is replaced.
 
 Forwarding creates a new owner text event for the chosen channel, retaining the current edited text and Stream rich document; `payload.ref` (type `event`) points to its source, without making a reply or cross-chat continuation. The outgoing copy is added to the selected task, so a newly found contact's chat becomes a task chat. The original journal entry stays unchanged. Native messenger forwarding metadata is not promised across different channels. Current outbound connectors deliver text only: media is never silently discarded and the modal explains that attachment forwarding is unavailable. Window/phone restrictions and delivery errors use the existing outbound checks. A failed task-link write after a queued send must not invite sending the message again.
@@ -1635,7 +1648,7 @@ questions, «Не учтено»), week (forgotten things resurfacing, client pr
 
 ## 11. Open questions
 
-- Contact and counterparty directory (P7): the journal directory and read-only Google import exist;
-  owner acceptance, two-way writes, phone contacts and overlap with iCRM remain open — `PLAN.md`.
+- Contact and counterparty directory (P7): journal directory, Google import and field-level sync on request.
+  Owner acceptance, phone contacts and overlap with iCRM remain open — `PLAN.md`.
 - Planfix: a plan with API access for the mirror (P14 stage 7).
 - The naserwis.pl Google profile: is it verified and since when (for reviews).

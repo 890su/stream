@@ -187,12 +187,21 @@ function setupMessageActions(feed, composer, config, openNote) {
     await link(view, target.id);
     notify('Связано', { label: 'Отменить', run: () => correct(view, 'unlink') });
   } });
-  bulk = setupBulk(feed, composer, { correct, link, pickLink, notify });
+  const forward = (views) => openForwardSheet(views, {
+    pageSize: config.default_page_size, tasks: feed.tasks, conversations: feed.conversations,
+    people: feed.people, counterparties: feed.counterparties, known: composer.knownRecipients,
+    taskId: () => details?.taskOpen() ? details.current()?.id : null, notify, latest: feed.view,
+    send: (source, chat, taskId, feedback) => composer.forward(source, chat, taskId, feedback),
+  });
+  bulk = setupBulk(feed, composer, { correct, link, pickLink, notify, forward });
   const contacts = setupContactDialog({ feed, composer, notify, pageSize: config.default_page_size });
   chatView = setupChatView({ feed, composer, correct, notify, goTo: (key) => goView?.('conversations', key), addToTask: (id, button, options) => details.addToTask(id, button, options), openTask: (id) => details.openTask(id), openPerson: (id) => details.openPerson(id), openCounterparty: (id) => details.openCounterparty(id),
     choosePerson: contacts.choosePerson, convQuick: convActions, queueConfig: () => feed.queueConfig() });
   details = setupDetails({ feed, composer, notify, doneCards, config, quick: taskQuick, onRender: () => viewSwitch?.update(), openConversation: (key) => goView?.('conversations', key),
-    reach: { contacts, openChat: (key) => contactReach.openConversation(key), writeTo: (chat) => contactReach.writeTo(chat) },
+    reach: { contacts, google: async (...args) => {
+      if (!await synchronize()) throw new Error('Сначала дождитесь сохранения изменений Stream');
+      return system.call(...args);
+    }, openChat: (key) => contactReach.openConversation(key), writeTo: (chat) => contactReach.writeTo(chat) },
     // The right panel follows the centre (contextpanel.js): the open chat's context and acts, a note edited in place.
     context: () => ({ mode: feed.mode(), conversation: feed.mode() === 'conversations' ? feed.conversation() : null }),
     chat: { quick: () => convActions, writeTo: (chat) => chatView.writeTo(chat) || contactReach.writeTo(chat), person: () => chatView?.person(), leave: () => chatView?.leave() }, openNote });
@@ -251,18 +260,7 @@ function setupMessageActions(feed, composer, config, openNote) {
       else if (op === 'edit') composer.edit(view);
       else if (op === 'history') details.openMessage(view.id);
       else if (op === 'continue') composer.proceed(view);
-      else if (op === 'forward') openForwardSheet(view, {
-        pageSize: config.default_page_size, tasks: () => feed.tasks(), conversations: () => feed.conversations(),
-        people: () => feed.people(), counterparties: () => feed.counterparties(),
-        taskId: () => details?.taskOpen() ? details.current()?.id : null, notify,
-        send: (source, chat, taskId, feedback) => {
-          const latest = feed.view(source.id);
-          if (!latest || latest.deleted || JSON.stringify([latest.text, latest.richText, latest.event.payload.media]) !== JSON.stringify([source.text, source.richText, source.event.payload.media])) {
-            const message = 'Сообщение изменилось — откройте пересылку снова'; notify(message); feedback(message); return false;
-          }
-          return composer.forward(latest, chat, taskId, feedback);
-        },
-      });
+      else if (op === 'forward') forward([view]);
       else if (op === 'unlink-next') {
         const next = feed.nextLinked(view.id);
         if (!next) return;
@@ -318,7 +316,7 @@ async function main() {
   const reviews = setupReviews({ config, feed: () => feedRef, details: () => details, act: (...args) => quick?.act(...args), queue: (entry) => composerRef.queue(entry), notify,
     openGoal: async (id) => { viewStore.replace({ when: 'all', whose: 'all', where: { goal: id } }); await goView?.('tasks'); } });
   const filterActions = { patch: (...args) => filterTools?.patch(...args), edit: (filter) => filterTools?.edit(filter) };
-  const feed = setupFeed({ notify, onQueue, filterActions, limits: config, onOpenTask: (id) => details.openTask(id), onOpenConversation: (key) => goView?.('conversations', key),
+  const feed = setupFeed({ notify, onQueue, recipients: () => composerRef?.knownRecipients() ?? [], filterActions, limits: config, onOpenTask: (id) => details.openTask(id), onOpenConversation: (key) => goView?.('conversations', key),
     quick: quickRef, convQuick: convQuickRef, onMoreLists: () => drawer?.open('tasks'), onEdit: () => taskMoves?.enter(),
     onOpenNotes: () => goView?.('notes'),
     onReview: () => reviews.evening(), onMorning: () => reviews.morning(), onWeek: () => reviews.week(), calendar: () => details?.calendar, calendarScreen: () => calendarScreen,
@@ -516,8 +514,17 @@ async function main() {
     tabs: { index: () => 0, count: () => 1, go: async () => {} },
     openRight: () => details.reopen() }); // what belongs to the centre, or the card open there
   window.addEventListener('queue-change', () => feed.render().catch((error) => notify(error.message)));
+  let pendingContacts;
+  const refreshContacts = () => {
+    pendingContacts ??= composer.loadRecipients().then(() => feed.render({ quiet: true })).finally(() => { pendingContacts = null; });
+    return pendingContacts;
+  };
   const live = startFeedUpdates({ feed, notify, getToken: () => getSetting('ownerToken'),
-    updated: () => composer.refreshTags(), interval: config.feed_refresh_ms });
+    updated: (event) => {
+      composer.refreshTags();
+      const tg = event?.payload?.data?.telegram;
+      if (tg?.chat_type === 'private' && !composer.knownRecipients().some((c) => c.key === tg.account + '|' + tg.chat_id)) void refreshContacts();
+    }, interval: config.feed_refresh_ms });
   await setupSettings(config, feed, () => live.reconnect(), { notify, drawer: () => drawer, system: () => system, updateFilter, openFeed: () => openFeed(),
     refreshNow: () => refreshNow({ synchronize, live, feed, notify, token: () => getSetting('ownerToken') }) });
   await registerWorker(feed, composer, notify);
@@ -526,7 +533,8 @@ async function main() {
   startSync(config, notify);
   await feed.refresh();
   composer.refreshTags(); // frequent tags are known once the feed is loaded
-  composer.loadRecipients();
+  void refreshContacts();
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && navigator.onLine) void refreshContacts(); });
   // The pulse counts time (waiting hours, minutes in work, midnight): redraw it each minute while it is on screen.
   setInterval(() => {
     if (document.hidden) return;

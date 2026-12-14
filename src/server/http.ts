@@ -190,7 +190,19 @@ export function createApp({ store, ownerToken, phoneToken, viberToken, telegram,
           if (mail && await mail.route(request, response, url)) return;
           throw new HttpError(404, 'Почта на этом сервере не настроена');
         }
-        if (url.pathname === '/api/recipients' && request.method === 'GET') { json(response, 200, { recipients: store.recipients.list(), sessions: sessions.filter((item) => item.ready).map((item) => item.account) }); return; }
+        if (url.pathname === '/api/recipients' && request.method === 'GET') {
+          const recipients = store.recipients.list();
+          const active = sessions.filter((item) => item.ready);
+          await Promise.all(active.map(async (session) => {
+            for (const chat of recipients) {
+              if (chat.group || chat.account !== session.account || !/^\d+$/.test(chat.chat_id)) continue;
+              const phone = await session.visiblePhone(Number(chat.chat_id));
+              if (phone) chat.phone = phone;
+            }
+          }));
+          json(response, 200, { recipients, sessions: active.map((item) => item.account) });
+          return;
+        }
         if (url.pathname === '/api/events') return await events(request, response, url, store, live, (event) => {
           // A directive tag on a message already triaged, or my answer in words to the AI's question: the session goes to
           // the AI again at once, once per that event (with the answer as my order).

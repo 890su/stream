@@ -7,7 +7,7 @@ const MAX_DELAY_MS = 30000;
 export function startFeedUpdates({ feed, getToken, notify, updated, interval, subscribe = startLive, schedule = setInterval }) {
   const live = subscribe({
     getToken,
-    onEvent: (event) => feed.receive(event).then(updated).catch((error) => { notify(error.message); return feed.refresh(); }),
+    onEvent: (event) => feed.receive(event).then(() => updated(event)).catch((error) => { notify(error.message); return feed.refresh(); }),
     onConnect: () => feed.refresh(),
   });
   schedule(() => {

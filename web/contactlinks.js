@@ -100,9 +100,44 @@ export function chatOwners(people) {
   return map;
 }
 
+// Profile numbers are evidence, not saved bindings. Do not infer identity through a shared or overridden number.
+export function telegramPeople(people, recipients) {
+  const phones = new Map();
+  for (const chat of recipients) {
+    if (chat.group || !/^\d+$/.test(chat.chat_id) || !/^\+[1-9]\d{5,14}$/.test(chat.phone)) continue;
+    const key = 'tg:' + chat.chat_id;
+    if (!phones.has(key)) phones.set(key, new Set());
+    phones.get(key).add('tel:' + chat.phone);
+  }
+  if (!phones.size) return people;
+  const owners = chatOwners(people);
+  const links = new Map();
+  for (const [key, numbers] of phones) {
+    if (owners.has(key) || numbers.size !== 1) continue;
+    const [point] = numbers;
+    const person = owners.get(point);
+    if (!person || person.bound?.includes(point)) continue;
+    if (!links.has(person)) links.set(person, []);
+    links.get(person).push({ key, phone: point.slice(4) });
+  }
+  return people.map((p) => links.has(p) ? { ...p, telegramMatches: links.get(p),
+    points: [...p.points, ...links.get(p).map((link) => link.key)] } : p);
+}
+
 export function chatPerson(people, chat) {
   if (!chat || chat.group) return null;
   return chatOwners(people).get(chat.key) ?? null;
+}
+
+export function jobsOf(person) {
+  return sourceCards(person).flatMap((source) => source.profile?.organizations ??
+    (source.google ?? []).filter((copy) => !copy.deleted).flatMap((copy) => copy.organizations ?? []));
+}
+
+export function nameParts(person) {
+  const name = person.profile?.given !== undefined || person.profile?.family !== undefined ? person.profile
+    : person.google?.find((copy) => !copy.deleted && (copy.given || copy.family));
+  return name ? { given: name.given ?? '', family: name.family ?? '' } : { given: person.name, family: '' };
 }
 
 export function personForPoint(party, people) {

@@ -7,13 +7,14 @@ import { linkedPeople, personForPoint } from '../../web/contactlinks.js';
 
 export interface Role { counterparty: string; title: string }
 interface GoogleSource {
-  account: string; identity: string; deleted: boolean; duplicates?: string[]; organizations?: { name?: string; title?: string }[];
+  account: string; identity: string; given?: string; family?: string; deleted: boolean; duplicates?: string[]; organizations?: { name?: string; title?: string }[];
 }
 export interface Person {
   id: string; name: string; phones: string[]; emails: string[]; telegram: string[]; addresses: string[]; note: string;
   status: 'active' | 'deleted'; roles: Role[]; points: string[]; createdAt: string;
   emailLabels?: Record<string, string>; // a short mark per address (CONCEPT.md §8.5)
   google?: GoogleSource[];
+  profile?: Pick<GoogleSource, 'given' | 'family' | 'organizations'>;
 }
 export interface Counterparty { id: string; kind: 'org' | 'address'; title: string; address: string; side: 'pl' | 'by' | null; taxId: string; status: 'active' | 'archived'; emails?: string[]; emailLabels?: Record<string, string> }
 
@@ -42,6 +43,7 @@ export function sourcePeople(events: JournalEvent[]): Person[] {
       people.set(id, person);
     }
     for (const key of ['name', 'note', 'status', 'roles', ...LISTS] as const) if (change[key] !== undefined) (person as any)[key] = change[key];
+    if (change.profile) person.profile = { ...person.profile, ...change.profile };
     if (change.email_labels !== undefined) person.emailLabels = change.email_labels;
     if (change.google && event.source === 'google_contacts') {
       const next = change.google as GoogleSource;

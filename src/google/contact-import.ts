@@ -18,7 +18,7 @@ const phonePoint = (raw: string) => {
 };
 const nameKey = (name: string) => name.toLocaleLowerCase('ru').replace(/\s+/g, ' ').trim();
 
-function fieldsOf(contact: GoogleContact): ContactFields {
+export function fieldsOf(contact: GoogleContact): ContactFields {
   const name = clean(contact.names?.find(({ displayName }) => displayName)?.displayName, 120).replace(/[\r\n]+/g, ' ');
   return {
     ...(name ? { name } : {}),
@@ -55,7 +55,7 @@ function journalChange(id: string, data: ContactFields, account: string, copy: G
     id: randomUUID(), schema_version: 1, source: 'google_contacts', author: 'system', ts: now, kind: 'contact_change',
     payload: { ref: { type: 'person', id }, data: { contact: {
       op: create ? 'create' : 'update', ...data,
-      google: { account, identity: copy.identity, deleted: copy.deleted, duplicates: copy.duplicates ?? [], organizations: copy.organizations ?? [] },
+      google: { account, identity: copy.identity, ...(copy.given || copy.family ? { given: copy.given, family: copy.family } : {}), deleted: copy.deleted, duplicates: copy.duplicates ?? [], organizations: copy.organizations ?? [] },
     } } },
   };
 }
@@ -117,7 +117,7 @@ export function planGoogleImport(account: string, changes: ContactChanges, exist
       .filter(({ name, title }) => name || title);
     const copy: GoogleCopy = { identity, resourceName: contact.resourceName, personId, fields, deleted: false, duplicates,
       etag: contact.metadata?.sources?.find(({ type }) => type === 'CONTACT')?.etag ?? contact.etag,
-      organizations };
+      given: clean(contact.names?.[0]?.givenName, 120), family: clean(contact.names?.[0]?.familyName, 120), organizations };
     const siblings = byPerson.get(personId) ?? [];
     const accepted: ContactFields = {};
     if (person) {
@@ -130,7 +130,7 @@ export function planGoogleImport(account: string, changes: ContactChanges, exist
       }
     }
     if (isNew) Object.assign(accepted, fields, { name: fields.name || fields.phones?.[0] || fields.emails?.[0] || 'Без имени' });
-    if (!previous || previous.deleted || Object.keys(accepted).length || !equal(previous.organizations, organizations)) {
+    if (!previous || previous.deleted || Object.keys(accepted).length || (previous.given ?? '') !== copy.given || (previous.family ?? '') !== copy.family || !equal(previous.organizations, organizations)) {
       journal.push(journalChange(personId, accepted, account, copy, isNew, now));
     }
     updates.push(copy);
