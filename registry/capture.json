@@ -3,8 +3,8 @@
   "max_media_bytes": 67108864,
   "max_share_bytes": 68157440,
   "default_page_size": 50,
-  "contact_profile": { "given": "Имя", "family": "Фамилия", "organizations": "Организации и должности" },
-  "contact_sync": { "names": "Имя и фамилия", "organizations": "Организации и должности", "phoneNumbers": "Телефоны", "emailAddresses": "Почта", "addresses": "Адреса", "userDefined": "Telegram" },
+  "contact_profile": { "given": "Имя", "family": "Фамилия", "organizations": "Организации и должности", "google_destination": "Сохранить в" },
+  "contact_sync": { "names": "Имя и фамилия", "organizations": "Организации и должности", "phoneNumbers": "Телефоны", "emailAddresses": "Почта", "addresses": "Адреса", "userDefined": "Telegram", "biographies": "Заметка" },
   "contact_links": {
     "merge": ["other"],
     "distinct": ["other"],

@@ -63,8 +63,6 @@ function chip(tag, info, text, label) {
 export function contactActions(person, ctx) {
   const reach = reachOptions(person, ctx.conversations ?? [], ctx.counterparties, ctx.people);
   const nodes = [];
-  const work = contactWork(person, ctx.counterparties);
-  if (work) nodes.push(element('p', 'reach-work', work));
   for (const { number, chats } of reach.numbers) {
     const chips = element('div', 'chips reach-chips');
     const call = chip('a', { key: 'phone', glyph: 'call' }, 'Позвонить', `Позвонить ${number}`);
@@ -76,7 +74,9 @@ export function contactActions(person, ctx) {
       node.onclick = () => ctx.writeTo?.(item);
       return node;
     }));
-    nodes.push(element('p', 'picker-section', number), chips);
+    const row = element('div', 'person-phone');
+    row.append(element('strong', 'person-number', number), chips);
+    nodes.push(row);
   }
   // Letters (CONCEPT.md §8.5): the person's addresses and those of their companies, each with its mark.
   const targets = emailTargets(person, ctx.counterparties ?? []);
@@ -93,8 +93,10 @@ export function contactActions(person, ctx) {
       };
       chips.append(node);
     }
-    nodes.push(element('p', 'picker-section', 'Почта'), chips);
+    chips.className = 'person-mail';
+    nodes.push(element('h4', 'person-label', 'Почта'), chips);
   }
+  if (reach.conversations.length) nodes.push(element('h4', 'person-label', 'Чаты'));
   for (const item of reach.conversations) {
     const open = element('button', 'link-button card-link', `Открыть чат: ${item.title}`);
     open.type = 'button';

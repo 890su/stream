@@ -53,6 +53,9 @@ async function contactsBox({ call, notify, rerender }) {
       rerender();
     } catch (error) { notify(error.message); rerender(); }
   };
+  if (data.accounts.some((a) => a.writable) && !data.accounts.some((a) => a.primary)) {
+    nodes.push(element('p', 'system-detail', 'Выберите аккаунт для новых контактов. До выбора они сохраняются в Stream.'));
+  }
   for (const account of data.accounts) {
     const path = `/api/google/contacts/accounts/${encodeURIComponent(account.email)}`;
     const row = element('div', 'system-row connection');
@@ -65,7 +68,11 @@ async function contactsBox({ call, notify, rerender }) {
     nodes.push(row);
     const state = account.error || (account.pending ? 'Читаю контакты…' : account.syncedAt
       ? `Последнее чтение: ${new Date(account.syncedAt).toLocaleString('ru')}` : 'Ожидает первого чтения');
-    nodes.push(element('p', 'system-detail', state + (account.writable ? ' · Чтение и запись' : ' · Только чтение')));
+    nodes.push(element('p', 'system-detail', state + (account.writable ? ' · Синхронизация в обе стороны' : ' · Только чтение')));
+    if (account.primary) nodes.push(element('strong', 'system-detail', 'Для новых контактов'));
+    else if (account.writable) nodes.push(button('link-button system-google-connect', 'Сохранять новые контакты сюда',
+      () => mutate(path + '/primary', { method: 'POST' }, 'Новые контакты будут сохраняться в ' + account.email)));
+    if (account.queued) nodes.push(element('p', 'system-detail', 'Ожидают записи · ' + account.queued + (account.issue ? ' · ' + account.issue : '')));
   }
   nodes.push(button('link-button system-google-connect', 'Разрешить запись в Google Контакты', async () => {
     try { const { url } = await call('/api/google/contacts/connect?access=write'); location.href = url; } catch (error) { notify(error.message); }

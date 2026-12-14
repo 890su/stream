@@ -2,12 +2,14 @@
 import { randomUUID } from 'node:crypto';
 import type { JournalEvent } from '../contracts/validate.ts';
 import type { Person } from '../contacts/fold.ts';
+import { googleConfig } from '../config.ts';
 import { phoneNumber } from '../tasks/parties.ts';
 import type { ContactFields, GoogleCopy } from '../store/google-contacts.ts';
 import type { ContactChanges, GoogleContact } from './people.ts';
 
 const FIELDS = ['name', 'phones', 'emails', 'addresses', 'telegram', 'note'] as const;
 type Field = typeof FIELDS[number];
+type Pending = (id: string, key: string) => boolean;
 type SavedCopy = GoogleCopy & { account: string };
 const equal = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 const clean = (value: unknown, max: number) => typeof value === 'string' ? value.trim().slice(0, max) : '';
@@ -16,6 +18,11 @@ const phonePoint = (raw: string) => {
   const number = phoneNumber(raw);
   return number.replace('+', '').length >= 5 ? number : '';
 };
+function sameValue(key: Field, a: unknown, b: unknown) {
+  const cleanList = (raw: unknown) => Array.isArray(raw)
+    ? unique(raw.map((v) => key === 'phones' ? phoneNumber(v) || v : key === 'emails' ? v.toLowerCase() : v)) : raw;
+  return equal(cleanList(a), cleanList(b));
+}
 const nameKey = (name: string) => name.toLocaleLowerCase('ru').replace(/\s+/g, ' ').trim();
 
 export function fieldsOf(contact: GoogleContact): ContactFields {
@@ -50,7 +57,7 @@ function manualFields(events: JournalEvent[]) {
   return result;
 }
 
-function journalChange(id: string, data: ContactFields, account: string, copy: GoogleCopy, create: boolean, now: string): JournalEvent {
+export function journalChange(id: string, data: ContactFields, account: string, copy: GoogleCopy, create: boolean, now: string): JournalEvent {
   return {
     id: randomUUID(), schema_version: 1, source: 'google_contacts', author: 'system', ts: now, kind: 'contact_change',
     payload: { ref: { type: 'person', id }, data: { contact: {
@@ -60,7 +67,15 @@ function journalChange(id: string, data: ContactFields, account: string, copy: G
   };
 }
 
-export function planGoogleImport(account: string, changes: ContactChanges, existing: Person[], copies: SavedCopy[], events: JournalEvent[], now: string) {
+export function remoteCopy(contact: GoogleContact, identity: string, personId: string): GoogleCopy {
+  const organizations = (contact.organizations ?? []).map(({ name, title }) => ({ name: clean(name, 200), title: clean(title, 200) }))
+    .filter(({ name, title }) => name || title);
+  return { identity, resourceName: contact.resourceName, personId, fields: fieldsOf(contact), deleted: false,
+    etag: contact.metadata?.sources?.find(({ type }) => type === 'CONTACT')?.etag ?? contact.etag,
+    given: clean(contact.names?.[0]?.givenName, 120), family: clean(contact.names?.[0]?.familyName, 120), organizations };
+}
+
+export function planGoogleImport(account: string, changes: ContactChanges, existing: Person[], copies: SavedCopy[], events: JournalEvent[], now: string, pending: Pending = () => false) {
   const people = new Map(existing.filter(({ status }) => status !== 'deleted').map((person) => [person.id, { ...person }]));
   const manual = manualFields(events);
   const byPoint = new Map<string, Set<string>>();
@@ -113,21 +128,34 @@ export function planGoogleImport(account: string, changes: ContactChanges, exist
     const isNew = !previous && !person;
     const sameName = fields.name ? [...(byName.get(nameKey(fields.name)) ?? [])] : [];
     const duplicates = previous?.duplicates ?? (isNew ? unique([...matching, ...sameName]) : []);
-    const organizations = (contact.organizations ?? []).map(({ name, title }) => ({ name: clean(name, 200), title: clean(title, 200) }))
-      .filter(({ name, title }) => name || title);
-    const copy: GoogleCopy = { identity, resourceName: contact.resourceName, personId, fields, deleted: false, duplicates,
-      etag: contact.metadata?.sources?.find(({ type }) => type === 'CONTACT')?.etag ?? contact.etag,
-      given: clean(contact.names?.[0]?.givenName, 120), family: clean(contact.names?.[0]?.familyName, 120), organizations };
+    const copy: GoogleCopy = { ...remoteCopy(contact, identity, personId), duplicates, managed: previous?.managed };
+    const organizations = copy.organizations!;
     const siblings = byPerson.get(personId) ?? [];
-    const accepted: ContactFields = {};
+    const accepted: ContactFields & { profile?: Person['profile'] } = {};
     if (person) {
       for (const key of FIELDS) {
         const next = fields[key];
-        if (next === undefined || equal(next, person[key]) || manual.get(personId)?.has(key)) continue;
+        const field = googleConfig.contact_fields[key]!;
+        if (pending(personId, field) || next === undefined || sameValue(key, next, person[key])) continue;
+        const shared = previous?.managed?.includes(field) && sameValue(key, person[key], previous.fields[key]);
+        if (manual.get(personId)?.has(key) && !shared) continue;
         const otherValue = siblings.some((item) => item.account !== account && !item.deleted && item.fields[key]?.length
-          && !equal(item.fields[key], next));
-        if ((!person[key].length || equal(person[key], previous?.fields[key])) && !otherValue) Object.assign(accepted, { [key]: next });
+          && !sameValue(key, item.fields[key], next) && !sameValue(key, item.fields[key], previous?.fields[key]));
+        if ((!person[key].length || sameValue(key, person[key], previous?.fields[key])) && !otherValue) Object.assign(accepted, { [key]: next });
       }
+    }
+    if (person?.profile && previous) {
+      const profile: NonNullable<Person['profile']> = {};
+      if (!pending(personId, 'names') && previous.managed?.includes('names') && (accepted.name || person.name === fields.name)
+        && (previous.given !== copy.given || previous.family !== copy.family)) {
+        profile.given = copy.given || (!copy.family ? fields.name : '');
+        profile.family = copy.family;
+      }
+      if (!pending(personId, 'organizations') && previous.managed?.includes('organizations')
+        && (person.profile.organizations === undefined || equal(previous.organizations, person.profile.organizations)) && !equal(previous.organizations, organizations)) {
+        profile.organizations = organizations;
+      }
+      if (Object.keys(profile).length) accepted.profile = profile;
     }
     if (isNew) Object.assign(accepted, fields, { name: fields.name || fields.phones?.[0] || fields.emails?.[0] || 'Без имени' });
     if (!previous || previous.deleted || Object.keys(accepted).length || (previous.given ?? '') !== copy.given || (previous.family ?? '') !== copy.family || !equal(previous.organizations, organizations)) {

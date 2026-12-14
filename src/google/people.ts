@@ -6,6 +6,7 @@ export const CONTACT_FIELDS = 'metadata,names,phoneNumbers,emailAddresses,addres
 
 export interface GoogleContact {
   resourceName: string;
+  clientData?: { key: string; value: string }[];
   etag?: string;
   metadata?: {
     deleted?: boolean;
@@ -35,9 +36,9 @@ export interface ContactChanges {
 
 class ExpiredSyncToken extends Error {}
 
-async function readPages(fetch: Fetch, accessToken: string, syncToken?: string): Promise<ContactChanges> {
+async function readPages(fetch: Fetch, accessToken: string, syncToken?: string, mask = CONTACT_FIELDS): Promise<ContactChanges> {
   const url = new URL(CONNECTIONS);
-  url.searchParams.set('personFields', CONTACT_FIELDS);
+  url.searchParams.set('personFields', mask);
   url.searchParams.set('sources', 'READ_SOURCE_TYPE_CONTACT');
   url.searchParams.set('requestSyncToken', 'true');
   if (syncToken) url.searchParams.set('syncToken', syncToken);
@@ -63,6 +64,12 @@ async function readPages(fetch: Fetch, accessToken: string, syncToken?: string):
     seenPages.add(page.nextPageToken);
     url.searchParams.set('pageToken', page.nextPageToken);
   }
+}
+
+export async function findCreated(fetch: Fetch, token: string, key: string, marker: string) {
+  const page = await readPages(fetch, token, undefined, CONTACT_FIELDS + ',clientData');
+  const matches = page.contacts.filter((c) => c.clientData?.some((d) => d.key === key && d.value === marker));
+  return matches.length === 1 ? matches[0] : undefined;
 }
 
 export async function readContactChanges(fetch: Fetch, accessToken: string, syncToken?: string): Promise<ContactChanges> {

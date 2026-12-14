@@ -9,7 +9,9 @@ import { planGoogleImport } from '../google/contact-import.ts';
 import { sourcePeople } from '../contacts/fold.ts';
 import { HttpError } from './errors.ts';
 import { syncContact } from '../google/contact-sync.ts';
-import { captureConfig } from '../config.ts';
+import { accountOperation } from '../google/contact-account.ts';
+import { flushContacts, trackEdit } from '../google/contact-auto.ts';
+import { captureConfig, googleConfig } from '../config.ts';
 import { json, readBody } from './body.ts';
 
 export function createGoogleContacts({ store, live, accounts, fetch, configured, pollSeconds }: {
@@ -24,6 +26,28 @@ export function createGoogleContacts({ store, live, accounts, fetch, configured,
   const version = (email: string) => versions.get(email) ?? 0;
   const invalidate = (email: string) => versions.set(email, version(email) + 1);
 
+  const writable = () => accounts.list().map((a) => a.email).filter((email) => accounts.writable(email));
+  const destination = (allowed: string[]) => {
+    const chosen = service.queue.destination();
+    return chosen ? (allowed.includes(chosen) ? chosen : undefined) : allowed.length === 1 ? allowed[0] : undefined;
+  };
+  const access = async (email: string) => {
+    const current = version(email);
+    const token = await accounts.accessToken(email);
+    return { store, fetch, token, writable: accounts.writable(email), valid: () => current === version(email) && Boolean(timer),
+      publish: (e: import('../contracts/validate.ts').JournalEvent) => live.publish(e) };
+  };
+  let delay: ReturnType<typeof setTimeout> | undefined;
+  service.track = (event) => {
+    if (!timer || !configured()) return;
+    const allowed = writable();
+    trackEdit(service, event, allowed, destination(allowed));
+    if (!delay) delay = setTimeout(() => {
+      delay = undefined;
+      for (const account of writable()) if (service.queue.jobs(account).length) void sync(account);
+    }, googleConfig.contact_flush_ms);
+  };
+
   function sync(email: string): Promise<void> {
     if (editing.has(email)) return Promise.resolve();
     const pending = running.get(email);
@@ -33,13 +57,19 @@ export function createGoogleContacts({ store, live, accounts, fetch, configured,
     const current = version(email);
     const read = async () => {
       try {
-        const changes = await readContactChanges(fetch, await accounts.accessToken(email), state.cursor ?? undefined);
+        const deps = await access(email);
+        if (!deps.valid()) return;
+        await flushContacts(email, deps, true);
+        const changes = await readContactChanges(fetch, deps.token, state.cursor ?? undefined);
         if (current !== version(email) || !timer) return;
         const events = store.triage.contactEvents();
         const now = new Date().toISOString();
-        const plan = planGoogleImport(email, changes, sourcePeople(events), service.copies(), events, now);
+        const pending = new Map(service.queue.jobs(email).map((job) => [job.person, job]));
+        const plan = planGoogleImport(email, changes, sourcePeople(events), service.copies(), events, now,
+          (id, field) => pending.get(id)?.fields[field] !== undefined);
         const saved = store.importGoogleContacts(email, changes.syncToken, now, plan.updates, plan.journal);
         for (const event of saved) live.publish(event);
+        await flushContacts(email, deps);
         errors.delete(email);
       } catch (error) {
         if (current !== version(email) || !timer) return;
@@ -53,10 +83,13 @@ export function createGoogleContacts({ store, live, accounts, fetch, configured,
     return work;
   }
 
-  function list() {
+  function list(person?: string) {
+    const main = destination(writable());
     return accounts.list().map(({ email }) => {
       const { syncedAt } = service.account(email);
-      return { email, syncedAt, ...(accounts.writable(email) ? { writable: true } : {}), pending: running.has(email), error: errors.get(email) ?? null };
+      const pending = service.queue.jobs(email).filter((job) => !person || job.person === person);
+      return { email, syncedAt, ...(main === email ? { primary: true } : {}),
+        ...(pending.length ? { queued: pending.length, issue: pending.find((job) => job.issue)?.issue } : {}), ...(accounts.writable(email) ? { writable: true } : {}), pending: running.has(email), error: errors.get(email) ?? null };
     });
   }
 
@@ -69,34 +102,45 @@ export function createGoogleContacts({ store, live, accounts, fetch, configured,
 
   async function route(request: IncomingMessage, response: ServerResponse, url: URL): Promise<boolean> {
     if (url.pathname === '/api/google/contacts' && request.method === 'GET') {
-      json(response, 200, { configured: configured(), accounts: configured() ? list() : [] });
+      json(response, 200, { configured: configured(), accounts: configured() ? list(url.searchParams.get('person') ?? undefined) : [] });
       return true;
     }
-    const hit = /^\/api\/google\/contacts\/accounts\/([^/]+)(\/sync)?$/.exec(url.pathname);
+    const hit = /^\/api\/google\/contacts\/accounts\/([^/]+)(\/(?:sync|copy|primary))?$/.exec(url.pathname);
     if (!hit) return false;
     const email = decodeURIComponent(hit[1]!);
     if (!accounts.list().some((account) => account.email === email)) throw new HttpError(404, 'Аккаунт Google Контактов не подключён');
     if (hit[2]) {
       if (request.method !== 'POST') return false;
+      if (hit[2] === '/primary') {
+        if (!accounts.writable(email)) throw new HttpError(403, 'Разрешите запись в Google Контакты');
+        service.queue.choose(email);
+        json(response, 200, { ok: true });
+        return true;
+      }
       const body = await readBody(request, captureConfig.max_event_bytes);
       let input;
       try { input = JSON.parse(body.toString('utf8')); } catch { throw new HttpError(400, 'Не удалось прочитать запрос'); }
-      const current = version(email);
-      await running.get(email);
-      if (editing.has(email) || current !== version(email)) throw new HttpError(409, 'Дождитесь обновления контакта');
-      editing.add(email);
+      const other = hit[2] === '/copy' && input?.action === 'move' ? input.target : undefined;
+      if (other !== undefined && !accounts.list().some((a) => a.email === other)) throw new HttpError(404, 'Аккаунт назначения не подключён');
+      const locked: string[] = other ? [email, other] : [email];
+      const before = locked.map(version);
+      await Promise.all(locked.map((a) => running.get(a)));
+      if (locked.some((a, i) => editing.has(a) || running.has(a) || before[i] !== version(a))) throw new HttpError(409, 'Дождитесь обновления контакта');
+      locked.forEach((a) => editing.add(a));
       try {
-        const result = await syncContact(input, email, { store, fetch, token: await accounts.accessToken(email),
-          writable: accounts.writable(email), valid: () => current === version(email), publish: (e) => live.publish(e) });
+        const deps = await access(email);
+        const result = hit[2] === '/copy' ? await accountOperation(input, email, deps, other ? await access(other) : undefined)
+          : await syncContact(input, email, deps);
         json(response, 200, result);
       } catch (error) {
         if (error instanceof HttpError) throw error;
         throw new HttpError(502, 'Нет ответа Google. Сверьте карточку перед повтором.');
-      } finally { editing.delete(email); }
-      if (input.action === 'push' && current === version(email)) void sync(email);
+      } finally { locked.forEach((a) => editing.delete(a)); }
+      if (input.action === 'push' && before[0] === version(email)) void sync(email);
       return true;
     }
     if (request.method === 'DELETE') {
+      if (editing.has(email)) throw new HttpError(409, 'Дождитесь завершения операции');
       invalidate(email);
       running.delete(email);
       errors.delete(email);
@@ -115,6 +159,6 @@ export function createGoogleContacts({ store, live, accounts, fetch, configured,
   return {
     route, linked,
     start() { timer = setInterval(poll, pollSeconds * 1000); timer.unref(); poll(); },
-    stop() { clearInterval(timer); timer = undefined; },
+    stop() { clearTimeout(delay); service.track = undefined; clearInterval(timer); timer = undefined; },
   };
 }

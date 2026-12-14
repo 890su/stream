@@ -60,6 +60,24 @@ test('the card starts with the work, a call and a message per number, and the ch
   assert.deepEqual(opened, ['tel:+375290000001']);
 });
 
+test('contact sections separate work, tasks and Google copies while keeping account controls scoped', async () => {
+  const box = personCard(person(3), { counterparties: [], tasks: [], views: [], googleStatus: async () => ({ accounts: [
+    { email: 'x@example.com', writable: true }, { email: 'other@example.com', writable: true },
+  ] }) });
+  const click = (text: string) => all(box).find((node) => node.textContent === text).onclick();
+  assert.ok(!texts([box]).includes('Удалить из этого аккаунта'));
+  click('Задачи');
+  assert.ok(texts([box]).includes('Завершённые · 0'));
+  assert.ok(!texts([box]).includes('Почта'));
+  click('Аккаунты');
+  await Promise.resolve();
+  assert.ok(texts([box]).includes('Перенести в другой аккаунт'));
+  assert.ok(texts([box]).includes('Удалить из этого аккаунта'));
+  assert.ok(!texts([box]).includes('Завершённые · 0'));
+  click('Данные');
+  assert.equal(texts([box]).filter((s) => s === person(3).name).length, 1);
+});
+
 test('without a Google address book the list says so; once it is read — not', () => {
   const said = (people: any[]) => texts([(contactsNodes({ people, conversations: [], state: { query: '' }, onOpen: () => {} }) as any[])[2]]).filter((text) => text.startsWith('Адресная книга Google не загружена'));
   assert.equal(said([{ ...person(1), google: undefined }]).length, 1);

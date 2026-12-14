@@ -1,13 +1,14 @@
 // Compare one saved Google source with Stream and apply only owner-selected fields with a fresh version.
 import { createHash, randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
-import { captureConfig } from '../config.ts';
+import { captureConfig, googleConfig } from '../config.ts';
 import { sourcePeople, type Person } from '../contacts/fold.ts';
 import { check, validateEvent, type JournalEvent } from '../contracts/validate.ts';
 import { HttpError } from '../server/errors.ts';
+import type { GoogleCopy } from '../store/google-contacts.ts';
 import type { JournalStore } from '../store/store.ts';
 import type { Fetch } from './oauth.ts';
-import { fieldsOf } from './contact-import.ts';
+import { fieldsOf, remoteCopy, journalChange } from './contact-import.ts';
 import { CONTACT_FIELDS, type GoogleContact } from './people.ts';
 // @ts-expect-error The same contact projection is used in the PWA.
 import { jobsOf, nameParts } from '../../web/contactlinks.js';
@@ -42,6 +43,7 @@ export function compareContact(person: Person, remote: GoogleContact, telegram: 
   diff('userDefined', ids, unique(google.telegram ?? []));
   diff('phoneNumbers', unique(person.phones), google.phones ?? []);
   diff('emailAddresses', unique(person.emails), google.emails ?? []);
+  diff('biographies', [person.note], [google.note ?? '']);
   diff('addresses', unique(person.addresses), google.addresses ?? []);
   const version = createHash('sha256').update(JSON.stringify([person.id, remote.resourceName, remote.metadata?.sources, rows])).digest('hex');
   function push(fields: string[]) {
@@ -66,6 +68,7 @@ export function compareContact(person: Person, remote: GoogleContact, telegram: 
       remote.phoneNumbers?.find((item) => [item.value, item.canonicalForm].includes(value)) ?? { value });
     if (fields.includes('emailAddresses')) patch.emailAddresses = person.emails.map((value) =>
       remote.emailAddresses?.find((item) => item.value?.toLowerCase() === value.toLowerCase()) ?? { value });
+    if (fields.includes('biographies')) patch.biographies = person.note ? [{ value: person.note, contentType: 'TEXT_PLAIN' }] : [];
     if (fields.includes('addresses')) patch.addresses = person.addresses.map((formattedValue) =>
       remote.addresses?.find((item) => item.formattedValue === formattedValue) ?? { formattedValue });
     return patch;
@@ -86,6 +89,7 @@ export function compareContact(person: Person, remote: GoogleContact, telegram: 
       change.emails = google.emails;
       change.email_labels = Object.fromEntries(Object.entries(person.emailLabels ?? {}).filter(([email]) => google.emails?.includes(email)));
     }
+    if (fields.includes('biographies')) change.note = google.note;
     if (fields.includes('addresses')) change.addresses = google.addresses;
     const event = { id: randomUUID(), schema_version: 1, source: 'app', author: 'me', ts: new Date().toISOString(),
       kind: 'contact_change', payload: { ref: { type: 'person', id: person.id }, data: { contact: change } } };
@@ -95,14 +99,42 @@ export function compareContact(person: Person, remote: GoogleContact, telegram: 
   return { rows, version, push, pull };
 }
 
-export async function syncContact(input: Input, email: string, deps: {
+// Store the mutation response without advancing the account's incremental read cursor.
+export function recordSource(account: string, person: string, remote: GoogleContact, fields: string[], deps: ContactAccess, before?: GoogleCopy) {
+  const sources = remote.metadata?.sources?.filter((s) => s.type === 'CONTACT') ?? [];
+  const source = sources[0];
+  if (!deps.valid() || remote.metadata?.deleted || !/^people\/[\w-]+$/.test(remote.resourceName)
+    || sources.length !== 1 || !source?.id || !source.etag || (before && (before.resourceName !== remote.resourceName
+      || (before.identity !== before.resourceName && before.identity !== source.id)))) throw conflict();
+  const copy = remoteCopy(remote, before?.identity ?? source.id, person);
+  copy.duplicates = before?.duplicates ?? [];
+  copy.managed = unique([...(before?.managed ?? []), ...fields]);
+  if (before) {
+    // The full poll must still see independent changes to untouched fields.
+    for (const [key, field] of Object.entries(googleConfig.contact_fields)) if (!fields.includes(field)) {
+      if (key === 'organizations') copy.organizations = before.organizations;
+      else {
+        const k = key as keyof GoogleCopy['fields'];
+        Object.assign(copy.fields, { [key]: before.fields[k] });
+        if (key === 'name') { copy.given = before.given; copy.family = before.family; }
+      }
+    }
+  }
+  const now = new Date().toISOString();
+  const changed = !before || before.given !== copy.given || before.family !== copy.family || JSON.stringify(before.organizations) !== JSON.stringify(copy.organizations);
+  const events = changed ? [journalChange(person, {}, account, copy, false, now)] : [];
+  for (const event of deps.store.importGoogleContacts(account, null, now, [copy], events)) deps.publish(event);
+  return copy;
+}
+
+export interface ContactAccess {
   store: JournalStore; fetch: Fetch; token: string; writable: boolean; valid: () => boolean; publish: (e: JournalEvent) => void;
-}) {
-  check(input, schema, 'contact_sync');
+}
+export async function readSource(input: Pick<Input, 'person' | 'identity'>, email: string, deps: ContactAccess, mask = CONTACT_FIELDS) {
   const copy = deps.store.googleContacts.copies(email).find((c) => c.identity === input.identity && c.personId === input.person && !c.deleted);
   if (!copy || !/^people\/[\w-]+$/.test(copy.resourceName)) throw new HttpError(404, 'Исходная карточка Google не найдена');
   const url = new URL('https://people.googleapis.com/v1/' + copy.resourceName);
-  url.searchParams.set('personFields', CONTACT_FIELDS);
+  url.searchParams.set('personFields', mask);
   url.searchParams.set('sources', 'READ_SOURCE_TYPE_CONTACT');
   const headers = { Authorization: 'Bearer ' + deps.token, 'Content-Type': 'application/json' };
   const response = await deps.fetch(url, { headers });
@@ -113,20 +145,33 @@ export async function syncContact(input: Input, email: string, deps: {
     || !sources[0]?.etag || (copy.identity !== copy.resourceName && sources[0].id !== copy.identity)) throw conflict();
   const person = sourcePeople(deps.store.triage.contactEvents()).find((p) => p.id === input.person && p.status === 'active');
   if (!person) throw conflict();
+  return { copy, remote, person, url, headers };
+}
+
+export async function syncContact(input: Input, email: string, deps: ContactAccess) {
+  check(input, schema, 'contact_sync');
+  const { copy, remote, person, url, headers } = await readSource(input, email, deps);
   const review = compareContact(person, remote, input.telegram);
   if (input.action === 'review') return { version: review.version, rows: review.rows, writable: deps.writable };
   const fields = [...new Set(input.fields)];
   if (review.version !== input.version || !fields.length || fields.some((key) => !review.rows.some((row) => row.key === key))) throw conflict();
+  const queue = deps.store.googleContacts.queue;
+  const job = queue.get(email, person.id);
+  let current = remote;
   if (input.action === 'pull') {
-    deps.publish(deps.store.appendEvent(review.pull(fields)).event);
+    deps.publish(deps.store.appendEvent(review.pull(fields), true).event);
   } else {
     if (!deps.writable) throw new HttpError(403, 'Разрешите запись в Google Контакты на экране «Система»');
     const target = new URL(url.origin + url.pathname + ':updateContact');
     target.searchParams.set('updatePersonFields', fields.join(','));
     target.searchParams.set('personFields', CONTACT_FIELDS);
+    target.searchParams.set('sources', 'READ_SOURCE_TYPE_CONTACT');
     const saved = await deps.fetch(target, { method: 'PATCH', headers, body: JSON.stringify(review.push(fields)) });
     if (saved.status === 400 || saved.status === 409 || saved.status === 412) throw conflict();
     if (!saved.ok) throw new HttpError(409, 'Не удалось записать контакт. Проверьте доступ Google на экране «Система»');
+    current = await saved.json() as GoogleContact;
   }
+  const updated = recordSource(email, person.id, current, fields, deps, copy);
+  if (job?.identity === copy.identity) queue.settle(job, fields, updated);
   return { ok: true };
 }

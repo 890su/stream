@@ -198,7 +198,7 @@ function setupMessageActions(feed, composer, config, openNote) {
   chatView = setupChatView({ feed, composer, correct, notify, goTo: (key) => goView?.('conversations', key), addToTask: (id, button, options) => details.addToTask(id, button, options), openTask: (id) => details.openTask(id), openPerson: (id) => details.openPerson(id), openCounterparty: (id) => details.openCounterparty(id),
     choosePerson: contacts.choosePerson, convQuick: convActions, queueConfig: () => feed.queueConfig() });
   details = setupDetails({ feed, composer, notify, doneCards, config, quick: taskQuick, onRender: () => viewSwitch?.update(), openConversation: (key) => goView?.('conversations', key),
-    reach: { contacts, google: async (...args) => {
+    reach: { contacts, googleStatus: (id) => system.call('/api/google/contacts?person=' + encodeURIComponent(id)), google: async (...args) => {
       if (!await synchronize()) throw new Error('Сначала дождитесь сохранения изменений Stream');
       return system.call(...args);
     }, openChat: (key) => contactReach.openConversation(key), writeTo: (chat) => contactReach.writeTo(chat) },
@@ -429,6 +429,7 @@ async function main() {
   const sheets = setupPlusSheets({ conversations: () => feed.conversations(), people: () => feed.people(), notify,
     createProject: (id, change) => composer.queue(makeProjectChange(id, change)),
     openProject: async (id) => { await clearPanels(); viewStore.replace({ when: 'all', whose: 'all', where: { project: id } }); await goView?.('tasks'); },
+    googleAccounts: () => system.call('/api/google/contacts'), profileLabels: config.contact_profile,
     createPerson: (id, change) => composer.queue(makePersonChange(id, change)),
     openPerson: (id) => details.openPerson(id),
     ...contactReach });

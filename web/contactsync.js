@@ -47,8 +47,13 @@ export async function reviewGoogle(source, person, copy, ctx) {
       try {
         await call(direction, [...selected], version);
         await sheet.close();
+        ctx.refreshAccounts?.();
         ctx.notify(direction === 'push' ? 'Контакт в Google обновлён' : 'Данные Google сохранены в Stream');
-      } catch (error) { status.textContent = error.message; }
+      } catch (error) {
+        status.textContent = error.message;
+        result.querySelectorAll('input').forEach((el) => { el.disabled = false; });
+        update();
+      }
     };
     pull.onclick = () => act('pull');
     push.onclick = () => act('push');

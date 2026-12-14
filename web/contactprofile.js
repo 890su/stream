@@ -61,12 +61,15 @@ export function editProfile(person, ctx) {
     wrap.append(field);
     return { wrap, value: () => field.value.trim() };
   };
+  const groupTitle = (label) => body.append(node('h3', 'person-label', label));
   const names = nameParts(person);
   const given = input(ctx.profileLabels?.given ?? 'Имя', names.given, 120);
   const family = input(ctx.profileLabels?.family ?? 'Фамилия', names.family, 120);
   const line = node('div', 'profile-line');
   line.append(given.wrap, family.wrap);
   body.append(line);
+  const copies = (person.google ?? []).filter((c) => !c.deleted).map((c) => c.account);
+  if (copies.length) body.append(node('p', 'person-caption', 'Связанные аккаунты · ' + copies.join(', ')));
   function rows(label, values, fields) {
     const group = node('div', 'profile-group');
     const entries = new Map();
@@ -86,20 +89,25 @@ export function editProfile(person, ctx) {
     body.append(group, more);
     return () => [...entries.values()].map((items) => Object.fromEntries(items.map(([key, field]) => [key, field.value()])));
   }
+  groupTitle('Работа');
   const organizations = rows('Место работы', jobsOf(person), { name: 'Организация', title: 'Должность' });
   const list = (key, title) => {
     const read = rows(title, person[key].map((value) => ({ value })), { value: title });
     return () => [...new Set(read().map((entry) => entry.value).filter(Boolean))];
   };
+  groupTitle('Способы связи');
   const phones = list('phones', 'Телефон');
   const emails = rows('Почта', emailEntries(person.emails, person.emailLabels), { address: 'Почта', label: 'Пометка' });
   const telegram = list('telegram', 'Telegram ID');
+  groupTitle('Дополнительно');
   const addresses = list('addresses', 'Адрес');
   const note = input('Заметка', person.note, 1000, true);
-  const save = node('button', 'primary', 'Сохранить в Stream');
+  const save = node('button', 'primary', 'Сохранить');
   const error = node('p', 'system-detail');
   error.setAttribute('role', 'status');
-  body.append(note.wrap, error, save);
+  const footer = node('div', 'profile-footer');
+  footer.append(error, save);
+  body.append(note.wrap, footer);
   save.onclick = async () => {
     save.disabled = true;
     try {

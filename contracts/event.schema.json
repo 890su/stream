@@ -728,6 +728,7 @@
               "additionalProperties": false,
               "properties": {
                 "op": { "enum": ["create", "update"] },
+                "google_destination": { "type": ["string","null"], "maxLength": 254, "description": "On create only. Omitted uses the current default, null keeps this record local." },
                 "profile": {
                   "type": "object", "additionalProperties": false,
                   "properties": {

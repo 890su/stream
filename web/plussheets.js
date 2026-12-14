@@ -129,14 +129,34 @@ export function setupPlusSheets(deps) {
     const { form, show, close } = sheet('Новый контакт');
     const name = field('Имя');
     const phone = field('Телефон (+48…), можно пустым', { type: 'tel', max: 40 });
-    form.append(name, phone);
+    const family = field('Фамилия');
+    const email = field('Электронная почта', { type: 'email', max: 200 });
+    const destination = element('label', 'profile-input', deps.profileLabels?.google_destination ?? 'Сохранить в');
+    const select = element('select', 'details-input');
+    select.append(new Option('По умолчанию', 'default'), new Option('Только в Stream', 'local'));
+    destination.append(select);
+    form.append(name, family, phone, email, destination);
+    deps.googleAccounts?.().then(({ accounts }) => {
+      const writable = accounts.filter((a) => a.writable);
+      const primary = writable.find((a) => a.primary);
+      const initial = select.value;
+      select.replaceChildren(new Option('Только в Stream', 'local'));
+      for (const a of writable) select.append(new Option(a.email + (a.primary ? ' · основной' : ''), a.email));
+      select.value = initial === 'local' ? 'local' : primary?.email ?? 'local';
+    }).catch(() => { select.options[0].text = 'По умолчанию при подключении'; });
     actions(form, 'Создать', close);
     let busy = false;
     form.onsubmit = async (event) => {
       event.preventDefault();
-      const draft = contactDraft(name.value, phone.value);
+      const given = line(name.value), last = line(family.value);
+      const full = [given, last].filter(Boolean).join(' ');
+      if (full.length > 120) { deps.notify('Имя и фамилия вместе до 120 символов'); return; }
+      const draft = contactDraft(full, phone.value);
       if (!draft || busy) { name.focus(); return; }
       busy = true;
+      draft.profile = { given, family: last };
+      if (email.value.trim()) draft.emails = [email.value.trim().toLowerCase()];
+      if (select.value !== 'default') draft.google_destination = select.value === 'local' ? null : select.value;
       const known = draft.phones ? personOf(`tel:${phoneNumber(draft.phones[0])}`, deps.people()) : null;
       if (known) { await close(); deps.notify(`Этот номер уже у контакта «${known.name}»`); deps.openPerson(known.id); return; }
       const id = crypto.randomUUID();

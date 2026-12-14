@@ -1,12 +1,12 @@
 // The person card in the right panel (contacts design §6): on top the company, a call and a message per number and the
 // contact's channels, source-level editing, Google sync, tasks and notes.
 import { editProfile } from './contactprofile.js';
-import { reviewGoogle } from './contactsync.js';
+import { accountPanel } from './contactaccounts.js';
 import { ROLE_KEYS } from './parties.js';
 import { isOpen, STATUSES } from './taskfold.js';
 import { pointsOf } from './contacts.js';
-import { contactActions } from './contactacts.js';
-import { sourceCards, nameParts, chatOwners } from './contactlinks.js';
+import { contactActions, contactName, contactWork } from './contactacts.js';
+import { sourceCards, chatOwners } from './contactlinks.js';
 import { liveNotes } from './notes.js';
 import { snippet } from './projection.js';
 
@@ -76,62 +76,83 @@ function relatedTasks(box, person, ctx) {
     }
   }
   draw(taskScopes.get(person.id) ?? 'active');
-  box.append(element('p', 'picker-section', 'Связанные задачи'), tabs, list);
+  box.append(tabs, list);
 }
 
-function fields(box, person, ctx, combined) {
-  if (combined.sources) box.append(button('link-button card-link', 'Изменить контакт', () => editProfile(person, ctx)));
-  const parts = nameParts(person);
-  for (const [label, text] of [['Имя', parts.given], ['Фамилия', parts.family], ['Телефоны', person.phones.join(' · ')],
-    ['Почта', person.emails.join(' · ')], ['Telegram ID', person.telegram.join(' · ')], ['Адреса', person.addresses.join(' · ')], ['Заметка', person.note]]) {
-    if (text) box.append(element('p', 'system-detail', label + ' · ' + text));
-  }
-  const copies = person.google ?? [];
-  if (copies.length) {
-    box.append(element('p', 'picker-section', 'Где хранится'));
-    for (const copy of copies) {
-      const parts = [copy.account, copy.deleted ? 'удалён в Google' : 'Google Контакты'];
-      if (!copy.deleted) for (const role of copy.organizations ?? []) parts.push([role.name, role.title].filter(Boolean).join(' — '));
-      box.append(element('p', 'system-detail', parts.join(' · ')));
-      if (!copy.deleted) box.append(button('link-button card-link', 'Сверить с Google · ' + copy.account, () => reviewGoogle(person, combined, copy, ctx)));
+function information(person, ctx) {
+  const panel = element('section', 'person-data');
+  panel.append(...contactActions(person, ctx));
+  const section = (label) => panel.append(element('h4', 'person-label', label));
+  const telegram = [...new Set([...(person.telegram ?? []), ...(person.telegramMatches ?? []).map((m) => m.key.slice(3))])];
+  if (telegram.length) {
+    section('Telegram');
+    for (const id of telegram) {
+      const match = person.telegramMatches?.find((m) => m.key === 'tg:' + id);
+      panel.append(element('p', 'person-value', 'ID ' + id + (match ? ' · совпал номер ' + match.phone : '')));
     }
   }
-}
-
-export function personCard(person, ctx) {
-  const box = element('div', 'details-card');
-  if (person.status !== 'deleted') {
-    box.append(element('h3', 'contact-name', person.name));
-    if (!person.sources) box.append(button('link-button card-link', 'Изменить контакт', () => editProfile(person, ctx)));
-    if (ctx.contacts) box.append(...ctx.contacts.controls(person));
-    box.append(...contactActions(person, ctx));
-  }
-  for (const match of person.telegramMatches ?? []) box.append(element('p', 'system-detail', 'Telegram ID ' + match.key.slice(3) + ' · совпал номер ' + match.phone));
-  if (!person.sources) fields(box, person, ctx, person);
-  else {
-    box.append(element('p', 'picker-section', 'Изменить исходные карточки · ' + person.sources.length));
-    for (const source of sourceCards(person)) {
-      const part = element('details', 'contact-source');
-      part.open = source.id === person.id;
-      part.append(element('summary', '', source.name + (source.id === person.id ? ' · основная' : '')));
-      fields(part, source, ctx, person);
-      box.append(part);
-    }
+  if (person.addresses.length) {
+    section('Адреса');
+    for (const address of person.addresses) panel.append(element('p', 'person-value', address));
   }
   const byId = new Map(ctx.counterparties.map((item) => [item.id, item]));
   const roles = person.roles.filter((role) => byId.has(role.counterparty));
-  if (roles.length) {
-    box.append(element('p', 'picker-section', 'Контрагенты'));
-    for (const role of roles) box.append(button('link-button card-link', `◆ ${byId.get(role.counterparty).title}${role.title ? ` — ${role.title}` : ''}`, () => ctx.onOpenCounterparty(role.counterparty)));
+  if (roles.length) section('Контрагенты');
+  for (const role of roles) panel.append(button('link-button card-link', byId.get(role.counterparty).title +
+    (role.title ? ' · ' + role.title : ''), () => ctx.onOpenCounterparty(role.counterparty)));
+  const ids = new Set(sourceCards(person).map((s) => s.id));
+  const notes = liveNotes((ctx.views ?? []).filter((v) => v.refs?.people?.some((id) => ids.has(id))));
+  const texts = new Set(sourceCards(person).map((s) => s.note).filter(Boolean));
+  if (texts.size || notes.length) section('Заметки');
+  for (const text of texts) panel.append(element('p', 'person-value', text));
+  for (const view of notes) panel.append(button('link-button card-link', snippet(view) || 'Заметка', () => ctx.openNote({ view })));
+  if (!panel.children.length) panel.append(element('p', 'person-caption', 'Добавьте телефон или почту через «Изменить».'));
+  if (person.status !== 'deleted') {
+    const more = element('details', 'person-tools');
+    more.append(element('summary', '', 'Связи и управление'));
+    if (ctx.contacts) more.append(...ctx.contacts.controls(person));
+    if (!person.decisions?.some((d) => d.action !== 'distinct')) {
+      more.append(button('link-button person-danger', 'Удалить из Stream', () => {
+        if (confirm('Удалить «' + person.name + '» только из Stream? Копии в Google останутся.')) ctx.savePerson(person.id, { op: 'update', status: 'deleted' });
+      }));
+    }
+    panel.append(more);
   }
-  relatedTasks(box, person, ctx);
-  const notes = liveNotes((ctx.views ?? []).filter((v) => v.refs?.people?.includes(person.id)));
-  if (notes.length) {
-    box.append(element('p', 'picker-section', 'Связанные заметки · ' + notes.length));
-    for (const view of notes) box.append(button('link-button card-link', snippet(view) || 'Заметка', () => ctx.openNote({ view })));
+  return panel;
+}
+
+let lastId, lastPane;
+export function personCard(person, ctx) {
+  const box = element('div', 'details-card person-card');
+  const name = contactName(person, ctx.counterparties);
+  const title = element('h3', 'contact-name', name);
+  const initials = name.trim().split(/\s+/).slice(0, 2).map((s) => Array.from(s)[0]).join('').toLocaleUpperCase('ru');
+  const avatar = element('div', 'person-avatar', initials);
+  avatar.setAttribute('aria-hidden', 'true');
+  box.append(title, avatar);
+  const work = contactWork(person, ctx.counterparties);
+  if (work) box.append(element('p', 'reach-work', work));
+  const tabs = element('div', 'person-nav');
+  tabs.setAttribute('role', 'group');
+  tabs.setAttribute('aria-label', 'Раздел карточки');
+  const body = element('div', 'person-body');
+  const options = [['info', 'Данные'], ['tasks', 'Задачи'], ['accounts', 'Аккаунты']];
+  const buttons = options.map(([key, label]) => button('person-tab', label, () => show(key)));
+  function show(key) {
+    lastId = person.id;
+    lastPane = key;
+    buttons.forEach((b, i) => b.setAttribute('aria-pressed', String(options[i][0] === key)));
+    body.replaceChildren();
+    if (key === 'tasks') relatedTasks(body, person, ctx);
+    else if (key === 'accounts') body.append(accountPanel(person, ctx));
+    else body.append(information(person, ctx));
   }
-  if (person.status !== 'deleted' && !person.decisions?.some((d) => d.action !== 'distinct')) {
-    box.append(button('link-button muted', 'Удалить из справочника', () => ctx.savePerson(person.id, { op: 'update', status: 'deleted' })));
-  }
+  if (person.status !== 'deleted') box.append(button('link-button person-edit', 'Изменить', () => {
+    if (person.sources) show('accounts');
+    else editProfile(person, ctx);
+  }, 'Изменить контакт'));
+  tabs.append(...buttons);
+  box.append(tabs, body);
+  show(lastId === person.id ? lastPane : 'info');
   return box;
 }

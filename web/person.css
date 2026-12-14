@@ -1,0 +1,62 @@
+/* Person detail layout for the desktop side panel and mobile sheet. */
+.details-card.person-card {
+  grid-template-columns: 52px minmax(0, 1fr) max-content;
+  gap: 2px 12px;
+  align-items: center;
+  overflow-wrap: anywhere;
+  padding: 6px 0 24px;
+}
+.person-card .contact-name { grid-area: 1 / 2; margin: 0; font-size: var(--fs-xl); line-height: 1.24; }
+.person-avatar {
+  grid-area: 1 / 1 / 3; width: 52px; height: 52px; display: grid; place-items: center;
+  border-radius: 50%; background: color-mix(in srgb, var(--accent) 12%, var(--panel));
+  color: var(--link); font-size: var(--fs-lg); font-weight: 600;
+}
+.person-card .reach-work { grid-area: 2 / 2 / 3 / -1; color: var(--muted); font-size: var(--fs-md); }
+.person-card .person-edit { grid-area: 1 / 3; min-height: 44px; padding: 0 3px; font-weight: 550; }
+.person-nav, .person-body { grid-column: 1 / -1; min-width: 0; }
+.person-nav { display: flex; margin: 14px 0 10px; border-bottom: 1px solid var(--line); }
+.person-tab {
+  flex: 1; min-height: 46px; color: var(--muted); font-size: var(--fs-md);
+  border-bottom: 2px solid transparent; font-weight: 500;
+}
+.person-tab[aria-pressed=true] { border-color: var(--link); color: var(--link); }
+.person-card :is(button, summary, a):focus-visible { outline: 2px solid var(--link); outline-offset: -2px; }
+.person-card :is(.person-tab, .reach-chip, summary):hover { background: var(--press); }
+.person-card .card-link, .person-accounts .link-button { text-align: left; min-height: 44px; padding: 6px 0; display: block; }
+.person-label { margin: 20px 0 6px; font-size: var(--fs-sm); color: var(--muted); font-weight: 550; }
+.person-data > .person-label:first-child { margin-top: 6px; }
+.person-value, .person-caption { white-space: pre-line; line-height: 1.5; margin: 4px 0; }
+.person-caption { color: var(--muted); font-size: var(--fs-sm); }
+.person-number { font-weight: 550; font-variant-numeric: tabular-nums; font-size: var(--fs-lg); }
+.person-phone { padding: 8px 0 12px; }
+.person-phone + .person-phone { border-top: 1px solid var(--line); padding-top: 14px; }
+.person-card .reach-chips { gap: 4px; margin: 4px 0 0 -4px; }
+.person-card .reach-chip {
+  background: transparent; gap: 5px; padding: 4px 6px; color: var(--link); font-size: var(--fs-sm);
+  white-space: normal; text-align: left; border: 0; border-radius: 8px; max-width: 100%; height: auto;
+}
+.person-phone .reach-chip { flex-direction: column; justify-content: flex-start; min-width: 54px; }
+.person-mail .reach-chip { display: flex; gap: 10px; padding-left: 0; font-size: var(--fs-md); }
+.person-tools, .person-account { border-top: 1px solid var(--line); margin-top: 18px; padding-top: 10px; }
+.person-card summary { cursor: pointer; color: var(--link); padding: 12px 0; }
+.person-card .person-danger { color: var(--danger); min-height: 44px; }
+.person-account strong { display: block; padding-top: 6px; }
+.person-account-group + .person-account-group { margin-top: 18px; border-top: 1px solid var(--line); }
+.person-card button:disabled { opacity: .6; cursor: wait; }
+.profile-body .person-label { color: inherit; margin: 12px 0 0; font-size: var(--fs-md); }
+.profile-body > header.profile-line { position: sticky; top: -18px; z-index: 1; background: var(--panel); padding: 8px 0; }
+.profile-sheet .profile-body { scroll-padding-block: 70px 82px; }
+.profile-body .profile-line > button { min-width: 40px; }
+.profile-footer { position: sticky; z-index: 2; bottom: -18px; background: var(--panel); padding: 8px 0 14px; }
+.profile-footer .primary { width: 100%; min-height: 46px; }
+.plus-form .profile-input select { display: block; width: 100%; max-width: 100%; min-height: 44px; margin-top: 6px; color: var(--bar-text); background: var(--field); }
+.profile-footer p:empty { display: none; }
+@media (max-width: 460px) {
+  .details-card.person-card { grid-template-columns: 42px minmax(0, 1fr) max-content; column-gap: 9px; }
+  .person-avatar { width: 42px; height: 42px; font-size: var(--fs-md); }
+  .person-card .contact-name { font-size: var(--fs-lg); }
+  .person-card .person-edit { font-size: var(--fs-sm); }
+  .person-phone .reach-chip { min-width: 46px; padding-inline: 4px; }
+  .person-card .profile-tabs .chip { font-size: var(--fs-sm); padding-inline: 7px; }
+}

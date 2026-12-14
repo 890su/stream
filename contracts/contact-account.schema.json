@@ -1,0 +1,12 @@
+{
+  "description": "Explicit operation on a single Google copy of one Stream source.",
+  "type": "object", "additionalProperties": false,
+  "required": ["action","person"],
+  "properties": {
+    "action": {"enum":["create","move","delete"]},
+    "person": {"type":"string","format":"uuid"},
+    "identity": {"type":"string","pattern":"^.+$","maxLength":300},
+    "target": {"type":"string","pattern":"^.+@.+$","maxLength":254},
+    "confirm": {"type":"boolean"}
+  }
+}

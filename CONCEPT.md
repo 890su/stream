@@ -170,8 +170,7 @@ request and the job given to a partner).
 from the owner's session to resolve a single directory owner. Explicit Telegram links take priority.
 Shared numbers, conflicting phones and groups never imply a match. This derived association creates no
 merge and is recomputed when the directory or Telegram data changes. Edit names, employment and
-addresses on the source card in Stream. Google sync is two-way for linked cards. Keep reading existing accounts. An owner with a write grant
-can compare an individual source with Google and choose the direction for each differing field. Add new IDs as user-defined Telegram values without deleting existing IDs. No silent push, account fan-out, delete or merge in Google.
+addresses on the source card in Stream. Google sync is two-way for linked cards. Keep reading existing accounts. With write access, new owner edits travel automatically to the linked Google copies of that source. Only changed fields travel. New contacts go to the default writable account. Earlier local records are never bulk exported. Compare against the last shared values, keep concurrent differences for explicit resolution and prevent import echoes. Telegram IDs are added without removing unrelated values. A card groups contact methods, related work and account management separately. The owner can create a copy, delete one specified copy or move it after verifying the destination. Removing a copy preserves local history and other accounts.
 Recheck the source and version on confirmation. Preserve unrelated custom fields and original labels. View active,
 completed or all non-trashed tasks linked by a role or correspondence with the person.
 
@@ -359,7 +358,7 @@ and lets the panel reach down to the keyboard, so the results stay in sight; whi
 each contact with the company and job and finds
 them by name, company, job, address, e-mail or number; the person card starts with a call and a first message (SMS,
 WhatsApp, Viber) per number and the contact's chats; a company the name already carries is not repeated. A contact Google knows only by a company is shown under that
-name. Google accounts sync individually («Где хранится»; an account is told apart by its name — the e-mail — not by a PL / BY side, any number of them). Phone contacts and the task card for partners remain separate work. Until then a "person" from chats is also a minimal record (name, Telegram user
+name. Google accounts sync individually («Аккаунты»; an account is told apart by its name — the e-mail — not by a PL / BY side, any number of them). Phone contacts and the task card for partners remain separate work. Until then a "person" from chats is also a minimal record (name, Telegram user
 id, number). Matching by content: one
 candidate — linked; two or three — offered to choose; ambiguous or not found — stored as said (name or number);
 an unknown number creates a new person.

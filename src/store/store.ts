@@ -97,10 +97,13 @@ export class JournalStore {
     } catch (error) { rmSync(destination, { recursive: true, force: true }); throw error; }
   }
 
-  appendEvent(input: JournalEvent): { created: boolean; event: JournalEvent; related?: JournalEvent } {
+  appendEvent(input: JournalEvent, fromGoogle = false): { created: boolean; event: JournalEvent; related?: JournalEvent } {
     this.#db.exec('BEGIN IMMEDIATE');
     try {
       const result = this.#insertEvent(input);
+      if (result.created && !fromGoogle && input.kind === 'contact_change' && input.source === 'app' && input.author === 'me') {
+        this.googleContacts.track?.(result.event);
+      }
       const next = result.created ? repeatChange(result.event, (id) => this.triage.taskEvents(id)) : null;
       const related = next ? this.#insertEvent(next).event : undefined;
       if (result.created) this.ailog.observe(result.event); // the owner's answers settle the AI's proposals
@@ -109,7 +112,7 @@ export class JournalStore {
     } catch (error) { this.#db.exec('ROLLBACK'); throw error; }
   }
 
-  importGoogleContacts(account: string, cursor: string, syncedAt: string, copies: GoogleCopy[], changes: JournalEvent[]): JournalEvent[] {
+  importGoogleContacts(account: string, cursor: string | null, syncedAt: string, copies: GoogleCopy[], changes: JournalEvent[]): JournalEvent[] {
     this.#db.exec('BEGIN IMMEDIATE');
     try {
       const created = changes.map((event) => this.#insertEvent(event)).filter((result) => result.created).map((result) => result.event);

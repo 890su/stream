@@ -1,4 +1,6 @@
 // Stores Google Contacts checkpoints and the source copy of each imported person.
+import type { JournalEvent } from '../contracts/validate.ts';
+import { ContactQueue } from './contact-queue.ts';
 import type { DatabaseSync } from 'node:sqlite';
 
 export interface ContactFields {
@@ -6,15 +8,18 @@ export interface ContactFields {
 }
 export interface GoogleCopy {
   identity: string; resourceName: string; personId: string | null; fields: ContactFields; deleted: boolean;
-  etag?: string; given?: string; family?: string; organizations?: { name?: string; title?: string }[]; duplicates?: string[];
+  managed?: string[]; etag?: string; given?: string; family?: string; organizations?: { name?: string; title?: string }[]; duplicates?: string[];
 }
 interface AccountState { cursor: string | null; syncedAt: string | null }
 
 export class GoogleContactStore {
   private db: DatabaseSync;
+  readonly queue: ContactQueue;
+  track?: (event: JournalEvent) => void;
 
   constructor(db: DatabaseSync) {
     this.db = db;
+    this.queue = new ContactQueue(db);
     db.exec(`CREATE TABLE IF NOT EXISTS google_contact_accounts (
       account TEXT PRIMARY KEY, cursor TEXT, synced_at TEXT
     );
@@ -37,10 +42,11 @@ export class GoogleContactStore {
     return rows.map(({ account, copy }) => ({ ...JSON.parse(copy) as GoogleCopy, account }));
   }
 
-  save(email: string, cursor: string, syncedAt: string, copies: GoogleCopy[]): void {
+  save(email: string, cursor: string | null, syncedAt: string, copies: GoogleCopy[]): void {
     const put = this.db.prepare(`INSERT INTO google_contact_copies VALUES (?, ?, ?)
       ON CONFLICT(account, identity) DO UPDATE SET copy = excluded.copy`);
     for (const copy of copies) put.run(email, copy.identity, JSON.stringify(copy));
+    if (cursor === null) return;
     this.db.prepare(`INSERT INTO google_contact_accounts (account, cursor, synced_at) VALUES (?, ?, ?)
       ON CONFLICT(account) DO UPDATE SET cursor = excluded.cursor, synced_at = excluded.synced_at`).run(email, cursor, syncedAt);
   }

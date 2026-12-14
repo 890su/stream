@@ -50,7 +50,7 @@ the device (`web/projection.js`, `web/taskfold.js`, `web/conversations.js`) — 
 | `secrets.ts` | `/api/secrets`: the keys of the System screen — list what is set (never a value), set one, remove one | `secretsRoute` |
 | `connectors.ts` | the connections running in the server — Telegram bots, WhatsApp clients, the triage, Google — started, stopped and restarted by keys and switches; switching is written to the feed | `createConnections` |
 | `google.ts` | Google Calendar routes and signed OAuth callback shared with Google Contacts; distinct grants and token stores; calendar events for «План», show/hide, disconnect and health | `createGoogle` |
-| `google-contacts.ts` | Google Contacts account setup (accounts told apart by e-mail, no side) and polling. Serializes per-account sync confirmations and publishes new journal events | `createGoogleContacts` |
+| `google-contacts.ts` | Google Contacts account setup (accounts told apart by e-mail, no side) and polling. Serializes per-account automatic sync and copy operations and publishes new journal events | `createGoogleContacts` |
 | `telegramuser.ts` | `/api/telegram-user/<account>/qr` (the sign-in QR as a PNG) and `/password` (the cloud password, once, never kept) | `telegramUserRoute` |
 | `whatsapp.ts` | `/api/whatsapp/<account>/qr`: the linking QR as a PNG while WhatsApp waits (System screen) | `whatsappQr` |
 | `system.ts` | `/api/system`, retries, trust; state notes | `system`, `stateChanged`, `actionChanged`, `watchSilence` |
@@ -93,6 +93,9 @@ the device (`web/projection.js`, `web/taskfold.js`, `web/conversations.js`) — 
 | **google/** (deploy/GOOGLE.md) | Google Calendar and Contacts using the owner's Google client | |
 | `people.ts` | Google Contacts read client (P7 stage 2): complete paginated change sets, deletion notices, and full sync after cursor expiration | `readContactChanges` |
 | `contact-sync.ts` | Compare an existing Google contact and a source record. Validate `contracts/contact-sync.schema.json`, gate PATCH by grant and fresh source etag, append selected imports. Tests in `test/contact-sync.test.ts` | `compareContact`, `syncContact` |
+| `contact-auto.ts` | Owner-only write scheduling, per-field conflict detection and background Google updates with no replay of historical events | `trackEdit`, `flushContacts` |
+| `contact-account.ts` | Save to one account, verify a move, delete one exact copy. Uses `contracts/contact-account.schema.json`, tested in `test/contact-auto.test.ts` | `accountOperation`, `createCopy` |
+| `src/store/contact-queue.ts` | Durable pending edits per person and account, common field values, create markers and the default account | `ContactQueue` |
 | `contact-import.ts` | matches Google copies by identity, phone or email; guards manual fields and produces contact changes and candidates for review | `planGoogleImport` |
 | `src/store/google-contacts.ts` | per-account cursors and source copies; JournalStore commits them with derived contact events in a single transaction | `GoogleContactStore` |
 | `oauth.ts` | signed state, sign-in URL, code → tokens, refresh tokens per account in the data volume (mode 600), access tokens cached; revoked → `NeedsLogin` | `GoogleAccounts`, `authUrl`, `exchangeCode`, `signState` |
@@ -165,6 +168,7 @@ the device (`web/projection.js`, `web/taskfold.js`, `web/conversations.js`) — 
 | `contactdialog.js` | manual comparison, choice of main name, distinct pairs, private chat assignment from either side and undo. Opened from the directory, chat and person card |
 | `counterpartyline.js` | «Контрагент» / «Кто контрагент?» in task details: options, «+ Создать» by the hint, «+ Новый» (organization or address, side), linking the author with a job title |
 | `personcard.js` / `counterpartycard.js` | Directory cards and related tasks. Person scopes include role and message matches, with active, completed and all views. |
+| `personcard.js` / `person.css` / `contactaccounts.js` | Contact details, tasks and accounts tabs, default destination, per-source Google status and explicit copy controls. Tests in `test/contactview.test.ts` |
 | `contactprofile.js` / `contactsync.js` | Structured source editing, field diff and selected one-way transfers in either direction between a source and an existing Google contact. |
 | `projects.js` | pure: projects from `project_change` (`foldProjects`: also `goal`, `start`, `due`, `someday`, `context`), `isInactive` (someday or a start ahead), tree with counts, scope, sections of a project, next actions (`markNext` sets `task.next`, `task.projectTitle`; none in an inactive project) |
 | `projectview.js` / `projectpanel.js` | one project's header (kind, status, «Нет следующего шага», «Изменить») and section heads with «+»; the project tree in the left panel and «Проект» in task details |
