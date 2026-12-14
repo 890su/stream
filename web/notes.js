@@ -108,7 +108,8 @@ export function draftOf(view, { keys, tasksById } = {}) {
 
 // The journal entries that turn `view` (null — a new note) into the draft, in the order they must be sent: the note
 // first, then what points at it. Nothing changed — nothing. `before` — draftOf(view).
-export async function noteEntries(draft, view = null, before = draftOf(view)) {
+// `comment` — written in the task, not linked to it: a repeat does not take it along.
+export async function noteEntries(draft, view = null, before = draftOf(view), { comment = false } = {}) {
   const text = draft.text.trim();
   const entries = [];
   let id = view?.id;
@@ -131,7 +132,7 @@ export async function noteEntries(draft, view = null, before = draftOf(view)) {
     });
     entries.push(makeCorrection(id, 'refs', { people, counterparties: draft.counterparties }));
   }
-  for (const task of draft.tasks.filter((item) => !before.tasks.includes(item))) entries.push(makeTaskChange(task, { op: 'update', add: [id] }));
+  for (const task of draft.tasks.filter((item) => !before.tasks.includes(item))) entries.push(makeTaskChange(task, { op: 'update', add: [id], ...(comment ? {} : { keep: [id] }) }));
   for (const task of before.tasks.filter((item) => !draft.tasks.includes(item))) entries.push(makeTaskChange(task, { op: 'update', remove: [id] }));
   if (draft.remind !== before.remind) entries.push(draft.remind ? makeCorrection(id, 'remind', { until: draft.remind }) : makeCorrection(id, 'unremind'));
   return entries;

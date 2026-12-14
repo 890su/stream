@@ -118,3 +118,11 @@
 .fe-archive { margin-right: auto; color: var(--muted); }
 .trash-empty { margin: 4px 14px 8px; min-height: 40px; color: var(--danger); text-align: left; }
 @media (min-width: 640px) { .fe-pair { grid-template-columns: 1fr 1fr; } }
+.te-days { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.te-day { min-width: 40px; min-height: 40px; padding: 0 8px; justify-content: center; }
+.te-remind { display: flex; align-items: center; gap: 8px; }
+.te-remind[hidden] { display: none; }
+.te-push-hint { margin: 0 0 8px 32px; }
+.te-repeat .te-unit { white-space: nowrap; }
+.repeat-choices { display: grid; gap: 4px; }
+.repeat-choices button { min-height: 48px; }

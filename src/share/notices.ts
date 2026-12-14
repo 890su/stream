@@ -1,12 +1,15 @@
 // What to tell whom about a given task (CONCEPT.md §2.16), from the task before and after one event. Nobody is told of what they did
 // themselves; the client's data never go into a notification. Pure.
-export interface Notice { to: string; title: string; body: string; task: string }
+import { dueDayOf } from '../tasks/zones.ts';
+
+// `tag` — what it replaces on the screen (the task's own by default); `urgent` — the person chose its time: it does not wait for the morning.
+export interface Notice { to: string; title: string; body: string; task: string; tag?: string; urgent?: boolean }
 type Any = Record<string, any>;
 type NameOf = (user: string) => string;
 const short = (text: string, size = 140) => (text.length > size ? `${text.slice(0, size - 1)}…` : text);
 
 // `actor` — a user id, or null for the system (the order bot, the AI).
-export function taskNotices({ before, after, actor, keeper, nameOf }: { before: Any | null; after: Any; actor: string | null; keeper: string; nameOf: NameOf }): Notice[] {
+export function taskNotices({ before, after, actor, keeper, nameOf, zoneOf }: { before: Any | null; after: Any; actor: string | null; keeper: string; nameOf: NameOf; zoneOf?: (user: string) => string }): Notice[] {
   const notices: Notice[] = [];
   const tell = (to: string, title: string, body: string = after.title) => { if (to !== actor) notices.push({ to, title, body: short(body), task: after.id }); };
   const was = new Map<string, string>((before?.share?.people ?? []).map((item: Any) => [item.user, item.state]));
@@ -30,7 +33,7 @@ export function taskNotices({ before, after, actor, keeper, nameOf }: { before: 
     else if (after.status === 'cancelled') all(after.trashed ? 'Задачу убрали' : 'Задача отменена');
     else if (['review', 'done', 'cancelled'].includes(before.status)) { tell(keeper, `${by}снова в работе`); all('Вернули в работу'); }
   }
-  if ((after.due ?? null) !== (before.due ?? null)) all(after.due ? `Новый срок: ${String(after.due).slice(5, 10).split('-').reverse().join('.')}` : 'Срок снят');
+  if ((after.due ?? null) !== (before.due ?? null)) for (const user of holders) tell(user, after.due ? `Новый срок: ${dueDayOf(after.due, zoneOf?.(user))?.slice(5).split('-').reverse().join('.')}` : 'Срок снят');
   return notices;
 }
 

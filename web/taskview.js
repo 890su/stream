@@ -6,7 +6,8 @@ import { taskRow, sectionHeader, groupsOf } from './tasklist.js';
 import { projectHead, projectSectionHead, projectSections } from './projectview.js';
 import { aiWaitingNodes } from './aiwaiting.js';
 import { applyView, dueGroups, viewTitle, DEFAULT_VIEW } from './viewstate.js';
-import { boxGroups, boxChange, boxTitle, dayTitle } from './boxes.js';
+import { PARKED, boxGroups, boxChange, boxTitle, dayTitle } from './boxes.js';
+import { originOf } from './toproject.js';
 import { eventsByDay, eventRow } from './boxevents.js';
 import { byOrder, reorder, groupDrop } from './taskorder.js';
 import { openListMenu } from './listmenu.js';
@@ -65,7 +66,8 @@ export function taskViewNodes(ctx) {
     // One project: its header, then every section (empty ones too: the plan stays visible), loose tasks first.
     const shown = applyView(tasks, { ...view, when: 'any' }, data).filter((task) => task.status !== 'cancelled' && (task.status !== 'done' || ctx.showDone));
     ctx.onHead?.({ title: 'Проект' }); // the project's own head names it
-    nodes.push(projectHead(ctx.project, shown, ctx.projectActions));
+    const origin = originOf(ctx.project.id, ctx.tasks);
+    nodes.push(projectHead(ctx.project, shown, ctx.projectActions, origin && { title: origin.title, open: () => ctx.onOpen(origin.id) }));
     for (const section of projectSections(ctx.project, shown)) {
       if (section.title) nodes.push(projectSectionHead(section, ctx.project, ctx.projectActions));
       const key = `section:${section.id}`;
@@ -155,6 +157,14 @@ export function taskViewNodes(ctx) {
     }
   }
   if (!shown.length) nodes.push(element('div', 'empty', emptyText(view)));
+  // Undated tasks of projects that are not active now are no next steps, but they are never out of sight.
+  const parked = view.box === 'next' ? applyView(tasks, { ...view, box: PARKED.id }, data).length : 0;
+  if (parked) {
+    const more = element('button', 'link-button parked-line', `Ещё ${parked} в неактивных проектах`);
+    more.type = 'button';
+    more.onclick = () => ctx.onBox?.(PARKED.id);
+    nodes.push(more);
+  }
   return nodes;
 }
 
@@ -167,6 +177,7 @@ export const EMPTY_BOX = {
   scheduled: 'Запланированного нет. День задаче ставит «Когда?» — смахните строку влево.',
   someday: 'Отложенного «на когда-нибудь» нет.',
   waiting: 'Ни от кого ничего не ждёте.',
+  parked: 'В неактивных проектах задач без даты нет.',
 };
 
 export function emptyText(view) {

@@ -68,7 +68,7 @@ import { setupCalendarWire } from './calwire.js';
 import { setFeatures, markFeatures, has, rootView, signsInByLink, appTitle } from './features.js';
 import { ensureEntered } from './join.js';
 import { setupAccount, watchAccess } from './account.js';
-import { setupPush, renewPush } from './push.js';
+import { setupPush, renewPush, tellZone } from './push.js';
 import { refreshShared, sharedData } from './sharedstore.js';
 import { commentsShared, giving, prepareChange, refusedText, unanswered } from './given.js';
 import { clientFacts, openGiveSheet } from './givesheet.js';
@@ -169,12 +169,15 @@ let noticeTimer;
 // A short message at the bottom; `action` adds one button, e.g. undo.
 function notify(message, action) {
   notice.querySelector('#notice-text').textContent = message;
-  const button = notice.querySelector('#notice-action');
-  button.hidden = !action;
-  if (action) {
-    button.textContent = action.label;
-    button.onclick = () => { conceal(notice); action.run(); };
-  }
+  // `action` — one, or two: what to do about it and «Вернуть».
+  const actions = [action ?? []].flat();
+  ['#notice-action', '#notice-action-2'].forEach((id, index) => {
+    const button = notice.querySelector(id);
+    button.hidden = !actions[index];
+    if (!actions[index]) return;
+    button.textContent = actions[index].label;
+    button.onclick = () => { conceal(notice); actions[index].run(); };
+  });
   overWindows(notice); // over an open window, or it is drawn under it
   reveal(notice);
   clearTimeout(noticeTimer);
@@ -593,6 +596,7 @@ async function main() {
   startSync(config, notify);
   setupPush({ box: $('#push-box'), dialog: $('#settings'), notify });
   void renewPush();
+  void tellZone();
   window.addEventListener('open-task', (event) => void refreshShared().then(() => feed.render()).then(() => { if (feed.task(event.detail)) details.openTask(event.detail); }));
   await refreshShared();
   await feed.refresh();

@@ -24,6 +24,7 @@ export interface HubDeps {
   ownName?: (user: string) => string; // '' — not given yet: the owner is asked at the first giving
   acquaintances: (user: string) => Acquaintance[]; // whom the user may give a task to
   tell?: (notice: Notice) => void;
+  zoneOf?: (user: string) => string;
 }
 interface Given { keeper: string; id: string; users: string[] }
 const AUTHOR = /^contact:user:(.+)$/;
@@ -76,7 +77,7 @@ export class ShareHub {
       if (!before.length && !dataOf(event, 'task')?.share_set) return;
       const task = this.#task(space, id);
       this.#signal([...before, ...this.#index(keeper, id, task)]);
-      if (task) this.#tell(taskNotices({ before: this.#task(space, id, event.id), after: task, actor, keeper, nameOf }));
+      if (task) this.#tell(taskNotices({ before: this.#task(space, id, event.id), after: task, actor, keeper, nameOf, zoneOf: this.#deps.zoneOf }));
       return;
     }
     const comment = dataOf(event, 'comment') ?? (event.kind === 'correction' ? dataOf(space.store.getEvent(event.payload.ref!.id), 'comment') : undefined);
@@ -106,6 +107,15 @@ export class ShareHub {
     if (!space || !task) return null;
     const comments = space.store.triage.comments(given.id).map((event) => ({ event, corrections: space.store.triage.corrections(event.id) }));
     return viewFor({ task, user, keeper: given.keeper, comments, types: this.#types(space) });
+  }
+  // A task as this user has it: their own, or one given to them with their own fields — a day, reminders — over it. null — not theirs (any more).
+  taskOf(user: string, id: string): Any | null {
+    const own = this.#deps.space(user);
+    if (!own) return null;
+    if (this.#owns(own, id)) return this.#task(own, id);
+    const given = this.#find(user, id);
+    const view = given && this.#view(given, user);
+    return view ? (foldTasks(own.store.triage.taskEvents(id), { given: [view] }) as Any[])[0] ?? null : null;
   }
   // The journal holding a file of a shared comment the user can see.
   media(user: string, id: string): JournalStore | null {

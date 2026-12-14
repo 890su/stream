@@ -59,12 +59,15 @@ export function projectState(project, today = localDay(new Date())) {
 }
 
 // actions: { saveProject(change), addTask(title, section), leave(), goals() [{ id, title }], contexts() [{ id, title }], bots() — order bots (orderline.js) }
-export function projectHead(project, tasks, actions) {
+// `origin` — { title, open() } the task it grew from («Сделать проектом»).
+export function projectHead(project, tasks, actions, origin = null) {
   const box = element('div', 'project-head');
   const top = element('div', 'project-top');
   top.append(element('h2', 'project-title', project.title), button('icon-button', '×', actions.leave, 'Закрыть проект'));
   const open = tasks.filter((task) => isOpen(task)).length;
   box.append(top, element('p', 'project-meta', [KINDS[project.kind] ?? project.kind, projectState(project), project.due ? `срок ${dayWord(project.due)}` : '', `открыто ${open}`].filter(Boolean).join(' · ')));
+
+  if (origin) box.append(button('link-button project-origin', `Из задачи «${origin.title}»`, origin.open));
 
   // A goal needs a next step: say so when the «next» section is empty (CONCEPT.md §2.11).
   const next = project.sections.find((section) => section.role === 'next');

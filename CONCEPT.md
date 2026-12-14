@@ -850,6 +850,22 @@ receiving tasks, a desktop capture hotkey, tasks by e-mail, native apps. Done in
   window (title, day, time or all day, delete, open in Google; one occurrence of a series); «+ Событие» on a day. Each
   edit leaves a line in the feed. Events of «Stream» are not shown twice in the plan (they are the tasks).
 
+**Repeats, reminders and the base after Doit.im (owner, 2026-12-14; design `docs/plans/2026-12-14-task-views-design.md`, stage 1).** All of it works
+the same in Stream and in the tasks app (§2.16), each journal by its own person's clock.
+- **A repeat** is every N days, weeks, months or years, chosen weekdays («По будням»), a date, the last day or «the second Tuesday» of a month,
+  with an optional end. Closing makes the next task on the first day of the schedule after today, so a row nobody closed does not pile up. It
+  keeps the start and its hour, the due at the same distance, priority, context, tags, goal, estimate, reminders, roles (and so the chats of the
+  participants), counterparty and **the notes linked on purpose** (`keep`); comments, messages and works stay with the closed one, the new one
+  leads to it («Прошлый раз»). A moved date asks «Только этот раз» or «Сдвинуть все следующие» (`repeat.from` keeps the row's day); weekdays and a
+  daily repeat do not ask.
+- **Reminders** — up to five on a task, before the start or the due or at a moment; a day without a time counts from 09:00. They ring through
+  Web Push, in the quiet hours too, because the person chose the time. Each person has their own, also on a task given to them.
+- **An undated task of a project that is paused, not begun, put off or closed** is no next action: it is in the project, and «Следующие» has a
+  line «Ещё N в неактивных проектах». Dated ones keep their day.
+- A move to another list takes ⚡ off. A due that holds the task in its list says so and offers to move it.
+- **No move loses a link:** it changes its one field; «Сделать проектом» gives the roles and the counterparty to every new task, the notes,
+  comments and messages to the first open one, and the project leads to the task it grew from.
+
 **Ready for sync, not syncing yet:** later any project, goal, context or own filter may be mirrored both ways to
 another service (a CRM, a personal task manager, a Google Sheet) through a connector (§2.3, rule 6). So all four get
 stable ids in the journal and one condition language; the journal's order is the change cursor.

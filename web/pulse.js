@@ -2,7 +2,7 @@
 // Blocks: in work and paused (focus.js), «До конца дня», «Слежу», «Проекты», «Дальше». Every task is in one block,
 // checked top-down; order inside a block is a computed importance (spec §4.5), weights in registry/pulse.json.
 // Pure: no DOM — tested in node; dashboard.js draws the work, paused and next blocks.
-import { dueState, involvesMe, isOpen } from './taskfold.js';
+import { dueState, involvesMe, isOpen, dueDay } from './taskfold.js';
 import { inWork, isMineToDo } from './focus.js';
 import { startsLater, startsBy } from './boxes.js';
 
@@ -13,7 +13,7 @@ export const PULSE_DEFAULTS = { rows: 4, hot_wait_hours: 2, watch_alert_days: 1,
 const DAY = 86_400_000;
 const daysSince = (iso, now) => Math.max(0, Math.floor((now.getTime() - Date.parse(iso)) / DAY));
 const dayOf = (date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
-const isTomorrow = (task, now) => Boolean(task.due) && String(task.due).slice(0, 10) === dayOf(new Date(now.getTime() + DAY));
+const isTomorrow = (task, now) => Boolean(task.due) && dueDay(task) === dayOf(new Date(now.getTime() + DAY));
 const dueNow = (task, now) => ['overdue', 'today'].includes(dueState(task, now));
 // Put off until a later day (CONCEPT.md §2.12): a start ahead, or an old deferred task with its reminder ahead.
 const snoozed = (task, now) => startsLater(task, now) || (task.status === 'deferred' && Boolean(task.remindAt) && Date.parse(task.remindAt) > now.getTime());

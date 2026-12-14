@@ -1,56 +1,77 @@
 // Derives the next occurrence of a recurring task and its lifecycle events.
 import type { JournalEvent } from '../contracts/validate.ts';
-import { foldTasks, isOpen, type Repeat, type Task } from './fold.ts';
+import { foldTasks, isOpen, type Task } from './fold.ts';
 import { nameId } from '../ids.ts';
-
-function advance(value: string, repeat: Repeat): Date {
-  const date = new Date(value);
-  if (repeat.every === 'day' || repeat.every === 'week') {
-    date.setUTCDate(date.getUTCDate() + repeat.n * (repeat.every === 'week' ? 7 : 1));
-  } else {
-    const day = date.getUTCDate();
-    date.setUTCMonth(date.getUTCMonth() + repeat.n * (repeat.every === 'year' ? 12 : 1), 1);
-    const last = new Date(date);
-    last.setUTCMonth(last.getUTCMonth() + 1, 0);
-    date.setUTCDate(Math.min(day, last.getUTCDate()));
-  }
-  return date;
-}
+import { DEFAULT_ZONE, dueDayOf, instantOf, wallOf } from './zones.ts';
+// @ts-expect-error One schedule for the server and both apps.
+import { carriedRepeat, daysBetween, nextDay, shiftDay } from '../../web/repeats.js';
 
 const stillTheirs = (person: { state: string }) => person.state === 'accepted' || person.state === 'offered';
 
-export function nextOccurrence(task: Task, closedAt: Date): Record<string, unknown> | null {
-  const repeat = task.repeat;
+// A moment moved by whole days: the hour on the wall stays, also over a change of the clocks.
+const moveMoment = (moment: string, days: number, zone: string): string => {
+  const [day, time] = wallOf(moment, zone);
+  return new Date(instantOf(shiftDay(day, days), time, zone)).toISOString();
+};
+
+// The next task after `task` was closed, or null: no repeat, or it is over. Its day is the first of the schedule after today and after this
+// time's own day, so a row nobody closed for a week does not pile up. The start, the due and the block keep their distance. `notes` — the
+// linked notes that go along; the comments, messages and works stay with the closed one (`repeat_of` leads to it).
+export function nextOccurrence(task: Task, closedAt: Date, zone = DEFAULT_ZONE, notes: string[] = []): Record<string, unknown> | null {
+  const { repeat } = task;
   if (!repeat) return null;
+  const planned = task.plan && Number.isFinite(Date.parse(task.plan.start)) ? wallOf(task.plan.start, zone)[0] : null;
+  const closed = wallOf(closedAt, zone)[0];
+  const day = task.start?.date ?? planned ?? dueDayOf(task.due, zone);
+  const base = repeat.from ?? day ?? closed;
+  const next: string | null = nextDay(repeat, base, closed);
+  if (!next) return null;
+  const moved = daysBetween(base, next);
   const change: Record<string, unknown> = {
-    op: 'create', title: task.title, status: 'todo', roles: task.roles, repeat,
+    op: 'create', title: task.title, status: 'todo', roles: task.roles, repeat: carriedRepeat(repeat, base), repeat_of: task.id,
     ...(task.template ? { template: task.template, filed: task.filed } : {}),
     ...(task.project ? { project: task.project, section: task.section ?? null } : {}),
     ...(task.counterparty ? { counterparty: task.counterparty } : {}),
     ...(task.note ? { note: task.note } : {}),
     ...(task.muted?.length ? { muted: task.muted } : {}),
+    ...(task.priority ? { priority: task.priority } : {}),
+    ...(task.context ? { context: task.context } : {}),
+    ...(task.goal ? { goal: task.goal } : {}),
+    ...(task.tags?.length ? { tags_add: task.tags } : {}),
+    ...(task.estimate_min ? { estimate_min: task.estimate_min } : {}),
+    ...(notes.length ? { add: notes, keep: notes } : {}),
     // Given to someone, the next one is theirs at once (CONCEPT.md §2.16).
     ...(task.share?.people.some(stillTheirs) ? { share: { mode: task.share.mode, client: task.share.client }, share_set: task.share.people.filter(stillTheirs).map(({ user, state }) => ({ user, state })) } : {}),
   };
   if (task.items.length) change.items_add = task.items.map(({ id, text }) => ({ id, text }));
-  if (task.plan) {
-    const start = advance(task.plan.start, repeat);
-    if (Number.isFinite(+start)) change.plan = { ...task.plan, start: start.toISOString() };
-  }
-  // Legacy due values were stored as strings without a date format constraint.
-  const due = task.due ? advance(task.due, repeat) : null;
-  if (due && Number.isFinite(+due)) {
-    const iso = due.toISOString();
-    change.due = /^\d{4}-\d{2}-\d{2}$/.test(task.due!) ? iso.slice(0, 10) : iso;
-  } else if (!change.plan) {
-    change.due = advance(closedAt.toISOString(), repeat).toISOString().slice(0, 10);
-  }
+  if (task.reminders?.length) change.reminders = task.reminders.map((item) => (item.at ? { ...item, at: moveMoment(item.at, moved, zone) } : item));
+  // The day the row goes by stands on the schedule itself, even when this time was moved once; the others keep their distance to it.
+  if (task.start) change.start = { ...task.start, date: next };
+  if (task.plan && planned) change.plan = { ...task.plan, start: moveMoment(task.plan.start, planned === day ? daysBetween(planned, next) : moved, zone) };
+  const due = dueDayOf(task.due, zone);
+  if (due) {
+    const days = due === day && !task.start && !planned ? daysBetween(due, next) : moved;
+    change.due = /^\d{4}-\d{2}-\d{2}$/.test(task.due!) ? shiftDay(due, days) : moveMoment(task.due!, days, zone);
+  } else if (!change.plan && !change.start) change.due = next;
   return change;
+}
+
+// The notes linked to a task on purpose (CONCEPT.md §2.12): marked so (`keep`), or, before the mark was there, added to the task some time after
+// they were written. What was written in the task itself is a comment and stays with it.
+export function linkedNotes(task: Task, events: JournalEvent[], eventOf: (id: string) => JournalEvent | undefined): string[] {
+  const kept = new Set(task.keep ?? []);
+  return task.messages.filter((id) => {
+    const note = eventOf(id);
+    const data = note?.payload.data ?? {};
+    if (!note || note.author !== 'me' || !['app', 'share'].includes(note.source) || ['outbound', 'comment', 'telegram', 'whatsapp', 'viber', 'email', 'call', 'sms'].some((key) => data[key] !== undefined)) return false;
+    const added = events.findLast((event) => (dataOf(event)?.add as string[] | undefined)?.includes(id));
+    return kept.has(id) || Boolean(added && Date.parse(added.ts) - Date.parse(note.ts) > 10_000);
+  });
 }
 
 const dataOf = (event: JournalEvent) => event.payload.data?.task as Record<string, unknown> | undefined;
 
-export function repeatChange(event: JournalEvent, taskEvents: (id: string) => JournalEvent[]): JournalEvent | null {
+export function repeatChange(event: JournalEvent, taskEvents: (id: string) => JournalEvent[], { zone = DEFAULT_ZONE, eventOf = () => undefined }: { zone?: string; eventOf?: (id: string) => JournalEvent | undefined } = {}): JournalEvent | null {
   const status = dataOf(event)?.status;
   if (event.kind !== 'task_change' || typeof status !== 'string') return null;
   const id = event.payload.ref!.id;
@@ -67,7 +88,7 @@ export function repeatChange(event: JournalEvent, taskEvents: (id: string) => Jo
     && (index === 0 ? item.id === nameId(`repeat-create|${id}`) : Object.keys(dataOf(item) ?? {}).length === 2));
   let change: Record<string, unknown> | null = null;
   if (task.status === 'done' && task.repeat) {
-    if (!last) change = nextOccurrence(task, new Date(event.ts));
+    if (!last) change = nextOccurrence(task, new Date(event.ts), zone, linkedNotes(task, events, eventOf));
     else if (untouched && dataOf(last)?.status === 'cancelled') change = { op: 'update', status: 'todo' };
   } else if (previous?.status === 'done' && isOpen(task) && last && untouched && dataOf(last)?.status === 'todo') {
     change = { op: 'update', status: 'cancelled' };

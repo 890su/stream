@@ -61,7 +61,7 @@ test('«Сделать проектом»: the title, the description, the dates
   assert.deepEqual(plan.project.sections.map((section: any) => section.role ?? section.id), ['ideas', 'next', 'later']);
   assert.deepEqual(plan.items.map((item: any) => [item.change.title, item.change.status, item.change.section, item.change.project === plan.projectId, item.change.context]), [
     ['Купить роутеры', 'todo', 'next', true, 'c-home'], ['Протянуть кабель', 'done', 'later', true, 'c-home'], ['Настроить', 'todo', 'later', true, 'c-home']]);
-  assert.deepEqual(plan.close, { op: 'update', status: 'cancelled', reason: 'Стала проектом «Настроить Wi-Fi в офисе»' });
+  assert.deepEqual(plan.close, { op: 'update', status: 'cancelled', project: plan.projectId, reason: 'Стала проектом «Настроить Wi-Fi в офисе»' });
   assert.equal(projectPlan(task('t1', { title: 'Настроить Wi-Fi в офисе', items: [{ id: 'i1', text: 'Купить роутеры', done: false }] })).items[0].id, plan.items[0].id, 'ids come from the task: a second tap is the same events');
   assert.equal(projectPlan(task('t1')).projectId, plan.projectId);
   assert.notEqual(projectPlan(task('t2')).projectId, plan.projectId);

@@ -64,6 +64,7 @@ tasksServer.listen(tasksPort, host, () => console.log(`Tasks app http://${host}:
 for (const signal of ['SIGINT', 'SIGTERM'] as const) process.on(signal, () => {
   tasksServer.close();
   tasksServer.closeAllConnections();
+  share.reminders.stop();
   share.pusher.stop();
   server.close(() => { store.close(); people.spaces.close(); people.access.close(); share.pusher.store.close(); process.exit(0); });
   server.closeIdleConnections();

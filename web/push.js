@@ -26,15 +26,18 @@ async function turnOn(key) {
   await callApi('/api/push', 'POST', { subscription: current.toJSON() });
 }
 
+const isIos = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+const canPush = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+
 export async function pushNodes({ notify, redraw }) {
-  const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
-  const supported = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+  const ios = isIos();
+  const supported = canPush();
   let server;
   try { server = await callApi('/api/push'); } catch { return []; } // no network or an older server: nothing to set
   const current = supported ? await subscription().catch(() => null) : null;
   const way = pushWay({ supported, permission: supported ? Notification.permission : null, subscribed: Boolean(current) && sameKey(current, server.key), ios, standalone: matchMedia('(display-mode: standalone)').matches || navigator.standalone === true });
   const act = (run, done) => async () => { try { await run(); if (done) notify(done); redraw(); } catch (error) { notify(error.message); } };
-  const nodes = [element('p', 'hint', { on: 'На этом устройстве включены: поручения, ответы, комментарии и проверка.', off: 'Поручения, ответы и комментарии придут, даже когда приложение закрыто.',
+  const nodes = [element('p', 'hint', { on: 'На этом устройстве включены: напоминания, поручения, ответы, комментарии и проверка.', off: 'Поручения, ответы и комментарии придут, даже когда приложение закрыто.',
     denied: 'Браузер запретил уведомления. Разрешите их в настройках сайта и откройте этот экран снова.', install: 'На iPhone уведомления работают в приложении на главном экране: «Поделиться» → «На экран „Домой“».', none: 'Этот браузер не умеет показывать уведомления.' }[way])];
   if (way === 'off') nodes.push(button('primary', 'Включить уведомления', act(() => turnOn(server.key), 'Уведомления включены')));
   if (way === 'on') nodes.push(button('link-button', 'Выключить на этом устройстве', act(async () => { await callApi('/api/push', 'POST', { remove: current.endpoint }); await current.unsubscribe(); }, 'Уведомления выключены')));
@@ -63,6 +66,29 @@ export async function pushNodes({ notify, redraw }) {
 export function setupPush({ box, dialog, notify }) {
   const draw = async () => { const nodes = await pushNodes({ notify, redraw: draw }); box.hidden = !nodes.length; box.replaceChildren(...(nodes.length ? [element('h3', 'settings-section', 'Уведомления'), ...nodes] : [])); };
   new MutationObserver(() => { if (dialog.open) void draw(); }).observe(dialog, { attributes: true, attributeFilter: ['open'] });
+}
+// Under the reminders of a task: this device does not ring yet. An empty node when there is nothing to say.
+export function reminderHint({ notify }) {
+  const box = element('p', 'hint te-push-hint');
+  box.hidden = true;
+  void (async () => {
+    const ios = isIos();
+    const supported = canPush();
+    const server = await callApi('/api/push').catch(() => null);
+    const current = supported ? await subscription().catch(() => null) : null;
+    const way = pushWay({ supported, permission: supported ? Notification.permission : null, subscribed: Boolean(current) && sameKey(current, server?.key ?? ''), ios, standalone: matchMedia('(display-mode: standalone)').matches || navigator.standalone === true });
+    if (!server || way === 'on' || (way !== 'off' && server.devices)) return;
+    box.hidden = false;
+    if (way === 'off') box.append('На этом устройстве уведомления выключены. ', button('link-button', 'Включить', async () => { try { await turnOn(server.key); notify('Уведомления включены'); box.hidden = true; } catch (error) { notify(error.message); } }));
+    else box.append('Напоминание некуда прислать: включите уведомления в ⋮ → «Настройки» на телефоне.');
+  })();
+  return box;
+}
+// The server rings reminders and counts repeats by the person's clock: told when this device has another one.
+export async function tellZone() {
+  const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  const server = tz ? await callApi('/api/push').catch(() => null) : null;
+  if (server && server.quiet?.tz !== tz) await callApi('/api/push', 'POST', { tz }).catch(() => {});
 }
 // Another person entered or the token changed: the address of this browser is told again, so it is theirs from now on.
 export async function renewPush() {

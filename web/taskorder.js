@@ -3,7 +3,7 @@
 // ordered ones; a drop writes the order of the dragged task between its new neighbours — the whole group once, when
 // it was never ordered. Pure: no DOM — tested in node.
 import { startDay, localDay, addDays } from './boxes.js';
-import { isOpen } from './taskfold.js';
+import { isOpen, dueDay } from './taskfold.js';
 
 const STEP = 1024;
 const weekday = new Intl.DateTimeFormat('ru', { weekday: 'short' });
@@ -15,7 +15,7 @@ const short = (day) => { const [, month, date] = day.split('-'); return `${Numbe
 export function rowDate(task, now = new Date()) {
   if (!isOpen(task)) return null;
   const start = startDay(task);
-  const due = task.due ? String(task.due).slice(0, 10) : null;
+  const due = dueDay(task);
   const day = start ?? due;
   if (!day) return null;
   const today = localDay(now);
@@ -39,7 +39,7 @@ export function shownDate(task, group, now = new Date()) {
   const date = rowDate(task, now);
   if (!date || !group) return date;
   const start = startDay(task);
-  const due = task.due ? String(task.due).slice(0, 10) : null;
+  const due = dueDay(task);
   const time = start && task.start?.time ? task.start.time : '';
   const today = localDay(now);
   if (start) {
@@ -96,7 +96,7 @@ export function groupDrop(task, groupId, now = new Date()) {
 export function doitSort(tasks, box) {
   const late = '￿';
   const start = (task) => startDay(task) ?? late;
-  const due = (task) => (task.due ? String(task.due).slice(0, 10) : late);
+  const due = (task) => (task.due ? dueDay(task) : late);
   const prio = (a, b) => (b.priority ?? 0) - (a.priority ?? 0);
   const changed = (a, b) => String(a.updatedAt ?? '').localeCompare(String(b.updatedAt ?? ''));
   const rules = {

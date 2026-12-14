@@ -60,5 +60,5 @@ test('notes to link: my live notes the task does not hold, newest first, by a se
   const held = task('t', { messages: ['n3'] });
   assert.deepEqual(notesToLink(views, held).map((item: any) => item.id), ['n2', 'n1']);
   assert.deepEqual(notesToLink(views, held, 'кабель').map((item: any) => item.id), ['n1']);
-  assert.deepEqual(noteLinkChange({ id: 'n1' }), { op: 'update', add: ['n1'] });
+  assert.deepEqual(noteLinkChange({ id: 'n1' }), { op: 'update', add: ['n1'], keep: ['n1'] });
 });

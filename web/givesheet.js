@@ -3,10 +3,11 @@
 import { popup } from './plusmenu.js';
 import { giveChange } from './given.js';
 import { roleOf, typeOf } from './works.js';
+import { dueDay } from './taskfold.js';
 
 const element = (tag, className, text) => Object.assign(document.createElement(tag), { className: className ?? '', ...(text !== undefined ? { textContent: text } : {}) });
 const button = (className, text, onClick) => { const node = element('button', className, text); node.type = 'button'; node.onclick = onClick; return node; };
-const day = (value) => String(value).slice(0, 10).split('-').reverse().join('.');
+const day = (value) => dueDay({ due: value }).split('-').reverse().join('.');
 
 // → { seen: string[], hidden: string[] }, in words. `notes` — my private records in the task, `messages` — of the correspondence.
 export function visibleFacts(task, { types = [], notes = 0, messages = 0 } = {}) {

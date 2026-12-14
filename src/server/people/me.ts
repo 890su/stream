@@ -21,6 +21,7 @@ export async function me(request: IncomingMessage, response: ServerResponse, res
   if (rest === '' && method === 'DELETE') {
     if ((await bodyOf(request)).confirm !== true) throw new HttpError(400, 'Удаление нужно подтвердить');
     share?.hub.forget(person.id); // the tasks they held go back while their name is still known
+    share?.reminders.forget(person.id);
     share?.pusher.store.forget(person.id);
     spaces.remove(person.id);
     access.remove(person.id);

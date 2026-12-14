@@ -57,7 +57,7 @@ const FIELD_OF = { remind_at: 'remindAt', waiting_for: 'waitingFor' };
 export function undoOf(task, change) {
   const undo = {};
   for (const [key, value] of Object.entries(change)) {
-    if (key === 'op' || key === 'add' || key === 'remove') continue;
+    if (['op', 'add', 'remove', 'keep'].includes(key)) continue;
     if (key === 'report') { if (task.report) undo.report = task.report; continue; }
     if (key === 'roles') {
       undo.roles = Object.fromEntries(Object.keys(value).map((role) => [role, task.roles?.[role] ?? (LIST_ROLES.has(role) ? [] : null)]));

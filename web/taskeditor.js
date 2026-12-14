@@ -1,6 +1,6 @@
 // The task editor — Doit.im's «Edit» window (owner, 2026-12-02: «сделай максимально близко»): the title and the description
 // on top; then Начало and Срок (a picker under the row: boxes, a month calendar, a time box, OK), the priority, the
-// project, the context and the tags, the repeat, and «Поручить»; «Отмена» and «Сохранить» at the foot. Nothing is written
+// project, the context and the tags, the repeat and the reminders (editorrepeat.js), and «Поручить»; «Отмена» and «Сохранить» at the foot. Nothing is written
 // until «Сохранить»: one `update` with only what changed (`editChange`, pure and tested in node). On a phone it fills the
 // screen, on a wide one it is a dialog of 640 px.
 import { backStack } from './backclose.js';
@@ -8,13 +8,15 @@ import { PRIORITIES } from './taskfold.js';
 import { contextList } from './contexts.js';
 import { startPanel, duePanel, startWords, dueWords } from './editorwhen.js';
 import { fieldRow, dropRow, suggestRow } from './editorrows.js';
+import { repeatPanel, reminderRow } from './editorrepeat.js';
+import { repeatWords } from './repeats.js';
+import { localDay, planDay } from './boxes.js';
 
-const SHORT = { day: 'дн.', week: 'нед.', month: 'мес.', year: 'г.' };
-const MODES = [['day', 'Ежедневно'], ['week', 'Еженедельно'], ['month', 'Ежемесячно'], ['year', 'Ежегодно']];
+export { repeatWords };
 
 // The draft of a task: what the window edits.
 export const draftOf = (task) => ({ title: task.title, note: task.note ?? '', startChange: {}, due: task.due ?? null, priority: task.priority ?? 0,
-  project: task.project ?? null, section: task.section ?? null, context: task.context ?? null, tags: [...(task.tags ?? [])], repeat: task.repeat ?? null, executor: task.roles?.executors?.[0] ?? 'me' });
+  project: task.project ?? null, section: task.section ?? null, context: task.context ?? null, tags: [...(task.tags ?? [])], repeat: task.repeat ?? null, reminders: [...(task.reminders ?? [])], executor: task.roles?.executors?.[0] ?? 'me' });
 
 // The one `update` a draft makes against its task: only what changed (empty — nothing to save). The title is never empty.
 export function editChange(task, draft) {
@@ -35,11 +37,10 @@ export function editChange(task, draft) {
   if (added.length) change.tags_add = added;
   if (removed.length) change.tags_remove = removed;
   if (JSON.stringify(draft.repeat ?? null) !== JSON.stringify(task.repeat ?? null)) change.repeat = draft.repeat ?? null;
+  if (JSON.stringify(draft.reminders ?? []) !== JSON.stringify(task.reminders ?? [])) change.reminders = draft.reminders;
   if (draft.executor !== (task.roles?.executors?.[0] ?? 'me')) change.roles = { executors: [draft.executor ?? 'me'] };
   return change;
 }
-
-export const repeatWords = (repeat) => (!repeat ? '' : repeat.n === 1 ? MODES.find(([id]) => id === repeat.every)?.[1] ?? 'Повтор' : `Каждые ${repeat.n} ${SHORT[repeat.every] ?? ''}`.trim());
 
 function element(tag, className, text) {
   const node = document.createElement(tag);
@@ -128,24 +129,15 @@ export function openTaskEditor(task, deps) {
     return nodes;
   }
 
+  // The task as the draft has it: what the repeat and the reminders hang on.
+  const edited = () => ({ ...task, ...draft.startChange, due: draft.due, reminders: draft.reminders });
   function repeat() {
     const value = button(`te-value${draft.repeat ? '' : ' empty'}`, repeatWords(draft.repeat) || 'Повтор', () => toggle('repeat'));
     const nodes = [fieldRow('repeat', value, { onClear: draft.repeat ? () => { draft.repeat = null; draw(); } : null, clearLabel: 'Без повтора' })];
-    if (open !== 'repeat') return nodes;
-    const panel = element('div', 'te-panel te-repeat');
-    const mode = element('select', 'te-select');
-    mode.setAttribute('aria-label', 'Режим повтора');
-    for (const [id, label] of MODES) mode.append(Object.assign(document.createElement('option'), { value: id, textContent: label, selected: (draft.repeat?.every ?? 'day') === id }));
-    const every = Object.assign(document.createElement('input'), { type: 'number', min: 1, max: 99, value: String(draft.repeat?.n ?? 1), className: 'te-every', inputMode: 'numeric' });
-    every.setAttribute('aria-label', 'Каждые');
-    const unit = element('span', 'te-unit', SHORT[mode.value]);
-    mode.onchange = () => { unit.textContent = SHORT[mode.value]; };
-    const line = (label, ...items) => { const row = element('div', 'te-repeat-row'); row.append(element('span', 'te-repeat-label', label), ...items); return row; };
-    panel.append(line('Режим', mode), line('Частота', element('span', '', 'Каждые'), every, unit),
-      button('te-ok', 'OK', () => { draft.repeat = { every: mode.value, n: Math.max(1, Math.min(99, Number(every.value) || 1)) }; open = null; draw(); }));
-    nodes.push(panel);
+    if (open === 'repeat') nodes.push(repeatPanel(draft.repeat, { day: planDay(edited()) ?? localDay(now), onPick: (next) => { draft.repeat = next; open = null; draw(); } }));
     return nodes;
   }
+  const reminders = () => reminderRow(edited(), { hint: deps.pushHint?.() ?? null, onChange: (list) => { draft.reminders = list; draw(); } });
 
   function assign() {
     const named = draft.executor && draft.executor !== 'me' ? deps.nameOf(draft.executor) : null;
@@ -156,7 +148,7 @@ export function openTaskEditor(task, deps) {
 
   function draw() {
     const part = (...nodes) => { const group = element('div', 'te-group'); group.append(...nodes.flat()); return group; };
-    groups.replaceChildren(part(when()), part(fields()), part(repeat()), part(assign()));
+    groups.replaceChildren(part(when()), part(fields()), part(repeat(), reminders()), part(assign()));
   }
 
   const save = async () => {

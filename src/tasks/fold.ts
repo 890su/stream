@@ -9,7 +9,10 @@ export interface Roles {
   members: string[]; // plain participants, without a role (2026-11-19)
 }
 
-export type Repeat = { every: 'day' | 'week' | 'month' | 'year'; n: number };
+// The schedule is web/repeats.js. `from` — the day this time had before it was moved once.
+export type Repeat = { every: 'day' | 'week' | 'month' | 'year'; n: number; days?: number[]; nth?: { week: number; day: number }; last_day?: true; day?: number; until?: string; from?: string };
+// A reminder: at a moment, or so many minutes before the start or the due (web/reminders.js).
+export type Reminder = { id: string; at?: string; before_min?: number; of?: 'start' | 'due' };
 
 export interface Task {
   id: string; title: string; status: string; assignee: string; person?: string; template?: string; due?: string | null;
@@ -27,6 +30,7 @@ export interface Task {
   order?: number | null; estimate_min?: number | null; // the manual order of rows; the owner's estimate, minutes
   priority?: number; tags?: string[]; context?: string | null; goal?: string | null; trashed?: boolean; // Doit's fields (CONCEPT.md §2.12, 2026-12-02): 0–3, own tags, one context
   repeat_of?: string; // a closed record this one repeats (triage-ai-v21): never a reopen
+  reminders?: Reminder[]; keep?: string[]; // linked notes a repeat takes along
   note?: string;
   draft?: string; // #поручить: the assignment text for the executor, shown in the input of their conversation until sent or cleared (''), never sent by the server
   items: ChecklistItem[]; owner_titled: boolean; works?: WorkLine[]; remote?: Remote | null; share?: Share; // the checklist (CONCEPT.md §2.8); the owner gave the title
@@ -125,7 +129,7 @@ export function foldTasks(events: JournalEvent[], { filedTemplates = [] as strin
       task = { id, title: change.title, status: 'todo', assignee: 'me', roles: emptyRoles(), filed: false, messages: [], items: [], owner_titled: false, created_by: event.author, created_at: event.ts, updated_at: event.ts };
       tasks.set(id, task);
     }
-    for (const key of ['title', 'status', 'assignee', 'person', 'template', 'due', 'confidence', 'processor', 'proposed', 'waiting_for', 'plan', 'remind_at', 'promise', 'project', 'section', 'project_options', 'resume_note', 'report', 'counterparty', 'counterparty_options', 'counterparty_hint', 'muted', 'repeat', 'repeat_of', 'note', 'draft', 'start', 'someday', 'order', 'estimate_min', 'priority', 'context', 'goal', 'trashed', 'remote'] as const) {
+    for (const key of ['title', 'status', 'assignee', 'person', 'template', 'due', 'confidence', 'processor', 'proposed', 'waiting_for', 'plan', 'remind_at', 'promise', 'project', 'section', 'project_options', 'resume_note', 'report', 'counterparty', 'counterparty_options', 'counterparty_hint', 'muted', 'repeat', 'repeat_of', 'reminders', 'note', 'draft', 'start', 'someday', 'order', 'estimate_min', 'priority', 'context', 'goal', 'trashed', 'remote'] as const) {
       if (change[key] !== undefined) (task as any)[key] = change[key];
     }
     if (change.filed !== undefined) { task.filed = change.filed; filedGiven.add(id); }
@@ -139,6 +143,7 @@ export function foldTasks(events: JournalEvent[], { filedTemplates = [] as strin
     }
     for (const message of change.add ?? []) if (!task.messages.includes(message)) task.messages.push(message);
     if (change.remove) task.messages = task.messages.filter((message) => !change.remove.includes(message));
+    if (change.keep || change.remove) task.keep = [...new Set([...(task.keep ?? []), ...(change.keep ?? [])])].filter((id) => !change.remove?.includes(id)); // linked notes a repeat takes along
     foldTags(task, change);
     foldItems(task.items, change);
     foldWorks(task, change);

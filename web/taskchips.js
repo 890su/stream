@@ -2,7 +2,7 @@
 // «when I do it» and «the due date» apart, each a tap to change): 📅 Когда — the planned start and its length,
 // ⏰ Срок — the due date, 🔁 — the repeat (the server makes the next one on closing, src/tasks/repeat.ts). chipFacts is
 // pure (tested in node); taskChips builds the row and its editors.
-import { BOXES, boxOf, startDay } from './boxes.js';
+import { boxOf, boxTitle, startDay } from './boxes.js';
 import { rowDate } from './taskorder.js';
 import { icon as drawIcon } from './icons.js';
 import { PRIORITIES } from './taskfold.js';
@@ -55,8 +55,7 @@ export function filledFacts(task, { now = new Date(), repeats = [], projectTitle
   const box = boxOf(task, now);
   if (box) {
     const date = startDay(task) ? rowDate({ ...task, due: null }, now) : null;
-    const meta = BOXES.find((item) => item.id === box);
-    items.push({ key: 'box', text: `${meta.title}${date ? ` · ${date.text}` : ''}`, late: date?.state === 'late' });
+    items.push({ key: 'box', text: `${boxTitle(box)}${date ? ` · ${date.text}` : ''}`, late: date?.state === 'late' });
   }
   if (task.plan?.start && !task.start) items.push({ key: 'when', text: facts.when, late: false });
   if (task.due) items.push({ key: 'due', text: facts.due, late: facts.late });

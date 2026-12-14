@@ -5,12 +5,27 @@
 // a second project. Pure plan (`projectPlan`, tested in node) and its run.
 import { makeProjectChange, makeTaskChange, nameUuid } from './shared.js';
 import { defaultSections } from './projects.js';
+import { dueDay } from './taskfold.js';
 
-const day = (value) => (value ? String(value).slice(0, 10) : null);
+const day = (value) => dueDay({ due: value });
+
+const BECAME = 'Стала проектом';
+// The task a project grew from: its card keeps the comments, the works and the log. null — the project was made by hand.
+export const originOf = (projectId, tasks) => tasks.find((task) => task.project === projectId && task.status === 'cancelled' && task.history?.some(({ change }) => change?.reason?.startsWith(BECAME))) ?? null;
+
+// The roles of the new tasks. Someone who held the task through the tasks app is given nothing new by this: they stay as a participant.
+function rolesOf(task) {
+  const roles = task.roles ?? {};
+  const executors = roles.executors?.length ? roles.executors : ['me'];
+  const through = executors.filter((party) => party.startsWith('user:'));
+  const left = executors.filter((party) => !party.startsWith('user:'));
+  return { ...roles, author: roles.author ?? 'me', responsible: roles.responsible ?? 'me', executors: left.length ? left : ['me'], controller: left.length ? roles.controller ?? null : null,
+    ...(through.length ? { members: [...new Set([...(roles.members ?? []), ...through])] } : {}) };
+}
 
 // → { projectId, project, items: [{ id, change }], close } for `task`; null when it cannot become a project.
 export function projectPlan(task) {
-  if (!task || ['done', 'cancelled'].includes(task.status)) return null;
+  if (!task || task.given || ['done', 'cancelled'].includes(task.status)) return null;
   const projectId = nameUuid(`toproject|${task.id}`);
   const project = { op: 'create', title: String(task.title).slice(0, 120), kind: 'goal', status: 'active', sections: defaultSections('goal') };
   if (task.note) project.scope = String(task.note).slice(0, 500);
@@ -20,12 +35,16 @@ export function projectPlan(task) {
   if (task.goal) project.goal = task.goal;
   if (task.context) project.context = task.context;
   if (task.project) project.parent = task.project; // a task of a project grows into a project inside it
+  // Nothing linked is lost: who takes part and the client go to every task, the notes, comments and messages — to the first open one.
+  const people = rolesOf(task);
+  const holder = Math.max(0, (task.items ?? []).findIndex((item) => !item.done));
   const items = (task.items ?? []).map((item, index) => ({
     id: nameUuid(`toproject|${task.id}|${item.id}`),
-    change: { op: 'create', title: item.text, status: item.done ? 'done' : 'todo', roles: { author: 'me', responsible: 'me', executors: ['me'] }, project: projectId, section: index === 0 ? 'next' : 'later',
-      ...(task.context ? { context: task.context } : {}) },
+    change: { op: 'create', title: item.text, status: item.done ? 'done' : 'todo', roles: people, project: projectId, section: index === 0 ? 'next' : 'later',
+      ...(task.context ? { context: task.context } : {}), ...(task.counterparty ? { counterparty: task.counterparty } : {}), ...(task.muted?.length ? { muted: task.muted } : {}),
+      ...(index === holder && task.messages?.length ? { add: task.messages, ...(task.keep?.length ? { keep: task.keep } : {}) } : {}) },
   }));
-  return { projectId, project, items, close: { op: 'update', status: 'cancelled', reason: `Стала проектом «${String(task.title).slice(0, 100)}»` } };
+  return { projectId, project, items, close: { op: 'update', status: 'cancelled', project: projectId, reason: `${BECAME} «${String(task.title).slice(0, 100)}»` } };
 }
 
 // Writes the plan: the project, its tasks, then closes the task. `queue(entry)` — the composer's queue.

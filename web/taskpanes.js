@@ -28,7 +28,7 @@ const byTime = (a, b) => Date.parse(a.event.ts) - Date.parse(b.event.ts);
 
 // The journal entries of a comment written in «Комментарии»: a note linked to the task (as the note window writes it).
 // In a shared task (CONCEPT.md §2.16) it is a comment its people see, unless «Только мне» is chosen.
-export const commentEntries = async (task, text) => (commentsShared(task) ? [asComment(await makeEntry({ text }), task.id)] : noteEntries({ ...draftOf(null), text, tasks: [task.id] }));
+export const commentEntries = async (task, text) => (commentsShared(task) ? [asComment(await makeEntry({ text }), task.id)] : noteEntries({ ...draftOf(null), text, tasks: [task.id] }, null, undefined, { comment: true }));
 
 // «Результат: …» — the last line of «Задача»; null when there is none.
 export function resultLine(task) {

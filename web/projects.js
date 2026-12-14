@@ -59,6 +59,7 @@ export function markNext(tasks, projects, today = localDay(new Date())) {
     const section = project?.sections.find((item) => item.id === task.section);
     task.projectTitle = project?.title ?? null;
     task.idea = Boolean(project && section?.role === 'ideas'); // the backlog stays out of «Сегодня»
+    task.parked = Boolean(project) && (project.status !== 'active' || isInactive(project, today)); // no next actions (boxes.js)
     task.next = Boolean(project && project.kind === 'goal' && project.status === 'active' && !isInactive(project, today) && section?.role === 'next' && isOpen(task));
   }
   return tasks;

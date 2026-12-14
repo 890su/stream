@@ -21,6 +21,8 @@ import { accountTitle } from './tgbubble.js';
 import { versionCard } from './versioncard.js';
 import { taskDetails } from './taskdetails.js';
 import { openTaskEditor } from './taskeditor.js';
+import { askRepeatMove } from './repeatmove.js';
+import { reminderHint } from './push.js';
 import { partyName } from './parties.js';
 import { bindTalkSwipe, commentViews, messageParties } from './cardtalk.js';
 import { setupCardTalk } from './cardpick.js';
@@ -163,7 +165,8 @@ export function setupDetails({ feed, composer, notify, doneCards, config, quick,
     const views = feed.taskViews(task.id);
     const options = () => participantOptions({ conversations: feed.conversations(), recipients: composer.knownRecipients(), people: feed.people(), exclude: [] });
     openTaskEditor(task, { now: new Date(), projects: feed.projects(), contexts: feed.contexts(), knownTags: feed.knownTags?.() ?? [], newContext: createContext,
-      assignOptions: options, nameOf: (party) => options().find((item) => item.party === party)?.title ?? partyName(party, views), save: (change) => save(task.id, change) });
+      assignOptions: options, nameOf: (party) => options().find((item) => item.party === party)?.title ?? partyName(party, views), pushHint: () => reminderHint({ notify }),
+      save: async (change) => { const next = await askRepeatMove(task, change); if (next) await save(task.id, next); } });
   }
 
   // The task card on the main screen.
@@ -196,7 +199,7 @@ export function setupDetails({ feed, composer, notify, doneCards, config, quick,
       orders, // the order bots of projects (orderline.js)
       works: works(), // «Работы» of the page (workswire.js)
       // «Комментарии» and «Лог» of the page (taskpanes.js): a comment is a note linked to the task; a log line opens its message.
-      viewOf: (id) => feed.view(id) ?? null, onMessage: (id) => openMessage(id),
+      viewOf: (id) => feed.view(id) ?? null, onMessage: (id) => openMessage(id), onTask: (id) => openTask(id),
       onComment: async (text) => {
         try { for (const entry of await commentEntries(task, text)) await composer.queue(entry); return true; } catch (error) { notify(error.message); return false; }
       },

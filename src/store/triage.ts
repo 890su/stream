@@ -69,6 +69,10 @@ export class TriageStore {
   sharedTaskIds(): string[] {
     return (this.#db.prepare(`SELECT DISTINCT json_extract(payload, '$.ref.id') AS id FROM events WHERE kind = 'task_change' AND json_extract(payload, '$.data.task.share_set') IS NOT NULL`).all() as { id: string }[]).map((row) => row.id);
   }
+  // Tasks that ever had a reminder (src/push/reminders.ts).
+  remindedTaskIds(): string[] {
+    return (this.#db.prepare(`SELECT DISTINCT json_extract(payload, '$.ref.id') AS id FROM events WHERE kind = 'task_change' AND json_extract(payload, '$.data.task.reminders') IS NOT NULL`).all() as { id: string }[]).map((row) => row.id);
+  }
   comments(taskId: string): JournalEvent[] {
     return (this.#db.prepare(`SELECT * FROM events WHERE json_extract(payload, '$.data.comment.task') = ? ORDER BY ts, received_at`).all(taskId) as unknown as Row[]).map(fromRow);
   }

@@ -13,6 +13,7 @@ PRAGMA busy_timeout = 5000;
 CREATE TABLE IF NOT EXISTS push_subscriptions (id TEXT PRIMARY KEY, person TEXT NOT NULL, endpoint TEXT NOT NULL, p256dh TEXT NOT NULL, auth TEXT NOT NULL, created_at TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS push_quiet (person TEXT PRIMARY KEY, quiet TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS push_queue (id INTEGER PRIMARY KEY, subscription TEXT NOT NULL REFERENCES push_subscriptions(id) ON DELETE CASCADE, payload TEXT NOT NULL, due INTEGER NOT NULL, tries INTEGER NOT NULL DEFAULT 0);
+CREATE TABLE IF NOT EXISTS reminders_rung (person TEXT NOT NULL, task TEXT NOT NULL, reminder TEXT NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (person, task, reminder, at)) WITHOUT ROWID;
 PRAGMA foreign_keys = ON;
 `;
 // The server posts to the address a browser gives, so only the push services of browsers are let in, never an address inside.
@@ -50,6 +51,7 @@ export class PushStore {
   forget(person: string): void {
     this.#db.prepare('DELETE FROM push_subscriptions WHERE person = ?').run(person);
     this.#db.prepare('DELETE FROM push_quiet WHERE person = ?').run(person);
+    this.#db.prepare('DELETE FROM reminders_rung WHERE person = ?').run(person);
   }
   of(person: string): Subscription[] { return this.#db.prepare('SELECT * FROM push_subscriptions WHERE person = ?').all(person) as unknown as Subscription[]; }
   get(id: string): Subscription | null { return (this.#db.prepare('SELECT * FROM push_subscriptions WHERE id = ?').get(id) as unknown as Subscription | undefined) ?? null; }
@@ -62,6 +64,19 @@ export class PushStore {
     const quiet = checkQuiet(value);
     this.#db.prepare('INSERT INTO push_quiet (person, quiet) VALUES (?, ?) ON CONFLICT(person) DO UPDATE SET quiet = excluded.quiet').run(person, JSON.stringify(quiet));
     return quiet;
+  }
+
+  // The person's clock, told by their device; the quiet hours stay as they are. true — it was another one.
+  setZone(person: string, tz: unknown): boolean {
+    const quiet = this.quiet(person);
+    if (quiet.tz === tz) return false;
+    this.setQuiet(person, { ...quiet, tz });
+    return true;
+  }
+  // Marks a reminder as rung; false — it already was.
+  ring(person: string, task: string, reminder: string, at: number): boolean {
+    this.#db.prepare('DELETE FROM reminders_rung WHERE at < ?').run(at - 60 * 86_400_000);
+    return this.#db.prepare('INSERT OR IGNORE INTO reminders_rung (person, task, reminder, at) VALUES (?, ?, ?, ?)').run(person, task, reminder, at).changes > 0;
   }
 
   add(subscription: string, payload: string, due: number): void { this.#db.prepare('INSERT INTO push_queue (subscription, payload, due) VALUES (?, ?, ?)').run(subscription, payload, due); }

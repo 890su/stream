@@ -1,7 +1,7 @@
 // The date pickers of the task editor (Doit.im's edit window, owner 2026-12-02): «Начало» — the boxes in a list beside a
 // month calendar, a time box and OK; «Срок» — the calendar, a time box, «Сбросить» and OK. Each is a panel that opens under
 // its row. The words are pure (`startWords`, tested in node); the panels draw and call back with a change.
-import { BOXES, boxChange, boxOf, localDay, startDay } from './boxes.js';
+import { BOXES, boxChange, boxOf, boxTitle, localDay, startDay } from './boxes.js';
 import { boxOfDay } from './whenpicker.js';
 import { miniCalendar } from './minical.js';
 
@@ -11,7 +11,7 @@ const dmy = (day) => day.split('-').reverse().join('.');
 // The words of the start row: «Сегодня 25.11.2026 08:00», «Когда-нибудь», «Входящие».
 export function startWords(task, now = new Date()) {
   const box = boxOf(task, now);
-  const title = box ? BOXES.find((item) => item.id === box)?.title ?? '' : 'Начало';
+  const title = box ? boxTitle(box) : 'Начало';
   const day = startDay(task);
   return { title, date: day ? `${dmy(day)}${task.start?.time ? ` ${task.start.time}` : ''}` : '', set: Boolean(box) };
 }

@@ -97,7 +97,7 @@ export function foldTasks(events, { filedTemplates = [], given = [] } = {}) {
       task = { id, title: change.title, status: 'todo', assignee: 'me', roles: emptyRoles(), filed: false, messages: [], items: [], ownerTitled: false, history: [], createdBy: event.author, createdAt: event.ts, updatedAt: event.ts };
       tasks.set(id, task);
     }
-    for (const key of ['title', 'status', 'assignee', 'person', 'template', 'due', 'confidence', 'processor', 'note', 'proposed', 'report', 'plan', 'promise', 'project', 'section', 'project_options', 'counterparty', 'counterparty_options', 'counterparty_hint', 'muted', 'repeat', 'repeat_of', 'draft', 'start', 'someday', 'order', 'estimate_min', 'priority', 'context', 'goal', 'trashed', 'remote']) {
+    for (const key of ['title', 'status', 'assignee', 'person', 'template', 'due', 'confidence', 'processor', 'note', 'proposed', 'report', 'plan', 'promise', 'project', 'section', 'project_options', 'counterparty', 'counterparty_options', 'counterparty_hint', 'muted', 'repeat', 'repeat_of', 'reminders', 'draft', 'start', 'someday', 'order', 'estimate_min', 'priority', 'context', 'goal', 'trashed', 'remote']) {
       if (change[key] !== undefined) task[key] = change[key];
     }
     if (change.waiting_for !== undefined) task.waitingFor = change.waiting_for;
@@ -116,6 +116,7 @@ export function foldTasks(events, { filedTemplates = [], given = [] } = {}) {
     if (change.status !== undefined) task.doneAt = OPEN.has(change.status) ? undefined : event.ts;
     for (const message of change.add ?? []) if (!task.messages.includes(message)) task.messages.push(message);
     if (change.remove) task.messages = task.messages.filter((message) => !change.remove.includes(message));
+    if (change.keep || change.remove) task.keep = [...new Set([...(task.keep ?? []), ...(change.keep ?? [])])].filter((id) => !change.remove?.includes(id)); // linked notes a repeat takes along
     foldTags(task, change);
     foldItems(task.items, change);
     foldWorks(task, change);
@@ -138,10 +139,18 @@ export function foldTasks(events, { filedTemplates = [], given = [] } = {}) {
 
 const dayOf = (date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
 
+// The local day of a task's due: a due with a time is a moment, and near midnight its day in UTC is another one. null — no due.
+export function dueDay(task) {
+  const text = task.due ? String(task.due) : '';
+  if (!text.includes('T')) return text.slice(0, 10) || null;
+  const at = new Date(text);
+  return Number.isFinite(+at) ? dayOf(at) : text.slice(0, 10);
+}
+
 // A task's due date against today: 'today' | 'overdue' | 'none' | 'later'.
 export function dueState(task, now = new Date()) {
   if (!task.due) return 'none';
-  const day = String(task.due).slice(0, 10);
+  const day = dueDay(task);
   const today = dayOf(now);
   return day === today ? 'today' : day < today ? 'overdue' : 'later';
 }
@@ -162,6 +171,7 @@ export function describeChange(change) {
   if (change.goal !== undefined) parts.push(change.goal ? 'цель задана' : 'без цели');
   if (change.tags_add?.length || change.tags_remove?.length) parts.push('метки изменены');
   if (change.someday !== undefined) parts.push(change.someday ? 'когда-нибудь' : 'не «когда-нибудь»');
+  if (change.reminders !== undefined) parts.push(change.reminders?.length ? `напоминания: ${change.reminders.length}` : 'без напоминаний');
   if (change.repeat !== undefined) parts.push(change.repeat ? 'повтор настроен' : 'повтор отключён');
   if (change.project !== undefined) parts.push(change.project ? 'проект изменён' : 'без проекта');
   if (change.note !== undefined) parts.push('описание изменено');

@@ -1,5 +1,8 @@
 import { nameId } from '../ids.ts';
-import type { Task } from '../tasks/fold.ts';
+import type { Repeat, Task } from '../tasks/fold.ts';
+// @ts-expect-error One schedule for the server and both apps.
+import { moveOnce } from '../../web/repeats.js';
+import { dueDayOf } from '../tasks/zones.ts';
 
 // The «Stream» calendar ⇄ my tasks (docs/plans/2026-11-20-google-calendar-design.md stage 2, owner 2026-12-06). Pure:
 // what each task should look like as an event (`specOf`), what an event says (`remoteSpec`), and one round of
@@ -34,7 +37,7 @@ const mineToDo = (task: Task) => {
 };
 
 // The event a task should be, or null (not mine, unconfirmed, filed, cancelled, no date).
-export function specOf(task: Task): Spec | null {
+export function specOf(task: Task, zone?: string): Spec | null {
   const t = task as unknown as Record<string, any>;
   if (!mineToDo(task) || t.unconfirmed || t.filed || t.trashed || t.status === 'cancelled') return null;
   const done = t.status === 'done';
@@ -46,7 +49,7 @@ export function specOf(task: Task): Spec | null {
     }
     return { title, allDay: true, start: t.start.date, end: nextDay(t.start.date), done, source: 'start' };
   }
-  const due = typeof t.due === 'string' ? t.due.slice(0, 10) : null;
+  const due = dueDayOf(t.due, zone);
   if (due && /^\d{4}-\d{2}-\d{2}$/.test(due)) return { title, allDay: true, start: due, end: nextDay(due), done, source: 'due' };
   return null;
 }
@@ -94,6 +97,13 @@ export function changeFromRemote(remote: Spec, agreed: Spec): Record<string, unk
   return change;
 }
 
+// The repeat of a task one time of which was dragged in Google: the row stays where it was (web/repeats.js). null — nothing moved.
+export function movedOnce(task: Task | undefined, change: Record<string, unknown>, zone?: string): Repeat | null {
+  const from = task?.start?.date ?? dueDayOf(task?.due, zone);
+  const to = (change.start as { date: string } | undefined)?.date ?? (task?.start ? null : (change.due as string | undefined) ?? null);
+  return task?.repeat && from && to && from !== to ? moveOnce(task.repeat, from, to) : null;
+}
+
 export type Plan = {
   insert: { task: string; spec: Spec }[];
   patch: { task: string; event: string; spec: Spec }[];
@@ -112,7 +122,7 @@ export function reconcile({ tasks, remote, basis, timeZone, today, from }: { tas
   const byId = new Map(remote.map((raw) => [String(raw.id), raw]));
   const taskById = new Map(tasks.map((task) => [task.id, task]));
   for (const task of tasks) {
-    const want = specOf(task);
+    const want = specOf(task, timeZone);
     const agreed = basis[task.id];
     if (!agreed) {
       if (want && !want.done && want.start.slice(0, 10) >= today) plan.insert.push({ task: task.id, spec: want });

@@ -4,6 +4,7 @@
 import { BOXES, boxOf, boxChange, localDay, addDays } from './boxes.js';
 import { whenRowIcons } from './taskbar.js';
 import { icon } from './icons.js';
+import { dueDay } from './taskfold.js';
 
 const ORDER = ['inbox', 'today', 'tomorrow', 'next', 'scheduled', 'someday', 'waiting'];
 
@@ -76,7 +77,7 @@ export function whenWindow(task, { now = new Date(), onBox, onDue, onClose }) {
   }
 
   const due = element('div', 'when-due');
-  due.append(element('span', 'when-due-title', task.due ? `Срок ${String(task.due).slice(0, 10).split('-').reverse().join('.')}` : 'Срок'),
+  due.append(element('span', 'when-due-title', task.due ? `Срок ${dueDay(task).split('-').reverse().join('.')}` : 'Срок'),
     whenRowIcons((value, label) => onDue(value, label)));
   if (task.due) due.append(button('link-button when-due-clear', 'без срока', () => onDue(null, 'без срока')));
 

@@ -2,7 +2,7 @@
 // (docs/plans/2026-11-21-workspace-redesign-design.md): current, active, control, waiting, future, unconfirmed, done,
 // cancelled; the older ids stay for saved views. A task the AI made and the owner has not confirmed (`unconfirmed`)
 // shows only under «Неподтверждённые».
-import { dueState, involvesMe, isOpen } from './taskfold.js';
+import { dueState, involvesMe, isOpen, dueDay } from './taskfold.js';
 import { isMineToDo, inWork } from './focus.js';
 import { projectScope } from './projects.js';
 import { projectGoals } from './goals.js';
@@ -189,7 +189,7 @@ export function dueGroups(tasks, now = new Date()) {
   for (const task of tasks) {
     const state = dueState(task, now);
     if (state !== 'later') { byId.get(state).tasks.push(task); continue; }
-    const day = dayStart(new Date(`${String(task.due).slice(0, 10)}T00:00:00`));
+    const day = dayStart(new Date(`${dueDay(task)}T00:00:00`));
     byId.get(day - dayStart(now) === DAY ? 'tomorrow' : day <= sunday ? 'week' : 'later').tasks.push(task);
   }
   for (const group of groups) group.tasks.sort((a, b) => String(a.due ?? '').localeCompare(String(b.due ?? '')));

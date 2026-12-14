@@ -9,7 +9,7 @@ export function moveActions(task, handlers = taskMoves) {
   if (['done', 'cancelled'].includes(task.status)) return [];
   return [
     ...(handlers.move ? [{ id: 'move', label: 'Переместить…' }] : []),
-    ...(handlers.project ? [{ id: 'project', label: 'Сделать проектом' }] : []),
+    ...(handlers.project && !task.given ? [{ id: 'project', label: 'Сделать проектом' }] : []),
     ...(handlers.select ? [{ id: 'select', label: 'Выбрать несколько' }] : []),
   ];
 }

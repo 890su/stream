@@ -11,6 +11,7 @@ const ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 export class Spaces {
   #root: string;
   #open = new Map<string, Space>();
+  zoneOf: ((person: string) => string) | null = null; // whose clock a person's repeats go by (src/share/setup.ts)
   constructor(root: string) { this.#root = root; }
   #path(person: string): string {
     if (!ID.test(person)) throw new Error('A space is named by a person id');
@@ -18,7 +19,7 @@ export class Spaces {
   }
   of(person: string): Space {
     let space = this.#open.get(person);
-    if (!space) { space = { store: new JournalStore(this.#path(person)), live: new LiveFeed() }; this.#open.set(person, space); }
+    if (!space) { space = { store: new JournalStore(this.#path(person)), live: new LiveFeed() }; this.#open.set(person, space); if (this.zoneOf) { const zoneOf = this.zoneOf; space.store.zone = () => zoneOf(person); } }
     return space;
   }
   // Bytes of files kept for a person; 0 before the first entry (no journal is made just to look).

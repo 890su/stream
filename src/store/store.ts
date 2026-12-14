@@ -30,6 +30,7 @@ import { GoogleContactStore, type GoogleCopy } from './google-contacts.ts';
 import { HttpError } from '../server/errors.ts';
 import { captureConfig } from '../config.ts';
 import { repeatChange } from '../tasks/repeat.ts';
+import { DEFAULT_ZONE } from '../tasks/zones.ts';
 
 export interface MediaRecord { id: string; mime: string; size_bytes: number; path: string; created_at: string }
 interface EventRow { id: string; schema_version: 1; source: string; author: string; ts: string; received_at: string; kind: string; payload: string; reply_to: string | null; topic_hint: string | null; body_hash: string }
@@ -62,6 +63,8 @@ export class JournalStore {
   readonly googleContacts: GoogleContactStore;
   readonly email: EmailQueries;
   readonly receipts: ReceiptQueries;
+  // The time zone of the journal's person, for the next task of a repeat; set where the people are known (src/share/setup.ts).
+  zone: () => string = () => DEFAULT_ZONE;
 
   constructor(directory: string) {
     mkdirSync(directory, { recursive: true });
@@ -104,7 +107,7 @@ export class JournalStore {
       if (result.created && !fromGoogle && input.kind === 'contact_change' && input.source === 'app' && input.author === 'me') {
         this.googleContacts.track?.(result.event);
       }
-      const next = result.created ? repeatChange(result.event, (id) => this.triage.taskEvents(id)) : null;
+      const next = result.created ? repeatChange(result.event, (id) => this.triage.taskEvents(id), { zone: this.zone(), eventOf: (id) => this.getEvent(id) }) : null;
       const related = next ? this.#insertEvent(next).event : undefined;
       if (result.created) this.ailog.observe(result.event); // the owner's answers settle the AI's proposals
       this.#db.exec('COMMIT');

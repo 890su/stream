@@ -1,7 +1,7 @@
 // GTD boxes of a task (CONCEPT.md §2.12, after Doit.im): when to take it on. A box is computed, never stored — the
 // first rule that matches wins, so a task is in one box and moves from «Запланировано» to «Завтра» and «Сегодня» by
 // itself. Pure: no DOM, no storage — tested in node.
-import { isOpen } from './taskfold.js';
+import { dueDay, isOpen } from './taskfold.js';
 
 export const BOXES = [
   { id: 'inbox', title: 'Входящие', icon: 'inbox', group: 'collect' },
@@ -12,7 +12,9 @@ export const BOXES = [
   { id: 'someday', title: 'Когда-нибудь', icon: 'cloud', group: 'focus' },
   { id: 'waiting', title: 'Жду', icon: 'hourglass', group: 'focus' },
 ];
-export const boxTitle = (id) => BOXES.find((box) => box.id === id)?.title ?? '';
+// «Следующие» of projects that are not active now (boxOf): not a box of the panel, a line at the foot of «Следующие» opens it.
+export const PARKED = { id: 'parked', title: 'Неактивные', icon: 'pause' };
+export const boxTitle = (id) => (id === PARKED.id ? PARKED.title : BOXES.find((box) => box.id === id)?.title ?? '');
 
 const pad = (value) => String(value).padStart(2, '0');
 export const localDay = (date) => `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
@@ -33,7 +35,6 @@ export function startDay(task) {
   return null;
 }
 
-const dueDay = (task) => (task.due ? String(task.due).slice(0, 10) : null);
 // The day a task is planned for: its start, else its due (owner 2026-12-07: a task «на завтра» with only a due date
 // is in «Завтра», a later one in «Запланировано»). null — no date.
 export const planDay = (task) => startDay(task) ?? dueDay(task);
@@ -56,7 +57,8 @@ export function boxOf(task, now = new Date()) {
   const day = start ?? due; // no start: the due's day stands for it
   if (day === addDays(today, 1)) return 'tomorrow';
   if (day) return 'scheduled';
-  return 'next';
+  // A project on pause, not begun, put off or closed has no next actions: its undated tasks wait in the project (Doit.im).
+  return task.parked ? 'parked' : 'next';
 }
 
 // How many tasks each box holds: Map(box id → count).
@@ -64,7 +66,7 @@ export function boxCounts(tasks, now = new Date()) {
   const counts = new Map(BOXES.map((box) => [box.id, 0]));
   for (const task of tasks) {
     const box = boxOf(task, now);
-    if (box) counts.set(box, counts.get(box) + 1);
+    if (counts.has(box)) counts.set(box, counts.get(box) + 1);
   }
   return counts;
 }
@@ -80,12 +82,12 @@ export function boxChange(task, box, { now = new Date(), date = null, time = tas
   if (dated) {
     change.start = { date: dated, time: time ?? null }; // a day picked in the window decides only «Запланировано»
     if (task.someday) change.someday = false;
-    if (['deferred', 'inbox', 'waiting'].includes(task.status)) status('todo');
+    if (['deferred', 'inbox', 'waiting'].includes(task.status) || (task.status === 'doing' && dated > today)) status('todo'); // ⚡ goes out on another day
     return change;
   }
   if (task.start) change.start = null;
-  if (box === 'someday') { change.someday = true; if (['deferred', 'inbox'].includes(task.status)) status('todo'); }
-  if (box === 'next') { if (task.someday) change.someday = false; if (['deferred', 'inbox', 'waiting'].includes(task.status)) status('todo'); }
+  if (box === 'someday') { change.someday = true; if (['deferred', 'inbox', 'doing'].includes(task.status)) status('todo'); }
+  if (box === 'next') { if (task.someday) change.someday = false; if (['deferred', 'inbox', 'waiting', 'doing'].includes(task.status)) status('todo'); }
   if (box === 'waiting') { if (task.someday) change.someday = false; status('waiting'); }
   if (box === 'inbox') { if (task.someday) change.someday = false; status('inbox'); }
   return change;
@@ -100,7 +102,7 @@ export const dayTitle = (day) => (day ? dayName.format(new Date(`${day}T00:00:00
 export function boxGroups(tasks, box, now = new Date()) {
   const today = localDay(now);
   if (box === 'today') {
-    const late = (task) => { const start = startDay(task); const due = task.due ? String(task.due).slice(0, 10) : null; return (start && start < today) || (due && due < today); };
+    const late = (task) => { const start = startDay(task); const due = dueDay(task); return (start && start < today) || (due && due < today); };
     // ⚡ — what is in work now goes on top (Doit Now), then what is late, then today as in Doit.im's «Today»: all day,
     // before noon, after noon (owner, 2026-12-02). A task's time of day is its start time.
     const doing = (task) => task.status === 'doing';

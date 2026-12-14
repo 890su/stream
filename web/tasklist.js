@@ -2,7 +2,7 @@
 // list («Просрочено · Сегодня · …», data in registry/filters.json), one row per task with its own actions — the
 // «Готово» mark, swipes (taskquick.js) and the due date on the right. A tap on the row opens the task's details.
 import { sharePart } from './given.js';
-import { STATUSES, dueState, itemsProgress, isOpen } from './taskfold.js';
+import { STATUSES, dueState, itemsProgress, isOpen, dueDay } from './taskfold.js';
 import { withWhom } from './conversations.js';
 import { partyName } from './parties.js';
 import { matchesFilter } from './filters.js';
@@ -28,7 +28,7 @@ export function dueLabel(task, now = new Date()) {
   if (!task.due || task.status === 'done' || task.status === 'cancelled') return null;
   const state = dueState(task, now);
   if (state === 'overdue') return { text: 'просрочено', state };
-  const date = new Date(`${String(task.due).slice(0, 10)}T00:00:00`);
+  const date = new Date(`${dueDay(task)}T00:00:00`);
   const days = Math.round((dayStart(date) - dayStart(now)) / DAY);
   if (days === 0) return { text: 'сегодня', state: 'today' };
   if (days === 1) return { text: 'завтра', state: 'later' };
@@ -99,7 +99,7 @@ export function taskRow(task, views, { onOpen, showAssignee, showProject = true,
   const date = shownDate(task, group);
   const parts = rowParts(task, views, { showAssignee, showProject });
   // The start is the date shown; a due on another day goes after it, red once passed.
-  if (startDay(task) && task.due && String(task.due).slice(0, 10) !== startDay(task)) parts.unshift(`срок ${dueLabel(task)?.text ?? day.format(new Date(`${String(task.due).slice(0, 10)}T00:00:00`))}`);
+  if (startDay(task) && task.due && dueDay(task) !== startDay(task)) parts.unshift(`срок ${dueLabel(task)?.text ?? day.format(new Date(`${dueDay(task)}T00:00:00`))}`);
   if (date || parts.length) {
     const meta = element('span', 'task-meta');
     if (date) meta.append(element('span', `task-date ${date.state}`, date.text));

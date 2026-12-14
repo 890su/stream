@@ -3,7 +3,7 @@
 // (one body at a time — the rest of the screen is the open tab's), the foot of «Поля» (estimate, time in work, 🗑)
 // and the drawn ⚡ icon shared with task rows. metaParts is pure (tested in node).
 import { boxOf, boxTitle, startDay, localDay, addDays } from './boxes.js';
-import { isOpen } from './taskfold.js';
+import { isOpen, dueDay } from './taskfold.js';
 import { workedMinutes } from './focus.js';
 import { trashChange, restoreChange } from './taskactions.js';
 import { icon } from './icons.js';
@@ -42,7 +42,7 @@ export function metaParts(task, { now = new Date(), projectTitle = null, context
     parts.push({ key: 'start', icon: { someday: 'cloud', waiting: 'hourglass', inbox: 'inbox' }[box] ?? 'clock', text: boxTitle(box), late: false });
   }
   if (task.due) {
-    const due = String(task.due).slice(0, 10);
+    const due = dueDay(task);
     parts.push({ key: 'due', icon: 'flag', text: `до ${dayWord(due, now)}`, late: due < localDay(now) });
   }
   if (projectTitle) parts.push({ key: 'project', icon: 'folder', text: projectTitle, late: false });
@@ -50,6 +50,7 @@ export function metaParts(task, { now = new Date(), projectTitle = null, context
   if (contextTitle) parts.push({ key: 'context', icon: 'pin', text: `@${contextTitle}`, late: false });
   if (task.tags?.length) parts.push({ key: 'tags', icon: 'tag', text: task.tags.map((tag) => `&${tag}`).join(' '), late: false });
   if (task.repeat) parts.push({ key: 'repeat', icon: 'repeat', text: '', late: false });
+  if (task.reminders?.length) parts.push({ key: 'reminders', icon: 'bell', text: '', late: false });
   return parts;
 }
 

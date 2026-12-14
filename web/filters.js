@@ -15,7 +15,7 @@
 // Ops: eq, ne, in, not_in, includes, excludes, empty, not_empty, lte, gte, within, not_within, contains, not_contains. The owner is the party `me`.
 // An unknown field or op makes the condition (and so a filter relying on it) match nothing; it never throws.
 import { ROLE_KEYS } from './parties.js';
-import { dueState, involvesMe } from './taskfold.js';
+import { dueState, involvesMe, dueDay } from './taskfold.js';
 import { boxOf, startsLater } from './boxes.js';
 import { readOwn, inRange } from './filterfields.js';
 
@@ -26,7 +26,7 @@ const dayStart = (date) => new Date(date.getFullYear(), date.getMonth(), date.ge
 function dueIs(task, bucket, now) {
   if (bucket === 'week') {
     if (!task.due) return false;
-    const days = Math.round((dayStart(new Date(`${String(task.due).slice(0, 10)}T00:00:00`)) - dayStart(now)) / DAY);
+    const days = Math.round((dayStart(new Date(`${dueDay(task)}T00:00:00`)) - dayStart(now)) / DAY);
     return days >= 0 && days <= 7;
   }
   return dueState(task, now) === bucket;

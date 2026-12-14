@@ -47,7 +47,9 @@
 #context-snippet { color: var(--muted); font-size: var(--fs-md); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 .toast { display: flex; align-items: center; gap: 14px; }
-#notice-action { color: #8fd2d7; font-weight: 600; padding: 0 4px; min-height: 36px; flex: none; }
+.toast:has(#notice-action-2:not([hidden])) { flex-wrap: wrap; justify-content: flex-end; gap: 4px 20px; }
+.toast:has(#notice-action-2:not([hidden])) #notice-text { flex: 1 0 100%; }
+#notice-action, #notice-action-2 { color: #8fd2d7; font-weight: 600; padding: 0 4px; min-height: 36px; flex: none; }
 dialog label.switch-row { display: flex; align-items: center; gap: 12px; min-height: 48px; margin: 4px 0 0; color: var(--bar-text); font-size: var(--fs-md); }
 dialog .switch-row input { width: 20px; height: 20px; accent-color: var(--accent-strong); border: 0; }
 

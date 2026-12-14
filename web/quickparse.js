@@ -7,6 +7,7 @@
 // Dates in Russian are read without the AI. Pure: no DOM — tested in node.
 import { localDay, addDays } from './boxes.js';
 import { contextByName } from './contexts.js';
+import { dueDay } from './taskfold.js';
 
 const DAY_STEMS = [['пн', 'понедельник'], ['вт', 'вторник'], ['ср', 'сред'], ['чт', 'четверг'], ['пт', 'пятниц'], ['сб', 'суббот'], ['вс', 'воскресен']];
 const weekdayOf = (word) => {
@@ -92,7 +93,7 @@ export function parseQuick(text, { now = new Date(), contexts = [], projects = [
     }
     if (token.toLowerCase() === 'до' && i + 1 < tokens.length) {
       const found = readDate(tokens, i + 1, now);
-      if (found) { result.due = found.date; i += found.used; continue; }
+      if (found) { result.due = found.time ? new Date(`${found.date}T${found.time}:00`).toISOString() : found.date; i += found.used; continue; }
     }
     if (token[0] === '@' && token.length > 1) {
       const context = contextByName(contexts, token.slice(1).replace(/[.,;]+$/, ''));
@@ -120,7 +121,7 @@ export function parsedWords(parsed, { contexts = [], projects = [], now = new Da
   const dayWord = (day) => (day === localDay(now) ? 'сегодня' : day === addDays(localDay(now), 1) ? 'завтра' : `${Number(day.slice(8))}.${day.slice(5, 7)}`);
   if (parsed.start) words.push(`${dayWord(parsed.start.date)}${parsed.start.time ? ` ${parsed.start.time}` : ''}`);
   if (parsed.someday) words.push('когда-нибудь');
-  if (parsed.due) words.push(`до ${dayWord(parsed.due)}`);
+  if (parsed.due) { const at = parsed.due.includes('T') ? new Date(parsed.due) : null; words.push(`до ${dayWord(dueDay(parsed))}${at ? ` ${pad(at.getHours())}:${pad(at.getMinutes())}` : ''}`); }
   if (parsed.priority) words.push('!'.repeat(parsed.priority));
   const context = contexts.find((item) => item.id === parsed.context);
   if (context) words.push(`@${context.title}`);

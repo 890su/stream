@@ -10,6 +10,8 @@ import { swipe, hold } from './swipe.js';
 import { startWork, pauseWork } from './focus.js';
 import { dragHandle, dragByMark } from './taskdrag.js';
 import { boltButton } from './cardparts.js';
+import { askRepeatMove, dateMove, onceChange, settledMove } from './repeatmove.js';
+import { dueHold } from './duehold.js';
 
 
 function element(tag, className, text) {
@@ -38,10 +40,18 @@ export function createTaskQuick({ queue, notify, config, onHold = null, current 
   const busy = new Set();
   function act(task, change, message) {
     if (busy.has(task.id)) return;
+    // A repeating task moved to another day: this time only, or the whole row (repeatmove.js).
+    if (!settledMove(task, change)) { void askRepeatMove(task, change).then((next) => next && write(task, next, message)); return; }
+    write(task, settledMove(task, change), message);
+  }
+  function write(task, change, message) {
+    if (busy.has(task.id)) return;
     busy.add(task.id);
     const undo = undoOf(task, change);
+    const back = { label: 'Вернуть', run: () => queue(makeTaskChange(task.id, { op: 'update', ...undo })).catch((error) => notify(error.message)) };
+    const held = dueHold(task, change); // a due keeps the task where it was: say so and offer to move it
     queue(makeTaskChange(task.id, { op: 'update', ...change }))
-      .then(() => notify(message, { label: 'Вернуть', run: () => queue(makeTaskChange(task.id, { op: 'update', ...undo })).catch((error) => notify(error.message)) }))
+      .then(() => (held ? notify(held.text, [{ label: held.label, run: () => write({ ...task, ...change }, { due: held.due }, `${held.due ? 'Срок перенесён' : 'Срок убран'}: «${task.title}»`) }, back]) : notify(message, back)))
       .catch((error) => notify(error.message))
       .finally(() => setTimeout(() => busy.delete(task.id), 300));
   }
@@ -99,7 +109,9 @@ export function createTaskQuick({ queue, notify, config, onHold = null, current 
 
   // Several tasks changed by one tap (focus.js: «▶ В работу» pauses the current task) — saved in order, and
   // «Вернуть» puts every one back. `parts` — [{ id, change }]; `byId` — the tasks as they were.
-  function actAll(parts, byId, message) {
+  function actAll(changes, byId, message) {
+    // Several at once are moved this time only: a question for each would be a row of windows.
+    const parts = changes.map(({ id, change }) => { const task = byId.get(id); const move = dateMove(task, change); return { id, change: move ? onceChange(task, change, move) : change }; });
     if (parts.some(({ id }) => busy.has(id))) return Promise.resolve(); // a double tap does nothing
     for (const { id } of parts) busy.add(id);
     const free = () => setTimeout(() => { for (const { id } of parts) busy.delete(id); }, 300);

@@ -23,6 +23,7 @@ import { pageTabs } from './taskpanes.js';
 import { orderBlock, orderText } from './orderline.js';
 import { icon as drawIcon, icon } from './icons.js';
 
+const day = new Intl.DateTimeFormat('ru', { day: 'numeric', month: 'long' });
 const clock = new Intl.DateTimeFormat('ru', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 
 function element(tag, className, text) {
@@ -247,6 +248,9 @@ export function taskDetails(original, ctx) {
     const createdBy = { me: 'создано вами', system: 'создано автоматически' };
     const origin = createdBy[task.createdBy] ?? (task.given ? 'поручено вам' : null) ?? `создано разбором${task.confidence !== undefined ? ` · уверенность ${Math.round(task.confidence * 100)}%` : ''}`;
     rest.push(element('p', 'details-meta', `${origin} · ${clock.format(new Date(task.createdAt))}`));
+    // The task before this one in the row (src/tasks/repeat.ts): its comments, works and report stay there.
+    const before = task.repeat_of ? ctx.tasksById?.get(task.repeat_of) : null;
+    if (before && ctx.onTask) rest.push(button('link-button', `Прошлый раз: ${day.format(new Date(before.doneAt ?? before.updatedAt))}`, () => ctx.onTask(before.id)));
     // The closing report (reportsheet.js): its fields here, «Результат» as the page's last line (taskpanes.js).
     if (task.status === 'done') {
       if (task.report) rest.push(element('p', 'picker-section', 'Отчёт'), reportBlock(task.report, fields));

@@ -4,14 +4,18 @@ import type { AccessStore } from '../people/access.ts';
 import type { Space, Spaces } from '../people/spaces.ts';
 import { PushStore } from '../push/store.ts';
 import { Pusher, pushKeys } from '../push/pusher.ts';
+import { Reminders } from '../push/reminders.ts';
 import { ShareHub } from './hub.ts';
 
-export interface Share { hub: ShareHub; pusher: Pusher; owner: string }
+export interface Share { hub: ShareHub; pusher: Pusher; reminders: Reminders; owner: string }
 
 // `send` — a fake push service in tests.
 export function createShare({ access, spaces, url, owner, dataDir, send }: { access: AccessStore; spaces: Spaces; url: string; owner: Space; dataDir: string; send?: ConstructorParameters<typeof Pusher>[0]['send'] }): Share {
   const me = access.ownerId();
   const pusher = new Pusher({ store: new PushStore(join(dataDir, 'access.db')), keys: pushKeys(join(dataDir, 'push.json')), subject: url, send });
+  const zoneOf = (user: string) => pusher.store.quiet(user).tz;
+  owner.store.zone = () => zoneOf(me);
+  spaces.zoneOf = zoneOf;
   const entered = () => access.list().filter((person) => person.state !== 'invited');
   const ownerName = () => access.ownerName() || 'Владелец';
   const hub = new ShareHub({
@@ -21,9 +25,13 @@ export function createShare({ access, spaces, url, owner, dataDir, send }: { acc
     ownName: (user) => (user === me ? access.ownerName() : access.get(user)?.name ?? ''),
     // The owner knows everyone, a person — the owner. People know one another through a common project (stage 3).
     acquaintances: (user) => (user === me ? access.list().filter((person) => person.state === 'active').map(({ id, name, contact }) => ({ id, name, contact })) : [{ id: me, name: ownerName() }]),
+    zoneOf,
     tell: (notice) => { if (notice.to === me || access.get(notice.to)?.state === 'active') pusher.tell(notice); },
   });
   hub.start();
   pusher.start();
-  return { hub, pusher, owner: me };
+  const reminders = new Reminders({ store: pusher.store, space: (user) => (user === me ? owner : access.get(user) ? spaces.of(user) : null), task: (user, id) => hub.taskOf(user, id), tell: (notice) => pusher.tell(notice),
+    users: () => [me, ...access.list().filter((person) => person.state === 'active').map((person) => person.id)] });
+  reminders.start();
+  return { hub, pusher, reminders, owner: me };
 }

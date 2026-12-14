@@ -29,7 +29,7 @@ export function notesToLink(views, task, query = '', limit = 30) {
 }
 
 // The task's change that links a note — the same `add` the note window writes.
-export const noteLinkChange = (note) => ({ op: 'update', add: [note.id] });
+export const noteLinkChange = (note) => ({ op: 'update', add: [note.id], keep: [note.id] }); // `keep`: a repeat takes the note along
 
 function element(tag, className, text) {
   const node = document.createElement(tag);

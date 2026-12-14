@@ -4,7 +4,7 @@
 // description of the editor's fields, a saved view of the old kind turned into a filter, and the words of a condition.
 // Pure: no DOM, no storage — tested in node.
 import { RANGES } from './filterfields.js';
-import { BOXES } from './boxes.js';
+import { BOXES, PARKED } from './boxes.js';
 import { STATUSES, PRIORITIES } from './taskfold.js';
 import { SORTS } from './grouping.js';
 
@@ -86,7 +86,7 @@ export function optionsOf(def, env = {}) {
   const titled = (list, key = 'title') => (list ?? []).map((item) => ({ id: item.id, title: item[key] }));
   switch (def.id) {
     case 'status': return STATUS_CHOICES.map((id) => ({ id, title: STATUSES[id] ?? id }));
-    case 'box': return BOXES.map((box) => ({ id: box.id, title: box.title }));
+    case 'box': return [...BOXES, PARKED].map((box) => ({ id: box.id, title: box.title }));
     case 'priority': return PRIORITIES.map((title, id) => ({ id, title }));
     case 'project': return titled((env.projects ?? []).filter((item) => ['active', 'paused'].includes(item.status)));
     case 'context': return titled(env.contexts);

@@ -6,7 +6,7 @@ import type { LiveFeed } from '../server/live.ts';
 import type { JournalEvent } from '../contracts/validate.ts';
 import { foldTasks } from '../tasks/fold.ts';
 import { CalendarWriter } from './calendarwrite.ts';
-import { MARK, eventTitle, reconcile, taskFromSpec, type Basis, type Spec } from './calendarsync.ts';
+import { MARK, eventTitle, reconcile, taskFromSpec, type Basis, type Spec, movedOnce } from './calendarsync.ts';
 
 // One round of the «Stream» calendar ⇄ my tasks (calendarsync.ts decides): finds the calendar by its name in a linked
 // account (makes it in the first one), reads its events, writes what changed in Stream, writes the task changes of
@@ -97,7 +97,10 @@ export class StreamCalendar {
       basis[task] = this.#saved.basis[task]!;
       await tryWrite(async () => { await this.#writer.remove(calendar.account, calendar.id, event); delete basis[task]; });
     }
+    const byId = new Map(tasks.map((task) => [task.id, task]));
     for (const { task, change, spec, event } of plan.changes) {
+      const moved = movedOnce(byId.get(task), change, this.#timeZone); // one event is one time of a repeat
+      if (moved) change.repeat = moved;
       if (Object.keys(change).length) this.#taskChange(task, { op: 'update', ...change }, 'system', `${event}|${spec.start}|${spec.end}|${spec.title}|${spec.done}`);
       basis[task] = { event, spec };
     }
