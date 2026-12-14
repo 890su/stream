@@ -1,15 +1,17 @@
 // Opens the unified creation/send menu and supplies history-aware modal helpers for sheets and editors.
 import { backStack } from './backclose.js';
 import { icon } from './icons.js';
+import { has } from './features.js';
 
 // The first stands nearest the button.
 export const PLUS_ITEMS = [
   { id: 'task', title: 'Задача', icon: 'task' },
   { id: 'note', title: 'Заметка', icon: 'note' },
   { id: 'project', title: 'Проект', icon: 'folder' },
-  { id: 'contact', title: 'Контакт', icon: 'person' },
-  { id: 'chat', title: 'Чат', icon: 'chat' },
+  { id: 'contact', title: 'Контакт', icon: 'person', feature: 'chat' },
+  { id: 'chat', title: 'Чат', icon: 'chat', feature: 'chat' },
 ];
+export const plusItems = () => PLUS_ITEMS.filter((item) => !item.feature || has(item.feature));
 
 // Resolves once a history step has landed (a closing window gives its entry back), or shortly after.
 export const settled = () => new Promise((resolve) => {
@@ -55,7 +57,7 @@ export function setupPlusMenu({ run, extra = () => [] }) {
   document.body.append(dialog);
   return { open() {
     if (dialog.open) return;
-    const items = [{ id: 'ai', title: 'Обработать с ИИ', icon: 'sparkle' }, ...PLUS_ITEMS, ...extra()];
+    const items = [...(has('ai') ? [{ id: 'ai', title: 'Обработать с ИИ', icon: 'sparkle' }] : []), ...plusItems(), ...extra()];
     const list = document.createElement('div'); list.className = 'composer-menu-items';
     for (const item of items) {
       const row = button('composer-menu-item', item.title, async () => { await window_.close(); run(item.id); });

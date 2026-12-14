@@ -10,6 +10,7 @@ ROOT=/srv/stream
 APP="$ROOT/app"
 ENV_FILE="$ROOT/.env"
 PORT=3790
+TASKS_PORT=3795   # the tasks app of invited people (CONCEPT.md §2.16); 3791 is the Belarus order bot's
 
 [ "$(id -u)" -eq 0 ] || { echo "Run with sudo"; exit 1; }
 command -v docker >/dev/null || { echo "Docker is required"; exit 1; }
@@ -75,9 +76,11 @@ if grep -Eq '^STREAM_GOOGLE_CLIENT_ID=.+' "$ENV_FILE" && grep -Eq '^STREAM_GOOGL
 chmod 600 "$ENV_FILE"
 ln -sfn "$ENV_FILE" "$APP/deploy/.env"   # compose reads variables from the project directory
 
-if ss -ltn "sport = :$PORT" | grep -q LISTEN && ! docker ps --format '{{.Names}}' | grep -q '^stream-stream-1$'; then
-  echo "Port $PORT is already used by another service"; exit 1
-fi
+for P in "$PORT" "$TASKS_PORT"; do
+  if ss -ltn "sport = :$P" | grep -q LISTEN && ! docker port stream-stream-1 2>/dev/null | grep -q ":$P\$"; then
+    echo "Port $P is already used by another service"; exit 1
+  fi
+done
 
 cd "$APP/deploy"
 docker compose build --quiet
@@ -92,6 +95,7 @@ for _ in $(seq 1 20); do
   sleep 1
 done
 curl -fsS "http://127.0.0.1:$PORT/healthz" >/dev/null || { docker compose logs --tail 50; exit 1; }
+curl -fsS "http://127.0.0.1:$TASKS_PORT/healthz" >/dev/null && echo "Tasks app is up on 127.0.0.1:$TASKS_PORT" || { docker compose logs --tail 50; exit 1; }
 
 # Agent desktop (deploy/DESKTOP.md): updated with the code once it exists — created by hand the first time, since
 # it needs the owner's QR login. Only STREAM_VIBER_TOKEN is passed to it; nothing changes if the image did not.
@@ -105,24 +109,31 @@ if docker ps -a --format '{{.Names}}' | grep -q '^agent-desktop$'; then
   fi
 fi
 
-# Public HTTPS: add one ingress rule to the existing locally managed tunnel (backup kept, validated first).
+# Public HTTPS: one ingress rule per address in the existing locally managed tunnel (backup kept, validated first).
 CFG=/etc/cloudflared/config.yml
 HOSTNAME_PUBLIC="${STREAM_HOST:-stream.sekond.pl}"
-if [ -f "$CFG" ] && ! grep -q "hostname: $HOSTNAME_PUBLIC" "$CFG"; then
-  cp -p "$CFG" "$CFG.bak-$(date +%Y%m%d%H%M%S)"
-  awk -v h="$HOSTNAME_PUBLIC" -v p="$PORT" '
+HOSTNAME_TASKS="${STREAM_TASKS_HOST:-tasks.sekond.pl}"
+TUNNEL_CHANGED=0
+publish() { # <hostname> <port>
+  if [ ! -f "$CFG" ] || grep -q "hostname: $1" "$CFG"; then return 0; fi
+  cp -p "$CFG" "$CFG.bak-$(date +%Y%m%d%H%M%S)-$2"
+  awk -v h="$1" -v p="$2" '
     /^[[:space:]]*- service: http_status:404/ && !done { print "  - hostname: " h; print "    service: http://127.0.0.1:" p; print ""; done=1 }
     { print }' "$CFG" > "$CFG.new"
   cloudflared tunnel ingress validate --config "$CFG.new" >/dev/null
   cat "$CFG.new" > "$CFG" && rm "$CFG.new"   # keep owner and mode of the original file
   TUNNEL_ID=$(awk '/^tunnel:/ {print $2}' "$CFG")
-  cloudflared tunnel --origincert /etc/cloudflared/cert.pem route dns "$TUNNEL_ID" "$HOSTNAME_PUBLIC" \
-    || echo "DNS record for $HOSTNAME_PUBLIC not created (may already exist) - check in Cloudflare"
-  systemctl restart cloudflared
-  echo "Tunnel: $HOSTNAME_PUBLIC -> http://127.0.0.1:$PORT"
-fi
+  cloudflared tunnel --origincert /etc/cloudflared/cert.pem route dns "$TUNNEL_ID" "$1" \
+    || echo "DNS record for $1 not created (may already exist) - check in Cloudflare"
+  TUNNEL_CHANGED=1
+  echo "Tunnel: $1 -> http://127.0.0.1:$2"
+}
+publish "$HOSTNAME_PUBLIC" "$PORT"
+publish "$HOSTNAME_TASKS" "$TASKS_PORT"
+# A restart breaks the tunnel's other addresses for a few seconds: only when a rule was added.
+if [ "$TUNNEL_CHANGED" = 1 ]; then systemctl restart cloudflared; fi
 
 sleep 3
-curl -fsS "https://$HOSTNAME_PUBLIC/healthz" >/dev/null 2>&1 \
-  && echo "OK: https://$HOSTNAME_PUBLIC" \
-  || echo "https://$HOSTNAME_PUBLIC not answering yet - DNS may need a minute"
+for H in "$HOSTNAME_PUBLIC" "$HOSTNAME_TASKS"; do
+  curl -fsS "https://$H/healthz" >/dev/null 2>&1 && echo "OK: https://$H" || echo "https://$H not answering yet - DNS may need a minute"
+done

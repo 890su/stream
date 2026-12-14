@@ -4,6 +4,7 @@
 // `subscribe(fn)` — others redrawn when new events come (the boxes' lists, boxevents.js).
 import { getSetting } from './db.js';
 import { eventSheet } from './eventsheet.js';
+import { has } from './features.js';
 
 export function createPlanCalendar({ notify, redraw }) {
   const state = { events: [], calendars: [], at: 0, busy: false };
@@ -11,7 +12,7 @@ export function createPlanCalendar({ notify, redraw }) {
   const headers = async (json = false) => ({ Authorization: `Bearer ${await getSetting('ownerToken')}`, ...(json ? { 'Content-Type': 'application/json' } : {}) });
 
   async function load(force = false) {
-    if (state.busy || (!force && Date.now() - state.at < 60_000)) return;
+    if (!has('google') || state.busy || (!force && Date.now() - state.at < 60_000)) return;
     state.busy = true;
     try {
       const response = await fetch('/api/calendar', { headers: await headers() });

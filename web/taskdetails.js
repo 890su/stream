@@ -12,6 +12,7 @@ import { STATUSES, isOpen } from './taskfold.js';
 import { metaParts, metaLine, cardTabs, cardFoot, boltButton } from './cardparts.js';
 import { taskPage } from './taskpage.js';
 import { recheckList } from './recheck.js';
+import { has } from './features.js';
 import { draftCard } from './taskdraft.js';
 import { accountInfo, channelBadge } from './channels.js';
 import { recipientHint, talkResolve, cardChat, openingParties } from './tasktalk.js';
@@ -258,8 +259,11 @@ export function taskDetails(original, ctx) {
         onMessage: ctx.onMessage ?? null, redraw }) },
     { key: null, title: 'Переписка', count: task.messages?.length ? String(task.messages.length) : '' },
   ];
-  const open = part === 'page' ? tabs[0] : part === 'talk' ? null : tabs.find((tab) => tab.key === fold && tab.key !== null) ?? null;
-  if (!part) head.append(cardTabs(tabs, open?.key ?? null, (key) => (key === null ? onShowTalk() : key !== fold ? onFold(key) : null)));
+  // Without chats (the tasks app) a phone shows the page alone: its own tabs hold the comments, and there are no interlocutors.
+  const chatless = !has('chat');
+  const strip = () => (chatless ? [] : [peopleStrip(task, ctx, recent, state, chatFor)]);
+  const open = part === 'page' || (!part && chatless) ? tabs[0] : part === 'talk' ? null : tabs.find((tab) => tab.key === fold && tab.key !== null) ?? null;
+  if (!part && !chatless) head.append(cardTabs(tabs, open?.key ?? null, (key) => (key === null ? onShowTalk() : key !== fold ? onFold(key) : null)));
   box.append(head);
   if (part === 'page') {
     box.classList.add('card-page-panel');
@@ -271,7 +275,7 @@ export function taskDetails(original, ctx) {
     const body = element('div', `card-tab-body tab-${open.key}`);
     body.setAttribute('role', 'tabpanel');
     body.append(...open.nodes());
-    box.append(body, peopleStrip(task, ctx, recent, state, chatFor));
+    box.append(body, ...strip());
   }
 
   // The chosen person's whole chat, or the task's comments when nobody is (CONCEPT.md §5, 2026-12-06).
@@ -280,7 +284,7 @@ export function taskDetails(original, ctx) {
   if (!open) {
     box.append(talkPane({ task, party: selected, conversation, chat: selected ? chatFor(selected) : null, taskViews: views, bubble, name,
       onMode: redraw }));
-    box.append(peopleStrip(task, ctx, recent, state, chatFor));
+    box.append(...strip());
   }
   // Where «Отправить» sends: the chat of the person shown, or nothing — a comment.
   const chats = selected ? [chatFor(selected)].filter(Boolean) : [];

@@ -29,7 +29,7 @@
 5. **Приглашение.** `src/server/people-admin.ts` (`/api/people*` у владельца), `web/peoplebox.js`: кнопка в контакте, раздел «Люди» на «Системе».
 6. **Копии.** `src/backup.ts` — `access.db` и `people/*` рядом с прежним снимком; проверка открывает
    копию обычным `JournalStore`. Тест `people-backup`.
-7. **Выкладка.** Порт 3791, туннель `tasks.sekond.pl`, `deploy/DEPLOY.md`, `/healthz` обоих адресов, замер памяти.
+7. **Выкладка.** Порт 3795, туннель `tasks.sekond.pl`, `deploy/DEPLOY.md`, `/healthz` обоих адресов, замер памяти.
 
 ## На что смотреть
 

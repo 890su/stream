@@ -83,7 +83,8 @@ export function openReportSheet(task, deps) {
   read.type = 'button';
   read.append(icon('sparkle', 'chip-icon'), 'Разобрать');
   read.title = 'ИИ разложит текст по полям — проверьте и сохраните';
-  sheet.append(text, read);
+  sheet.append(text);
+  if (deps.read) sheet.append(read);
 
   const inputs = new Map();
   const grid = element('div', 'done-card-form report-fields');

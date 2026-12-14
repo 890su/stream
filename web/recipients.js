@@ -5,6 +5,7 @@ import { getSetting } from './db.js';
 import { makeCorrection } from './shared.js';
 import { accountTitle } from './tgbubble.js';
 import { replyWindowClosed } from './outbound.js';
+import { has } from './features.js';
 
 const CACHE = 'stream.recipients';
 const GROUP = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8.5" r="3"/><path d="M3.5 19a5.5 5.5 0 0 1 11 0"/><path d="M15.5 5.8a3 3 0 0 1 0 5.4M17.5 14.2A5.5 5.5 0 0 1 20.5 19"/></svg>';
@@ -20,6 +21,7 @@ export function createRecipients({ getViews, notify, queue, onChange }) {
   let sessions = new Set(); // accounts whose own session can send: no 24-hour window there (CONCEPT.md §8.2.1)
 
   async function load() {
+    if (!has('chat')) return;
     try {
       const response = await fetch('/api/recipients', { headers: { Authorization: `Bearer ${await getSetting('ownerToken')}` } });
       if (!response.ok) return;

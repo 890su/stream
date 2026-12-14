@@ -2,7 +2,9 @@
 import { createServer } from 'node:http';
 import { timingSafeEqual, createHash } from 'node:crypto';
 import type { JournalStore } from '../store/store.ts';
-import { captureConfig, tagConfig, telegramConfig, tasksConfig, conversationsConfig, filtersConfig, pulseConfig, contextsConfig, worksConfig, ordersConfig } from '../config.ts';
+import { captureConfig } from '../config.ts';
+import { ownerClientConfig } from './clientconfig.ts';
+import { peopleAdmin, type PeopleOptions } from './people-admin.ts';
 import { HttpError } from './errors.ts';
 import { json, readBody } from './body.ts';
 import { events } from './events.ts';
@@ -45,7 +47,7 @@ const bearer = (value: string) => createHash('sha256').update(`Bearer ${value}`)
 // secrets (optional) — keys entered on the System screen (src/secrets.ts): the Google client, the bot tokens, the AI
 // key, used over .env and applied at once. switches (optional) — connections switched off there (src/switches.ts).
 // The connections themselves run in src/server/connectors.ts.
-export function createApp({ store, ownerToken, phoneToken, viberToken, telegram, telegramUser, triage, whatsapp, google, email, orders, secrets, switches, settings, live: liveFeed }: {
+export function createApp({ store, ownerToken, phoneToken, viberToken, telegram, telegramUser, triage, whatsapp, google, email, orders, secrets, switches, settings, people, live: liveFeed }: {
   store: JournalStore; ownerToken: string; phoneToken?: string; viberToken?: string; telegram?: { tokens: Record<string, string>; apiBase?: string };
   triage?: TriageOptions;
   whatsapp?: { accounts: string[]; authRoot: string; factory?: SocketFactory; retryMs?: number };
@@ -55,6 +57,7 @@ export function createApp({ store, ownerToken, phoneToken, viberToken, telegram,
   orders?: OrdersOptions; // order bots a project can be handled by (CONCEPT.md §2.15); absent — none run
   secrets?: SecretStore;
   switches?: ConnectorSwitches;
+  people?: PeopleOptions; // the people of the tasks app (CONCEPT.md §2.16); absent — nobody can be invited
   live?: LiveFeed; // shared with the start-up migration (src/tasks/topicsgone.ts); one is made when absent
   settings?: OwnerSettings; // the owner's settings from the System screen (src/ownersettings.ts)
 }) {
@@ -100,6 +103,8 @@ export function createApp({ store, ownerToken, phoneToken, viberToken, telegram,
         if (url.pathname === '/api/system' || url.pathname.startsWith('/api/actions/') || url.pathname.startsWith('/api/telegram/')) {
           return await system(request, response, url.pathname.slice('/api/'.length), store, live, { bots, isOn: connections.isOn });
         }
+        // The tasks app's people (CONCEPT.md §2.16); the app itself listens elsewhere (src/server/people/app.ts).
+        if (people && (url.pathname === '/api/people' || url.pathname.startsWith('/api/people/'))) return await peopleAdmin(request, response, url.pathname.slice('/api/people'.length), people);
         const toggle = /^\/api\/connectors\/([a-z_]+)$/.exec(url.pathname);
         if (toggle && request.method === 'POST') {
           if (!switches || !ConnectorSwitches.known(toggle[1]!)) throw new HttpError(404, 'Неизвестное подключение');
@@ -246,11 +251,7 @@ export function createApp({ store, ownerToken, phoneToken, viberToken, telegram,
       if (request.method !== 'GET') throw new HttpError(405, 'Метод не поддерживается');
       if (url.pathname === '/healthz') { json(response, 200, { ok: true }); return; }
       if (url.pathname === '/capture-config.json') {
-        const telegram = { accounts: Object.fromEntries(Object.entries(telegramConfig.accounts).map(([key, account]) => [key, { title: account.title, connector: account.connector }])), address_book: telegramConfig.address_book };
-        const conversations = { ...conversationsConfig, queue: { ...conversationsConfig.queue, archive_read_days: settings?.archiveReadDays() ?? 3 } };
-        json(response, 200, { ...captureConfig, composer: composerConfig, contexts: contextsConfig.defaults, works: { types: worksConfig.types, units: worksConfig.units, billable_step_min: worksConfig.billable_step_min }, order_bots: Object.entries(ordersConfig.connectors).map(([id, item]) => ({ id, title: item.title, currency: item.currency })), ai_triage: Boolean(connections.triage) && connections.isOn('ai_triage'), channel_looks: settings?.channelLooks() ?? {}, tagging: tagConfig, conversations, filters: filtersConfig.filters, pulse: pulseConfig, telegram, tasks: { filed_templates: tasksConfig.templates.filter((template) => template.filed).map((template) => template.name),
-          card: tasksConfig.card, report_fields: tasksConfig.report_fields, report_default: tasksConfig.report_default, currencies: tasksConfig.currencies, cancel_reasons: tasksConfig.cancel_reasons, review: tasksConfig.review,
-          reports: Object.fromEntries(tasksConfig.templates.filter((template) => template.report).map((template) => [template.name, template.report])) } }); return;
+        json(response, 200, ownerClientConfig({ settings, aiTriage: Boolean(connections.triage) && connections.isOn('ai_triage') })); return;
       }
       const file = await staticFile(url.pathname);
       if (!file) throw new HttpError(404, 'Страница не найдена');

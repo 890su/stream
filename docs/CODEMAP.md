@@ -31,7 +31,7 @@ the device (`web/projection.js`, `web/taskfold.js`, `web/conversations.js`) — 
 | `email/accounts.ts` | the boxes in `email-accounts.json` (600), never listed with the password; key `email_<8 hex>` | `EmailAccounts`, `accountProblem`, `keyOf` |
 | `email/types.ts` | the narrow shapes (`Mailbox`, `ParsedMail`, `MailAccount`) | types |
 | `receipts.ts` | delivered / read receipts of the owner's messages (§8.4): one `receipt` event per message and state, never «delivered» after «read», sent to the open apps | `receiptEvent`, `writeReceipt`, `receiptId` |
-| `backup.ts` | nightly copy of DB and media | — |
+| `backup.ts` | nightly copy of DB and media, and of the tasks app: `access.db` and every `people/<id>` (§2.16) | — |
 | **contracts/** | | |
 | `richtext.ts` | structured rich-document types, allowed event kinds and agreement with the plain-text fallback | `RichDocument`, `richText`, `checkRichText` |
 | `validate.ts` | Event type + JSON Schema interpreter | `JournalEvent`, `validateEvent` |
@@ -117,6 +117,10 @@ the device (`web/projection.js`, `web/taskfold.js`, `web/conversations.js`) — 
 | `reportread.ts` | «✨ Разобрать» in the closing report (`report-ai-v1`): the fields the AI fills (`readableFields`), the schema of strings (`reportSchema`), `REPORT_INSTRUCTIONS`, `restoreValues`, `readReport` (budget, usage, AI log; nothing written to the journal) |
 | `workread.ts` | a phrase of the work log → typed lines (`works-ai-v1`, `POST /api/tasks/works/read`); writes nothing itself |
 | `src/orders/` | the link with an order bot (§2.15): `client.ts` — its `/stream/*` entry, `sync.ts` — pure: an order → the task's change, works → the sheet, `orders.ts` — `OrdersWorker` (poll, take, send); routes in `src/server/orders.ts`, connectors in `registry/orders.json` |
+| `src/people/` | the tasks app's people (§2.16): `access.ts` — invitations, device codes, tokens (hashes in `access.db`), `spaces.ts` — a journal and a live feed per person, `export.ts` and `zip.ts` — «Скачать мои данные» | `AccessStore`, `Spaces`, `exportOf` |
+| `src/server/people/` | the tasks app's own server and port (§2.16), without the owner's routes: `app.ts` — the router, `guard.ts` — what a person may write, `me.ts` — name, devices, export, deletion | `createPeopleApp`, `guardEvent` |
+| `src/server/people-admin.ts` | the owner's `/api/people`: invite, a new link, close and open the access, drop a device | `peopleAdmin` |
+| `src/server/clientconfig.ts` | `/capture-config.json` for Stream and for the tasks app | `ownerClientConfig`, `peopleClientConfig` |
 | `triagecontext.ts` | which records the triage shows the AI: all of the interlocutor's (by conversation, role party, counterparty), closed within `reopen_days`, plus `others_in_context` recent open ones of others | `interlocutorRecords`, `Interlocutor` |
 | `sessions.ts` | pure: the triage's conversation of a message (as in the queue: a chat, one number across calls, SMS, Viber, WhatsApp, my notes), sessions split by `session_gap_h`, the last session and steps back (`contextSessions`) | `conversationOf`, `sessionsOf`, `contextSessions` |
 | `anthropic.ts` | AI planner (Claude Haiku 5.5, structured output), the rechecker of «✨ Сверить с перепиской» and the namer of hand-made tasks | `anthropicPlanner`, `anthropicRechecker`, `anthropicNamer` |
@@ -245,6 +249,10 @@ the device (`web/projection.js`, `web/taskfold.js`, `web/conversations.js`) — 
 | `donecard.js` | card «Задача выполнена?» (triage's `proposed: done`): «Да, готово» closes in one tap, «Ещё нет»; «Готово. Написать отчёт?» after a close from the card (`offer`); «Заполнить отчёт» opens the report window (`start`, reportsheet.js); pure report parsing (`buildReport`, `longtext` up to 4000) |
 | `works.js` / `worksview.js` / `worksheet.js` / `worktypes.js` / `workswire.js` / `works.css` | the work log of a task (§2.14): pure types, totals and the report's start; the totals, the phrase and the lines on screen (two rows or a table); one line's window (`lineOf`) and the shared `openLayer`; the window of types and their parameters; saving, the AI's laying out, the log's own window |
 | `orderline.js` | a task's order on the page, «Отдать в работу» with its window, «Куда уходят задачи» of a project |
+| `features.js` | what this copy of the client can do: Stream or the tasks app (§2.16); the only reader of `config.app` — others ask `has(name)` |
+| `join.js` | the tasks app's entrance: a link or a device code, the name, the home screen |
+| `account.js` | its «Настройки»: devices, a code for another one, export, deletion; the screen of a closed access |
+| `peoplebox.js` | the owner's side: «Пригласить в приложение» on a contact, «Люди в приложении» on «Система» |
 | `reportsheet.js` / `cancelsheet.js` / `reportwire.js` | the closing report window (free text, «✨ Разобрать» — `POST /api/tasks/report/read`, «Результат» = `note`, «Что осталось» = `left`, the template's fields, «Создать следующую задачу»; pure `sheetKeys`, `reportChange`, `nextTaskChange`; hooks `taskReports.offer`/`cancel` for taskbar.js); «Отменить» → «Причина» (`cancel_reasons`, own words, none; pure `cancelChange`); the app's wiring |
 | `backclose.js` | the system back closes what is open on top (link window, attach menu, message actions, dialogs) instead of leaving the app: history entries per window (`createBackStack`, `watchDialogs`) |
 | `holdrender.js` | redraws of the left panel, details and centre wait while an input or a list of choices there is in use (`holdRender`, `holding`) |

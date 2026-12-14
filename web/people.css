@@ -1,0 +1,29 @@
+/* The tasks app of invited people (CONCEPT.md §2.16): the entrance (join.js), «Настройки» (account.js), and the owner's side (peoplebox.js). */
+.join-body { display: flex; flex-direction: column; gap: 12px; padding: 24px 20px; max-width: 460px; width: 100%; margin: 0 auto; font-size: var(--fs-md); line-height: 1.5; }
+.join-body h2 { margin: 0; }
+.join-body p { margin: 0; }
+.join-form { display: flex; flex-direction: column; gap: 12px; }
+.join-form input { display: block; margin-top: 6px; min-height: 44px; font-size: var(--fs-lg); color: var(--bar-text); }
+.join-error { color: var(--danger); font-size: var(--fs-md); }
+.join-error:empty { display: none; }
+.join-steps { margin: 0; padding-left: 22px; display: grid; gap: 8px; }
+.join-code { margin: 8px 0; }
+.join-code-value { display: block; font-size: 28px; letter-spacing: .08em; font-variant-numeric: tabular-nums; user-select: all; }
+.join-body .link-button { min-height: 44px; align-self: flex-start; }
+.account-box { display: grid; justify-items: start; gap: 6px; }
+.account-box > label, .account-box > input, .account-box > .system-row, .account-box > .join-code { width: 100%; justify-self: stretch; }
+.account-box > input { color: var(--bar-text); min-height: 44px; }
+.account-title { margin: 14px 0 0; font-size: var(--fs-sm); color: var(--muted); font-weight: 550; }
+.account-box .link-button, .people-actions .link-button { min-height: 44px; }
+.link-button.danger { color: var(--danger); }
+.app-person { border-bottom: 1px solid var(--line); }
+.app-person summary { cursor: pointer; padding: 10px 0; min-height: 44px; display: grid; gap: 2px; list-style: none; }
+.app-person summary::-webkit-details-marker { display: none; }
+.app-person summary::after { content: none; }
+.people-actions { display: flex; flex-wrap: wrap; gap: 4px 16px; padding-bottom: 8px; }
+.people-link { display: flex; flex-direction: column; gap: 12px; }
+.people-link h2, .people-link p { margin: 0; }
+.people-link input { width: 100%; min-height: 44px; border: 0; border-bottom: 2px solid var(--accent); background: transparent; color: var(--bar-text); }
+/* Two sections stand at the bottom of the tasks app: the top bar leaves the room to the list's name. */
+[data-without~="chat"] body:has([data-nav="tasks"].on) #archive-toggle { display: none; }
+[data-without~="chat"] .view-title { font-size: var(--fs-lg); margin-left: 12px; }

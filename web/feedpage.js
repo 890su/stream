@@ -1,6 +1,7 @@
 // Where the centre's messages come from: media files (a queued blob or /api/media, one object URL each) and
 // pages of the journal (/api/events: the latest on refresh, older ones when the reader reaches the end).
 import { cacheEvents, getSetting } from './db.js';
+import { signsInByLink } from './features.js';
 
 export function createMediaLoader() {
   const urls = new Map(); // media id -> object URL, kept for the page lifetime
@@ -35,7 +36,8 @@ export function createPager({ scroller, historyState, notify, render, fillSince 
       headers: { Authorization: `Bearer ${token}` }, cache: 'no-store',
       ...(limits.request_timeout_ms ? { signal: AbortSignal.timeout(limits.request_timeout_ms) } : {}),
     });
-    if (!response.ok) throw new Error(response.status === 401 ? 'Токен не принят. Откройте настройки' : 'Лента временно недоступна');
+    if (signsInByLink() && [401, 403].includes(response.status)) window.dispatchEvent(new Event('access-lost')); // account.js says what it means
+    if (!response.ok) throw new Error(response.status === 401 && !signsInByLink() ? 'Токен не принят. Откройте настройки' : 'Лента временно недоступна');
     return response.json();
   }
 

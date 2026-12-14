@@ -17,5 +17,5 @@ COPY web ./web
 COPY contracts ./contracts
 COPY registry ./registry
 
-EXPOSE 3790
+EXPOSE 3790 3795
 CMD ["node", "--disable-warning=ExperimentalWarning", "src/main.ts"]

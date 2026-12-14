@@ -1,0 +1,51 @@
+import assert from 'node:assert/strict';
+import { test, afterEach } from 'node:test';
+import { readdirSync, readFileSync } from 'node:fs';
+// @ts-expect-error Browser modules are deliberately buildless JavaScript.
+import { setFeatures, has, rootView, signsInByLink, appTitle, markFeatures } from '../web/features.js';
+// @ts-expect-error Browser modules are deliberately buildless JavaScript.
+import { backTarget } from '../web/viewswitch.js';
+// @ts-expect-error Browser modules are deliberately buildless JavaScript.
+import { navActive, navItems } from '../web/bottomnav.js';
+// @ts-expect-error Browser modules are deliberately buildless JavaScript.
+import { plusItems } from '../web/plusmenu.js';
+// @ts-expect-error Browser modules are deliberately buildless JavaScript.
+import { refreshNow } from '../web/refreshnow.js';
+
+// The same client as Stream and as the tasks app (CONCEPT.md §2.16).
+const TASKS = { title: 'Задачи', signin: 'link', features: [] };
+afterEach(() => setFeatures(undefined));
+
+test('without a word from the server everything is on, as before', () => {
+  for (const name of ['chat', 'email', 'google', 'ai', 'system', 'orders']) assert.ok(has(name));
+  assert.deepEqual([rootView(), signsInByLink(), appTitle()], ['home', false, 'Stream']);
+  assert.deepEqual(navItems().map((item: any) => item.id), ['home', 'tasks', 'notes']);
+});
+
+test('the tasks app opens on the tasks: the system back ends there, no section, button or request of a chat', () => {
+  setFeatures(TASKS);
+  assert.deepEqual([rootView(), signsInByLink(), appTitle()], ['tasks', true, 'Задачи']);
+  assert.equal(backTarget('notes', null), 'tasks');
+  assert.equal(backTarget('tasks', null), null, 'the root: the system leaves the app');
+  assert.deepEqual(navItems().map((item: any) => item.id), ['tasks', 'notes']);
+  assert.equal(navActive({ mode: 'tasks' }), 'tasks');
+  assert.deepEqual(plusItems().map((item: any) => item.id), ['task', 'note', 'project']);
+  const root = { dataset: {} as Record<string, string> };
+  markFeatures(root as never);
+  assert.deepEqual(root.dataset.without!.split(' ').sort(), ['ai', 'chat', 'email', 'google', 'orders', 'system', 'token']);
+});
+
+test('«Обновить сейчас» without Google does not ask for a calendar and does not complain', async () => {
+  setFeatures(TASKS);
+  const asked: string[] = [], said: string[] = [];
+  const ok = await refreshNow({ synchronize: async () => true, live: { reconnect() {} }, feed: { refresh: async () => true }, notify: (text: string) => said.push(text),
+    token: async () => 'x', request: (async (path: string) => { asked.push(path); return { ok: false }; }) as never, signal: () => {} });
+  assert.deepEqual([ok, asked, said], [true, [], ['Обновлено']]);
+});
+
+test('only features.js knows which app it is: the other modules ask has()', () => {
+  for (const file of readdirSync('web').filter((name) => name.endsWith('.js') && name !== 'features.js')) {
+    const text = readFileSync(`web/${file}`, 'utf8');
+    assert.ok(!/config\.app\.(features|signin|title)/.test(text), `${file} reads config.app itself`);
+  }
+});

@@ -1,10 +1,15 @@
 // Routes narrow-screen navigation to toggleable Chat, Tasks and Notes panels («План» gave way to the right panel, 2026-12-06).
 
+import { has } from './features.js';
+
 export const NAV = [
-  { id: 'home', title: 'Чат', icon: '<path d="M20 14a3 3 0 0 1-3 3h-6l-5 3v-3a3 3 0 0 1-2-3V7a3 3 0 0 1 3-3h10a3 3 0 0 1 3 3z"/><path d="M8 9h8m-8 4h5"/>' },
+  { id: 'home', title: 'Чат', feature: 'chat', icon: '<path d="M20 14a3 3 0 0 1-3 3h-6l-5 3v-3a3 3 0 0 1-2-3V7a3 3 0 0 1 3-3h10a3 3 0 0 1 3 3z"/><path d="M8 9h8m-8 4h5"/>' },
   { id: 'tasks', title: 'Задачи', icon: '<rect x="4.5" y="4.5" width="15" height="15" rx="2.5"/><path d="m8.5 12 2.5 2.5 4.5-5"/>' },
   { id: 'notes', title: 'Заметки', icon: '<rect x="5" y="3" width="15" height="18" rx="2"/><path d="M9 3v18M3 7h4m-4 5h4m-4 5h4m5-9h5m-5 4h5"/>' },
 ];
+
+// The sections this copy of the app has (features.js).
+export const navItems = () => NAV.filter((item) => !item.feature || has(item.feature));
 
 // Which section is in front: a panel opened over the centre wins, then the centre's view.
 export function navActive({ mode, drawerOpen = false, drawerMode = null }) {
@@ -36,7 +41,7 @@ export function setupBottomNav(deps) {
     button.addEventListener('pointercancel', cancel);
     button.addEventListener('contextmenu', (event) => { event.preventDefault(); cancel(); if (!held) { held = true; deps.boxMenu(button); } });
   }
-  for (const item of NAV) {
+  for (const item of navItems()) {
     const button = document.createElement('button');
     button.type = 'button';
     button.className = 'nav-item';
@@ -74,9 +79,11 @@ export function setupBottomNav(deps) {
       if (on) button.setAttribute('aria-current', 'page'); else button.removeAttribute('aria-current');
     }
     const waiting = deps.waiting();
-    const badge = buttons.get('home').querySelector('.nav-badge');
-    badge.hidden = !waiting;
-    badge.textContent = waiting > 99 ? '99+' : String(waiting || '');
+    const badge = buttons.get('home')?.querySelector('.nav-badge');
+    if (badge) {
+      badge.hidden = !waiting;
+      badge.textContent = waiting > 99 ? '99+' : String(waiting || '');
+    }
     // «+» (plusmenu.js) stands over the sections, not over a side panel that is not one: the task filters, a card.
     document.body.classList.toggle('plus-covered', Boolean(state.card || state.drawerOpen));
   }

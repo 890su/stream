@@ -9,6 +9,9 @@ import { LiveFeed } from './server/live.ts';
 import { migrateTopics } from './tasks/topicsgone.ts';
 import { OwnerSettings } from './ownersettings.ts';
 import { anthropicPlanner, anthropicNamer, anthropicRechecker, anthropicWriter, anthropicReportReader, anthropicWorkReader } from './tasks/anthropic.ts';
+import { AccessStore } from './people/access.ts';
+import { Spaces } from './people/spaces.ts';
+import { createPeopleApp } from './server/people/app.ts';
 import { captureConfig, telegramConfig, whatsappConfig } from './config.ts';
 
 if (existsSync('.env')) process.loadEnvFile('.env');
@@ -46,11 +49,19 @@ const switches = new ConnectorSwitches(resolve(dataDir, 'switches.json'));
 // Mailboxes as a channel (CONCEPT.md §8.5, deploy/EMAIL.md): added on «Система», kept in <DATA_DIR>/email.
 const email = { dir: resolve(dataDir, 'email') };
 const google = { publicUrl: process.env.STREAM_PUBLIC_URL || 'https://stream.sekond.pl', dir: resolve(dataDir, 'google') };
-const server = createApp({ store, ownerToken, phoneToken, viberToken, telegram: { tokens, apiBase: process.env.TELEGRAM_API_BASE || undefined }, telegramUser: { root: resolve(dataDir, 'telegram-user') }, triage, whatsapp, google, email, orders: {}, secrets, switches, settings, live });
+// The tasks app for invited people (CONCEPT.md §2.16): a server and a port of its own in this process, a journal per person.
+const tasksPort = Number(process.env.TASKS_PORT || 3795);
+if (!Number.isInteger(tasksPort) || tasksPort < 1 || tasksPort > 65535 || tasksPort === port) throw new Error('Некорректный TASKS_PORT');
+const people = { access: new AccessStore(resolve(dataDir, 'access.db')), spaces: new Spaces(resolve(dataDir, 'people')), url: (process.env.STREAM_TASKS_URL || 'https://tasks.sekond.pl').replace(/\/+$/, '') };
+const tasksServer = createPeopleApp(people);
+const server = createApp({ store, ownerToken, phoneToken, viberToken, telegram: { tokens, apiBase: process.env.TELEGRAM_API_BASE || undefined }, telegramUser: { root: resolve(dataDir, 'telegram-user') }, triage, whatsapp, google, email, orders: {}, secrets, switches, settings, people, live });
 // Bind to loopback by default; the container sets HOST=0.0.0.0 and Docker publishes only on host loopback.
 const host = process.env.HOST || '127.0.0.1';
 server.listen(port, host, () => console.log(`Stream http://${host}:${port}`));
+tasksServer.listen(tasksPort, host, () => console.log(`Tasks app http://${host}:${tasksPort}`));
 for (const signal of ['SIGINT', 'SIGTERM'] as const) process.on(signal, () => {
-  server.close(() => { store.close(); process.exit(0); });
+  tasksServer.close();
+  tasksServer.closeAllConnections();
+  server.close(() => { store.close(); people.spaces.close(); people.access.close(); process.exit(0); });
   server.closeIdleConnections();
 });

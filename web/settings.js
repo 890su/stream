@@ -5,6 +5,7 @@ import { getSetting, setSetting } from './db.js';
 import { synchronize } from './outbox.js';
 import { popMenu } from './popmenu.js';
 import { setupChannelSettings } from './channelsettings.js';
+import { has, signsInByLink, appTitle } from './features.js';
 
 const $ = (selector) => document.querySelector(selector);
 
@@ -91,12 +92,13 @@ export async function setupSettings(config, feed, onToken, { notify, drawer, sys
     // Manual sync beside the automatic one (Doit.im «Cloud Sync», owner 2026-12-06): the device's queue, the journal,
     // the calendar.
     { icon: 'cloud', label: 'Обновить сейчас', hint: 'отправить и получить всё', run: () => refreshNow() },
-    { icon: 'pulse', label: 'Система', hint: 'каналы, ключи, журнал', run: () => system().open() },
-    { icon: 'list', label: 'Лента', hint: 'все записи подряд', run: () => openFeed() },
+    ...(has('system') ? [{ icon: 'pulse', label: 'Система', hint: 'каналы, ключи, журнал', run: () => system().open() }] : []),
+    ...(has('chat') ? [{ icon: 'list', label: 'Лента', hint: 'все записи подряд', run: () => openFeed() }] : []),
   ]);
   $('#settings-close').onclick = () => dialog.close();
   $('#token-form').onsubmit = async (event) => {
     event.preventDefault();
+    if (signsInByLink()) return;
     const value = input.value.trim();
     if (value.length < config.min_owner_token_length) { notify(`Токен должен быть не короче ${config.min_owner_token_length} символов`); return; }
     try {
@@ -110,7 +112,7 @@ export async function setupSettings(config, feed, onToken, { notify, drawer, sys
       await feed.refresh();
     } catch (error) { notify(error.message); }
   };
-  if (!(await getSetting('ownerToken'))) dialog.showModal();
+  if (!signsInByLink() && !(await getSetting('ownerToken'))) dialog.showModal();
 }
 
 export async function registerWorker(feed, composer, notify) {
@@ -119,7 +121,7 @@ export async function registerWorker(feed, composer, notify) {
   const hadController = Boolean(navigator.serviceWorker.controller);
   navigator.serviceWorker.addEventListener('controllerchange', () => {
     if (!hadController) return;
-    if (composer.busy()) notify('Stream обновлён. Новая версия откроется после отправки');
+    if (composer.busy()) notify(`${appTitle()}: есть обновление. Новая версия откроется после отправки`);
     else location.reload();
   });
   navigator.serviceWorker.addEventListener('message', () => {
@@ -131,6 +133,6 @@ export async function registerWorker(feed, composer, notify) {
     const registration = await navigator.serviceWorker.register('/sw.js', { type: 'module', updateViaCache: 'none' });
     document.addEventListener('visibilitychange', () => { if (!document.hidden) registration.update().catch(() => {}); });
   } catch (error) {
-    notify(`Офлайн-режим и «Поделиться» недоступны: ${error.message}. Записи отправляются, пока Stream открыт`);
+    notify(`Офлайн-режим и «Поделиться» недоступны: ${error.message}. Записи отправляются, пока приложение открыто`);
   }
 }

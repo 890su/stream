@@ -1,0 +1,77 @@
+// The owner's side of the tasks app (CONCEPT.md §2.16): «Пригласить в приложение» on a contact and «Люди в приложении» on «Система» — a
+// one-time link to send, devices, closing the access. The owner sees who uses the app, not what they write there.
+import { popup } from './plusmenu.js';
+
+const element = (tag, className, text) => Object.assign(document.createElement(tag), { className: className ?? '', ...(text !== undefined ? { textContent: text } : {}) });
+const button = (className, text, onClick) => { const node = element('button', className, text); node.type = 'button'; node.onclick = onClick; return node; };
+const when = (at) => new Date(at).toLocaleString('ru', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+
+const STATES = { invited: 'приглашён, ещё не вошёл', active: 'пользуется', closed: 'доступ закрыт' };
+// «пользуется · Android · Chrome, 14 дек., 10:20 · файлы 12 МБ»
+export function personLine(person) {
+  const last = [...(person.devices ?? [])].sort((a, b) => b.seen_at.localeCompare(a.seen_at))[0];
+  return [STATES[person.state] ?? person.state, last ? `${last.title}, ${when(last.seen_at)}` : null, person.bytes >= 1_048_576 ? `файлы ${Math.round(person.bytes / 1_048_576)} МБ` : null].filter(Boolean).join(' · ');
+}
+export const inviteText = ({ link }) => `Приглашаю в приложение «Задачи». Ссылка личная, действует 3 дня и открывается один раз:\n${link}`;
+
+function linkSheet(invitation, notify) {
+  // A dialog: «Система» is one too, and a plain layer would stay under it. The back button closes it (backclose.js).
+  const dialog = element('dialog', 'people-link-dialog');
+  dialog.setAttribute('aria-label', `Приглашение: ${invitation.name}`);
+  const sheet = element('div', 'people-link');
+  dialog.append(sheet);
+  dialog.addEventListener('close', () => dialog.remove());
+  const layer = popup(dialog);
+  const close = () => layer.close();
+  const copy = async () => { try { await navigator.clipboard.writeText(inviteText(invitation)); notify('Приглашение скопировано'); } catch { notify('Не удалось скопировать: выделите ссылку сами'); } };
+  const field = Object.assign(document.createElement('input'), { type: 'text', readOnly: true, value: invitation.link });
+  field.setAttribute('aria-label', 'Ссылка приглашения');
+  field.onfocus = () => field.select();
+  const actions = element('div', 'dialog-actions');
+  if (navigator.share) actions.append(button('link-button', 'Поделиться', () => navigator.share({ text: inviteText(invitation) }).catch(() => {})));
+  actions.append(button('primary', 'Скопировать', copy));
+  sheet.append(element('h2', '', `Приглашение: ${invitation.name}`), element('p', 'hint', `Отправьте ссылку только этому человеку: по ней входят без пароля. Действует до ${when(invitation.expires_at)}, один раз.`), field, actions, button('link-button', 'Закрыть', close));
+  document.body.append(dialog);
+  layer.show();
+}
+
+const errorOf = (notify, error) => notify(error.message);
+
+// «Пригласить в приложение» in a contact's card: `ids` — the contact and the records merged into it.
+export function inviteButton({ name, id, ids = [id] }, { call, notify }) {
+  return button('link-button', 'Пригласить в приложение', async (event) => {
+    const press = event.currentTarget;
+    press.disabled = true;
+    try {
+      const { people } = await call('/api/people');
+      const known = people.find((person) => ids.includes(person.contact));
+      if (known?.state === 'closed') { notify('Доступ этого человека закрыт. Открыть его можно на «Системе»'); return; }
+      if (known?.state === 'active' && !confirm(`${known.name} уже пользуется приложением. Выдать новую ссылку для входа?`)) return;
+      linkSheet(await call(known ? `/api/people/${known.id}/link` : '/api/people', { method: 'POST', body: JSON.stringify(known ? {} : { name, contact: id }) }), notify);
+    } catch (error) { errorOf(notify, error); } finally { press.disabled = false; }
+  });
+}
+
+// The block on «Система».
+export async function peopleBlock({ call, notify, rerender }) {
+  const head = element('p', 'picker-section', 'Люди в приложении «Задачи»');
+  let people;
+  try { ({ people } = await call('/api/people')); } catch (error) { return [head, element('p', 'system-empty', error.message)]; }
+  const act = (run, done) => async () => { try { await run(); if (done) notify(done); rerender(); } catch (error) { errorOf(notify, error); } };
+  const rows = people.map((person) => {
+    const row = element('details', 'app-person');
+    const title = element('summary');
+    title.append(element('strong', '', person.name), element('span', 'system-detail', personLine(person)));
+    const actions = element('div', 'people-actions');
+    if (person.state !== 'closed') actions.append(button('link-button', person.devices.length ? 'Новая ссылка для входа' : 'Новая ссылка', async () => { try { linkSheet(await call(`/api/people/${person.id}/link`, { method: 'POST', body: '{}' }), notify); } catch (error) { errorOf(notify, error); } }));
+    for (const device of person.devices) actions.append(button('link-button', `Отключить: ${device.title}`, act(() => call(`/api/people/${person.id}/devices/${device.id}`, { method: 'DELETE' }), 'Устройство отключено')));
+    if (person.state === 'closed') actions.append(button('link-button', 'Открыть доступ', act(() => call(`/api/people/${person.id}/state`, { method: 'POST', body: JSON.stringify({ state: 'active' }) }), 'Доступ открыт')));
+    else if (person.devices.length) actions.append(button('link-button danger', 'Закрыть доступ', async () => {
+      if (confirm(`Закрыть доступ: ${person.name}? Задачи человека сохранятся, он сможет их скачать.`)) await act(() => call(`/api/people/${person.id}/state`, { method: 'POST', body: JSON.stringify({ state: 'closed' }) }), 'Доступ закрыт')();
+    }));
+    if (person.state === 'invited' && !person.devices.length) actions.append(button('link-button danger', 'Отменить приглашение', act(() => call(`/api/people/${person.id}`, { method: 'DELETE' }), 'Приглашение отменено')));
+    row.append(title, actions);
+    return row;
+  });
+  return [head, ...(rows.length ? rows : [element('p', 'system-empty', 'Пока никого. Пригласить можно из карточки контакта: «Связи и управление» → «Пригласить в приложение».')])];
+}

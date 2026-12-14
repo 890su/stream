@@ -4,6 +4,7 @@
 import { getSetting } from './db.js';
 import { makeTaskChange, makeWorkTypeChange, nameUuid } from './shared.js';
 import { holdRender } from './holdrender.js';
+import { has } from './features.js';
 import { worksBlock, element, button } from './worksview.js';
 import { openLayer, openLineSheet } from './worksheet.js';
 import { openTypesSheet } from './worktypes.js';
@@ -54,7 +55,7 @@ export function setupWorks({ config, feed, queue, notify, redraw }) {
     const line = phraseLine(text, { id: crypto.randomUUID(), at: new Date().toISOString() });
     if (!await write(task.id, { works_set: [line] })) return false;
     await feed.render().catch(() => {}); // the line is in the journal before the AI's answer looks for it
-    void read(task, line);
+    if (has('ai')) void read(task, line);
     return true;
   }
 
@@ -70,7 +71,7 @@ export function setupWorks({ config, feed, queue, notify, redraw }) {
   const types = () => openTypesSheet({ types: () => feed.workTypes(), units, notify,
     save: (id, change) => queue(makeWorkTypeChange(id, change)).then(async () => { await feed.render(); return true; }, failed) });
 
-  const context = () => ({ types: feed.workTypes(), step, reading, onAdd: add, onLine: edit, onRead: read, onTypes: types, onExpand: open });
+  const context = () => ({ types: feed.workTypes(), step, reading, onAdd: add, onLine: edit, onRead: has('ai') ? read : null, onTypes: types, onExpand: open });
 
   // The log in a window: from a long press on a task, or as a table on a wide screen.
   function open(task) {

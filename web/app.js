@@ -26,7 +26,7 @@ import { createNoteOpener, inputSeed } from './notewire.js';
 import { setupPicker } from './picker.js';
 import { setupBulk } from './bulk.js';
 import { setupStatus, setupSettings, registerWorker } from './settings.js';
-import { setupDrawer } from './drawer.js';
+import { setupDrawer, TODAY_VIEW } from './drawer.js';
 import { setupSystem } from './system.js';
 import { setAccounts, setSmsDelay, onCancelSend } from './tgbubble.js';
 import { setChannelLooks } from './channels.js';
@@ -65,6 +65,9 @@ import { accountTitle } from './tgbubble.js';
 import { openForwardSheet } from './forwardsheet.js';
 import { viewStore } from './viewstore.js';
 import { setupCalendarWire } from './calwire.js';
+import { setFeatures, markFeatures, has, rootView, signsInByLink, appTitle } from './features.js';
+import { ensureEntered } from './join.js';
+import { setupAccount, watchAccess } from './account.js';
 
 let details; // right panel «Подробности» (CONCEPT.md §5)
 let calendarScreen; // the calendar view of Сегодня / Завтра / Запланировано (calwire.js)
@@ -90,7 +93,8 @@ let contactReach; // { openConversation(key), writeTo(chat) } — of the «+» s
 // map to the new ones (feed.js).
 function setupViews(feed) {
   const update = () => viewSwitch?.update();
-  feed.setMode('home');
+  if (rootView() === 'tasks') viewStore.replace(TODAY_VIEW); // the tasks app opens on «Сегодня» (features.js)
+  feed.setMode(rootView());
   // A reload (an app update) keeps the entry's old state — a panel, a conversation, a view: none of them is open now.
   if (history.state?.view || history.state?.drawer || history.state?.conversation || history.state?.details || history.state?.task) history.replaceState(null, '');
   const after = () => { chatView?.sync(); updateFilter(); drawer?.render(); details?.contextChanged(); update(); };
@@ -123,7 +127,7 @@ function setupViews(feed) {
       return;
     }
     // Home from a view or a conversation: pop its entry; the popstate above comes back with the queue.
-    if (next === 'home') { if (toHome(history.state) === 'back') history.back(); else await show('home'); return; }
+    if (next === 'home' || next === rootView()) { if (toHome(history.state) === 'back') history.back(); else await show(rootView()); return; }
     // «Заметки» shows every note: an open chat closes, its history entry becomes the list's.
     if (next === 'notes' && chatView?.key()) { await chatView.close(); if (history.state?.conversation) history.replaceState({ view: next }, ''); }
     if (next !== feed.mode()) enter(next);
@@ -213,7 +217,7 @@ function setupMessageActions(feed, composer, config, openNote) {
     } catch (error) { notify(error instanceof TypeError ? 'Нет связи: заявка не отправлена' : error.message); return false; }
   } }) };
   details = setupDetails({ orders, works: () => works?.context() ?? null, feed, composer, notify, doneCards, config, quick: taskQuick, onRender: () => viewSwitch?.update(), openConversation: (key) => goView?.('conversations', key),
-    reach: { contacts, googleStatus: (id) => system.call('/api/google/contacts?person=' + encodeURIComponent(id)), google: async (...args) => {
+    reach: { contacts, call: (...args) => system.call(...args), googleStatus: (id) => system.call('/api/google/contacts?person=' + encodeURIComponent(id)), google: async (...args) => {
       if (!await synchronize()) throw new Error('Сначала дождитесь сохранения изменений Stream');
       return system.call(...args);
     }, openChat: (key) => contactReach.openConversation(key), writeTo: (chat) => contactReach.writeTo(chat) },
@@ -315,6 +319,13 @@ async function main() {
   const response = await fetch('/capture-config.json');
   if (!response.ok) throw new Error('Не удалось загрузить настройки приложения. Повторите запуск');
   const config = await response.json();
+  setFeatures(config.app); // Stream, or the tasks app of an invited person (CONCEPT.md §2.16)
+  markFeatures();
+  if (signsInByLink()) {
+    watchAccess({ notify });
+    setupAccount({ box: $('#account-box'), dialog: $('#settings'), notify });
+    await ensureEntered();
+  }
   setAccounts(config.telegram?.accounts);
   setSmsDelay(config.sms_delay_s);
   setChannelLooks(config.channel_looks);
@@ -547,7 +558,7 @@ async function main() {
     refreshNow: () => refreshNow({ synchronize, live, feed, notify, token: () => getSetting('ownerToken') }) });
   await registerWorker(feed, composer, notify);
   // The mailboxes, for «Написать письмо» on a contact (mailbox.js, emailtargets.js).
-  void loadMailboxes(async (path) => { const response = await fetch(path, { headers: { Authorization: `Bearer ${await getSetting('ownerToken')}` } }); if (!response.ok) throw new Error('почта'); return response.json(); }).then(() => chatView?.sync());
+  if (has('email')) void loadMailboxes(async (path) => { const response = await fetch(path, { headers: { Authorization: `Bearer ${await getSetting('ownerToken')}` } }); if (!response.ok) throw new Error('почта'); return response.json(); }).then(() => chatView?.sync());
   startSync(config, notify);
   await feed.refresh();
   composer.refreshTags(); // frequent tags are known once the feed is loaded
@@ -583,4 +594,4 @@ async function main() {
   navigator.storage?.persist?.().catch(() => {});
 }
 
-main().catch((error) => notify(`Не удалось открыть Stream. ${error.message}`));
+main().catch((error) => notify(`Не удалось открыть ${appTitle()}. ${error.message}`));

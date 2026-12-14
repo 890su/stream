@@ -80,7 +80,7 @@ function lineRow(task, line, ctx) {
   side.append(cell('cost', sum(line.cost)), cell('act', role === 'line' && line.act ? 'в акт' : ''));
   open.append(what, cell('price', sum(line.price)), meta, side);
   row.append(open);
-  if (!busy && !type && line.text) {
+  if (ctx.onRead && !busy && !type && line.text) {
     const read = button('chip suggest works-read', '', () => ctx.onRead(task, line));
     read.append(icon('sparkle', 'chip-icon'), 'Разложить');
     row.append(read);
@@ -89,7 +89,7 @@ function lineRow(task, line, ctx) {
 }
 
 // → the block. ctx: { types, step, reading (ids of lines at the AI), onAdd(task, text) → Promise<boolean>, onLine(task, line | null),
-// onRead(task, line), onTypes(), onExpand(task) | null }.
+// onRead(task, line) | null — no AI here, onTypes(), onExpand(task) | null }.
 export function worksBlock(task, ctx) {
   const box = element('div', 'works');
   const works = task.works ?? [];

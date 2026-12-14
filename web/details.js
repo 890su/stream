@@ -38,6 +38,7 @@ import { rejectEvent, runRecheck } from './recheck.js';
 import { contextOf, sameContext, HEADINGS, HINT_HEADINGS, hintNode } from './contextpanel.js';
 import { convContextNodes } from './convcontext.js';
 import { setupTaskLink } from './tasklinkmenu.js';
+import { has } from './features.js';
 import { commentEntries } from './taskpanes.js';
 import { taskReports } from './reportsheet.js';
 import { taskMoves } from './taskmoves.js';
@@ -377,7 +378,7 @@ export function setupDetails({ feed, composer, notify, doneCards, config, quick,
     base = next;
     if (next.kind === 'planner') {
       body.replaceChildren(dayPlan({ tasks: feed.tasks(), events: calendar.events(), calendars: calendar.titles(), onOpenTask: (id) => openTask(id), redraw: draw,
-        canWrite: calendar.canWrite, onEvent: calendar.edit, onAddEvent: calendar.add }));
+        canWrite: calendar.canWrite, onEvent: calendar.edit, onAddEvent: has('google') ? calendar.add : null }));
       void calendar.load();
     } else if (next.kind === 'task') {
       const task = feed.task(taskId);

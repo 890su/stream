@@ -2,6 +2,7 @@
 // and the reminder of one note; «Сохранить» / «Отмена», «Удалить» for a note already written. A new note starts from
 // what it was opened over (the typed text, the open chat or task). Nothing is written before «Сохранить».
 // noteSeed, noteTargets, withTarget, withoutTarget, draftLinks and finished carry no DOM.
+import { has } from './features.js';
 import { backStack } from './backclose.js';
 import { setIcon } from './icons.js';
 import { draftOf, isNote, noteEntries } from './notes.js';
@@ -152,7 +153,7 @@ export function openNoteWindow({ view = null, seed = {}, context, knownTags = []
   tagInput.addEventListener('keydown', (event) => { if (event.key === 'Enter') { event.preventDefault(); addTag(); } });
 
   const linkRow = element('div', 'chips note-window-links');
-  const search = field('note-search', 'Чат, человек, контрагент или задача', 'Связать с чатом, человеком, контрагентом или задачей');
+  const search = field('note-search', ...(has('chat') ? ['Чат, человек, контрагент или задача', 'Связать с чатом, человеком, контрагентом или задачей'] : ['Задача, человек или контрагент', 'Связать с задачей, человеком или контрагентом']));
   search.type = 'search';
   const found = element('div', 'note-found');
   const drawFound = () => {

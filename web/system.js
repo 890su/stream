@@ -5,6 +5,7 @@
 import { getSetting } from './db.js';
 import { googleBox } from './googlebox.js';
 import { mailBlock } from './mailbox.js';
+import { peopleBlock } from './peoplebox.js';
 import { keyRows, passwordRow } from './keysbox.js';
 import { systemGroups, card, aiStatsLines, triageModeChoice } from './systemcards.js';
 
@@ -225,6 +226,7 @@ export function setupSystem({ notify, onTrack }) {
       nodes.push(...section('Каналы', cards(groups.channels)), ...section('Сервисы', cards(groups.services)));
       // Mailboxes (CONCEPT.md §8.5): their own block — a box is added here, not switched on like the others.
       nodes.push(...await mailBlock({ call, notify, rerender: render }));
+      nodes.push(...await peopleBlock({ call, notify, rerender: render })); // the tasks app (CONCEPT.md §2.16)
       nodes.push(element('p', 'picker-section', 'Журнал'),
         fold(`Отправки наружу${data.actions.some((action) => action.status === 'failed') ? ` · не отправлено: ${data.actions.filter((action) => action.status === 'failed').length}` : ''}`, data.actions.map(actionRow), 'Ответов наружу ещё не было'),
         fold(`Неотслеживаемые чаты · ${data.exclusions.length}`, data.exclusions.map(exclusionRow), 'Все чаты отслеживаются'));

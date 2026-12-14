@@ -56,3 +56,10 @@ export async function cacheEvents(events) {
   for (const event of fresh) copy.set(event.id, event);
   generation += 1;
 }
+// Another person enters on this device, or it may no longer read the journal (the tasks app, account.js): nothing of it stays.
+export async function forgetJournal() {
+  await transact('feed', 'readwrite', (store) => store.clear());
+  (await loaded()).clear();
+  generation += 1;
+}
+export const forgetQueue = () => transact('outbox', 'readwrite', (store) => store.clear());

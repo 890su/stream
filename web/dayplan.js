@@ -108,6 +108,6 @@ export function dayPlan({ tasks, events = [], calendars = new Map(), now = new D
   };
   if (overdue.length) group('Просрочено', overdue, ' late');
   for (const day of days) group(day.label, day.items, '', day.key);
-  box.append(element('p', 'details-meta day-plan-note', 'Мои открытые задачи по сроку или плану и события Google Календаря (серые); задачи без даты здесь нет.'));
+  box.append(element('p', 'details-meta day-plan-note', (onAddEvent ? 'Мои открытые задачи по сроку или плану и события Google Календаря (серые); задачи без даты здесь нет.' : 'Открытые задачи по сроку или плану. Задач без даты здесь нет.')));
   return box;
 }

@@ -208,6 +208,9 @@ export class JournalStore {
     return { created: !existing, media: this.getMedia(id)! };
   }
 
+  mediaBytes(): number { return (this.#db.prepare('SELECT coalesce(sum(size_bytes), 0) AS n FROM media').get() as { n: number }).n; }
+  mediaList(): MediaRecord[] { return this.#db.prepare('SELECT * FROM media ORDER BY created_at').all() as unknown as MediaRecord[]; }
+
   readMedia(id: string): { media: MediaRecord; bytes: Buffer } | undefined {
     const media = this.getMedia(id);
     return media ? { media, bytes: readFileSync(join(this.#mediaDirectory, media.path)) } : undefined;

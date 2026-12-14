@@ -111,3 +111,11 @@ export const ordersConfig = JSON.parse(readFileSync(new URL('../registry/orders.
 export const emailConfig = JSON.parse(readFileSync(new URL('../registry/email.json', import.meta.url), 'utf8')) as {
   version: number; max_age_h: number; sent_poll_s: number; pulse_s: number; reconnect_max_s: number; media_max_bytes: number; unknown_kept: number;
 };
+
+// The tasks app for invited people (CONCEPT.md §2.16): its name and the features that are on, how long links and codes live, limits.
+export const peopleConfig = JSON.parse(readFileSync(new URL('../registry/people.json', import.meta.url), 'utf8')) as {
+  app: { title: string; features: string[] };
+  invite_days: number; device_code_minutes: number;
+  wrong_codes: { max: number; minutes: number; max_everywhere: number };
+  max_bytes_per_person: number; max_people: number; max_devices: number;
+};

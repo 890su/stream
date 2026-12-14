@@ -5,6 +5,7 @@
 // (owner, 2026-12-03: no heading repeats the mode's name). backTarget, toHome and viewHead are pure.
 import { CONV_FILTERS, convFilter } from './convfilter.js';
 import { icon } from './icons.js';
+import { rootView } from './features.js';
 
 const TITLES = { now: 'Сейчас', notes: 'Заметки', feed: 'Лента' };
 const SECTIONS = { conversations: 'Чат', tasks: 'Задачи', notes: 'Заметки', plan: 'План' };
@@ -13,10 +14,10 @@ const SECTIONS = { conversations: 'Чат', tasks: 'Задачи', notes: 'За�
 export const keepsConversation = (state) => Boolean(state?.conversation || state?.details || state?.task);
 
 // Where the system back goes when it lands on `state` in view `mode`: the view under it (a conversation opened over
-// a list), else the queue; null — nothing to do here (an entry of a panel, a card or the view itself, or home).
+// a list), else the root — the queue, in the tasks app «Сегодня» (features.js); null — nothing to do here (an entry of a panel, a card or the view itself, or home).
 export function backTarget(mode, state) {
   if (state?.drawer || keepsConversation(state)) return null;
-  const target = state?.view ?? 'home';
+  const target = state?.view ?? rootView();
   return target === mode ? null : target;
 }
 

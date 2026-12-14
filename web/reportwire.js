@@ -6,6 +6,7 @@ import { openCancelSheet, cancelChange } from './cancelsheet.js';
 import { makeTaskChange } from './shared.js';
 import { getSetting } from './db.js';
 import { reportFromWorks } from './works.js';
+import { has } from './features.js';
 
 // deps: { config, queue(entry) → Promise, notify(text, action?), quick (taskquick.js), workTypes() — the types of work lines, openTask(id), openTaskId() — the
 // task open in a card or null, offer(task) — the card's «Написать отчёт?» (donecard.js) }. → open(task) — the window.
@@ -24,7 +25,7 @@ export function setupTaskReports({ config, queue, notify, quick, openTask, openT
     try { await queue(makeTaskChange(id, change)); } catch (error) { notify(error.message); return; }
     notify(`Следующая задача: «${change.title}»`, { label: 'Открыть', run: () => openTask(id) });
   };
-  const open = (task) => openReportSheet(task, { config, read, save, createTask, notify, fromWorks: (item) => reportFromWorks(item.works, workTypes(), config.works?.billable_step_min) });
+  const open = (task) => openReportSheet(task, { config, read: has('ai') ? read : null, save, createTask, notify, fromWorks: (item) => reportFromWorks(item.works, workTypes(), config.works?.billable_step_min) });
 
   taskReports.offer = (task) => { if (openTaskId() === task.id) offer(task); };
   taskReports.cancel = (task) => openCancelSheet(task, { reasons: config.tasks?.cancel_reasons ?? [],

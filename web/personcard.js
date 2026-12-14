@@ -9,6 +9,8 @@ import { contactActions, contactName, contactWork } from './contactacts.js';
 import { sourceCards, chatOwners } from './contactlinks.js';
 import { liveNotes } from './notes.js';
 import { snippet } from './projection.js';
+import { inviteButton } from './peoplebox.js';
+import { has } from './features.js';
 
 function element(tag, className, text) {
   const node = document.createElement(tag);
@@ -111,6 +113,7 @@ function information(person, ctx) {
     const more = element('details', 'person-tools');
     more.append(element('summary', '', 'Связи и управление'));
     if (ctx.contacts) more.append(...ctx.contacts.controls(person));
+    if (has('system') && ctx.call) more.append(inviteButton({ name: person.name, id: person.id, ids: sourceCards(person).map((source) => source.id) }, ctx));
     if (!person.decisions?.some((d) => d.action !== 'distinct')) {
       more.append(button('link-button person-danger', 'Удалить из Stream', () => {
         if (confirm('Удалить «' + person.name + '» только из Stream? Копии в Google останутся.')) ctx.savePerson(person.id, { op: 'update', status: 'deleted' });

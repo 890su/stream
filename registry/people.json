@@ -1,0 +1,9 @@
+{
+  "app": { "title": "Задачи", "features": [] },
+  "invite_days": 3,
+  "device_code_minutes": 10,
+  "wrong_codes": { "max": 5, "minutes": 10, "max_everywhere": 60 },
+  "max_bytes_per_person": 2147483648,
+  "max_people": 20,
+  "max_devices": 10
+}

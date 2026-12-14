@@ -32,5 +32,8 @@ export class LiveFeed {
     for (const client of this.#clients) client.write(message);
   }
 
+  // Ends every connection: the access behind them is gone (the tasks app, CONCEPT.md §2.16).
+  close(): void { for (const client of this.#clients) client.end(); }
+
   get size(): number { return this.#clients.size; }
 }

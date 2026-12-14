@@ -1,0 +1,39 @@
+// The owner's side of the tasks app (CONCEPT.md §2.16), on the owner's server: /api/people — who is invited, a one-time link to
+// send, closing and opening the access, dropping a lost device. Shows no task of anyone: only names, devices and the size of files.
+import type { IncomingMessage, ServerResponse } from 'node:http';
+import { HttpError } from './errors.ts';
+import { json, readBody } from './body.ts';
+import type { AccessStore } from '../people/access.ts';
+import type { Spaces } from '../people/spaces.ts';
+
+export interface PeopleOptions { access: AccessStore; spaces: Spaces; url: string }
+
+export async function peopleAdmin(request: IncomingMessage, response: ServerResponse, rest: string, { access, spaces, url }: PeopleOptions): Promise<void> {
+  const { method } = request;
+  const body = async (): Promise<Record<string, unknown>> => {
+    try { return JSON.parse((await readBody(request, 4096)).toString('utf8') || '{}') ?? {}; } catch (error) { if (error instanceof HttpError) throw error; throw new HttpError(400, 'Некорректный JSON'); }
+  };
+  // The code stands after `#`: browsers do not send that part to any server, so it is in no log on the way.
+  const invitation = ({ person, code, expires_at }: ReturnType<AccessStore['link']>) => ({ id: person.id, name: person.name, link: `${url}/#join=${code}`, expires_at });
+  if (rest === '' && method === 'GET') { json(response, 200, { url, people: access.list().map((person) => ({ ...person, bytes: spaces.bytes(person.id) })) }); return; }
+  if (rest === '' && method === 'POST') { const { name, contact } = await body(); json(response, 201, invitation(access.invite({ name, contact }))); return; }
+  const match = /^\/([0-9a-f-]{36})(?:\/(link|state|devices\/([0-9a-f-]{36})))?$/.exec(rest);
+  if (!match) throw new HttpError(404, 'Маршрут не найден');
+  const [, id, action, device] = match as unknown as [string, string, string | undefined, string | undefined];
+  if (action === 'link' && method === 'POST') { json(response, 201, invitation(access.link(id))); return; }
+  if (action === 'state' && method === 'POST') {
+    const person = access.setState(id, (await body()).state);
+    if (person.state === 'closed') spaces.hangUp(id);
+    json(response, 200, person);
+    return;
+  }
+  if (device && method === 'DELETE') { access.dropDevice(id, device); spaces.hangUp(id); json(response, 200, { ok: true }); return; }
+  if (!action && method === 'DELETE') {
+    // Only an invitation nobody used: a person who came in deletes their data themselves.
+    if (access.get(id)?.state !== 'invited' || access.devices(id).length) throw new HttpError(409, 'Человек уже пользуется приложением. Можно закрыть доступ');
+    access.remove(id);
+    json(response, 200, { ok: true });
+    return;
+  }
+  throw new HttpError(404, 'Маршрут не найден');
+}

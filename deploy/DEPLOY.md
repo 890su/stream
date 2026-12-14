@@ -17,11 +17,12 @@ Stream живёт на srv-150 отдельно от остальных прое
 |---|---|
 | Пользователь | системный `stream`, без входа и без домашнего каталога |
 | Код | `/srv/stream/app` — checkout из GitHub, владелец root |
-| База и медиа | `/srv/stream/data` (права 700, владелец `stream`) |
+| База и медиа владельца | `/srv/stream/data` (права 700, владелец `stream`) |
 | Копии | `/srv/stream/backups`, ночью в 03:15, хранятся 30 дней |
 | Секреты | `/srv/stream/.env` (600): `STREAM_OWNER_TOKEN`, `STREAM_PHONE_TOKEN` (только `/api/phone/*`, для приложения «Stream · телефон»), `STREAM_UID`, `STREAM_GID` |
 | Контейнер | свой compose-проект `stream` и своя сеть; без прав (`cap_drop: ALL`), файловая система только для чтения, 256 МБ, 0,5 CPU |
-| Порт | `127.0.0.1:3790` на хосте; наружу — только через Cloudflare Tunnel |
+| Порты | `127.0.0.1:3790` — Stream, `127.0.0.1:3795` — приложение «Задачи» (§2.16; 3791 занят ботом заявок); наружу — только через Cloudflare Tunnel |
+| Люди приложения | `/srv/stream/data/access.db` — кто приглашён и устройства (только хеши), `/srv/stream/data/people/<id>/` — журнал каждого |
 
 С n8n, Twenty CRM и MCP Stream не делит ни каталоги, ни базу, ни сеть Docker, ни compose-файл.
 Общие с ними только Docker и `cloudflared`.
@@ -62,7 +63,7 @@ root на сервере — держите доступ к репозитори
 ## HTTPS через существующий Cloudflare Tunnel
 
 `install.sh` сам добавляет в локальный конфиг туннеля srv-150 (`/etc/cloudflared/config.yml`) правило
-`stream.sekond.pl` → `http://127.0.0.1:3790` перед завершающим `http_status:404`: делает копию конфига,
+`stream.sekond.pl` → `http://127.0.0.1:3790` и `tasks.sekond.pl` → `http://127.0.0.1:3795` перед завершающим `http_status:404`: делает копию конфига,
 проверяет его `cloudflared tunnel ingress validate`, создаёт DNS-запись и перезапускает `cloudflared`.
 Перезапуск на несколько секунд прерывает другие адреса этого туннеля. Повторный запуск правило не дублирует.
 
@@ -70,6 +71,7 @@ Cloudflare Access на этот адрес не ставить (решение �
 
 ```bash
 curl -fsS https://stream.sekond.pl/healthz
+curl -fsS https://tasks.sekond.pl/healthz
 ```
 
 ## Копии и восстановление
@@ -87,6 +89,14 @@ sudo cp -a /srv/stream/backups/<снимок> /srv/stream/data
 sudo chown -R stream:stream /srv/stream/data && sudo chmod 700 /srv/stream/data
 sudo docker compose start
 ```
+
+Снимок содержит и людей приложения «Задачи» (`access.db`, `people/`) на тех же местах, поэтому восстанавливается целиком.
+
+## Приложение «Задачи» для приглашённых людей
+
+Пригласить: карточка контакта → «Связи и управление» → «Пригласить в приложение». Закрыть доступ, отключить устройство, выдать
+новую ссылку: «Система» → «Люди в приложении». Другой адрес — `STREAM_TASKS_URL` и `STREAM_TASKS_HOST` в `.env` и при установке.
+Выключить всё приложение: убрать правило `tasks.sekond.pl` из `/etc/cloudflared/config.yml`; данные людей останутся.
 
 ## Откат
 

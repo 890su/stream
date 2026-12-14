@@ -2,6 +2,7 @@
 // Беседы · Задачи. Most likely first; the rest by a swipe left (tags in a strip, long items in pages). A tap on a
 // section title expands it to the whole window with «назад», a search and the full list. Choosing a tag switches it
 // for the next message; a contact becomes the recipient; a conversation or a task is what the message goes into.
+import { has } from './features.js';
 import { normalizeTag } from './suggest.js';
 import { tasksLabel } from './convlist.js';
 import { dueLabel } from './tasklist.js';
@@ -168,7 +169,7 @@ export function setupLinkWindow({ tagRow, recipients, context, attached, attach,
       return;
     }
     body.dataset.section = '';
-    body.replaceChildren(...['tags', 'contacts', 'conversations', 'tasks'].map(section));
+    body.replaceChildren(...(has('chat') ? ['tags', 'contacts', 'conversations', 'tasks'] : ['tags', 'tasks']).map(section));
   }
 
   document.querySelector('#link-back').onclick = () => { expanded = null; query = ''; render(); };

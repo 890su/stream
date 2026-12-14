@@ -15,9 +15,11 @@ services:
     environment:
       HOST: 0.0.0.0
       PORT: "3790"
+      TASKS_PORT: "3795"   # the tasks app of invited people (CONCEPT.md §2.16)
       DATA_DIR: /data
     ports:
       - "127.0.0.1:3790:3790"
+      - "127.0.0.1:3795:3795"
     volumes:
       - /srv/stream/data:/data
       - /srv/stream/backups:/backups

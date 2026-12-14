@@ -7,6 +7,7 @@ import { popMenu } from './popmenu.js';
 import { liveNotes } from './notes.js';
 import { isOpen } from './taskfold.js';
 import { backStack } from './backclose.js';
+import { has } from './features.js';
 
 // The menu's rows for a task: [{ id, icon, label, hint?, run }]. A closed or filed task takes notes only; a handler
 // left out leaves its row out.
@@ -85,7 +86,7 @@ export function openNotePick({ task, views, pick }) {
 export function setupTaskLink({ views, save, addParticipant, openNote = null, move = null, notify = () => {} }) {
   return (task, anchor) => {
     const items = linkMenuItems(task, {
-      contact: () => addParticipant(task, anchor),
+      contact: has('chat') ? () => addParticipant(task, anchor) : null,
       note: () => openNotePick({ task, views, pick: (note) => { save(task.id, noteLinkChange(note)); notify('Заметка связана с задачей'); } }),
       newNote: openNote ? () => openNote({ seed: { task: task.id } }) : null,
       project: move ? () => move([task]) : null,
