@@ -83,7 +83,7 @@ export function foldTasks(events, { filedTemplates = [] } = {}) {
       task = { id, title: change.title, status: 'todo', assignee: 'me', roles: emptyRoles(), filed: false, messages: [], items: [], ownerTitled: false, history: [], createdBy: event.author, createdAt: event.ts, updatedAt: event.ts };
       tasks.set(id, task);
     }
-    for (const key of ['title', 'status', 'assignee', 'person', 'template', 'due', 'confidence', 'processor', 'note', 'proposed', 'report', 'plan', 'promise', 'project', 'section', 'project_options', 'counterparty', 'counterparty_options', 'counterparty_hint', 'muted', 'repeat', 'repeat_of', 'draft', 'start', 'someday', 'order', 'estimate_min', 'priority', 'context', 'goal', 'trashed']) {
+    for (const key of ['title', 'status', 'assignee', 'person', 'template', 'due', 'confidence', 'processor', 'note', 'proposed', 'report', 'plan', 'promise', 'project', 'section', 'project_options', 'counterparty', 'counterparty_options', 'counterparty_hint', 'muted', 'repeat', 'repeat_of', 'draft', 'start', 'someday', 'order', 'estimate_min', 'priority', 'context', 'goal', 'trashed', 'remote']) {
       if (change[key] !== undefined) task[key] = change[key];
     }
     if (change.waiting_for !== undefined) task.waitingFor = change.waiting_for;
@@ -155,6 +155,7 @@ export function describeChange(change) {
   if (change.items_add?.length) parts.push(`+${change.items_add.length} в чеклист`);
   if (change.items_set?.length) parts.push(`чеклист: ${change.items_set.map((item) => (item.done === true ? '✓' : item.done === false ? '○' : '✎')).join('')}`);
   if (change.items_remove?.length) parts.push(`−${change.items_remove.length} из чеклиста`);
+  if (change.remote) parts.push(`заявка ${change.remote.number}: ${{ open: 'свободна', accepted: 'в работе', paused: 'приостановлена', done: 'выполнена', cancelled: 'отменена', deleted: 'удалена' }[change.remote.status] ?? change.remote.status}`);
   if (change.works_set?.length) { const [first] = change.works_set; parts.push(`работы: ${first.text.slice(0, 60) || 'запись'}${change.works_set.length > 1 ? ` и ещё ${change.works_set.length - 1}` : ''}`); }
   else if (change.works_remove?.length) parts.push(`−${change.works_remove.length} из журнала работ`);
   if (change.proposed === 'done') parts.push('похоже, готово');

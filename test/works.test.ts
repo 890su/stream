@@ -130,3 +130,16 @@ test('the journal takes works and types, and refuses what is out of shape', () =
     assert.throws(() => type({ op: 'create', title: 'x', params: [{ id: 'p1', title: 'a', kind: 'text' }, { id: 'p1', title: 'b', kind: 'text' }] }), /повторяются/);
   } finally { cleanup(); }
 });
+
+test('a new device gets the owner’s types, contexts, goals and filters whole, not only those of the latest page', async () => {
+  const { fixture } = await import('./helpers.ts');
+  const f = await fixture();
+  try {
+    const post = (body: unknown) => f.request('/api/events', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    for (const [kind, type, key] of [['work_type_change', 'work_type', 'work_type'], ['context_change', 'context', 'context'], ['goal_change', 'goal', 'goal'], ['filter_change', 'filter', 'filter']] as const) {
+      assert.equal((await post(change(kind, { type, id: randomUUID() }, { [key]: { op: 'create', title: 'Своё' } }))).status, 201);
+    }
+    const body = await (await f.request('/api/directory')).json() as { events: { kind: string }[] };
+    assert.deepEqual(body.events.map((item) => item.kind).sort(), ['context_change', 'filter_change', 'goal_change', 'work_type_change']);
+  } finally { await f.stop(); }
+});

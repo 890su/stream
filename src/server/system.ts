@@ -2,7 +2,7 @@ import type { IncomingMessage, ServerResponse } from 'node:http';
 import type { JournalStore } from '../store/store.ts';
 import type { SourceState } from '../store/status.ts';
 import type { Action } from '../store/actions.ts';
-import { telegramConfig, whatsappConfig } from '../config.ts';
+import { telegramConfig, whatsappConfig, ordersConfig } from '../config.ts';
 import { CONNECTORS } from '../switches.ts';
 import { nameId } from '../ids.ts';
 import { HttpError } from './errors.ts';
@@ -22,6 +22,7 @@ export function sourceTitle(source: string): string {
   if (account) return account.title;
   const own = Object.values(telegramConfig.accounts).find((item) => item.user_connector === source);
   if (own) return `${own.title} · ваш аккаунт`;
+  if (ordersConfig.connectors[source]) return ordersConfig.connectors[source]!.title;
   if (/^email_[a-z0-9]{4,16}$/.test(source)) return 'Почта'; // a mailbox (CONCEPT.md §8.5); its address is on «Система»
   return source === 'android_phone' ? 'Телефон (звонки и SMS)' : source === 'ai_triage' ? 'Разбор задач (ИИ)' : source === 'viber' ? 'Viber' : source === 'google_calendar' ? 'Google Календарь' : source;
 }

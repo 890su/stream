@@ -706,6 +706,13 @@
                 "due": { "type": ["string", "null"], "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
                 "someday": { "type": "boolean", "description": "Someday / maybe: an inactive project with no start." },
                 "context": { "type": ["string", "null"], "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$", "description": "The context new tasks of the project get by default." },
+                "handler": {
+                  "type": ["object", "null"],
+                  "description": "Where the project's tasks go (CONCEPT.md 2.15, 2026-12-14): an order bot of registry/orders.json. take - its orders become tasks here; works - the work log goes to its table, costs - with what the works cost the owner.",
+                  "required": ["connector", "take", "works", "costs"],
+                  "additionalProperties": false,
+                  "properties": { "connector": { "type": "string", "pattern": "^[a-z][a-z_]{1,30}$" }, "take": { "type": "boolean" }, "works": { "type": "boolean" }, "costs": { "type": "boolean" } }
+                },
                 "scope": { "type": "string", "maxLength": 500, "description": "What belongs to this project, in the owner's words: the triage puts a task here only when it fits (owner, 2026-11-20)." },
                 "sections": {
                   "type": "array",
@@ -1226,6 +1233,17 @@
                 "tags_remove": { "type": "array", "items": { "type": "string" } },
                 "context": { "type": ["string", "null"], "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$", "description": "The task's context: one, or none." },
                 "goal": { "type": ["string", "null"], "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$", "description": "The goal the task belongs to directly (CONCEPT.md 2.12); a project's goal is the project's." },
+                "remote": {
+                  "type": ["object", "null"],
+                  "description": "The task's order in a bot as Stream saw it last (CONCEPT.md 2.15, 2026-12-14), written by the system; text and works are short hashes of what came from there.",
+                  "required": ["connector", "id", "number", "status"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "connector": { "type": "string", "pattern": "^[a-z][a-z_]{1,30}$" }, "id": { "type": "integer", "minimum": 1 }, "number": { "type": "string", "maxLength": 20 }, "status": { "type": "string", "maxLength": 20 },
+                    "title": { "type": "string", "maxLength": 200 }, "text": { "type": "string", "maxLength": 40 }, "works": { "type": "string", "maxLength": 40 }, "url": { "type": "string", "maxLength": 300 },
+                    "executor": { "type": "string", "maxLength": 100 }, "executor_id": { "type": "integer" }, "accepted_at": { "type": "string", "maxLength": 40 }, "closed_at": { "type": "string", "maxLength": 40 }
+                  }
+                },
                 "works_set": {
                   "type": "array",
                   "maxItems": 50,

@@ -940,6 +940,25 @@ Next, by the owner's decision of the same day: no «spaces» above projects — 
 and by what rules: a table now, a CRM later), and partners get a light app of their own outside Stream with planners
 filtered per person (`docs/plans/2026-12-14-work-log-design.md`).
 
+### 2.15 A project's handler: the order bot (2026-12-14)
+
+Owner: «можно задать отдельный скрипт или обработчик выгрузки или синхронизации … задачи в проекте синхронизировались по
+заданным правилам»; «чтобы существующий механизм по бел заявкам продолжил работать». A project may have a **handler**
+(`project_change.handler`): a connector of `registry/orders.json` and what goes both ways. The first one is the Belarus order
+bot (`it890-orders`): Telegram group, accepting, the timer and the Google sheet stay its own; Stream is one more entrance.
+
+- **Out.** «Отдать в работу» on a task of such a project shows the text, the topic (срочно · не срочно · выезд) and only then
+  publishes it in the group as an ordinary order. The task's id is the order's key: a retry returns the same order.
+- **Back.** Every `poll_s` the bot tells its orders; what changed becomes a `task_change` of the system: who took it, done with
+  its report, cancelled, back in work. Finished time comes as lines of the work log (§2.14) with «Кто». `task.remote` keeps the
+  order as it was seen last, so only a change in the bot is written and the owner's own edits stay.
+- **Orders filed in the bot** become tasks of the project (`take`); those closed before the link are history. One order is one
+  task, one number `Б-N`. Someone else's order is in the project, not in my boxes, until I accept it.
+- **Works** written in Stream go to the same row of the bot's sheet, into columns of their own («Работы», «Сумма работ»;
+  «Затраты работ» only when the project says so). The manual columns are never touched.
+- **Stream does not accept, close or time an order.** Closing a task here leaves its order as it is — that is for the
+  partners' app. The bot without the key knows nothing of Stream and works as before.
+
 ## 3. Pipeline
 
 A message is saved first and processed after: if AI is down or wrong, nothing is lost.

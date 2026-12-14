@@ -17,6 +17,7 @@ import { accountInfo, channelBadge } from './channels.js';
 import { recipientHint, talkResolve, cardChat, openingParties } from './tasktalk.js';
 import { partyConversation, cardOrder, pagerOrder, readOrder, talkPane, lastSpeaker, frontOrder, messageParties } from './cardtalk.js';
 import { pageTabs } from './taskpanes.js';
+import { orderBlock, orderText } from './orderline.js';
 import { icon as drawIcon, icon } from './icons.js';
 
 const clock = new Intl.DateTimeFormat('ru', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
@@ -231,6 +232,9 @@ export function taskDetails(original, ctx) {
   };
   const pageTab = () => {
     const rest = [];
+    // The task's order in the project's bot, or «Отдать в работу» (orderline.js).
+    const order = ctx.orders ? orderBlock(task, { project, bots: ctx.orders.bots, onSend: (item, bot) => ctx.orders.open(item, bot, orderText(original, { nameOf, counterparty: counterparty?.title })) }) : null;
+    if (order) rest.push(order);
     const recheck = recheckBlock();
     if (recheck) rest.push(recheck);
     rest.push(internalPeople(task, ctx, groups));

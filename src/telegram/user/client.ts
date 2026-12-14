@@ -43,6 +43,7 @@ export class TelegramUser {
   #hint: string | null = null;
   #waitingPassword = false;
   #me = '';
+  #name = '';
   #peers: () => Peer[];             // the other accounts' signed-in sessions
   #rejected: string | null = null;  // why the last sign-in was refused, until the right account signs in
   #signingOut: TgApi | null = null; // the refused session, while Telegram closes it
@@ -80,6 +81,7 @@ export class TelegramUser {
   }
   // The signed-in Telegram user, or ''.
   get me(): string { return this.#me; }
+  get name(): string { return this.#name; }
 
   start(): void {
     if (this.#running) return;
@@ -189,6 +191,7 @@ export class TelegramUser {
         if (wrong) return this.#refuse(api, fullName(me), wrong);
         this.#rejected = null;
         this.#me = String(me.id);
+        this.#name = fullName(me);
         this.#directory!.setMe(me.id);
         await api.invoke({ _: 'setOption', name: 'online', value: { _: 'optionValueBoolean', value: false } }).catch(() => {});
         await api.invoke({ _: 'loadChats', chat_list: { _: 'chatListMain' }, limit: 100 }).catch(() => {});

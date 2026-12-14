@@ -43,7 +43,7 @@ test('only known keys, each checked by its shape', () => {
     assert.throws(() => store.set('STREAM_TG_API_HASH', 'short'), /api_hash/);
     store.set('STREAM_TG_API_ID', '1234567');
     store.set('STREAM_TG_API_HASH', '0123456789abcdef0123456789abcdef');
-    assert.deepEqual(SECRETS.map((item) => item.name), ['STREAM_GOOGLE_CLIENT_ID', 'STREAM_GOOGLE_CLIENT_SECRET', 'STREAM_TG_BY_BOT_TOKEN', 'STREAM_TG_PL_BOT_TOKEN', 'STREAM_TG_API_ID', 'STREAM_TG_API_HASH', 'ANTHROPIC_API_KEY']);
+    assert.deepEqual(SECRETS.map((item) => item.name), ['STREAM_GOOGLE_CLIENT_ID', 'STREAM_GOOGLE_CLIENT_SECRET', 'STREAM_TG_BY_BOT_TOKEN', 'STREAM_TG_PL_BOT_TOKEN', 'STREAM_TG_API_ID', 'STREAM_TG_API_HASH', 'STREAM_ORDERS_BY_SECRET', 'ANTHROPIC_API_KEY']);
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
 

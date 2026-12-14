@@ -165,6 +165,7 @@ export function setupSystem({ notify, onTrack }) {
         if (groups.length) nodes.push(element('p', 'system-detail', `Группы: ${groups.map((group) => `${group.title ?? group.chat_id}${group.allowed ? '' : ' (не читается)'}`).join(', ')}`));
       }
       if (item.source === 'google_calendar') nodes.push(...await googleBox(ctx));
+      if (item.source === 'orders_by') nodes.push(...await keyRows(['orders:by'], ctx), element('p', 'system-detail', 'Связь включается в проекте: «Изменить» → «Куда уходят задачи».'));
       if (item.source === 'ai_triage') {
         nodes.push(...await keyRows(['ai'], ctx));
         // «Новые задачи»: the triage reports its mode on its next pass; the choice just made shows at once.

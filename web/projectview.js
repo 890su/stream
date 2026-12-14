@@ -5,6 +5,7 @@ import { KINDS, PROJECT_STATUSES, SOURCE_TITLES, projectSections, isInactive } f
 import { localDay } from './boxes.js';
 import { accountTitle, accountKeys } from './tgbubble.js';
 import { isOpen } from './taskfold.js';
+import { handlerBlock } from './orderline.js';
 
 export { projectSections };
 
@@ -57,7 +58,7 @@ export function projectState(project, today = localDay(new Date())) {
   return PROJECT_STATUSES[project.status] ?? project.status;
 }
 
-// actions: { saveProject(change), addTask(title, section), leave(), goals() [{ id, title }], contexts() [{ id, title }] }
+// actions: { saveProject(change), addTask(title, section), leave(), goals() [{ id, title }], contexts() [{ id, title }], bots() — order bots (orderline.js) }
 export function projectHead(project, tasks, actions) {
   const box = element('div', 'project-head');
   const top = element('div', 'project-top');
@@ -88,6 +89,7 @@ export function projectHead(project, tasks, actions) {
   edit.append(
     button('link-button', 'Переименовать', () => edit.append(inlineForm('Название проекта', (title) => actions.saveProject({ title }), { value: project.title, max: 120 }))),
     scopeBlock(project, actions), chips(PROJECT_STATUSES, project.status, 'status'), chips(KINDS, project.kind, 'kind'), ...beginBlock(project, actions), sourcesBlock(project, actions),
+    ...[handlerBlock(project, actions.bots?.(), (handler) => actions.saveProject({ handler }))].filter(Boolean),
     button('link-button', '+ Раздел', () => edit.append(inlineForm('Название раздела', (title) => actions.saveProject({ sections: [...project.sections, { id: crypto.randomUUID().slice(0, 8), title: line(title, 60) }] }), { max: 60 }))),
   );
   box.append(button('link-button project-edit-toggle', 'Изменить', () => { edit.hidden = !edit.hidden; editing = edit.hidden ? null : project.id; }), edit);

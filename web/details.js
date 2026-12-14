@@ -56,7 +56,7 @@ function element(tag, className, text) {
 // context() → { mode, conversation } of the centre; chat — { quick(), person(), leave() } of the open chat; openNote(opts) —
 // the note opener (notewire.js), which edits in the panel with `host`.
 export function setupDetails({ feed, composer, notify, doneCards, config, quick, onRender = () => {}, openConversation = () => {}, reach = {},
-  context = () => ({ mode: 'home', conversation: null }), chat = {}, openNote = null, works = () => null }) {
+  context = () => ({ mode: 'home', conversation: null }), chat = {}, openNote = null, works = () => null, orders = null }) {
   const panel = document.querySelector('#details');
   const backdrop = document.querySelector('#details-backdrop');
   const body = document.querySelector('#details-body');
@@ -192,6 +192,7 @@ export function setupDetails({ feed, composer, notify, doneCards, config, quick,
       fold, onFold: (key) => { fold = key; drawTask(); screenBody.scrollTop = 0; }, onShowTalk: showTalk, // a tab opens at its top
       onEdit: () => editTask(task),
       onLink: (anchor) => linkTask(task, anchor),
+      orders, // the order bots of projects (orderline.js)
       works: works(), // «Работы» of the page (workswire.js)
       // «Комментарии» and «Лог» of the page (taskpanes.js): a comment is a note linked to the task; a log line opens its message.
       viewOf: (id) => feed.view(id) ?? null, onMessage: (id) => openMessage(id),

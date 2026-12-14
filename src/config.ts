@@ -102,6 +102,10 @@ export const worksConfig = JSON.parse(readFileSync(new URL('../registry/works.js
   version: number; billable_step_min: number; units: string[]; ai: { processor: string; max_tokens: number; max_chars: number; max_lines: number }; types: WorkType[];
 };
 
+// Order bots a project can be handled by (CONCEPT.md §2.15).
+export type OrderConnector = { title: string; url: string; secret: string; executor: string; me_account: string; currency: string; poll_s: number; days: number; timeout_s: number };
+export const ordersConfig = JSON.parse(readFileSync(new URL('../registry/orders.json', import.meta.url), 'utf8')) as { version: number; connectors: Record<string, OrderConnector> };
+
 // E-mail as a channel (CONCEPT.md §8.5): the oldest letter read at the first connection, how often «Отправленные» are
 // read, the pulse, the reconnect ceiling, the file limit, how many unknown senders the System screen keeps.
 export const emailConfig = JSON.parse(readFileSync(new URL('../registry/email.json', import.meta.url), 'utf8')) as {

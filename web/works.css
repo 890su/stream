@@ -64,3 +64,6 @@
 .task-sheet-work { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 48px; padding: 0 12px; border: 0; background: none; color: inherit; font: inherit; text-align: left; }
 .task-sheet-work .ui-icon { width: 20px; height: 20px; color: var(--muted); }
 @media (min-width: 700px) { .works-layer { align-items: center; } }
+/* A task's order in a bot (orderline.js). */
+.order-line { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; padding: 8px 12px; border-radius: 10px; background: var(--chip); }
+.order-line .link-button { min-height: 40px; display: inline-flex; align-items: center; }

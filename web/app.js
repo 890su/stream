@@ -39,6 +39,7 @@ import { overWindows } from './toasthost.js';
 import { createDoneCards } from './donecard.js';
 import { setupTaskReports } from './reportwire.js';
 import { setupWorks } from './workswire.js';
+import { openOrderSheet } from './orderline.js';
 import { createTaskQuick } from './taskquick.js';
 import { createConvQuick } from './convquick.js';
 import { setupQuestions } from './question.js';
@@ -200,7 +201,18 @@ function setupMessageActions(feed, composer, config, openNote) {
   const contacts = setupContactDialog({ feed, composer, notify, pageSize: config.default_page_size });
   chatView = setupChatView({ feed, composer, correct, notify, goTo: (key) => goView?.('conversations', key), addToTask: (id, button, options) => details.addToTask(id, button, options), openTask: (id) => details.openTask(id), openPerson: (id) => details.openPerson(id), openCounterparty: (id) => details.openCounterparty(id),
     choosePerson: contacts.choosePerson, convQuick: convActions, queueConfig: () => feed.queueConfig() });
-  details = setupDetails({ works: () => works?.context() ?? null, feed, composer, notify, doneCards, config, quick: taskQuick, onRender: () => viewSwitch?.update(), openConversation: (key) => goView?.('conversations', key),
+  // «Отдать в работу» (orderline.js): the server publishes the task in the bot's group and writes the order into the task.
+  const orders = { bots: config.order_bots ?? [], open: (task, bot, text) => openOrderSheet(task, bot, { text, send: async (order) => {
+    try {
+      const response = await fetch('/api/orders/send', { method: 'POST', headers: { Authorization: `Bearer ${await getSetting('ownerToken')}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ task: task.id, ...order }) });
+      const body = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(String(body.error ?? 'Сервер не ответил').replace(/^\d{3} /, ''));
+      notify(`Заявка ${body.number} в группе`);
+      await feed.refresh().catch(() => {});
+      return true;
+    } catch (error) { notify(error instanceof TypeError ? 'Нет связи: заявка не отправлена' : error.message); return false; }
+  } }) };
+  details = setupDetails({ orders, works: () => works?.context() ?? null, feed, composer, notify, doneCards, config, quick: taskQuick, onRender: () => viewSwitch?.update(), openConversation: (key) => goView?.('conversations', key),
     reach: { contacts, googleStatus: (id) => system.call('/api/google/contacts?person=' + encodeURIComponent(id)), google: async (...args) => {
       if (!await synchronize()) throw new Error('Сначала дождитесь сохранения изменений Stream');
       return system.call(...args);
@@ -328,7 +340,7 @@ async function main() {
     // The open project (CONCEPT.md §2.11): its changes and a task added to one of its sections.
     projectActions: {
       saveProject: (change) => { const project = feedRef.project(); if (project) composerRef.queue(makeProjectChange(project.id, { op: 'update', ...change })).catch((error) => notify(error.message)); },
-      goals: () => goalList(feedRef.goals()), contexts: () => contextList(feedRef.contexts()),
+      bots: () => config.order_bots ?? [], goals: () => goalList(feedRef.goals()), contexts: () => contextList(feedRef.contexts()),
       addTask: (title, section) => { const project = feedRef.project(); if (project) composerRef.queue(makeTaskChange(crypto.randomUUID(), { op: 'create', title, roles: { author: 'me', responsible: 'me', executors: ['me'] }, status: 'todo', project: project.id, section, ...(project.context ? { context: project.context } : {}) })).catch((error) => notify(error.message)); },
       leave: () => { feedRef.setProject(null); drawer?.render(); },
     },

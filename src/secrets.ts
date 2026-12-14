@@ -12,6 +12,7 @@ export const SECRETS = [
   { name: 'STREAM_TG_PL_BOT_TOKEN', group: 'telegram:pl', title: 'Telegram PL — токен бота', check: (value: string) => /^\d{5,15}:[\w-]{30,60}$/.test(value), hint: 'токен бота вида 123456789:AAE… из @BotFather' },
   { name: 'STREAM_TG_API_ID', group: 'telegram:user', title: 'Telegram (свой вход) — api_id', check: (value: string) => /^[0-9]{3,12}$/.test(value), hint: 'api_id — число с my.telegram.org → API development tools' },
   { name: 'STREAM_TG_API_HASH', group: 'telegram:user', title: 'Telegram (свой вход) — api_hash', check: (value: string) => /^[0-9a-f]{32}$/.test(value), hint: 'api_hash — 32 символа 0–9 a–f с my.telegram.org' },
+  { name: 'STREAM_ORDERS_BY_SECRET', group: 'orders:by', title: 'Бот заявок 890.by — ключ для Stream', check: (value: string) => /^[\w-]{32,200}$/.test(value), hint: 'ключ STREAM_SECRET бота заявок, не короче 32 символов' },
   { name: 'ANTHROPIC_API_KEY', group: 'ai', title: 'Разбор задач — ключ Anthropic', check: (value: string) => /^sk-ant-[\w-]{20,200}$/.test(value), hint: 'ключ Anthropic вида sk-ant-… из console.anthropic.com' },
 ] as const;
 export type SecretName = typeof SECRETS[number]['name'];

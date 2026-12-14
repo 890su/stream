@@ -2,7 +2,7 @@
 import { createServer } from 'node:http';
 import { timingSafeEqual, createHash } from 'node:crypto';
 import type { JournalStore } from '../store/store.ts';
-import { captureConfig, tagConfig, telegramConfig, tasksConfig, conversationsConfig, filtersConfig, pulseConfig, contextsConfig, worksConfig } from '../config.ts';
+import { captureConfig, tagConfig, telegramConfig, tasksConfig, conversationsConfig, filtersConfig, pulseConfig, contextsConfig, worksConfig, ordersConfig } from '../config.ts';
 import { HttpError } from './errors.ts';
 import { json, readBody } from './body.ts';
 import { events } from './events.ts';
@@ -27,6 +27,7 @@ import { createConnections, type TriageOptions } from './connectors.ts';
 import { retriage } from '../tasks/retriage.ts';
 import { recheck } from '../tasks/recheck.ts';
 import { readReport } from '../tasks/reportread.ts';
+import { createOrders, type OrdersOptions } from './orders.ts';
 import { readWorks } from '../tasks/workread.ts';
 import { draftAssist } from '../tasks/draft.ts';
 import { composerConfig } from '../config.ts';
@@ -44,13 +45,14 @@ const bearer = (value: string) => createHash('sha256').update(`Bearer ${value}`)
 // secrets (optional) — keys entered on the System screen (src/secrets.ts): the Google client, the bot tokens, the AI
 // key, used over .env and applied at once. switches (optional) — connections switched off there (src/switches.ts).
 // The connections themselves run in src/server/connectors.ts.
-export function createApp({ store, ownerToken, phoneToken, viberToken, telegram, telegramUser, triage, whatsapp, google, email, secrets, switches, settings, live: liveFeed }: {
+export function createApp({ store, ownerToken, phoneToken, viberToken, telegram, telegramUser, triage, whatsapp, google, email, orders, secrets, switches, settings, live: liveFeed }: {
   store: JournalStore; ownerToken: string; phoneToken?: string; viberToken?: string; telegram?: { tokens: Record<string, string>; apiBase?: string };
   triage?: TriageOptions;
   whatsapp?: { accounts: string[]; authRoot: string; factory?: SocketFactory; retryMs?: number };
   telegramUser?: { root: string; factory?: TgFactory; retryMs?: number };
   google?: GoogleOptions;
   email?: EmailOptions; // mailboxes as a channel (CONCEPT.md §8.5, deploy/EMAIL.md)
+  orders?: OrdersOptions; // order bots a project can be handled by (CONCEPT.md §2.15); absent — none run
   secrets?: SecretStore;
   switches?: ConnectorSwitches;
   live?: LiveFeed; // shared with the start-up migration (src/tasks/topicsgone.ts); one is made when absent
@@ -65,6 +67,8 @@ export function createApp({ store, ownerToken, phoneToken, viberToken, telegram,
   const live = liveFeed ?? new LiveFeed();
   const connections = createConnections({ store, live, ownerToken, telegram, telegramUser, whatsapp, triage, google, secrets, switches });
   const mail = email ? createMail({ store, live, options: email }) : null;
+  const orderBots = orders ? createOrders({ store, live, options: orders, isOn: connections.isOn, secret: (name) => secrets?.get(name as never) ?? process.env[name],
+    me: (account) => { const session = connections.sessions.find((item) => item.account === account); return { id: session?.me ?? '', name: session?.me ? session.name : '' }; } }) : null;
   const { bots, sessions, whatsappClients, google: googleConnector } = connections;
   // A channel that sends from a device (the phone, the Viber bridge) switched off answers 503: the device keeps its
   // queue and sends it once the channel is on again (both retry on 5xx).
@@ -167,6 +171,10 @@ export function createApp({ store, ownerToken, phoneToken, viberToken, telegram,
           json(response, 200, await readReport({ store, reader: reporter, title: typeof body.title === 'string' ? body.title : '', text: typeof body.text === 'string' ? body.text : '', keys }));
           return;
         }
+        if (url.pathname === '/api/orders/send' && request.method === 'POST') {
+          if (!orderBots) throw new HttpError(409, 'Боты заявок не подключены');
+          return await orderBots.route(request, response);
+        }
         // A phrase of the work log laid out into lines (src/tasks/workread.ts); the client saves them.
         if (url.pathname === '/api/tasks/works/read' && request.method === 'POST') {
           const reader = connections.workReader();
@@ -222,10 +230,10 @@ export function createApp({ store, ownerToken, phoneToken, viberToken, telegram,
           const message = answered?.message ?? (on ? directiveAdded(store, event) : null);
           if (message) connections.triage!.rerun(message, event.id, answered ? [answered.answer] : []).catch((error) => console.error('Triage rerun failed', error instanceof Error ? error.message : error));
         });
-        // Long-lived records whole — people, counterparties, projects, task changes and triage results: a new device needs all of them,
+        // Long-lived records whole — people, counterparties, projects, the owner's dictionaries, task changes and triage results: a new device needs all of them,
         // not just the latest feed page (messages stay paged).
         if (url.pathname === '/api/directory' && request.method === 'GET') {
-          json(response, 200, { events: [...store.triage.contactEvents(), ...store.triage.projectEvents(), ...store.triage.taskEvents(), ...store.triage.results()] }); return;
+          json(response, 200, { events: [...store.triage.contactEvents(), ...store.triage.projectEvents(), ...store.triage.dictionaryEvents(), ...store.triage.taskEvents(), ...store.triage.results()] }); return;
         }
         if (url.pathname.startsWith('/api/media/')) return await media(request, response, url.pathname.slice('/api/media/'.length), store);
         const qr = /^\/api\/whatsapp\/([a-z]{2,8})\/qr$/.exec(url.pathname);
@@ -240,7 +248,7 @@ export function createApp({ store, ownerToken, phoneToken, viberToken, telegram,
       if (url.pathname === '/capture-config.json') {
         const telegram = { accounts: Object.fromEntries(Object.entries(telegramConfig.accounts).map(([key, account]) => [key, { title: account.title, connector: account.connector }])), address_book: telegramConfig.address_book };
         const conversations = { ...conversationsConfig, queue: { ...conversationsConfig.queue, archive_read_days: settings?.archiveReadDays() ?? 3 } };
-        json(response, 200, { ...captureConfig, composer: composerConfig, contexts: contextsConfig.defaults, works: { types: worksConfig.types, units: worksConfig.units, billable_step_min: worksConfig.billable_step_min }, ai_triage: Boolean(connections.triage) && connections.isOn('ai_triage'), channel_looks: settings?.channelLooks() ?? {}, tagging: tagConfig, conversations, filters: filtersConfig.filters, pulse: pulseConfig, telegram, tasks: { filed_templates: tasksConfig.templates.filter((template) => template.filed).map((template) => template.name),
+        json(response, 200, { ...captureConfig, composer: composerConfig, contexts: contextsConfig.defaults, works: { types: worksConfig.types, units: worksConfig.units, billable_step_min: worksConfig.billable_step_min }, order_bots: Object.entries(ordersConfig.connectors).map(([id, item]) => ({ id, title: item.title, currency: item.currency })), ai_triage: Boolean(connections.triage) && connections.isOn('ai_triage'), channel_looks: settings?.channelLooks() ?? {}, tagging: tagConfig, conversations, filters: filtersConfig.filters, pulse: pulseConfig, telegram, tasks: { filed_templates: tasksConfig.templates.filter((template) => template.filed).map((template) => template.name),
           card: tasksConfig.card, report_fields: tasksConfig.report_fields, report_default: tasksConfig.report_default, currencies: tasksConfig.currencies, cancel_reasons: tasksConfig.cancel_reasons, review: tasksConfig.review,
           reports: Object.fromEntries(tasksConfig.templates.filter((template) => template.report).map((template) => [template.name, template.report])) } }); return;
       }
@@ -254,7 +262,7 @@ export function createApp({ store, ownerToken, phoneToken, viberToken, telegram,
     }
   });
   const stopWatching = watchSilence(store, live, () => switches?.off() ?? []);
-  server.on('listening', () => { connections.start(); mail?.start(); });
-  server.on('close', () => { stopWatching(); connections.stop(); mail?.stop(); });
+  server.on('listening', () => { connections.start(); mail?.start(); orderBots?.start(); });
+  server.on('close', () => { stopWatching(); connections.stop(); mail?.stop(); orderBots?.stop(); });
   return server;
 }

@@ -28,10 +28,10 @@ export function foldProjects(events) {
     let project = projects.get(id);
     if (!project) {
       if (change.op !== 'create') continue;
-      project = { id, title: change.title, parent: null, kind: 'stream', status: 'active', sections: [], sources: [], scope: '', goal: null, start: null, due: null, someday: false, context: null, createdAt: event.ts, updatedAt: event.ts };
+      project = { id, title: change.title, parent: null, kind: 'stream', status: 'active', sections: [], sources: [], scope: '', goal: null, start: null, due: null, someday: false, context: null, handler: null, createdAt: event.ts, updatedAt: event.ts };
       projects.set(id, project);
     }
-    for (const key of ['title', 'parent', 'kind', 'status', 'sections', 'sources', 'scope', 'goal', 'start', 'due', 'someday', 'context']) if (change[key] !== undefined) project[key] = change[key];
+    for (const key of ['title', 'parent', 'kind', 'status', 'sections', 'sources', 'scope', 'goal', 'start', 'due', 'someday', 'context', 'handler']) if (change[key] !== undefined) project[key] = change[key];
     project.updatedAt = event.ts;
   }
   // A parent that does not exist (or a loop) puts the project at the top.
