@@ -18,6 +18,7 @@ export function createShare({ access, spaces, url, owner, dataDir, send }: { acc
     space: (user) => (user === me ? owner : access.get(user) ? spaces.of(user) : null),
     users: () => [me, ...entered().map((person) => person.id)],
     nameOf: (user) => (user === me ? ownerName() : access.get(user)?.name ?? 'Бывший участник'),
+    ownName: (user) => (user === me ? access.ownerName() : access.get(user)?.name ?? ''),
     // The owner knows everyone, a person — the owner. People know one another through a common project (stage 3).
     acquaintances: (user) => (user === me ? access.list().filter((person) => person.state === 'active').map(({ id, name, contact }) => ({ id, name, contact })) : [{ id: me, name: ownerName() }]),
     tell: (notice) => { if (notice.to === me || access.get(notice.to)?.state === 'active') pusher.tell(notice); },

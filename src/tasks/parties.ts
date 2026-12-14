@@ -14,6 +14,7 @@ export function isParty(value: unknown): value is string {
 // A journal author as a party: the owner is `me`; one Telegram user is one party across both accounts.
 export function partyOf(author: string): string {
   if (author === 'me') return 'me';
+  if (author.startsWith('contact:user:')) return author.slice('contact:'.length); // a person of the tasks app (CONCEPT.md §2.16)
   const telegram = /^contact:tg:[^:]+:(\d+)$/.exec(author);
   if (telegram) return `tg:${telegram[1]}`;
   // A Viber or WhatsApp sender: the phone when the messenger shows it (one person with their calls and SMS), else

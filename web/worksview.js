@@ -2,6 +2,7 @@
 // markup for the task page's «Работы» tab and the log's own window: in a narrow box a line is two rows, in a wide one
 // (works.css, a container query) the lines make a table. Drawing only; what happens is in workswire.js.
 import { icon } from './icons.js';
+import { partyName } from './parties.js';
 import { linesByTime, moneyText, paramWords, qtyText, roleOf, totalFacts, typeOf, workTotals } from './works.js';
 
 const clock = new Intl.DateTimeFormat('ru', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
@@ -59,8 +60,11 @@ function lineRow(task, line, ctx) {
   const type = typeOf(line, types);
   const role = roleOf(line, types);
   const row = element('div', `works-row${line.ai ? ' by-ai' : ''}`);
-  const title = type?.title ?? 'Без вида';
-  const open = button('works-line', '', () => ctx.onLine(task, line), `${title}: ${line.text || 'без описания'} — изменить`);
+  const title = type?.title ?? line.type_name ?? 'Без вида';
+  // In a task given to me only my own lines are mine to change (CONCEPT.md §2.16).
+  const theirs = Boolean(task.given) && line.by !== undefined && line.by !== 'me';
+  const open = button('works-line', '', () => ctx.onLine(task, line), `${title}: ${line.text || 'без описания'}${theirs ? '' : ' — изменить'}`);
+  open.disabled = theirs;
   const cell = (name, text) => element('span', `works-cell works-${name}`, text);
   const sum = (value) => (value === undefined || value === null ? '' : moneyText(value, line.currency));
   const what = cell('what');
@@ -68,6 +72,7 @@ function lineRow(task, line, ctx) {
   const words = paramWords(line, types);
   if (words.length) what.append(element('span', 'works-params', words.join(' · ')));
   const busy = ctx.reading.has(line.id);
+  if (line.by && line.by !== 'me') what.append(element('span', 'works-by', partyName(line.by)));
   if (busy || line.ai) {
     const mark = element('span', 'works-note', busy ? 'раскладываю…' : 'проверьте');
     if (!busy) mark.title = 'Строку разложил ИИ: нажмите на неё, чтобы проверить';
@@ -80,7 +85,7 @@ function lineRow(task, line, ctx) {
   side.append(cell('cost', sum(line.cost)), cell('act', role === 'line' && line.act ? 'в акт' : ''));
   open.append(what, cell('price', sum(line.price)), meta, side);
   row.append(open);
-  if (ctx.onRead && !busy && !type && line.text) {
+  if (ctx.onRead && !theirs && !busy && !type && !line.type_name && line.text) {
     const read = button('chip suggest works-read', '', () => ctx.onRead(task, line));
     read.append(icon('sparkle', 'chip-icon'), 'Разложить');
     row.append(read);
@@ -100,7 +105,7 @@ export function worksBlock(task, ctx) {
   if (ctx.onExpand && works.length) tools.append(button('link-button works-expand', 'Развернуть', () => ctx.onExpand(task)));
   box.append(phraseForm(task, ctx), tools);
   if (!works.length) {
-    box.append(element('p', 'drawer-empty', 'Записей пока нет. Напишите, что сделали: ИИ разложит фразу на строки с временем и суммами.'));
+    box.append(element('p', 'drawer-empty', ctx.onRead ? 'Записей пока нет. Напишите, что сделали: ИИ разложит фразу на строки с временем и суммами.' : 'Записей пока нет. Напишите, что сделали, или добавьте строку с временем и суммой.'));
     return box;
   }
   const table = element('div', 'works-table');

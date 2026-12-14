@@ -2,6 +2,7 @@
 // closes it in one tap (`close`, with «Вернуть»), «Ещё нет» drops the question. «Заполнить отчёт» on a closed task
 // (start) opens the report window (reportsheet.js, owner 2026-12-06); a task just closed from its card offers it
 // («Готово. Написать отчёт?» — `offer`); empty fields stay missing for the evening summary.
+import { has } from './features.js';
 import { makeTaskChange } from './shared.js';
 import { play } from './motion.js';
 
@@ -85,7 +86,7 @@ export function createDoneCards({ config, queue, notify, onChange = () => {}, cl
     const from = node.offsetHeight;
     const body = [];
     if (entry.step === 'offer') {
-      body.push(element('p', 'done-card-title', 'Готово. Написать отчёт?'), element('p', 'done-card-text', 'Что сделано, что осталось, сколько заняло — ИИ разложит по полям.'));
+      body.push(element('p', 'done-card-title', 'Готово. Написать отчёт?'), element('p', 'done-card-text', (has('ai') ? 'Что сделано, что осталось, сколько заняло — ИИ разложит по полям.' : 'Что сделано, что осталось, сколько заняло.')));
       const actions = element('div', 'done-card-actions');
       actions.append(button('primary', 'Написать отчёт', () => { cards.delete(task.id); onChange(); report(task); }), button('link-button', 'Позже', () => { cards.delete(task.id); onChange(); }));
       body.push(actions);

@@ -63,9 +63,12 @@ export function deviceCodeNode(label = 'Показать код') {
 
 // Resolves once this device has a token. Over everything, cannot be dismissed.
 export async function ensureEntered() {
-  const code = codeFromHash(location.hash);
+  const opened = codeFromHash(location.hash);
   if (location.hash.startsWith('#join')) history.replaceState(history.state, '', location.pathname + location.search); // out of the address and the history
-  if (await getSetting('ownerToken')) return;
+  // A link opened on a device that already has a key: should the key turn out dead (account.js), the link is still at hand.
+  if (await getSetting('ownerToken')) { if (opened) await setSetting('pendingCode', opened); return; }
+  const code = opened ?? await getSetting('pendingCode');
+  await setSetting('pendingCode', null);
   const dialog = element('dialog', 'screen join');
   dialog.setAttribute('aria-labelledby', 'join-title');
   dialog.addEventListener('cancel', (event) => event.preventDefault());

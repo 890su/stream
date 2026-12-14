@@ -20,7 +20,7 @@ export function navActive({ mode, drawerOpen = false, drawerMode = null }) {
 }
 
 // deps: { state() → { mode, drawerOpen, drawerMode, card }, waiting() → the queue's count, go(view), openDrawer(mode),
-//   closeDrawer(), pressDrawer(mode, current), rightOpen(), closeRight() — the right panel slid out over the centre,
+//   given() → tasks given to me and not answered, closeDrawer(), pressDrawer(mode, current), rightOpen(), closeRight() — the right panel slid out over the centre,
 //   boxMenu(anchor) — the long press on «Задачи» }
 export function setupBottomNav(deps) {
   const nav = document.querySelector('#bottom-nav');
@@ -78,11 +78,12 @@ export function setupBottomNav(deps) {
       button.classList.toggle('on', on);
       if (on) button.setAttribute('aria-current', 'page'); else button.removeAttribute('aria-current');
     }
-    const waiting = deps.waiting();
-    const badge = buttons.get('home')?.querySelector('.nav-badge');
-    if (badge) {
-      badge.hidden = !waiting;
-      badge.textContent = waiting > 99 ? '99+' : String(waiting || '');
+    const counts = { home: deps.waiting(), tasks: deps.given?.() ?? 0 };
+    for (const [id, count] of Object.entries(counts)) {
+      const badge = buttons.get(id)?.querySelector('.nav-badge');
+      if (!badge) continue;
+      badge.hidden = !count;
+      badge.textContent = count > 99 ? '99+' : String(count || '');
     }
     // «+» (plusmenu.js) stands over the sections, not over a side panel that is not one: the task filters, a card.
     document.body.classList.toggle('plus-covered', Boolean(state.card || state.drawerOpen));

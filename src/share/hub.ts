@@ -21,6 +21,7 @@ export interface HubDeps {
   space: (user: string) => Space | null; // null — no such person
   users: () => string[]; // everyone with a journal
   nameOf: (user: string) => string;
+  ownName?: (user: string) => string; // '' — not given yet: the owner is asked at the first giving
   acquaintances: (user: string) => Acquaintance[]; // whom the user may give a task to
   tell?: (notice: Notice) => void;
 }
@@ -46,6 +47,9 @@ export class ShareHub {
       try { this.#published(user, space, event); } catch (error) { console.error('Share hub', error instanceof Error ? error.message : error); }
     });
   }
+
+  // Someone came in, left or took another name: everyone's list of people is asked for again.
+  peopleChanged(): void { this.#signal(this.#deps.users()); }
 
   #task(space: Space, id: string, without?: string): Any | null {
     return (foldTasks(space.store.triage.taskEvents(id).filter((event) => event.id !== without)) as Any[])[0] ?? null;
@@ -84,7 +88,7 @@ export class ShareHub {
   }
 
   // Everything given to a user, whole: what is no longer there is gone from their device too.
-  snapshot(user: string): { me: string; people: Acquaintance[]; tasks: Any[] } {
+  snapshot(user: string): { me: string; name: string; people: Acquaintance[]; tasks: Any[] } {
     const own = this.#deps.space(user);
     const names = new Map(this.#deps.acquaintances(user).map((item) => [item.id, item]));
     const tasks: Any[] = [];
@@ -94,7 +98,7 @@ export class ShareHub {
       tasks.push(view);
       if (!names.has(given.keeper)) names.set(given.keeper, { id: given.keeper, name: this.#deps.nameOf(given.keeper) });
     }
-    return { me: user, people: [...names.values()], tasks };
+    return { me: user, name: (this.#deps.ownName ?? this.#deps.nameOf)(user), people: [...names.values()], tasks };
   }
   #view(given: Given, user: string): Any | null {
     const space = this.#deps.space(given.keeper);

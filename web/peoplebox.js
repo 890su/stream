@@ -56,7 +56,8 @@ export function inviteButton({ name, id, ids = [id] }, { call, notify }) {
 export async function peopleBlock({ call, notify, rerender }) {
   const head = element('p', 'picker-section', 'Люди в приложении «Задачи»');
   let people;
-  try { ({ people } = await call('/api/people')); } catch (error) { return [head, element('p', 'system-empty', error.message)]; }
+  let owner;
+  try { ({ people, owner } = await call('/api/people')); } catch (error) { return [head, element('p', 'system-empty', error.message)]; }
   const act = (run, done) => async () => { try { await run(); if (done) notify(done); rerender(); } catch (error) { errorOf(notify, error); } };
   const rows = people.map((person) => {
     const row = element('details', 'app-person');
@@ -73,5 +74,10 @@ export async function peopleBlock({ call, notify, rerender }) {
     row.append(title, actions);
     return row;
   });
-  return [head, ...(rows.length ? rows : [element('p', 'system-empty', 'Пока никого. Пригласить можно из карточки контакта: «Связи и управление» → «Пригласить в приложение».')])];
+  // The name they see on what the owner gives them (CONCEPT.md §2.16).
+  const name = Object.assign(document.createElement('input'), { type: 'text', value: owner ?? '', maxLength: 80, placeholder: 'Как вас видят люди' });
+  const label = element('label', 'people-owner', 'Ваше имя для людей');
+  label.append(name);
+  name.onchange = async () => { try { await call('/api/people/owner', { method: 'PUT', body: JSON.stringify({ name: name.value }) }); notify('Имя сохранено'); } catch (error) { errorOf(notify, error); } };
+  return [head, ...(rows.length ? [label] : []), ...(rows.length ? rows : [element('p', 'system-empty', 'Пока никого. Пригласить можно из карточки контакта: «Связи и управление» → «Пригласить в приложение».')])];
 }

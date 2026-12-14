@@ -1,6 +1,7 @@
 // The «Задачи» centre (task view panel, 2026-11-19): what the left panel's view (viewstate.js) asks for — one project
 // by its sections (the view's project with «Все открытые»), or a list by dates (or by tags / people). Its name, count and
 // list menu go to the top bar (ctx.onHead, viewswitch.js). Returns the nodes; feed.js places them. The pulse became the dashboard (dashboard.js, 2026-11-21).
+import { unanswered } from './given.js';
 import { taskRow, sectionHeader, groupsOf } from './tasklist.js';
 import { projectHead, projectSectionHead, projectSections } from './projectview.js';
 import { aiWaitingNodes } from './aiwaiting.js';
@@ -92,6 +93,13 @@ export function taskViewNodes(ctx) {
     empty.type = 'button';
     empty.onclick = () => quick?.many?.(emptyBin(shown), byId, `Корзина очищена: ${shown.length}`);
     nodes.push(empty);
+  }
+  const waiting = view.box === 'inbox' ? [] : unanswered(ctx.tasks);
+  if (waiting.length) {
+    const open = element('button', 'given-waiting', `Вам поручили: ${waiting.length === 1 ? waiting[0].title : waiting.length}`);
+    open.type = 'button';
+    open.onclick = () => (waiting.length === 1 ? ctx.onOpen(waiting[0].id) : ctx.onInbox?.());
+    nodes.push(open);
   }
   // «Сегодня» says how much it is (Doit.im «Daily Plan»): the estimates, the time in work, how many have none.
   if (view.box === 'today' && shown.length) {

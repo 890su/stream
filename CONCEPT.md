@@ -971,8 +971,15 @@ screens and the five stages: `docs/plans/2026-12-14-tasks-app-design.md`.
 - **An entrance of its own.** The people's server listens on another port with a router of its own: the owner's routes are not there.
   Sign-in is a one-time link from the owner, then a token per device; a short code adds a device (an installed iPhone app does not
   see the browser's sign-in). No passwords, no open registration.
-- **A shared task is stored once**, with the one who keeps it (stage 2). Others get its state built from a list of allowed fields,
-  never the events; what they change is written to the keeper's journal in their name, their own fields — to their own journal.
+- **A shared task is stored once**, with the one who keeps it (stage 2, 2026-12-14). Others get its state (`/api/shared`) built from a list
+  of allowed fields (`web/sharefields.js`), never the events; what they change is written to the keeper's journal in their name, their
+  own plans — day, context, priority, project — to their own journal. The log and the comments begin with the giving.
+- **Giving.** «Поручить» shows what the person will see and what not; the client's name, number and address go only when ticked. The
+  person accepts (planning it is accepting too) or declines with a reason, and it is back in my «Входящие». Their «Готово» is «на
+  проверке» while I control it. The title, the description and the term are the giver's. It works both ways: a person gives to the owner.
+- **Comments** of a shared task are seen by its people unless «Только мне» is chosen; everything written before stays private.
+- **Notifications** (Web Push) come to a closed app: given, answered, shown for checking, returned, a comment, a new term. In the quiet
+  hours they wait for the morning. They name the person and the task, never the client.
 - **Privacy.** The owner does not see personal tasks in Stream; the app says plainly that the data lie on the owner's server. A person
   downloads or deletes their data by themselves, even after the access is closed.
 

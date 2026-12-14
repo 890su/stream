@@ -2,6 +2,7 @@
 // (tasksheet.js): ✓ Готово · ▶ В работу · 🕒 Когда · 👤 Поручить · 💬 Ответить · ⋯ Ещё. A second level (dates, people,
 // «Ещё») shows above the icons in the same bar. Every change goes through taskquick.js with «Вернуть» in the toast.
 // The sets of actions are pure and tested in node.
+import { giving } from './given.js';
 import { changeFor, dueChips, delegateOptions } from './taskactions.js';
 import { holding } from './holdrender.js';
 import { personParty } from './parties.js';
@@ -32,7 +33,7 @@ export function barActions(task, { mine = false, hasChat = false } = {}) {
   if (CLOSED.has(task.status)) return [{ id: 'reopen', icon: '↺', label: 'Вернуть' }, ...reply];
   const finish = task.status === 'review' && task.roles?.controller === 'me' ? { id: 'verify', icon: '✓', label: 'Проверил' } : { id: 'done', icon: '✓', label: 'Готово' };
   const work = !mine ? [] : task.status === 'doing' ? [{ id: 'pause', icon: 'pause', label: 'Пауза' }] : [{ id: 'start', icon: 'bolt', label: 'В работу' }];
-  return [finish, ...work, { id: 'when', icon: 'clock', label: 'Когда' }, { id: 'delegate', icon: 'person', label: 'Поручить' }, ...reply, { id: 'more', icon: 'more', label: 'Ещё' }];
+  return [finish, ...work, { id: 'when', icon: 'clock', label: 'Когда' }, ...(task.given ? [] : [{ id: 'delegate', icon: 'person', label: 'Поручить' }]), ...reply, { id: 'more', icon: 'more', label: 'Ещё' }];
 }
 
 // «Ещё»: what is used less often.
@@ -116,7 +117,8 @@ export function actionBar(task, ctx) {
       onDue: (due, label) => { ctx.quick.act(task, { due }, `Срок «${label}»: «${task.title}»`); finish(); },
       onClose: () => show('when', []),
     })]),
-    delegate: () => show('delegate', people('delegate', `Поручено: «${task.title}»`, true)),
+    // First the people of the tasks app: they get the task itself (givesheet.js); the rest is a mark for myself.
+    delegate: () => show('delegate', [...(giving.open ? giving.people().map((person) => button('chip on', person.name, () => { finish(); giving.open(task, person.id); })) : []), ...people('delegate', `Поручено: «${task.title}»`, true)]),
     reply: () => { finish(); ctx.onReply?.(); },
     more: () => show('more', [...moreActions(task), ...moveActions(task)].map((item) => button('chip suggest', item.label, () => {
       if (item.id === 'move') { finish(); taskMoves.move([task]); }

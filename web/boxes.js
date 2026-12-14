@@ -42,7 +42,11 @@ export const planDay = (task) => startDay(task) ?? dueDay(task);
 export function boxOf(task, now = new Date()) {
   if (!isOpen(task)) return null;
   if (task.unconfirmed === true || task.status === 'inbox') return 'inbox';
-  if (task.status === 'waiting' || delegated(task)) return 'waiting';
+  // Done by the one I gave it to: my check is the next step, so it stands with today's work.
+  if (task.status === 'review' && task.share && task.roles?.controller === 'me') return 'today';
+  // Shown to the one who checks it (a task given to me, CONCEPT.md §2.16): now it is their turn.
+  const checked = task.status === 'review' && Boolean(task.given);
+  if (task.status === 'waiting' || checked || delegated(task)) return 'waiting';
   if (task.someday || task.idea) return 'someday';
   const today = localDay(now);
   if (task.status === 'doing') return 'today';

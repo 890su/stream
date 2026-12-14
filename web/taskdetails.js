@@ -13,6 +13,8 @@ import { metaParts, metaLine, cardTabs, cardFoot, boltButton } from './cardparts
 import { taskPage } from './taskpage.js';
 import { recheckList } from './recheck.js';
 import { has } from './features.js';
+import { sharedBlock, commentAudience } from './sharedblock.js';
+import { commentsShared, watchersOf } from './given.js';
 import { draftCard } from './taskdraft.js';
 import { accountInfo, channelBadge } from './channels.js';
 import { recipientHint, talkResolve, cardChat, openingParties } from './tasktalk.js';
@@ -46,6 +48,7 @@ function iconButton(name, className, label, onClick) {
 }
 
 function titleBlock(task, save) {
+  if (task.given) return element('span', 'details-title', task.title); // its keeper names it (CONCEPT.md §2.16)
   const title = button('details-title', task.title, () => {
     const form = element('form', 'details-rename');
     const input = Object.assign(document.createElement('input'), { value: task.title, maxLength: 200, enterKeyHint: 'done' });
@@ -180,7 +183,7 @@ export function taskDetails(original, ctx) {
   if (ctx.onLink && part === null) titleRow.append(linkButton());
   const focus = ctx.quick ?? bar; // ⚡: in work now (the one before is paused), again — a pause
   if (focus?.quick && isOpen(task)) titleRow.append(boltButton(task, () => (task.status === 'doing' ? focus.quick.pause(task) : focus.quick.start(task, focus.current)), 'task-now card-now'));
-  const state2 = [task.status !== 'todo' ? STATUSES[task.status] : '', task.resumeNote && task.resumeNote !== 'в работе' ? `дальше: ${task.resumeNote}` : ''].filter(Boolean);
+  const state2 = [task.status !== 'todo' && !(task.given && task.status === 'inbox') ? STATUSES[task.status] : '', task.resumeNote && task.resumeNote !== 'в работе' ? `дальше: ${task.resumeNote}` : ''].filter(Boolean);
   const card = doneCards.card(task);
   if (part === 'page') {
     // The right panel starts with when and where (a tap — «Изменить») and ✎ 🔗 at its right; the title stays over the
@@ -238,10 +241,11 @@ export function taskDetails(original, ctx) {
     if (order) rest.push(order);
     const recheck = recheckBlock();
     if (recheck) rest.push(recheck);
-    rest.push(internalPeople(task, ctx, groups));
-    if (directory && !task.filed) rest.push(counterpartyLine(task, { ...directory, save }));
+    // Who does what and for whom in a task given to me is its keeper's (CONCEPT.md §2.16).
+    if (!task.given) rest.push(internalPeople(task, ctx, groups));
+    if (directory && !task.filed && !task.given) rest.push(counterpartyLine(task, { ...directory, save }));
     const createdBy = { me: 'создано вами', system: 'создано автоматически' };
-    const origin = createdBy[task.createdBy] ?? `создано разбором${task.confidence !== undefined ? ` · уверенность ${Math.round(task.confidence * 100)}%` : ''}`;
+    const origin = createdBy[task.createdBy] ?? (task.given ? 'поручено вам' : null) ?? `создано разбором${task.confidence !== undefined ? ` · уверенность ${Math.round(task.confidence * 100)}%` : ''}`;
     rest.push(element('p', 'details-meta', `${origin} · ${clock.format(new Date(task.createdAt))}`));
     // The closing report (reportsheet.js): its fields here, «Результат» as the page's last line (taskpanes.js).
     if (task.status === 'done') {
@@ -249,7 +253,8 @@ export function taskDetails(original, ctx) {
       const label = task.report?.missing?.length ? 'Заполнить отчёт' : task.report ? 'Изменить отчёт' : 'Написать отчёт';
       if (!card) rest.push(button('link-button', label, () => doneCards.start(task)));
     }
-    return [taskPage(task, { subtasks: checklistBlock(task, { save, saveTo, notify }), contacts: contacts(), foot: cardFoot(task, { save, quick: focus, now }), rest })];
+    const shared = sharedBlock(task, { save, notify });
+    return [...(shared ? [shared] : []), taskPage(task, { subtasks: checklistBlock(task, { save, saveTo, notify }), contacts: contacts(), foot: cardFoot(task, { save, quick: focus, now }), rest })];
   };
   const done = task.items?.filter((item) => item.done).length ?? 0;
   const tabs = [
@@ -284,11 +289,13 @@ export function taskDetails(original, ctx) {
   if (!open) {
     box.append(talkPane({ task, party: selected, conversation, chat: selected ? chatFor(selected) : null, taskViews: views, bubble, name,
       onMode: redraw }));
+    const audience = selected ? null : commentAudience(task, redraw);
+    if (audience) box.append(audience);
     box.append(...strip());
   }
   // Where «Отправить» sends: the chat of the person shown, or nothing — a comment.
   const chats = selected ? [chatFor(selected)].filter(Boolean) : [];
-  const hint = !selected ? recipientHint([]) : recipientHint(selected, chats[0] ? conversation : null, name, chats[0] ?? null);
+  const hint = !selected && commentsShared(task) ? `Комментарий — увидит ${watchersOf(task).join(', ')}` : !selected ? recipientHint([]) : recipientHint(selected, chats[0] ? conversation : null, name, chats[0] ?? null);
   return { node: box, headline, order, talk: state, hint, chats, chatOf: chatFor, comments: !selected, conversation: selected ? conversation : null,
     parties: groups.external.filter((party) => !muted.includes(party)), name: nameOf };
 }

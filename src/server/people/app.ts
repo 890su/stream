@@ -35,6 +35,7 @@ export function createPeopleApp({ access, spaces, share }: PeopleApp): Server {
           try { body = JSON.parse((await readBody(request, 1024)).toString('utf8')) ?? {}; } catch (error) { if (error instanceof HttpError) throw error; throw new HttpError(400, 'Некорректный JSON'); }
           const { person, token } = access.join(body.code, { address: addressOf(request), agent: request.headers['user-agent'] });
           share?.hub.watch(person.id);
+          share?.hub.peopleChanged();
           json(response, 201, { token, id: person.id, name: person.name });
           return;
         }

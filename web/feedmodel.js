@@ -18,20 +18,37 @@ import { foldReviews } from './dayreview.js';
 import { foldAllReviews } from './reviews.js';
 import { conversationKeys } from './conversations.js';
 import { isNote } from './notes.js';
+import { rememberUsers } from './parties.js';
 
 // The model of `events` (the cached journal, an array) and `queued` (outbox entries, their events shown as pending).
-export function buildModel(events, queued, limits = {}) {
+// `shared` — the tasks others gave me (sharedstore.js): their comments come as events, their state as the ground my own plans lie on.
+export function buildModel(events, queued, limits = {}, shared = null) {
   const pending = new Map(queued.map((entry) => [entry.event.id, entry]));
   const byId = new Map(events.map((event) => [event.id, event]));
+  const given = shared?.tasks ?? [];
+  for (const task of given) for (const event of task.comments ?? []) if (!byId.has(event.id)) byId.set(event.id, event);
   for (const entry of queued) byId.set(entry.event.id, entry.event);
   const all = [...byId.values()];
   const projected = project(all, new Set(pending.keys()));
-  let tasks = foldTasks(all, { filedTemplates: limits.tasks?.filed_templates ?? [] });
+  let tasks = foldTasks(all, { filedTemplates: limits.tasks?.filed_templates ?? [], given: given.map(({ comments: _comments, ...task }) => task) });
+  const commented = new Map(tasks.map((task) => [task.id, task]));
+  for (const event of all) {
+    const comment = event.payload?.data?.comment;
+    if (!comment) continue;
+    if (comment.name) rememberUsers([{ id: event.author.slice('contact:user:'.length), name: comment.name }]); // one who left is still named
+    const task = commented.get(comment.task);
+    if (task && !task.messages.includes(event.id)) task.messages.push(event.id);
+  }
+  rememberUsers(shared?.people ?? []);
   // The AI triage switched off on «Система» (owner, 2026-12-01): what it made and I have not confirmed is not shown.
   const aiOff = limits.ai_triage === false;
   if (aiOff) tasks = tasks.filter((task) => !task.unconfirmed);
   const projects = foldProjects(all);
   const people = foldPeople(all);
+  for (const { id, contact } of shared?.people ?? []) {
+    const person = contact && people.find((item) => item.id === contact || item.sources?.some((source) => source.id === contact));
+    if (person) { person.user = id; person.points = [...person.points, `user:${id}`]; } // their card knows the tasks given to them
+  }
   // Resolve note chips and filters to the main card without rewriting the source ids in the journal.
   const aliases = new Map(people.flatMap((p) => (p.sources ?? []).map((part) => [part.id, p.id])));
   if (aliases.size) for (const view of projected) if (view.refs?.people?.length) {
@@ -68,7 +85,7 @@ export function buildModel(events, queued, limits = {}) {
 
 // The key of what a model was built from: the journal's generation (db.js), the outbox (ids, failures), the config and
 // the day (a project that starts today becomes active: markNext).
-export const modelKey = (generation, queued, limits = {}, day = new Date().toDateString()) => [generation, day, limits.ai_triage === false,
+export const modelKey = (generation, queued, limits = {}, day = new Date().toDateString(), shared = 0) => [generation, shared, day, limits.ai_triage === false,
   ...queued.map((entry) => `${entry.event.id}${entry.error ? '!' : ''}`)].join('|');
 
 // A model kept between redraws: `get(events(), generation, queued, limits)` rebuilds only when the key changes.
@@ -79,9 +96,9 @@ export function createModelCache() {
   let config = null;
   let model = null;
   return {
-    get(events, generation, queued, limits) {
-      const next = modelKey(generation, queued, limits);
-      if (!model || next !== key || limits !== config) { model = buildModel(events(), queued, limits); key = next; config = limits; }
+    get(events, generation, queued, limits, shared = null) {
+      const next = modelKey(generation, queued, limits, undefined, shared?.generation);
+      if (!model || next !== key || limits !== config) { model = buildModel(events(), queued, limits, shared?.data); key = next; config = limits; }
       return model;
     },
     drop() { model = null; },

@@ -3,7 +3,7 @@
 // работе», who was given a role or taken out, messages and notes added, the result; who did each — I, the AI or the
 // system. Read-only; the «Лог» tab of the task page draws it (taskpanes.js). Pure (tested in node).
 import { describeChange, STATUSES } from './taskfold.js';
-import { ROLE_KEYS, LIST_ROLES, partyOfEvent } from './parties.js';
+import { ROLE_KEYS, LIST_ROLES, partyOf, partyOfEvent } from './parties.js';
 import { snippet } from './projection.js';
 import { channelOf } from './convlist.js';
 import { isNote } from './notes.js';
@@ -71,7 +71,7 @@ export function taskLog(task, { nameOf = (party) => party, viewOf = () => null }
   const entries = [];
   for (const { ts, author, change = {} } of task.history ?? []) {
     if (Object.keys(change).every((key) => ['op', 'order', 'items_order'].includes(key))) continue; // a drag of the manual order
-    const who = author === 'me' ? WHO.me : change.processor || author === 'ai' ? WHO.ai : author === 'system' ? WHO.system : nameOf(author);
+    const who = author === 'me' ? WHO.me : change.processor || author === 'ai' ? WHO.ai : author === 'system' ? WHO.system : nameOf(partyOf(author));
     const parts = [];
     let messageId;
     if (change.op === 'create') {

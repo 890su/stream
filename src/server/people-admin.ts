@@ -6,9 +6,9 @@ import { json, readBody } from './body.ts';
 import type { AccessStore } from '../people/access.ts';
 import type { Spaces } from '../people/spaces.ts';
 
-export interface PeopleOptions { access: AccessStore; spaces: Spaces; url: string }
+export interface PeopleOptions { access: AccessStore; spaces: Spaces; url: string; changed?: () => void }
 
-export async function peopleAdmin(request: IncomingMessage, response: ServerResponse, rest: string, { access, spaces, url }: PeopleOptions): Promise<void> {
+export async function peopleAdmin(request: IncomingMessage, response: ServerResponse, rest: string, { access, spaces, url, changed = () => {} }: PeopleOptions): Promise<void> {
   const { method } = request;
   const body = async (): Promise<Record<string, unknown>> => {
     try { return JSON.parse((await readBody(request, 4096)).toString('utf8') || '{}') ?? {}; } catch (error) { if (error instanceof HttpError) throw error; throw new HttpError(400, 'Некорректный JSON'); }
@@ -18,7 +18,7 @@ export async function peopleAdmin(request: IncomingMessage, response: ServerResp
   if (rest === '' && method === 'GET') { json(response, 200, { url, owner: access.ownerName(), people: access.list().map((person) => ({ ...person, bytes: spaces.bytes(person.id) })) }); return; }
   if (rest === '' && method === 'POST') { const { name, contact } = await body(); json(response, 201, invitation(access.invite({ name, contact }))); return; }
   // The name people see on what the owner gives them.
-  if (rest === '/owner' && method === 'PUT') { json(response, 200, { owner: access.setOwnerName((await body()).name) }); return; }
+  if (rest === '/owner' && method === 'PUT') { const owner = access.setOwnerName((await body()).name); changed(); json(response, 200, { owner }); return; }
   const match = /^\/([0-9a-f-]{36})(?:\/(link|state|devices\/([0-9a-f-]{36})))?$/.exec(rest);
   if (!match) throw new HttpError(404, 'Маршрут не найден');
   const [, id, action, device] = match as unknown as [string, string, string | undefined, string | undefined];
@@ -26,6 +26,7 @@ export async function peopleAdmin(request: IncomingMessage, response: ServerResp
   if (action === 'state' && method === 'POST') {
     const person = access.setState(id, (await body()).state);
     if (person.state === 'closed') spaces.hangUp(id);
+    changed();
     json(response, 200, person);
     return;
   }

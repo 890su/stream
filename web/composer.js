@@ -18,11 +18,14 @@ import { conceal, toggleHidden } from './motion.js';
 import { setupRichInput } from './richinput.js';
 import { setupSendControl, askSendTime } from './composeractions.js';
 import { forwardMessage } from './forward.js';
+import { asComment } from './given.js';
 
 const $ = (selector) => document.querySelector(selector);
 
 // `recipientList()` — while a task card is open, the people to choose from by a long press on «Отправить» (details.js).
-export function setupComposer(config, { notify, onSent, onNote = () => {}, getViews, linkContext, recipientList = () => null, intent = () => 'note', createTask = async () => false, noteRefs = () => null, contextTags = () => [], noteTask = () => null }) {
+// `prepare(entry)` — looks over every entry before it is queued (a task given by someone else, given.js); `commentTo(taskId)` — what is
+// written in this task is a comment its people see.
+export function setupComposer(config, { prepare = (entry) => entry, commentTo = () => false, notify, onSent, onNote = () => {}, getViews, linkContext, recipientList = () => null, intent = () => 'note', createTask = async () => false, noteRefs = () => null, contextTags = () => [], noteTask = () => null }) {
   const form = $('#composer');
   // Keep the mobile keyboard/layout stable until a toolbar click opens its target.
   for (const button of form.querySelectorAll('button')) button.addEventListener('pointerdown', (event) => event.preventDefault());
@@ -135,7 +138,9 @@ export function setupComposer(config, { notify, onSent, onNote = () => {}, getVi
   // A fresh draft: tags start from suggestions again (edit mode starts from the message's own tags).
   function resetTags(initial = []) { tagRow.reset(initial); tagRow.update(text.value); }
 
-  async function queue(entry) {
+  async function queue(given) {
+    const entry = prepare(given);
+    if (!entry) return;
     await enqueue(entry);
     onSent();
     synchronize().catch((error) => notify(error.message));
@@ -222,14 +227,16 @@ export function setupComposer(config, { notify, onSent, onNote = () => {}, getVi
       finally { busy = false; updateAction(); }
       return;
     }
+    const comment = topic?.task && commentTo(topic.task) ? topic.task : null;
     busy = true;
     const message = text.value.trim();
     const attached = draftFiles.list();
     const kind = !attached.length ? 'text' : attached.every((file) => file.type.startsWith('image/')) ? 'photo' : 'file';
     try {
-      const continued = continuation();
-      const entry = await makeEntry({ kind, text: message, files: attached, tags: [...new Set([...tagRow.active(), ...contextTags()])], tagging: tagRow.tagging(), continuation: continued,
+      const continued = comment ? undefined : continuation();
+      const made = await makeEntry({ kind, text: message, files: attached, tags: [...new Set([...tagRow.active(), ...contextTags()])], tagging: tagRow.tagging(), continuation: continued,
         replyTo: mode?.type === 'reply' ? mode.view.id : undefined, richText: rich.document() });
+      const entry = comment ? asComment(made, comment) : made;
       await queue(entry);
       const refs = !continued && !topic?.task ? noteRefs() : null;
       if (refs) await queue(makeCorrection(entry.event.id, 'refs', refs));
@@ -237,8 +244,7 @@ export function setupComposer(config, { notify, onSent, onNote = () => {}, getVi
       if (noteTaskId) await queue(makeTaskChange(noteTaskId, { op: 'update', add: [entry.event.id] }));
       text.value = ''; draftFiles.clear(); document.dispatchEvent(new Event('composer:sent'));
       if (mode) setMode(null);
-      await sent(entry, continued);
-      freeNote(entry, continued);
+      if (!comment) { await sent(entry, continued); freeNote(entry, continued); }
       autosize(); resetTags(); closePanels();
     } catch (error) { notify(`Сообщение не сохранено. ${error.message}`); }
     finally { busy = false; updateAction(); }
@@ -248,12 +254,13 @@ export function setupComposer(config, { notify, onSent, onNote = () => {}, getVi
     pendingVoice = recording;
     try {
       const replyTo = mode?.type === 'reply' ? mode.view.id : undefined;
-      const continued = continuation();
-      const entry = await makeEntry({ kind: 'voice', files: [recording.blob], duration: recording.duration, tags: tagRow.active(), tagging: tagRow.tagging(), continuation: continued, replyTo });
+      const comment = topic?.task && !outgoingChats(recipients.selected(), many).length && commentTo(topic.task) ? topic.task : null;
+      const continued = comment ? undefined : continuation();
+      const made = await makeEntry({ kind: 'voice', files: [recording.blob], duration: recording.duration, tags: tagRow.active(), tagging: tagRow.tagging(), continuation: continued, replyTo });
+      const entry = comment ? asComment(made, comment) : made;
       await queue(entry);
       pendingVoice = undefined;
-      await sent(entry, continued);
-      freeNote(entry, continued);
+      if (!comment) { await sent(entry, continued); freeNote(entry, continued); }
       if (mode?.type === 'reply' || mode?.type === 'continue') setMode(null);
       resetTags();
     } catch (error) { notify(`Голосовое ждёт сохранения, нажмите «Отправить» ещё раз. ${error.message}`); }

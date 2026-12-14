@@ -69,7 +69,8 @@ export function messageParties(task, conversations) {
 // The task's comments (owner, 2026-12-06): only my notes in the task — written with nobody chosen, or linked to it.
 // Never a chat's message, mine included (written in Telegram, WhatsApp or Viber itself it comes as mine with no
 // outbound), a call, an SMS, the AI's or the system's record: a note is what conversationOf puts in «Я» (notes.js).
-export const commentViews = (views) => views.filter(isNote);
+// A shared comment (CONCEPT.md §2.16) is one too, whoever wrote it.
+export const commentViews = (views) => views.filter((view) => isNote(view) || Boolean(view.event.payload?.data?.comment));
 
 // After a swipe the chosen tile moves leftmost only once the owner starts typing (design 2026-11-21).
 export function frontOrder(order, party, typed) {

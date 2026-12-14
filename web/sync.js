@@ -33,9 +33,19 @@ export async function syncEntries(repository, token, request = fetch, onAccepted
       const saved = await accepted(await send('/api/events', {
         method: 'POST', headers: { ...headers, 'Content-Type': 'application/json' }, body: JSON.stringify(entry.event),
       }));
-      await onAccepted(saved);
+      // A change of a task given to me went to its keeper (src/share/hub.ts): the device keeps its personal part and asks for the rest.
+      if (saved.routed) {
+        if (saved.event) await onAccepted(saved.event);
+        await repository.onRouted?.();
+      } else await onAccepted(saved);
       await repository.remove(entry.event.id);
     } catch (error) {
+      // The task was taken back meanwhile: the change has nowhere to go (a comment's words stay with the writer, outbox.js).
+      if (error.status === 410 && repository.onGone) {
+        await repository.remove(entry.event.id);
+        await repository.onGone(entry, error.message);
+        continue;
+      }
       // Another device may already have linked the chat. Never replay a rejected decision after a later split.
       if (error.status === 409 && entry.event.kind === 'contact_change' && entry.event.payload.data?.contact?.link && repository.onContactConflict) {
         await repository.remove(entry.event.id);

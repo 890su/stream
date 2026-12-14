@@ -27,3 +27,34 @@
 /* Two sections stand at the bottom of the tasks app: the top bar leaves the room to the list's name. */
 [data-without~="chat"] body:has([data-nav="tasks"].on) #archive-toggle { display: none; }
 [data-without~="chat"] .view-title { font-size: var(--fs-lg); margin-left: 12px; }
+/* A task given to a person (givesheet.js, sharedblock.js) and the notifications (push.js). */
+.give-sheet { display: flex; flex-direction: column; gap: 12px; }
+.give-sheet h2, .give-sheet p { margin: 0; }
+.give-dialog { max-height: 88dvh; overflow: auto; }
+.give-seen { display: grid; gap: 8px; }
+.give-label { font-size: var(--fs-sm); color: var(--muted); font-weight: 550; }
+.give-facts { margin: 0; padding: 10px 12px; list-style: none; display: grid; gap: 4px; border: 1px solid var(--line); border-radius: 10px; overflow-wrap: anywhere; }
+.give-facts li { white-space: pre-line; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; }
+.give-task { font-weight: 600; }
+.give-client, .quiet-switch { display: flex !important; align-items: center; gap: 10px; min-height: 44px; margin: 0; color: var(--bar-text) !important; overflow-wrap: anywhere; }
+.give-client input, .quiet-switch input { width: 20px; height: 20px; flex: none; accent-color: var(--accent-strong); }
+.give-name input { display: block; margin-top: 6px; min-height: 44px; color: var(--bar-text); }
+.shared-block { display: grid; gap: 8px; padding: 10px 0; }
+.shared-block p { margin: 0; }
+.shared-who { font-weight: 550; }
+.shared-client { color: var(--muted); }
+.shared-person { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; min-height: 44px; }
+.shared-state { color: var(--muted); font-size: var(--fs-sm); overflow-wrap: anywhere; }
+.shared-state.declined { color: var(--danger); }
+.shared-state.accepted { color: var(--link); }
+.shared-actions { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; }
+.shared-block > .chip, .shared-block > .link-button { justify-self: start; min-height: 44px; }
+.comment-audience { padding: 8px 0; }
+.works-by { display: block; font-size: var(--fs-xs); color: var(--muted); }
+.works-line:disabled { cursor: default; opacity: 1; }
+.push-box .primary { justify-self: start; }
+.quiet-hours { display: flex; align-items: center; gap: 10px; }
+.quiet-hours input { width: auto; min-height: 44px; color: var(--bar-text); }
+.people-owner input { display: block; margin-top: 6px; min-height: 44px; color: var(--bar-text); }
+.comment-head { font-size: var(--fs-xs); color: var(--muted); font-weight: 550; margin-bottom: 2px; }
+.given-waiting { display: block; width: 100%; min-height: 48px; margin: 8px 0; padding: 10px 14px; text-align: left; font-weight: 600; border-radius: 12px; color: var(--link); background: color-mix(in srgb, var(--link) 12%, transparent); overflow-wrap: anywhere; }

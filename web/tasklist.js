@@ -1,6 +1,7 @@
 // The «Задачи» view in the centre (CONCEPT.md §5, 2026-11-19): sections of a
 // list («Просрочено · Сегодня · …», data in registry/filters.json), one row per task with its own actions — the
 // «Готово» mark, swipes (taskquick.js) and the due date on the right. A tap on the row opens the task's details.
+import { sharePart } from './given.js';
 import { STATUSES, dueState, itemsProgress, isOpen } from './taskfold.js';
 import { withWhom } from './conversations.js';
 import { partyName } from './parties.js';
@@ -46,12 +47,14 @@ export function rowParts(task, views, { showAssignee = false, showProject = true
   else if (showProject && task.projectTitle) parts.push(`#${task.projectTitle}`);
   else if (showProject && task.project_options?.length && !task.project) parts.push('проект?');
   if (!task.counterparty && task.counterparty_options?.length) parts.push('кто?');
-  if (task.status !== 'todo') parts.push(STATUSES[task.status] ?? task.status);
+  const share = sharePart(task); // who gave it to me, or who has it and their answer (CONCEPT.md §2.16)
+  if (share) parts.push(share);
+  if (task.status !== 'todo' && !(task.given && task.status === 'inbox')) parts.push(STATUSES[task.status] ?? task.status);
   if (task.proposed === 'done') parts.push('готово?');
   if (task.items?.length) parts.push(`☑ ${itemsProgress(task)}`);
   const who = task.roles?.executors?.[0] ?? task.roles?.responsible;
   // «Я» on my own tasks says nothing (owner, 2026-12-01): only someone else doing it is named.
-  const doer = showAssignee && who && who !== 'me' ? partyName(who, views) : '';
+  const doer = showAssignee && !share && who && who !== 'me' ? partyName(who, views) : '';
   if (doer) parts.push(doer);
   const whom = withWhom(views).filter((name) => name !== doer).slice(0, 2).join(', ');
   if (whom) parts.push(whom);

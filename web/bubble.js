@@ -1,4 +1,5 @@
 // Renders message bubbles, validated rich documents, media and delivery state.
+import { partyName, partyOf } from './parties.js';
 import { renderDocument } from './richtext.js';
 import { formatDuration } from './voice.js';
 import { questionBlock } from './question.js';
@@ -238,7 +239,7 @@ export function createBubble(view, queued, { load, notify, jump, chain, limits, 
   bubble.classList.toggle('archived', Boolean(faded ?? view.archived));
   // Someone else's SMS sits on the left, like a chat partner's message (CONCEPT.md §8.1).
   bubble.classList.toggle('incoming', (event.kind === 'sms' && payload.data?.sms?.direction === 'in')
-    || (Boolean(payload.data?.telegram || payload.data?.viber || payload.data?.whatsapp || payload.data?.email) && event.author !== 'me'));
+    || (Boolean(payload.data?.telegram || payload.data?.viber || payload.data?.whatsapp || payload.data?.email || payload.data?.comment) && event.author !== 'me'));
   // State changes of sources and connectors (System screen) are notes, not messages; a tap opens the screen.
   bubble.classList.toggle('system', event.kind === 'system');
   if (event.kind === 'system') bubble.dataset.systemOpen = '';
@@ -254,6 +255,8 @@ export function createBubble(view, queued, { load, notify, jump, chain, limits, 
   bubble.append(more);
 
   if (note) bubble.append(noteHead(view));
+  // A shared comment (CONCEPT.md §2.16) says whose it is; my own is marked apart from the notes only I see.
+  if (payload.data?.comment) bubble.append(element('div', 'comment-head', event.author === 'me' ? 'Видно участникам' : partyName(partyOf(event.author))));
   if (payload.data?.outbound && payload.ref?.type === 'event') {
     const origin = element('button', 'link-button forward-origin', 'Пересланное сообщение'); origin.type = 'button';
     origin.onclick = (event) => { event.stopPropagation(); jump(payload.ref.id); }; bubble.append(origin);

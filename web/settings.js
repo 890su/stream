@@ -124,7 +124,8 @@ export async function registerWorker(feed, composer, notify) {
     if (composer.busy()) notify(`${appTitle()}: есть обновление. Новая версия откроется после отправки`);
     else location.reload();
   });
-  navigator.serviceWorker.addEventListener('message', () => {
+  navigator.serviceWorker.addEventListener('message', (event) => {
+    if (event.data?.task) window.dispatchEvent(new CustomEvent('open-task', { detail: event.data.task })); // a pressed notification (sw.js)
     synchronize().catch((error) => notify(error.message)).finally(() => feed.render({ bottom: true }));
   });
   // A failed registration must not stop the outbox: queued entries still sync while the page is open.

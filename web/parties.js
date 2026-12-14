@@ -15,6 +15,7 @@ export function isParty(value) {
 // A journal author as a party: the owner is `me`; one Telegram user is one party across both accounts.
 export function partyOf(author) {
   if (author === 'me') return 'me';
+  if (author.startsWith('contact:user:')) return author.slice('contact:'.length); // a person of the tasks app (CONCEPT.md §2.16)
   const telegram = /^contact:tg:[^:]+:(\d+)$/.exec(author);
   if (telegram) return `tg:${telegram[1]}`;
   // A Viber or WhatsApp sender: the phone when the messenger shows it (one person with their calls and SMS), else
@@ -57,12 +58,17 @@ export function defaultController(roles) {
   return null;
 }
 
+// The people of the tasks app by their id (CONCEPT.md §2.16), told by the server (feedmodel.js).
+const users = new Map();
+export function rememberUsers(list) { for (const { id, name } of list) if (name) users.set(id, name); }
+
 // A party in words: Я / ИИ / Система, a name, else a name found in `views` (the messages around it: a phone
 // contact, a private chat's title, a sender's name, a group's title), else the number or the party as it is.
 export function partyName(party, views = []) {
   if (!party) return '';
   if (PARTY_LABELS[party]) return PARTY_LABELS[party];
   if (party.startsWith('name:')) return party.slice(5);
+  if (party.startsWith('user:')) return users.get(party.slice(5)) ?? 'Участник';
   if (party.startsWith('tel:')) {
     const number = party.slice(4);
     const known = views.map((view) => phoneOf(view.event)).find((data) => data && phoneNumber(data.number) === number && data.name?.trim());

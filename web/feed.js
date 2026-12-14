@@ -8,6 +8,7 @@ import { dueReminders, isNote, showNotes } from './notes.js';
 import { createNotesList } from './notesview.js';
 import { listEntries, cachedJournal, cacheEvents } from './db.js';
 import { createModelCache } from './feedmodel.js';
+import { sharedNow } from './sharedstore.js';
 import { createMediaLoader, createPager } from './feedpage.js';
 import { createBubble, bubbleSignature } from './bubble.js';
 import { bursts, chains, sourceKey } from './projection.js';
@@ -131,7 +132,7 @@ export function setupFeed({ notify, onQueue, limits, recipients = () => [], onRe
     const queued = await listEntries();
     // What the journal says (feedmodel.js): rebuilt only when the journal, the outbox or the config changed.
     const journal = await cachedJournal();
-    const model = modelCache.get(journal.events, journal.generation, queued, limits);
+    const model = modelCache.get(journal.events, journal.generation, queued, limits, await sharedNow());
     const { pending, projected, tasksById, aiOff, allChains } = model;
     taskList = model.tasks; projectList = model.projects; counterpartyList = model.counterparties;
     contextsAll = model.contexts; workTypesAll = model.workTypes; goalsAll = model.goals; reviewsAll = model.reviews; partsAll = model.parts; filtersAll = model.filters;
@@ -241,7 +242,7 @@ export function setupFeed({ notify, onQueue, limits, recipients = () => [], onRe
       // Its head is read live (listHead): a swipe moves the calendar without redrawing the feed.
       if (calendarNode) { children.push(calendarNode); taskHead = { live: () => screen.head() }; }
       else children.push(...taskViewNodes({ calendarAction: screen?.listAction(viewStore.get().box) ?? null, onHead: (head) => { taskHead = head; }, tasks: taskList, viewsOf, now, filters: taskFilters, filter: taskFilter(), matches: taskMatches(), grouping, onGroup: setGrouping, sort, onSort: setSort, userFilters: filtersAll, filterActions, taskTags, onTaskTag: toggleTaskTag, onClearTaskTags: clearTaskTags,
-        onPick: (id) => setTaskFilter(id), onMore: onMoreLists, onOpen: onOpenTask, quick, showDone, notify,
+        onPick: (id) => setTaskFilter(id), onInbox: () => { viewStore.replace({ when: 'all', whose: 'all', where: {}, box: 'inbox' }); void render({ top: true }); }, onMore: onMoreLists, onOpen: onOpenTask, quick, showDone, notify,
         isOpenSection: (key) => openSections.has(key), toggle: (key, open) => toggleGroup(key, open, () => { if (open) openSections.delete(key); else openSections.add(key); }),
         flip: (key, hiding) => toggleGroup(key, hiding, () => { if (openSections.has(key)) openSections.delete(key); else openSections.add(key); }),
         calendar: boxCalendar(), onReview, onMorning, onWeek, keepRows: (key, rows) => groupNodes.set(key, rows), project: currentProject(), projects: projectList, projectActions, goal: currentGoal(), goals: goalsAll, goalActions, onEdit,

@@ -47,7 +47,7 @@ export function createTaskQuick({ queue, notify, config, onHold = null, current 
   }
 
   const open = (task) => !['done', 'cancelled'].includes(task.status);
-  const done = (task) => act(task, closeChange(reportKeys(task, tasksConfig), task.report), `Готово: «${task.title}»`);
+  const done = (task) => act(task, closeChange(reportKeys(task, tasksConfig), task.report), task.given && task.roles?.controller ? `Отправлено на проверку: «${task.title}»` : `Готово: «${task.title}»`);
   const reopen = (task) => act(task, { status: 'todo' }, `Снова в работе: «${task.title}»`);
   const setDue = (task, due, label) => act(task, { due }, `Срок «${label}»: «${task.title}»`);
 

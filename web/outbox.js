@@ -1,10 +1,17 @@
 // The outbox: queue entries on the device and sync them in order, with retries.
 import { listEntries, saveEntry, removeEntry, getSetting, cacheEvents } from './db.js';
 import { syncEntries } from './sync.js';
+import { refreshShared } from './sharedstore.js';
+import { asNote, commentOf } from './given.js';
 
 let active;
 let requestTimeoutMs;
 let onContactConflict;
+async function onGone(entry, message) {
+  const words = String(message).replace(/^\d{3} /, '');
+  if (commentOf(entry.event)) { await saveEntry(asNote(entry, crypto.randomUUID())); onContactConflict?.(`${words}. Он сохранён в ваших заметках`); } else onContactConflict?.(words);
+  await refreshShared();
+}
 export async function enqueue(entry) {
   await saveEntry(entry);
   window.dispatchEvent(new Event('queue-change'));
@@ -17,7 +24,7 @@ export function synchronize() {
   active ??= (async () => {
     pending = (await listEntries()).length;
     if (!pending) return true;
-    const run = async () => syncEntries({ list: listEntries, save: saveEntry, remove: removeEntry, onContactConflict }, await getSetting('ownerToken'), fetch,
+    const run = async () => syncEntries({ list: listEntries, save: saveEntry, remove: removeEntry, onContactConflict, onRouted: () => refreshShared(), onGone }, await getSetting('ownerToken'), fetch,
       (event) => cacheEvents([event]), requestTimeoutMs);
     return navigator.locks ? navigator.locks.request('stream-sync', run) : run();
   })().finally(() => { active = undefined; if (pending) window.dispatchEvent(new Event('queue-change')); });

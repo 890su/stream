@@ -42,7 +42,8 @@ export function taskParties(task, views) {
     else if (Object.hasOwn(PARTY_LABELS, entry.author)) internal.add(entry.author);
   }
   return { internal: Object.keys(PARTY_LABELS).filter((party) => internal.has(party)),
-    external: parties.filter((party) => !Object.hasOwn(PARTY_LABELS, party)) };
+    // A person of the tasks app has no chat here: the shared block names them (sharedblock.js), the comments are the talk.
+    external: parties.filter((party) => !Object.hasOwn(PARTY_LABELS, party) && !party.startsWith('user:')) };
 }
 
 // The roles change that switches `role` for `party`. Nobody drops out with it: the party, and the former holder of a

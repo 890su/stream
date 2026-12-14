@@ -2,6 +2,8 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
+import { createECDH, randomBytes } from 'node:crypto';
+import webpush from 'web-push';
 import { join } from 'node:path';
 import { PushStore, checkQuiet, isPushService } from '../src/push/store.ts';
 import { Pusher, pushKeys, quietLeft } from '../src/push/pusher.ts';
@@ -85,4 +87,13 @@ test('only the push services of browsers are called, never an address inside', (
   assert.throws(() => store.subscribe('anna', { endpoint: endpoint('x'), keys: { p256dh: 'short', auth: 'x' } }), /не подходит/);
   const first = readFileSync(join(dir, 'push.json'), 'utf8');
   assert.equal(JSON.stringify(pushKeys(join(dir, 'push.json'))), first, 'the key pair is made once');
+}));
+
+test('what is sent is sealed for the device and signed by the server', () => pushing(async ({ dir }) => {
+  const device = createECDH('prime256v1');
+  const request = webpush.generateRequestDetails({ endpoint: endpoint('real'), keys: { p256dh: device.generateKeys().toString('base64url'), auth: randomBytes(16).toString('base64url') } }, 'Поставить камеру',
+    { vapidDetails: { subject: 'https://tasks.example', ...pushKeys(join(dir, 'push.json')) }, TTL: 60, urgency: 'high' });
+  assert.equal(request.headers['Content-Encoding'], 'aes128gcm');
+  assert.match(String(request.headers.Authorization), /^vapid t=.+, k=.+/);
+  assert.ok(request.body.length > 0 && !request.body.includes('Поставить'));
 }));

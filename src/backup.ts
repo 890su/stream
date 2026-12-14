@@ -1,5 +1,5 @@
 // Nightly backup entry point: copies the database and media into a dated folder (deploy/stream-backup.timer).
-import { existsSync, mkdirSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync } from 'node:fs';
 import { resolve, join } from 'node:path';
 import { JournalStore } from './store/store.ts';
 import { AccessStore } from './people/access.ts';
@@ -22,4 +22,6 @@ if (existsSync(accessFile)) {
   const spaces = new Spaces(join(dataDir, 'people'));
   try { access.backupTo(join(snapshot, 'access.db')); people = spaces.backupTo(join(snapshot, 'people')); } finally { spaces.close(); access.close(); }
 }
+// The server's key for notifications (src/push/pusher.ts): with another one every phone would have to allow them again.
+if (existsSync(join(dataDir, 'push.json'))) copyFileSync(join(dataDir, 'push.json'), join(snapshot, 'push.json'));
 console.log(`Backup saved to ${snapshot}; people: ${people}`);

@@ -120,6 +120,9 @@ the device (`web/projection.js`, `web/taskfold.js`, `web/conversations.js`) — 
 | `src/people/` | the tasks app's people (§2.16): `access.ts` — invitations, device codes, tokens (hashes in `access.db`), `spaces.ts` — a journal and a live feed per person, `export.ts` and `zip.ts` — «Скачать мои данные» | `AccessStore`, `Spaces`, `exportOf` |
 | `src/server/people/` | the tasks app's own server and port (§2.16), without the owner's routes: `app.ts` — the router, `guard.ts` — what a person may write, `me.ts` — name, devices, export, deletion | `createPeopleApp`, `guardEvent` |
 | `src/server/people-admin.ts` | the owner's `/api/people`: invite, a new link, close and open the access, drop a device | `peopleAdmin` |
+| `src/share/` | a task given to a person (§2.16): `hub.ts` — who has what, where a change goes, the signals; `view.ts` — what the person sees, built by `web/sharefields.js`; `split.ts` — shared and personal parts of a change; `notices.ts` — whom to tell what; `setup.ts` — all together | `ShareHub`, `viewFor`, `splitChange`, `createShare` |
+| `src/push/` | Web Push: `store.ts` — subscriptions, quiet hours, the queue (`access.db`), `pusher.ts` — keys, sending, retries | `PushStore`, `Pusher` |
+| `src/server/shareroutes.ts` | `/api/shared` and `/api/push`, the same for Stream and the tasks app | `shareRoutes` |
 | `src/server/clientconfig.ts` | `/capture-config.json` for Stream and for the tasks app | `ownerClientConfig`, `peopleClientConfig` |
 | `triagecontext.ts` | which records the triage shows the AI: all of the interlocutor's (by conversation, role party, counterparty), closed within `reopen_days`, plus `others_in_context` recent open ones of others | `interlocutorRecords`, `Interlocutor` |
 | `sessions.ts` | pure: the triage's conversation of a message (as in the queue: a chat, one number across calls, SMS, Viber, WhatsApp, my notes), sessions split by `session_gap_h`, the last session and steps back (`contextSessions`) | `conversationOf`, `sessionsOf`, `contextSessions` |
@@ -253,6 +256,12 @@ the device (`web/projection.js`, `web/taskfold.js`, `web/conversations.js`) — 
 | `join.js` | the tasks app's entrance: a link or a device code, the name, the home screen |
 | `account.js` | its «Настройки»: devices, a code for another one, export, deletion; the screen of a closed access |
 | `peoplebox.js` | the owner's side: «Пригласить в приложение» on a contact, «Люди в приложении» on «Система» |
+| `sharefields.js` | every field of a task: seen by a person it is given to or not, where their change goes (server and client) |
+| `sharedstore.js` | the tasks others gave me: asked for whole, kept on the device |
+| `given.js` | pure: what I may change in a given task, the change of «Поручить», who sees a comment |
+| `givesheet.js` | the windows «Поручить» (what will be seen) and «Отказаться» |
+| `sharedblock.js` | the top of a shared task's page: who, answer, «Принять», «Забрать», «Принять работу»; who sees a comment |
+| `push.js` | «Уведомления» in «Настройки»: allow on this device, quiet hours |
 | `reportsheet.js` / `cancelsheet.js` / `reportwire.js` | the closing report window (free text, «✨ Разобрать» — `POST /api/tasks/report/read`, «Результат» = `note`, «Что осталось» = `left`, the template's fields, «Создать следующую задачу»; pure `sheetKeys`, `reportChange`, `nextTaskChange`; hooks `taskReports.offer`/`cancel` for taskbar.js); «Отменить» → «Причина» (`cancel_reasons`, own words, none; pure `cancelChange`); the app's wiring |
 | `backclose.js` | the system back closes what is open on top (link window, attach menu, message actions, dialogs) instead of leaving the app: history entries per window (`createBackStack`, `watchDialogs`) |
 | `holdrender.js` | redraws of the left panel, details and centre wait while an input or a list of choices there is in use (`holdRender`, `holding`) |

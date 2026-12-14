@@ -24,6 +24,7 @@ export async function me(request: IncomingMessage, response: ServerResponse, res
     share?.pusher.store.forget(person.id);
     spaces.remove(person.id);
     access.remove(person.id);
+    share?.hub.peopleChanged();
     json(response, 200, { ok: true });
     return;
   }
@@ -39,7 +40,7 @@ export async function me(request: IncomingMessage, response: ServerResponse, res
   const own = /^\/devices\/([0-9a-f-]{36})$/.exec(rest);
   if (own && method === 'DELETE') { access.dropDevice(person.id, own[1]!); spaces.hangUp(person.id); json(response, 200, { ok: true }); return; }
   if (person.state !== 'active') throw new HttpError(403, 'Доступ закрыт');
-  if (rest === '' && method === 'PUT') { json(response, 200, { name: access.rename(person.id, (await bodyOf(request)).name).name }); return; }
+  if (rest === '' && method === 'PUT') { const { name } = access.rename(person.id, (await bodyOf(request)).name); share?.hub.peopleChanged(); json(response, 200, { name }); return; }
   if (rest === '/device-code' && method === 'POST') { json(response, 201, access.deviceCode(person.id)); return; }
   throw new HttpError(404, 'Маршрут не найден');
 }

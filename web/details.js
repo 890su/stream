@@ -198,7 +198,7 @@ export function setupDetails({ feed, composer, notify, doneCards, config, quick,
       // «Комментарии» and «Лог» of the page (taskpanes.js): a comment is a note linked to the task; a log line opens its message.
       viewOf: (id) => feed.view(id) ?? null, onMessage: (id) => openMessage(id),
       onComment: async (text) => {
-        try { for (const entry of await commentEntries(task.id, text)) await composer.queue(entry); return true; } catch (error) { notify(error.message); return false; }
+        try { for (const entry of await commentEntries(task, text)) await composer.queue(entry); return true; } catch (error) { notify(error.message); return false; }
       },
       onAdd: (anchor) => addParticipant(task, anchor),
       recheck: recheckContext(task),
@@ -494,6 +494,7 @@ export function setupDetails({ feed, composer, notify, doneCards, config, quick,
   return { render, openTask, addToTask, openMessage, openPerson, openCounterparty, openPanel, editNote, contextChanged, openFor, createFrom, close, closeTask, leaveTask, reopen,
     current: () => (taskId ? { kind: 'task', id: taskId } : current), taskOpen: () => Boolean(taskId), screen,
     panel, isOpen: () => !isWide() && panel.classList.contains('open'), recipientsOfCard, replyIn,
+    commenting: () => Boolean(taskId) && cardTalk.commenting(), // what is typed is a comment of the task, not a word to someone
     calendar, // the Google Calendar events and their window, for the boxes' lists too (boxevents.js)
     planEvents: async () => { await calendar.load(); return calendar.busy(); } }; // the morning planning's free time (morningreview.js)
 }

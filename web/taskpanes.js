@@ -8,6 +8,9 @@ import { commentViews } from './cardtalk.js';
 import { taskLog, resultOf } from './tasklog.js';
 import { draftOf, noteEntries } from './notes.js';
 import { worksBlock } from './worksview.js';
+import { asComment, commentsShared } from './given.js';
+import { makeEntry } from './shared.js';
+import { commentAudience } from './sharedblock.js';
 
 const panes = new Map(); // task id -> 'page' | 'works' | 'comments' | 'log'
 export const paneOf = (taskId) => panes.get(taskId) ?? 'page';
@@ -24,7 +27,8 @@ const clock = new Intl.DateTimeFormat('ru', { day: 'numeric', month: 'short', ho
 const byTime = (a, b) => Date.parse(a.event.ts) - Date.parse(b.event.ts);
 
 // The journal entries of a comment written in «Комментарии»: a note linked to the task (as the note window writes it).
-export const commentEntries = (taskId, text) => noteEntries({ ...draftOf(null), text, tasks: [taskId] });
+// In a shared task (CONCEPT.md §2.16) it is a comment its people see, unless «Только мне» is chosen.
+export const commentEntries = async (task, text) => (commentsShared(task) ? [asComment(await makeEntry({ text }), task.id)] : noteEntries({ ...draftOf(null), text, tasks: [task.id] }));
 
 // «Результат: …» — the last line of «Задача»; null when there is none.
 export function resultLine(task) {
@@ -35,7 +39,7 @@ export function resultLine(task) {
   return line;
 }
 
-function commentsPane(task, { views, bubble, onComment }) {
+function commentsPane(task, { views, bubble, onComment, redraw }) {
   const box = element('div', 'task-pane task-comments');
   const list = element('div', 'details-talk');
   const shown = commentViews(views).filter((view) => !view.deleted).sort(byTime);
@@ -47,6 +51,8 @@ function commentsPane(task, { views, bubble, onComment }) {
   if (!shown.length) list.append(element('p', 'drawer-empty', 'Комментариев пока нет. Здесь мои записи по задаче и связанные заметки.'));
   box.append(list);
   if (onComment) {
+    const audience = commentAudience(task, redraw);
+    if (audience) box.append(audience);
     const form = element('form', 'task-comment-form');
     const input = Object.assign(element('textarea', 'details-input task-comment-input'), { rows: 2, placeholder: 'Комментарий…' });
     input.setAttribute('aria-label', 'Комментарий к задаче');

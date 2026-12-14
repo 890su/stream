@@ -60,6 +60,7 @@ export async function cacheEvents(events) {
 export async function forgetJournal() {
   await transact('feed', 'readwrite', (store) => store.clear());
   (await loaded()).clear();
+  await setSetting('shared', null); // the tasks others gave (sharedstore.js)
   generation += 1;
 }
 export const forgetQueue = () => transact('outbox', 'readwrite', (store) => store.clear());

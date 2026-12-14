@@ -33,7 +33,7 @@ export function checklistBlock(task, { save, saveTo, notify }) {
     const tick = button('checklist-tick', item.done ? '☑' : '☐', () => save({ op: 'update', items_set: [{ id: item.id, done: !item.done }] }), item.done ? `Не сделано: ${item.text}` : `Сделано: ${item.text}`);
     tick.setAttribute('aria-pressed', String(item.done));
     row.append(tick, element('span', 'checklist-text', item.text));
-    if (open && !item.done) {
+    if (open && !item.done && !task.given) { // another's list is not taken apart into my tasks
       row.append(button('icon-button checklist-out', '↗', async () => {
         const id = crypto.randomUUID();
         const added = await saveTo(id, { op: 'create', title: item.text, roles: { author: 'me', responsible: 'me', executors: ['me'] }, status: 'todo', add: task.messages.slice(-1) });

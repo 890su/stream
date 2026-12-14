@@ -68,6 +68,12 @@ import { setupCalendarWire } from './calwire.js';
 import { setFeatures, markFeatures, has, rootView, signsInByLink, appTitle } from './features.js';
 import { ensureEntered } from './join.js';
 import { setupAccount, watchAccess } from './account.js';
+import { setupPush, renewPush } from './push.js';
+import { refreshShared, sharedData } from './sharedstore.js';
+import { commentsShared, giving, prepareChange, refusedText, unanswered } from './given.js';
+import { clientFacts, openGiveSheet } from './givesheet.js';
+import { personOf } from './contacts.js';
+import { isNote } from './notes.js';
 
 let details; // right panel «Подробности» (CONCEPT.md §5)
 let calendarScreen; // the calendar view of Сегодня / Завтра / Запланировано (calwire.js)
@@ -363,7 +369,18 @@ async function main() {
     },
     taskCard: (task) => (details?.current()?.id === task.id ? null : doneCards?.card(task)), onRender: () => { details?.render(); works?.render(); bulk?.repaint(); drawer?.render(); chatView?.sync(); composerRef?.refreshTags(); viewSwitch?.update(); } });
   feedRef = feed;
+  // A change of a task someone gave me goes without what only they change; my own task handed on by hand leaves its holder (given.js).
+  const prepare = (entry) => {
+    const { kind, payload } = entry.event;
+    const task = kind === 'task_change' && payload.data.task.op !== 'create' ? feed.task(payload.ref.id) : null;
+    if (!task) return entry;
+    const { change, refused } = prepareChange(task, payload.data.task);
+    if (!change) throw new Error(refused.length ? refusedText(refused) : 'Здесь нечего менять');
+    if (refused.length) notify(refusedText(refused));
+    return change === payload.data.task ? entry : { ...entry, event: { ...entry.event, payload: { ...payload, data: { task: change } } } };
+  };
   const composer = setupComposer(config, {
+    prepare, commentTo: (id) => { const task = feed.task(id); return Boolean(task) && Boolean(details?.commenting()) && commentsShared(task); }, // only where the input says so
     intent: () => feed.mode() === 'tasks' && !details?.taskOpen() ? 'task' : 'note',
     contextTags: () => feed.mode() === 'notes' ? feed.noteSelection().tags : [],
     noteTask: () => feed.mode() === 'notes' && feed.noteSelection().facet?.field === 'tasks' ? feed.noteSelection().facet.id : null,
@@ -396,6 +413,19 @@ async function main() {
         today: today ? visibleTasks(feed.tasks(), { filter: today }) : [] };
     } });
   composerRef = composer;
+  // «Поручить» to a person of the tasks app (givesheet.js, CONCEPT.md §2.16).
+  giving.people = () => sharedData().people;
+  giving.open = (task, user = null) => {
+    const people = giving.people();
+    const views = feed.taskViews(task.id);
+    const notes = views.filter((view) => isNote(view) && !view.deleted).length;
+    const counterparty = task.counterparty ? feed.counterparties().find((item) => item.id === task.counterparty) : null;
+    const author = [task.roles?.counterparty, task.roles?.author, ...(task.roles?.members ?? [])].filter((party) => party && party !== 'me').map((party) => personOf(party, feed.people())).find(Boolean) ?? null;
+    openGiveSheet(task, { people: user ? people.filter((person) => person.id === user) : people, types: feed.workTypes(), notes, messages: views.filter((view) => !isNote(view) && !view.deleted && !view.event.payload?.data?.comment).length,
+      client: clientFacts({ counterparty, person: author }), myName: sharedData().name, notify,
+      saveName: async (name) => { await system.call('/api/people/owner', { method: 'PUT', body: JSON.stringify({ name }) }); await refreshShared(); },
+      save: (change) => composer.queue(makeTaskChange(task.id, change)).then(() => true, (error) => { notify(error.message); return false; }) });
+  };
   taskQuick = quick = createTaskQuick({ queue: composer.queue, notify, config, current: () => inWork(feed.tasks()).current,
     onHold: (task) => openTaskSheet(task, { feed, quick, onWork: (item) => works.open(item), openConversation: (key) => goView?.('conversations', key) }) });
   taskMoves = setupTaskMoves({ feed, quick, queue: composer.queue, notify, config, host: $('#messages') });
@@ -415,6 +445,7 @@ async function main() {
     state: () => ({ mode: feed.mode(), drawerOpen: Boolean(drawer?.isOpen()) && !isWide(), drawerMode: drawer?.mode() ?? null,
       card: Boolean(details?.isOpen()) }), // the panels are set up a moment later
     waiting: () => feed.waitingCount?.() ?? 0,
+    given: () => unanswered(feed.tasks()).length,
     go: (view) => goView?.(view),
     openDrawer: (mode) => drawer?.open(mode),
     pressDrawer: (mode, current) => drawer?.press(mode, current),
@@ -548,7 +579,7 @@ async function main() {
     pendingContacts ??= composer.loadRecipients().then(() => feed.render({ quiet: true })).finally(() => { pendingContacts = null; });
     return pendingContacts;
   };
-  const live = startFeedUpdates({ feed, notify, getToken: () => getSetting('ownerToken'),
+  const live = startFeedUpdates({ feed, notify, shared: () => void refreshShared().then((changed) => { if (changed) return feed.render({ quiet: true }); }), getToken: () => getSetting('ownerToken'),
     updated: (event) => {
       composer.refreshTags();
       const tg = event?.payload?.data?.telegram;
@@ -560,6 +591,10 @@ async function main() {
   // The mailboxes, for «Написать письмо» on a contact (mailbox.js, emailtargets.js).
   if (has('email')) void loadMailboxes(async (path) => { const response = await fetch(path, { headers: { Authorization: `Bearer ${await getSetting('ownerToken')}` } }); if (!response.ok) throw new Error('почта'); return response.json(); }).then(() => chatView?.sync());
   startSync(config, notify);
+  setupPush({ box: $('#push-box'), dialog: $('#settings'), notify });
+  void renewPush();
+  window.addEventListener('open-task', (event) => void refreshShared().then(() => feed.render()).then(() => { if (feed.task(event.detail)) details.openTask(event.detail); }));
+  await refreshShared();
   await feed.refresh();
   composer.refreshTags(); // frequent tags are known once the feed is loaded
   void refreshContacts();
@@ -590,6 +625,8 @@ async function main() {
   if (list && BOXES.some((box) => box.id === list)) { viewStore.replace({ when: 'all', whose: 'all', where: {}, box: list }); await goView?.('tasks'); }
   if (params.get('add') === '1') { await goView?.('tasks'); taskAdd.open(); }
   if (params.has('add') || params.has('list')) { const clean = new URL(location.href); clean.searchParams.delete('add'); clean.searchParams.delete('list'); history.replaceState(history.state, '', clean); }
+  const opened = params.get('task'); // a notification pressed while the app was closed (sw.js)
+  if (opened) { if (feed.task(opened)) details.openTask(opened); const clean = new URL(location.href); clean.searchParams.delete('task'); history.replaceState(history.state, '', clean); }
   if (mode === 'photo') { composer.openAttach(); notify('Выберите «Камера» или «Галерея»'); }
   navigator.storage?.persist?.().catch(() => {});
 }
