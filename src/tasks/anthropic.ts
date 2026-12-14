@@ -5,7 +5,8 @@ import { TITLE_RULE, type NameInput, type NameOutput, type Namer } from './namer
 import { RECHECK_INSTRUCTIONS, RECHECK_SCHEMA, restoreRecheck, type RecheckInput, type Rechecker } from './recheckplan.ts';
 import type { DraftInput, DraftWriter } from './draft.ts';
 import { REPORT_INSTRUCTIONS, reportSchema, type ReportInput, type ReportReader } from './reportread.ts';
-import { composerConfig } from '../config.ts';
+import { WORK_INSTRUCTIONS, WORK_SCHEMA, type WorkInput, type WorkReader, type RawLine } from './workread.ts';
+import { composerConfig, worksConfig } from '../config.ts';
 
 // The AI planner for the task triage (CONCEPT.md §2.8, §6): one structured-output call per batch.
 // Model, effort and limits — registry/tasks.json; the key — ANTHROPIC_API_KEY in /srv/stream/.env.
@@ -123,5 +124,23 @@ ${JSON.stringify(input)}` }],
     const text = response.content.find((block) => block.type === 'text');
     if (!text || text.type !== 'text') throw new Error('модель не вернула поля');
     return { values: (JSON.parse(text.text) as { values: Record<string, string> }).values, usage: { input_tokens: response.usage.input_tokens, output_tokens: response.usage.output_tokens } };
+  };
+}
+
+// «Разложить» in the work log (workread.ts): one small structured-output call.
+export function anthropicWorkReader(apiKey: string, baseURL?: string): WorkReader {
+  const client = new Anthropic({ apiKey, ...(baseURL ? { baseURL } : {}) });
+  return async (input: WorkInput) => {
+    const response = await client.messages.create({
+      model: tasksConfig.ai.model, max_tokens: worksConfig.ai.max_tokens,
+      system: [{ type: 'text', text: WORK_INSTRUCTIONS, cache_control: { type: 'ephemeral' } }],
+      output_config: { effort: 'low', format: { type: 'json_schema', schema: WORK_SCHEMA } },
+      messages: [{ role: 'user', content: `Задача, запись владельца и виды строк (JSON):\n${JSON.stringify(input)}` }],
+    });
+    if (response.stop_reason === 'refusal') throw new Error('модель отказалась');
+    if (response.stop_reason === 'max_tokens') throw new Error('ответ не уместился');
+    const text = response.content.find((block) => block.type === 'text');
+    if (!text || text.type !== 'text') throw new Error('модель не вернула строки');
+    return { lines: (JSON.parse(text.text) as { lines: RawLine[] }).lines, usage: { input_tokens: response.usage.input_tokens, output_tokens: response.usage.output_tokens } };
   };
 }

@@ -1,0 +1,17 @@
+{
+  "_comment": "Types of work lines every owner starts with (CONCEPT.md §2.14, owner 2026-12-14). Fixed ids: a rename, an archive or other parameters are a work_type_change on the same id. unit 'min' is time, 'км' is distance; billable_min is the billable time of a line.",
+  "version": 1,
+  "billable_step_min": 15,
+  "units": ["шт", "м", "км", "min", "кг", "л", "упак", "услуга"],
+  "ai": { "processor": "works-ai-v1", "max_tokens": 2500, "max_chars": 1000, "max_lines": 15 },
+  "types": [
+    {"id": "87b63b67-8156-5ab3-92e5-9d372ecb8d7e", "key": "work", "title": "Работа", "role": "line", "unit": "min", "act": true, "params": [{"id": "billable_min", "title": "Оплачиваемое время", "kind": "minutes"}], "pos": 0},
+    {"id": "77ef26de-c4b4-5674-8d38-424846b5ef46", "key": "trip", "title": "Поездка", "role": "line", "unit": "км", "act": false, "params": [{"id": "route", "title": "Маршрут", "kind": "text"}, {"id": "vehicle", "title": "Машина", "kind": "text"}, {"id": "trip_min", "title": "Время в пути", "kind": "minutes"}], "pos": 1},
+    {"id": "55a82d88-1700-5b7e-90f2-be12b2ca581b", "key": "equipment", "title": "Оборудование", "role": "line", "unit": "шт", "act": true, "params": [{"id": "model", "title": "Модель", "kind": "text"}, {"id": "serial", "title": "Серийный номер", "kind": "text"}, {"id": "warranty_until", "title": "Гарантия до", "kind": "date"}], "pos": 2},
+    {"id": "33aaec4a-80c8-51d6-8769-3ce1a448694a", "key": "parts", "title": "Комплектующие", "role": "line", "unit": "шт", "act": true, "params": [{"id": "model", "title": "Модель", "kind": "text"}, {"id": "supplier", "title": "Где куплено", "kind": "text"}], "pos": 3},
+    {"id": "fd49912b-2b26-53d2-aa2e-1cf92c228d15", "key": "consumables", "title": "Расходники", "role": "line", "unit": "шт", "act": true, "params": [{"id": "supplier", "title": "Где куплено", "kind": "text"}], "pos": 4},
+    {"id": "84130674-ebbc-5dc3-b079-f20ee4d43c72", "key": "expense", "title": "Другой расход", "role": "line", "unit": null, "act": false, "params": [{"id": "receipt", "title": "Чек или счёт", "kind": "text"}], "pos": 5},
+    {"id": "36b425c6-6ce0-5db9-9711-b853c42feec0", "key": "deal", "title": "Договорённость", "role": "deal", "unit": null, "act": false, "params": [], "pos": 6},
+    {"id": "fb6e1347-2c4e-58b6-89ce-59486723f135", "key": "payment", "title": "Оплата", "role": "payment", "unit": null, "act": false, "params": [{"id": "method", "title": "Как оплачено", "kind": "text"}, {"id": "receipt", "title": "Чек или счёт", "kind": "text"}], "pos": 7}
+  ]
+}

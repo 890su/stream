@@ -13,6 +13,7 @@ import type { Namer } from '../tasks/namer.ts';
 import type { Rechecker } from '../tasks/recheckplan.ts';
 import type { DraftWriter } from '../tasks/draft.ts';
 import type { ReportReader } from '../tasks/reportread.ts';
+import type { WorkReader } from '../tasks/workread.ts';
 import { createGoogle, type GoogleOptions } from './google.ts';
 import type { SecretStore } from '../secrets.ts';
 import type { ConnectorSwitches } from '../switches.ts';
@@ -29,8 +30,9 @@ import { nameId } from '../ids.ts';
 // rechecker — «✨ Сверить с перепиской» on a record (src/tasks/recheck.ts), with the same key.
 // writer — ✨ «Подсказать ответ» and «Перевести» (src/tasks/draft.ts), with the same key; it runs while the triage is off.
 // reporter — «✨ Разобрать» in the closing report (src/tasks/reportread.ts), with the same key.
-export type TriageOptions = { planner: Planner | null; namer?: Namer | null; rechecker?: Rechecker | null; writer?: DraftWriter | null; reporter?: ReportReader | null; reason?: string; everyMs?: number;
-  factory?: (key: string) => { planner: Planner; namer: Namer; rechecker?: Rechecker; writer?: DraftWriter; reporter?: ReportReader };
+// workReader — a phrase of the work log laid out into lines (src/tasks/workread.ts), with the same key.
+export type TriageOptions = { planner: Planner | null; namer?: Namer | null; rechecker?: Rechecker | null; writer?: DraftWriter | null; reporter?: ReportReader | null; workReader?: WorkReader | null; reason?: string; everyMs?: number;
+  factory?: (key: string) => { planner: Planner; namer: Namer; rechecker?: Rechecker; writer?: DraftWriter; reporter?: ReportReader; workReader?: WorkReader };
   newTasks?: () => TriageNewTasks }; // how the AI makes new tasks (src/ownersettings.ts)
 
 export function createConnections({ store, live, ownerToken, telegram, telegramUser, whatsapp, triage, google, secrets, switches }: {
@@ -89,6 +91,7 @@ export function createConnections({ store, live, ownerToken, telegram, telegramU
   let rechecker = made?.rechecker ?? triage?.rechecker ?? null;
   let writer = made?.writer ?? triage?.writer ?? null;
   let reporter = made?.reporter ?? triage?.reporter ?? null;
+  let workReader = made?.workReader ?? triage?.workReader ?? null;
   let triaging = false;
   function syncTriage(): void {
     if (!triageWorker) return;
@@ -111,11 +114,12 @@ export function createConnections({ store, live, ownerToken, telegram, telegramU
     }
     if (name === 'ANTHROPIC_API_KEY') {
       const key = aiKey();
-      const next = key && triage?.factory ? triage.factory(key) : { planner: triage?.planner ?? null, namer: triage?.namer ?? null, rechecker: triage?.rechecker ?? null, writer: triage?.writer ?? null, reporter: triage?.reporter ?? null };
+      const next = key && triage?.factory ? triage.factory(key) : { planner: triage?.planner ?? null, namer: triage?.namer ?? null, rechecker: triage?.rechecker ?? null, writer: triage?.writer ?? null, reporter: triage?.reporter ?? null, workReader: triage?.workReader ?? null };
       triageWorker?.use(next.planner, next.namer ?? null);
       rechecker = next.rechecker ?? null;
       writer = next.writer ?? null;
       reporter = next.reporter ?? null;
+      workReader = next.workReader ?? null;
       console.log('Triage: AI key changed on the System screen');
       return;
     }
@@ -144,6 +148,7 @@ export function createConnections({ store, live, ownerToken, telegram, telegramU
     triage: triageWorker, // «✨ Разобрать заново» (src/tasks/retriage.ts) runs it at once
     rechecker: () => rechecker, // «✨ Сверить с перепиской» (src/tasks/recheck.ts); null — no AI key
     writer: () => writer, // ✨ «Подсказать ответ» and «Перевести» (src/tasks/draft.ts); null — no AI key
+    workReader: () => workReader, // the work log's phrase (src/tasks/workread.ts); null — no AI key
     reporter: () => reporter, // «✨ Разобрать» in the closing report (src/tasks/reportread.ts); null — no AI key
     start(): void {
       listening = true;

@@ -40,7 +40,8 @@ export function createBackStack(win) {
     };
   }
 
-  return { opened };
+  // A window is still open: the pop was for one above it, and the page under them (a card, a chat, a view) stays as it is.
+  return { opened, covers: () => stack.length > 0 };
 }
 
 // The browser's stack; dialogs opened with showModal() join it on their own.

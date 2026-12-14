@@ -81,6 +81,12 @@ export function makeContextChange(contextId, context) {
     payload: { ref: { type: 'context', id: contextId }, data: { context } } }, files: [] };
 }
 
+// A change of a type of work lines (CONCEPT.md §2.14): create, rename, parameters, archive.
+export function makeWorkTypeChange(typeId, workType) {
+  return { event: { id: crypto.randomUUID(), schema_version: 1, source: 'app', author: 'me', ts: new Date().toISOString(), kind: 'work_type_change',
+    payload: { ref: { type: 'work_type', id: typeId }, data: { work_type: workType } } }, files: [] };
+}
+
 // A goal change by the owner (CONCEPT.md §2.12): create (a title), rename, describe, a due day, done, archive.
 // The evening review of a day (dayreview.js): the newest of a day wins, so every save is a new event.
 export function makeDayReview(review) {

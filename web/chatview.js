@@ -1,4 +1,5 @@
 // Keep the conversation header and composer in sync with the current person and their raw chats.
+import { backStack } from './backclose.js';
 import { actionParts } from './personthreads.js';
 import { setupChatRoutes } from './channelpicker.js';
 import { keepsConversation } from './viewswitch.js';
@@ -252,7 +253,7 @@ export function setupChatView({ feed, composer, correct, notify, choosePerson, o
   // «назад», ×, the selected «Беседы» tab: through history when the entry is ours, so the system back stays in step.
   const leave = () => { if (history.state?.conversation) history.back(); else close(); };
   // Closing a contact dialog can land on the open details panel above this chat.
-  window.addEventListener('popstate', () => { if (key && !keepsConversation(history.state)) close(); });
+  window.addEventListener('popstate', () => { if (key && !backStack?.covers() && !keepsConversation(history.state)) close(); });
   $('#chat-close').onclick = leave;
   $('#chat-back').onclick = leave;
   // ⏱ ↧ 🗄: the mark goes on the conversation's latest message, then back to the queue. Leaving without them keeps

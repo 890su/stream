@@ -80,3 +80,15 @@ test('a window opened while the entry of a closed one is still being taken back 
   win.history.back(); await settle();
   assert.deepEqual([closed, entries.length], [['window'], 1]);
 });
+
+test('a window still open covers the page: a pop of the one above it is not the page\'s own (2026-12-14)', async () => {
+  const { win, pressBack } = fakeWindow();
+  const stack = createBackStack(win);
+  const covered: boolean[] = [];
+  win.addEventListener('popstate', () => covered.push(stack.covers()));
+  stack.opened(() => {});
+  const done = stack.opened(() => {});
+  done(); await settle();
+  pressBack(); await settle();
+  assert.deepEqual(covered, [true, false], 'the list under the closed editor stays open; then the page hears its own back');
+});

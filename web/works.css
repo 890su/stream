@@ -1,0 +1,66 @@
+/* The work log of a task (worksview.js, worksheet.js, worktypes.js, 2026-12-14): two rows per line in a narrow box, a table in a
+   wide one. */
+.works { container-type: inline-size; display: flex; flex-direction: column; gap: 12px; }
+.works-totals { display: flex; flex-wrap: wrap; gap: 8px 18px; margin: 0; padding: 10px 12px; border-radius: 10px; background: var(--chip); }
+.works-total { display: grid; gap: 1px; }
+.works-total dt { color: var(--muted); font-size: var(--fs-xs); }
+.works-total dd { margin: 0; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.works-total.strong dd { font-weight: 700; }
+.works-form { display: flex; align-items: flex-end; gap: 8px; }
+.works-input { flex: 1; min-width: 0; min-height: 48px; resize: vertical; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--field); color: inherit; font: inherit; line-height: 1.35; }
+.works-send { flex: none; min-height: 44px; }
+.works-tools { display: flex; flex-wrap: wrap; gap: 4px 16px; }
+.works-tools .link-button { min-height: 40px; }
+.works-expand { margin-left: auto; }
+.works-head { display: none; }
+.works-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0 8px; border-bottom: 1px solid var(--line); }
+.works-line { flex: 1 1 100%; display: grid; grid-template-columns: 1fr auto; grid-template-areas: "what price" "meta side"; gap: 2px 12px; min-width: 0; min-height: 48px;
+  padding: 9px 4px; border: 0; background: none; color: inherit; font: inherit; text-align: left; line-height: 1.35; }
+.works-line:hover, .works-line:focus-visible { background: var(--chip); }
+.works-cell { min-width: 0; color: var(--muted); font-size: var(--fs-sm); }
+.works-cell:empty { display: none; }
+.works-what { grid-area: what; display: grid; gap: 2px; color: var(--bar-text); font-size: var(--fs-md); overflow-wrap: anywhere; }
+.works-params { color: var(--muted); font-size: var(--fs-sm); overflow-wrap: anywhere; }
+.works-meta { grid-area: meta; }
+.works-side { grid-area: side; text-align: right; white-space: nowrap; }
+.works-meta .works-cell:not(:empty) ~ .works-cell:not(:empty)::before, .works-side .works-cell:not(:empty) ~ .works-cell:not(:empty)::before { content: " · "; }
+.works-qty, .works-price, .works-cost { font-variant-numeric: tabular-nums; }
+.works-price { grid-area: price; color: var(--bar-text); font-size: var(--fs-md); font-weight: 600; text-align: right; white-space: nowrap; }
+.works-cost::before { content: "мне "; }
+.works-note { color: var(--warn); font-size: var(--fs-sm); }
+.works-read { margin: 0 4px 8px; }
+@container (min-width: 620px) {
+  .works-head, .works-line { display: grid; grid-template-columns: 7.2em 8.4em minmax(9em, 1fr) 8.6em 7em 7em 3.6em; grid-template-areas: "when type what qty cost price act"; gap: 2px 12px; align-items: baseline; }
+  .works-head { padding: 0 4px 6px; border-bottom: 1px solid var(--line); }
+  .works-head .works-cell:nth-child(5), .works-head .works-cell:nth-child(6) { text-align: right; }
+  .works-meta, .works-side { display: contents; }
+  .works-cell:empty { display: block; }
+  .works-meta .works-cell.works-cell::before, .works-side .works-cell.works-cell::before { content: none !important; }
+  .works-when { grid-area: when; }
+  .works-type { grid-area: type; }
+  .works-qty { grid-area: qty; }
+  .works-cost { grid-area: cost; text-align: right; }
+  .works-act { grid-area: act; }
+  .works-cost, .works-qty, .works-type { color: var(--bar-text); }
+}
+.recipient-sheet.works-sheet { display: grid; align-content: start; gap: 10px; width: min(520px, 100%); max-height: min(88vh, calc(100dvh - env(keyboard-inset-height, 0px) - 16px)); margin-bottom: 0; padding: 12px 14px 14px; }
+.recipient-sheet.works-window { width: min(1000px, 100%); max-height: min(92vh, calc(100dvh - env(keyboard-inset-height, 0px) - 8px)); margin-bottom: 0; padding: 8px 14px 16px; }
+.works-window-head { position: sticky; top: -8px; z-index: 1; display: flex; align-items: center; gap: 8px; margin: -8px 0 8px; padding: 8px 0 4px; background: var(--panel); }
+.works-window-title { flex: 1; min-width: 0; margin: 0; font-size: var(--fs-lg); font-weight: 700; overflow-wrap: anywhere; }
+.works-what-input { min-height: 60px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--field); color: inherit; font: inherit; line-height: 1.4; resize: vertical; }
+.works-fields { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+.works-fields .done-card-field { align-content: end; min-width: 0; }
+.works-fields .done-card-field input, .works-fields .done-card-field select { width: 100%; min-width: 0; box-sizing: border-box; }
+.works-check { grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; min-height: 36px; }
+.works-check input { width: 20px; height: 20px; }
+.works-remove { margin-left: auto; color: var(--danger); }
+.works-type-form, .works-types { display: grid; gap: 8px; }
+.works-types { gap: 2px; }
+.works-types .link-button, .works-param-add { justify-self: start; min-height: 40px; }
+.works-types .recipient-sheet-row { display: grid; gap: 2px; padding: 9px 8px; }
+.works-param { display: grid; grid-template-columns: 1fr auto auto; align-items: center; gap: 6px; }
+.works-param .details-input, .works-type-title { min-width: 0; min-height: 42px; padding: 0 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--field); color: inherit; font: inherit; }
+.works-param .te-select { min-height: 42px; }
+.task-sheet-work { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 48px; padding: 0 12px; border: 0; background: none; color: inherit; font: inherit; text-align: left; }
+.task-sheet-work .ui-icon { width: 20px; height: 20px; color: var(--muted); }
+@media (min-width: 700px) { .works-layer { align-items: center; } }

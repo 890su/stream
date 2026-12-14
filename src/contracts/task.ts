@@ -3,6 +3,7 @@ import { tasksConfig } from '../config.ts';
 import { isDateTime } from './validate.ts';
 import { ROLE_KEYS, LIST_ROLES, isParty } from '../tasks/parties.ts';
 import type { JournalEvent } from './validate.ts';
+import { checkWorks } from './works.ts';
 
 // Task changes (CONCEPT.md §2.8): `task_change` events name their task in payload.ref and carry
 // payload.data.task. The JSON Schema checks the shape; this checks the pairing and what a creation needs.
@@ -13,6 +14,8 @@ export function checkTask(event: JournalEvent): void {
   checkDirectory(event, 'goal_change', 'goal', 'goal', 'title', 'У новой цели нет названия');
   checkDirectory(event, 'filter_change', 'filter', 'filter', 'title', 'У нового фильтра нет названия');
   checkDirectory(event, 'context_change', 'context', 'context', 'title', 'У нового контекста нет названия');
+  checkDirectory(event, 'work_type_change', 'work_type', 'work_type', 'title', 'У нового вида работ нет названия');
+  checkWorks(event);
   const task = event.payload.data?.task as { op: string; title?: string } | undefined;
   if (task && event.kind !== 'task_change') throw new HttpError(400, 'payload.data.task бывает только у task_change');
   if (event.kind !== 'task_change') return;

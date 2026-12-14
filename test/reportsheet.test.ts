@@ -44,3 +44,13 @@ test('a cancel takes its reason as the result; none — the status only; the log
   const log = taskLog({ history: [{ ts: '2026-12-06T10:00:00Z', author: 'me', change: { op: 'update', ...cancelChange(task(), 'Дубль') } }] });
   assert.equal(log[0].text, 'отменено · причина: Дубль');
 });
+
+test('the price and the costs from the work log are shown and saved though the template does not ask for them (2026-12-14)', () => {
+  const config = { report_default: ['duration_min', 'note'], currencies: ['PLN'], report_fields: { note: { title: 'Результат', type: 'text' }, left: { title: 'Что осталось', type: 'text' },
+    duration_min: { title: 'Минуты', type: 'minutes' }, cost: { title: 'Стоимость', type: 'money' }, expenses: { title: 'Затраты', type: 'money' } } };
+  const extra = ['duration_min', 'cost', 'currency', 'note'];
+  assert.deepEqual(sheetKeys({}, config, extra), ['note', 'left', 'duration_min', 'cost']);
+  const { change } = reportChange({}, { note: 'Камеры', duration_min: '80', cost: '785', currency: 'PLN' }, config, extra);
+  assert.deepEqual(change.report, { note: 'Камеры', duration_min: 80, cost: 785, currency: 'PLN', missing: [] });
+  assert.deepEqual(reportChange({}, { note: 'Камеры', duration_min: '', cost: '' }, config, extra).change.report.missing, ['duration_min'], 'only the template’s empty fields are asked later');
+});

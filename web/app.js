@@ -7,7 +7,7 @@ import { taskFromView } from './composercontext.js';
 // updates.
 import { watchEdges } from './edges.js';
 import { getSetting } from './db.js';
-import { watchDialogs } from './backclose.js';
+import { watchDialogs, backStack } from './backclose.js';
 import { openTaskSheet } from './tasksheet.js';
 import { setupComposer } from './composer.js';
 import { setupFeed } from './feed.js';
@@ -38,6 +38,7 @@ import { reveal, conceal } from './motion.js';
 import { overWindows } from './toasthost.js';
 import { createDoneCards } from './donecard.js';
 import { setupTaskReports } from './reportwire.js';
+import { setupWorks } from './workswire.js';
 import { createTaskQuick } from './taskquick.js';
 import { createConvQuick } from './convquick.js';
 import { setupQuestions } from './question.js';
@@ -68,6 +69,7 @@ let details; // right panel «Подробности» (CONCEPT.md §5)
 let calendarScreen; // the calendar view of Сегодня / Завтра / Запланировано (calwire.js)
 let taskAddRef; // the quick-add sheet (taskadd.js), for the calendar's empty hour
 let doneCards;
+let works; // the work log of a task (workswire.js)
 let taskQuick; // taskquick.js: task actions with «Вернуть»
 let picker;
 let bulk;
@@ -102,6 +104,7 @@ function setupViews(feed) {
     after();
   }
   window.addEventListener('popstate', () => {
+    if (backStack?.covers()) return; // a window over another one closed (backclose.js)
     const target = backTarget(feed.mode(), history.state);
     if (target) void show(target);
   });
@@ -197,7 +200,7 @@ function setupMessageActions(feed, composer, config, openNote) {
   const contacts = setupContactDialog({ feed, composer, notify, pageSize: config.default_page_size });
   chatView = setupChatView({ feed, composer, correct, notify, goTo: (key) => goView?.('conversations', key), addToTask: (id, button, options) => details.addToTask(id, button, options), openTask: (id) => details.openTask(id), openPerson: (id) => details.openPerson(id), openCounterparty: (id) => details.openCounterparty(id),
     choosePerson: contacts.choosePerson, convQuick: convActions, queueConfig: () => feed.queueConfig() });
-  details = setupDetails({ feed, composer, notify, doneCards, config, quick: taskQuick, onRender: () => viewSwitch?.update(), openConversation: (key) => goView?.('conversations', key),
+  details = setupDetails({ works: () => works?.context() ?? null, feed, composer, notify, doneCards, config, quick: taskQuick, onRender: () => viewSwitch?.update(), openConversation: (key) => goView?.('conversations', key),
     reach: { contacts, googleStatus: (id) => system.call('/api/google/contacts?person=' + encodeURIComponent(id)), google: async (...args) => {
       if (!await synchronize()) throw new Error('Сначала дождитесь сохранения изменений Stream');
       return system.call(...args);
@@ -335,7 +338,7 @@ async function main() {
       openProject: (id) => feedRef.setProject(id),
       leave: () => { feedRef.setProject(null); drawer?.render(); },
     },
-    taskCard: (task) => (details?.current()?.id === task.id ? null : doneCards?.card(task)), onRender: () => { details?.render(); bulk?.repaint(); drawer?.render(); chatView?.sync(); composerRef?.refreshTags(); viewSwitch?.update(); } });
+    taskCard: (task) => (details?.current()?.id === task.id ? null : doneCards?.card(task)), onRender: () => { details?.render(); works?.render(); bulk?.repaint(); drawer?.render(); chatView?.sync(); composerRef?.refreshTags(); viewSwitch?.update(); } });
   feedRef = feed;
   const composer = setupComposer(config, {
     intent: () => feed.mode() === 'tasks' && !details?.taskOpen() ? 'task' : 'note',
@@ -371,14 +374,16 @@ async function main() {
     } });
   composerRef = composer;
   taskQuick = quick = createTaskQuick({ queue: composer.queue, notify, config, current: () => inWork(feed.tasks()).current,
-    onHold: (task) => openTaskSheet(task, { feed, quick, openConversation: (key) => goView?.('conversations', key) }) });
+    onHold: (task) => openTaskSheet(task, { feed, quick, onWork: (item) => works.open(item), openConversation: (key) => goView?.('conversations', key) }) });
   taskMoves = setupTaskMoves({ feed, quick, queue: composer.queue, notify, config, host: $('#messages') });
   // A new task is opened once the feed has drawn it (the queue redraws without waiting).
   convActions = convQuick = createConvQuick({ queue: composer.queue, notify, config: () => feed.queueConfig(), tasks: () => feed.tasks(), done: (task) => quick.done(task),
     ai: () => ({ questions: feed.questions(), proposals: feed.proposals(), tasksById: new Map(feed.tasks().map((task) => [task.id, task])) }), openTask: async (id) => { if (!feed.task(id)) await feed.render(); details.openTask(id); } });
+  // The work log of a task (workswire.js, 2026-12-14): the page's «Работы» tab and the window of a long press.
+  works = setupWorks({ config, feed, queue: composer.queue, notify, redraw: () => details?.render() });
   // The closing report and the cancel reason (reportwire.js, 2026-12-06): a task closed from its card offers the report.
   const reports = setupTaskReports({ config, queue: composer.queue, notify, quick, openTask: (id) => details?.openTask(id),
-    openTaskId: () => (details?.taskOpen() ? details.current()?.id ?? null : null), offer: (task) => doneCards?.offer(task) });
+    openTaskId: () => (details?.taskOpen() ? details.current()?.id ?? null : null), offer: (task) => doneCards?.offer(task), workTypes: () => feed.workTypes() });
   doneCards = createDoneCards({ config, queue: composer.queue, notify, onChange: () => { details?.render(); feed.render(); }, close: (task) => quick.done(task), drop: (task) => quick.act(task, { proposed: null }, `Ещё не готово: «${task.title}»`),
     report: reports.open });
   setupViews(feed);

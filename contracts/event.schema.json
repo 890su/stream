@@ -60,6 +60,7 @@
         "contact_change",
         "counterparty_change",
         "context_change",
+        "work_type_change",
         "goal_change",
         "filter_change",
         "proposal",
@@ -122,6 +123,7 @@
                 "context",
                 "goal",
                 "filter",
+                "work_type",
                 "action",
                 "question"
               ]
@@ -886,6 +888,35 @@
                 "status": { "enum": ["active", "archived"] }
               }
             },
+            "work_type": {
+              "type": "object",
+              "description": "On kind: work_type_change (payload.ref -> {type: work_type, id}). A type of work lines (CONCEPT.md 2.14, 2026-12-14): the first ones come from registry/works.json; own ones are created here. role - line (work, goods, costs), deal (the agreed price), payment (money received).",
+              "required": ["op"],
+              "additionalProperties": false,
+              "properties": {
+                "op": { "enum": ["create", "update"] },
+                "title": { "type": "string", "pattern": "^\\S[^\\n]{0,39}$" },
+                "role": { "enum": ["line", "deal", "payment"] },
+                "unit": { "type": ["string", "null"], "maxLength": 12 },
+                "act": { "type": "boolean" },
+                "params": {
+                  "type": "array",
+                  "maxItems": 20,
+                  "items": {
+                    "type": "object",
+                    "required": ["id", "title", "kind"],
+                    "additionalProperties": false,
+                    "properties": {
+                      "id": { "type": "string", "pattern": "^[a-z][a-z0-9_]{0,39}$" },
+                      "title": { "type": "string", "pattern": "^\\S[^\\n]{0,39}$" },
+                      "kind": { "enum": ["text", "number", "minutes", "money", "date", "bool"] }
+                    }
+                  }
+                },
+                "pos": { "type": "number" },
+                "status": { "enum": ["active", "archived"] }
+              }
+            },
             "task": {
               "type": "object",
               "description": "On kind: task_change (payload.ref → {type: task, id}). Creates or changes a task (CONCEPT.md 2.8); the task is the fold of these events.",
@@ -1195,6 +1226,32 @@
                 "tags_remove": { "type": "array", "items": { "type": "string" } },
                 "context": { "type": ["string", "null"], "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$", "description": "The task's context: one, or none." },
                 "goal": { "type": ["string", "null"], "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$", "description": "The goal the task belongs to directly (CONCEPT.md 2.12); a project's goal is the project's." },
+                "works_set": {
+                  "type": "array",
+                  "maxItems": 50,
+                  "description": "Work lines written whole by id (CONCEPT.md 2.14, 2026-12-14): a new id adds a line, a known one replaces it. cost - what the line cost me, price - what the client pays, both for the whole line; act - it goes into the act; fields - the parameters of its type; said - the owner's words it was read from; ai - read by the AI and not edited yet.",
+                  "items": {
+                    "type": "object",
+                    "required": ["id", "at", "type", "text"],
+                    "additionalProperties": false,
+                    "properties": {
+                      "id": { "type": "string", "pattern": "^[0-9a-z-]{1,64}$" },
+                      "at": { "type": "string", "format": "date-time" },
+                      "type": { "type": ["string", "null"], "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$" },
+                      "text": { "type": "string", "maxLength": 1000 },
+                      "qty": { "type": ["number", "null"], "minimum": 0, "maximum": 1000000000 },
+                      "unit": { "type": ["string", "null"], "maxLength": 12 },
+                      "cost": { "type": ["number", "null"], "minimum": -1000000000, "maximum": 1000000000 },
+                      "price": { "type": ["number", "null"], "minimum": -1000000000, "maximum": 1000000000 },
+                      "currency": { "type": ["string", "null"], "pattern": "^[A-Z]{3}$" },
+                      "act": { "type": "boolean" },
+                      "fields": { "type": "object" },
+                      "said": { "type": "string", "maxLength": 1000 },
+                      "ai": { "type": "boolean" }
+                    }
+                  }
+                },
+                "works_remove": { "type": "array", "maxItems": 50, "description": "Work lines taken out, by id.", "items": { "type": "string", "pattern": "^[0-9a-z-]{1,64}$" } },
                 "trashed": { "type": "boolean", "description": "In the trash (CONCEPT.md 2.12, stage 4): a cancelled task the owner threw away; it shows in «Корзина», not in «Отменённые». Restored with status todo and trashed false; «Очистить корзину» files it away." },
                 "someday": { "type": "boolean", "description": "Someday / maybe: the box Когда-нибудь (CONCEPT.md 2.12)." },
                 "order": { "type": ["number", "null"], "description": "The manual order of rows (Doit's pos, 2026-11-30): lists sort by it, a drag writes it." },

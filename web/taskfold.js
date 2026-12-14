@@ -46,6 +46,15 @@ export function foldItems(items, change) {
   }
 }
 
+// Work lines (CONCEPT.md §2.14): a known id is replaced whole in its place, a new one added; removed by id. In place.
+export function foldWorks(task, change) {
+  if (!change.works_set && !change.works_remove) return;
+  const set = new Map((change.works_set ?? []).map((line) => [line.id, line]));
+  const kept = (task.works ?? []).filter((line) => !change.works_remove?.includes(line.id));
+  const known = new Set(kept.map((line) => line.id));
+  task.works = [...kept.map((line) => set.get(line.id) ?? line), ...[...set.values()].filter((line) => !known.has(line.id))];
+}
+
 // The task's own tags (CONCEPT.md §2.12): add (once each, at most five), remove. In place.
 export function foldTags(task, change) {
   if (!change.tags_add?.length && !change.tags_remove?.length) return;
@@ -95,6 +104,7 @@ export function foldTasks(events, { filedTemplates = [] } = {}) {
     if (change.remove) task.messages = task.messages.filter((message) => !change.remove.includes(message));
     foldTags(task, change);
     foldItems(task.items, change);
+    foldWorks(task, change);
     if (change.op === 'update' && change.title !== undefined && event.author === 'me' && !change.proposal) task.ownerTitled = true; // an accepted AI rename stays the AI's
     // Unconfirmed (design 2026-11-21): set by the AI's create; any owner change except legacy kind/offer/proposal confirms.
     if (change.unconfirmed !== undefined) task.unconfirmed = change.unconfirmed;
@@ -145,6 +155,8 @@ export function describeChange(change) {
   if (change.items_add?.length) parts.push(`+${change.items_add.length} в чеклист`);
   if (change.items_set?.length) parts.push(`чеклист: ${change.items_set.map((item) => (item.done === true ? '✓' : item.done === false ? '○' : '✎')).join('')}`);
   if (change.items_remove?.length) parts.push(`−${change.items_remove.length} из чеклиста`);
+  if (change.works_set?.length) { const [first] = change.works_set; parts.push(`работы: ${first.text.slice(0, 60) || 'запись'}${change.works_set.length > 1 ? ` и ещё ${change.works_set.length - 1}` : ''}`); }
+  else if (change.works_remove?.length) parts.push(`−${change.works_remove.length} из журнала работ`);
   if (change.proposed === 'done') parts.push('похоже, готово');
   if (change.proposed === null) parts.push('вопрос снят');
   if (change.report) parts.push('отчёт');

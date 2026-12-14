@@ -1,0 +1,113 @@
+// The work log on the screen (CONCEPT.md §2.14): the totals, the field for a phrase, the lines — the newest on top. One
+// markup for the task page's «Работы» tab and the log's own window: in a narrow box a line is two rows, in a wide one
+// (works.css, a container query) the lines make a table. Drawing only; what happens is in workswire.js.
+import { icon } from './icons.js';
+import { linesByTime, moneyText, paramWords, qtyText, roleOf, totalFacts, typeOf, workTotals } from './works.js';
+
+const clock = new Intl.DateTimeFormat('ru', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+const typed = new Map(); // task id → what is in the field: a redraw does not lose it
+
+export function element(tag, className, text) {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (text !== undefined) node.textContent = text;
+  return node;
+}
+export function button(className, text, onClick, label) {
+  const node = element('button', className, text);
+  node.type = 'button';
+  node.onclick = onClick;
+  if (label) node.setAttribute('aria-label', label);
+  return node;
+}
+
+function totalsRow(works, { types, step }) {
+  const facts = totalFacts(workTotals(works, types, step));
+  if (!facts.length) return null;
+  const row = element('dl', 'works-totals');
+  for (const fact of facts) {
+    const item = element('div', `works-total${fact.strong ? ' strong' : ''}`);
+    item.append(element('dt', '', fact.label), element('dd', '', fact.value));
+    row.append(item);
+  }
+  return row;
+}
+
+function phraseForm(task, ctx) {
+  const form = element('form', 'works-form');
+  const input = Object.assign(element('textarea', 'details-input works-input'), { rows: 2, maxLength: 1000, placeholder: 'Что сделал: поставил камеру за 280, полтора часа, 40 км…', value: typed.get(task.id) ?? '' });
+  input.setAttribute('aria-label', 'Запись в журнал работ');
+  input.oninput = () => typed.set(task.id, input.value);
+  const send = element('button', 'chip on works-send', 'Записать');
+  send.type = 'submit';
+  form.append(input, send);
+  form.onsubmit = async (event) => {
+    event.preventDefault();
+    const text = input.value.trim();
+    if (!text) { input.focus(); return; }
+    typed.delete(task.id);
+    input.value = '';
+    input.blur(); // the field in use holds redraws (holdrender.js): the new line must show
+    if (!await ctx.onAdd(task, text)) { typed.set(task.id, text); if (input.isConnected) input.value = text; }
+  };
+  input.addEventListener('keydown', (event) => { if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) { event.preventDefault(); form.requestSubmit(); } });
+  return form;
+}
+
+function lineRow(task, line, ctx) {
+  const { types, step } = ctx;
+  const type = typeOf(line, types);
+  const role = roleOf(line, types);
+  const row = element('div', `works-row${line.ai ? ' by-ai' : ''}`);
+  const title = type?.title ?? 'Без вида';
+  const open = button('works-line', '', () => ctx.onLine(task, line), `${title}: ${line.text || 'без описания'} — изменить`);
+  const cell = (name, text) => element('span', `works-cell works-${name}`, text);
+  const sum = (value) => (value === undefined || value === null ? '' : moneyText(value, line.currency));
+  const what = cell('what');
+  what.append(element('span', 'works-text', line.text || (role === 'line' ? '—' : title)));
+  const words = paramWords(line, types);
+  if (words.length) what.append(element('span', 'works-params', words.join(' · ')));
+  const busy = ctx.reading.has(line.id);
+  if (busy || line.ai) {
+    const mark = element('span', 'works-note', busy ? 'раскладываю…' : 'проверьте');
+    if (!busy) mark.title = 'Строку разложил ИИ: нажмите на неё, чтобы проверить';
+    what.append(mark);
+  }
+  // In a narrow box `meta` and `side` are one quiet row under the text; in a table their cells stand on their own (works.css).
+  const meta = element('span', 'works-meta');
+  meta.append(cell('type', title), cell('qty', qtyText(line, step)), cell('when', clock.format(new Date(line.at))));
+  const side = element('span', 'works-side');
+  side.append(cell('cost', sum(line.cost)), cell('act', role === 'line' && line.act ? 'в акт' : ''));
+  open.append(what, cell('price', sum(line.price)), meta, side);
+  row.append(open);
+  if (!busy && !type && line.text) {
+    const read = button('chip suggest works-read', '', () => ctx.onRead(task, line));
+    read.append(icon('sparkle', 'chip-icon'), 'Разложить');
+    row.append(read);
+  }
+  return row;
+}
+
+// → the block. ctx: { types, step, reading (ids of lines at the AI), onAdd(task, text) → Promise<boolean>, onLine(task, line | null),
+// onRead(task, line), onTypes(), onExpand(task) | null }.
+export function worksBlock(task, ctx) {
+  const box = element('div', 'works');
+  const works = task.works ?? [];
+  const totals = totalsRow(works, ctx);
+  if (totals) box.append(totals);
+  const tools = element('div', 'works-tools');
+  tools.append(button('link-button', '+ Строка', () => ctx.onLine(task, null)), button('link-button', 'Виды', () => ctx.onTypes()));
+  if (ctx.onExpand && works.length) tools.append(button('link-button works-expand', 'Развернуть', () => ctx.onExpand(task)));
+  box.append(phraseForm(task, ctx), tools);
+  if (!works.length) {
+    box.append(element('p', 'drawer-empty', 'Записей пока нет. Напишите, что сделали: ИИ разложит фразу на строки с временем и суммами.'));
+    return box;
+  }
+  const table = element('div', 'works-table');
+  const head = element('div', 'works-head');
+  head.setAttribute('aria-hidden', 'true');
+  for (const title of ['Когда', 'Вид', 'Описание', 'Кол-во', 'Мне стоило', 'Клиенту', 'В акт']) head.append(element('span', 'works-cell', title));
+  table.append(head, ...linesByTime(works).map((line) => lineRow(task, line, ctx)));
+  box.append(table);
+  return box;
+}

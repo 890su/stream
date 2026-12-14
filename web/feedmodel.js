@@ -10,6 +10,7 @@ import { proposalsByMessage, proposalOptions } from './proposals.js';
 import { recheckProposals } from './recheck.js';
 import { foldPeople, foldCounterparties, markCounterparties } from './contacts.js';
 import { foldContexts, markContexts } from './contexts.js';
+import { foldWorkTypes } from './works.js';
 import { foldProjects, markNext } from './projects.js';
 import { foldGoals, markGoals } from './goals.js';
 import { foldFilters } from './userfilters.js';
@@ -41,6 +42,7 @@ export function buildModel(events, queued, limits = {}) {
   markCounterparties(tasks, counterparties);
   const contexts = foldContexts(all, limits.contexts ?? []);
   markContexts(tasks, contexts);
+  const workTypes = foldWorkTypes(all, limits.works?.types ?? []);
   markNext(tasks, projects); // next actions of projects for «Сегодня»; project titles for rows
   const goals = foldGoals(all);
   markGoals(tasks, goals, projects);
@@ -54,7 +56,7 @@ export function buildModel(events, queued, limits = {}) {
   }
   const live = projected.filter((view) => !view.deleted);
   return {
-    pending, projected, aiOff, tasks, tasksById, projects, people, counterparties, contexts, goals,
+    pending, projected, aiOff, tasks, tasksById, projects, people, counterparties, contexts, workTypes, goals,
     reviews: foldReviews(all), parts: foldAllReviews(all), filters: foldFilters(all), proposals,
     asked: aiOff ? new Map() : aiQuestionsByMessage(all), // the AI's questions (v21 `ask`) hold their conversations in the queue
     rechecks: recheckProposals(all),

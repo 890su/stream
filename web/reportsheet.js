@@ -2,6 +2,7 @@
 // owner's free text, «✨ Разобрать» (the AI lays the text out over the fields — a preview to edit, nothing saved by
 // itself), «Результат», «Что осталось» and the template's fields. Saving writes the report; the template's empty fields
 // stay `missing` for the evening summary. «Что осталось» offers the next task with the same counterparty and project.
+// What the report does not say yet comes from the work log (`fromWorks`, works.js): time, price, costs, what was done.
 // `sheetKeys`, `reportChange` and `nextTaskChange` are pure (tested in node); `openReportSheet` draws the window.
 import { reportKeys, buildReport } from './donecard.js';
 import { backStack } from './backclose.js';
@@ -13,17 +14,18 @@ export const taskReports = { offer: null, cancel: null };
 
 const LEADING = ['note', 'left'];
 
-// The fields of the window: «Результат», «Что осталось», then the template's own (the free text is apart).
-export function sheetKeys(task, tasksConfig) {
+// The fields of the window: «Результат», «Что осталось», then the template's own (the free text is apart) and `extra` — the
+// ones the work log filled (the price, the costs) though the template does not ask for them.
+export function sheetKeys(task, tasksConfig, extra = []) {
   const fields = tasksConfig.report_fields ?? {};
-  return [...LEADING, ...reportKeys(task, tasksConfig).filter((key) => !LEADING.includes(key))].filter((key) => fields[key] && fields[key].type !== 'longtext');
+  return [...new Set([...LEADING, ...reportKeys(task, tasksConfig), ...extra])].filter((key) => fields[key] && fields[key].type !== 'longtext');
 }
 
 // The task's change for what was typed: { change } or { error }. The free text goes to `text`; only the template's
 // empty fields are `missing`; what was filled before and is not retyped stays.
-export function reportChange(task, values, tasksConfig) {
+export function reportChange(task, values, tasksConfig, extra = []) {
   const fields = tasksConfig.report_fields ?? {};
-  const keys = sheetKeys(task, tasksConfig);
+  const keys = sheetKeys(task, tasksConfig, extra);
   const built = buildReport(keys, values, fields, values.currency ?? tasksConfig.currencies?.[0] ?? 'PLN');
   if (built.error) return { error: built.error };
   const { missing: _old, ...before } = task.report ?? {};
@@ -57,12 +59,14 @@ const INPUT = { minutes: { type: 'text', inputMode: 'decimal', placeholder: '90 
 const shown = (field, value) => (value === undefined || value === null ? '' : field.type === 'tags' && Array.isArray(value) ? value.join(' ')
   : field.type === 'datetime' ? String(value).slice(0, 16) : String(value));
 
-// deps: { config, read(task, text, keys) → Promise<values> (the AI), save(task, change) → Promise<boolean>,
+// deps: { config, fromWorks(task) → values for the inputs, read(task, text, keys) → Promise<values> (the AI), save(task, change) → Promise<boolean>,
 //   createTask(change) → Promise, notify(text) }.
 export function openReportSheet(task, deps) {
   const tasksConfig = deps.config.tasks ?? {};
   const fields = tasksConfig.report_fields ?? {};
-  const keys = sheetKeys(task, tasksConfig);
+  const works = deps.fromWorks?.(task) ?? {}; // the work log fills what the report does not say yet
+  const extra = Object.keys(works);
+  const keys = sheetKeys(task, tasksConfig, extra);
   const layer = element('div', 'recipient-sheet-layer report-layer');
   const sheet = element('form', 'recipient-sheet report-sheet');
   sheet.setAttribute('role', 'dialog');
@@ -86,7 +90,7 @@ export function openReportSheet(task, deps) {
   for (const key of keys) {
     const field = fields[key];
     const label = element('label', 'done-card-field');
-    const input = Object.assign(document.createElement('input'), { name: key, ...INPUT[field.type], value: shown(field, task.report?.[key]) });
+    const input = Object.assign(document.createElement('input'), { name: key, ...INPUT[field.type], value: shown(field, task.report?.[key] ?? works[key]) });
     label.append(element('span', '', field.title), input);
     grid.append(label);
     inputs.set(key, input);
@@ -96,7 +100,7 @@ export function openReportSheet(task, deps) {
     const label = element('label', 'done-card-field');
     currency = Object.assign(document.createElement('select'), { name: 'currency' });
     for (const code of tasksConfig.currencies ?? ['PLN']) currency.append(Object.assign(document.createElement('option'), { value: code, textContent: code }));
-    if (task.report?.currency) currency.value = task.report.currency;
+    if (task.report?.currency ?? works.currency) currency.value = task.report?.currency ?? works.currency;
     label.append(element('span', '', 'Валюта'), currency);
     grid.append(label);
   }
@@ -129,7 +133,7 @@ export function openReportSheet(task, deps) {
 
   const save = async () => {
     const values = Object.fromEntries(new FormData(sheet));
-    const result = reportChange(task, values, tasksConfig);
+    const result = reportChange(task, values, tasksConfig, extra);
     if (result.error) { deps.notify(result.error); return; }
     if (!await deps.save(task, result.change)) return;
     const following = next.checked ? nextTaskChange(task, values.left) : null;

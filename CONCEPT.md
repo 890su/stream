@@ -916,6 +916,30 @@ the links (chats, people, counterparties, open tasks; × removes), the reminder 
 lines); «+ задача…» in a chat head starts with it; «+» → «Чат» keeps it in the input while the interlocutor is chosen.
 The input is cleared only when the note or the task is saved.
 
+### 2.14 Work log of a task (2026-12-14)
+
+Owner: «по каждой задаче должен быть лог работ — что установил, сколько проехал, сколько времени потратил, на какую сумму
+договорился», «к каждой записи свой тип и набор параметров». A task keeps **work lines**: when, a type, a description, a
+quantity with its unit, what it cost me, what the client pays, the currency, «в акт» and the type's own parameters. The
+money is for the whole line; every field is optional. This is the working form of the field blocks of §2.6.
+
+- **Events.** Lines live in `task_change`: `works_set` writes whole lines by id (a correction is the same id again),
+  `works_remove` takes lines out. No separate record without a task.
+- **Types are data.** `registry/works.json` gives the first ones with fixed ids (work, trip, equipment, parts, consumables,
+  other expense, agreement, payment); `work_type_change` renames, archives and adds the owner's own with any parameters
+  (text, number, minutes, money, date, yes / no). A type's `role` says what its line means: `line` — work, goods, costs;
+  `deal` — the agreed price; `payment` — money received.
+- **Totals are computed:** time in fact and billable (a line's own value, else rounded up to `billable_step_min`),
+  kilometres, and per currency the costs, what is to be paid (the latest agreement, else the lines «в акт»), received and
+  left. Currencies are never added together.
+- **A phrase.** What the owner types is saved at once as an untyped line, offline too; then the AI (`works-ai-v1`) lays it out
+  into lines that replace it («Вернуть» puts it back). The words stay in `said`; a line from the AI is marked until edited.
+- **The closing report** (§2.9) starts from the log: time, price, costs, what was done.
+
+Next, by the owner's decision of the same day: no «spaces» above projects — a **project** gets its handler (where its tasks go
+and by what rules: a table now, a CRM later), and partners get a light app of their own outside Stream with planners
+filtered per person (`docs/plans/2026-12-14-work-log-design.md`).
+
 ## 3. Pipeline
 
 A message is saved first and processed after: if AI is down or wrong, nothing is lost.

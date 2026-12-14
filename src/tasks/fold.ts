@@ -29,8 +29,12 @@ export interface Task {
   repeat_of?: string; // a closed record this one repeats (triage-ai-v21): never a reopen
   note?: string;
   draft?: string; // #поручить: the assignment text for the executor, shown in the input of their conversation until sent or cleared (''), never sent by the server
-  items: ChecklistItem[]; owner_titled: boolean; // the checklist (CONCEPT.md §2.8); the owner gave the title
+  items: ChecklistItem[]; owner_titled: boolean; works?: WorkLine[]; // the checklist (CONCEPT.md §2.8); the owner gave the title
 }
+
+// A line of the work log (CONCEPT.md §2.14): the money is for the whole line.
+export interface WorkLine { id: string; at: string; type: string | null; text: string; qty?: number | null; unit?: string | null; cost?: number | null; price?: number | null; currency?: string | null;
+  act?: boolean; fields?: Record<string, string | number | boolean>; said?: string; ai?: boolean }
 
 export interface ChecklistItem { id: string; text: string; done: boolean }
 
@@ -68,6 +72,15 @@ export function foldItems(items: ChecklistItem[], change: Record<string, any>): 
     const named = items.filter((item) => rank.has(item.id)).sort((a, b) => rank.get(a.id)! - rank.get(b.id)!);
     items.splice(0, items.length, ...named, ...items.filter((item) => !rank.has(item.id)));
   }
+}
+
+// Work lines: a known id is replaced whole in its place, a new one added; removed by id. `works` appears with the first line.
+export function foldWorks(task: { works?: WorkLine[] }, change: Record<string, any>): void {
+  if (!change.works_set && !change.works_remove) return;
+  const set = new Map<string, WorkLine>((change.works_set ?? []).map((line: WorkLine) => [line.id, line]));
+  const kept = (task.works ?? []).filter((line) => !change.works_remove?.includes(line.id));
+  const known = new Set(kept.map((line) => line.id));
+  task.works = [...kept.map((line) => set.get(line.id) ?? line), ...[...set.values()].filter((line) => !known.has(line.id))];
 }
 
 // The task's own tags: add (once each, at most five), remove.
@@ -110,6 +123,7 @@ export function foldTasks(events: JournalEvent[], { filedTemplates = [] as strin
     if (change.remove) task.messages = task.messages.filter((message) => !change.remove.includes(message));
     foldTags(task, change);
     foldItems(task.items, change);
+    foldWorks(task, change);
     if (change.op === 'update' && change.title !== undefined && event.author === 'me' && !change.proposal) task.owner_titled = true; // an accepted AI rename stays the AI's
     // Unconfirmed (design 2026-11-21): set by the AI's create; any owner change except legacy kind/offer/proposal confirms.
     if (change.unconfirmed !== undefined) task.unconfirmed = change.unconfirmed;

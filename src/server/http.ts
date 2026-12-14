@@ -2,7 +2,7 @@
 import { createServer } from 'node:http';
 import { timingSafeEqual, createHash } from 'node:crypto';
 import type { JournalStore } from '../store/store.ts';
-import { captureConfig, tagConfig, telegramConfig, tasksConfig, conversationsConfig, filtersConfig, pulseConfig, contextsConfig } from '../config.ts';
+import { captureConfig, tagConfig, telegramConfig, tasksConfig, conversationsConfig, filtersConfig, pulseConfig, contextsConfig, worksConfig } from '../config.ts';
 import { HttpError } from './errors.ts';
 import { json, readBody } from './body.ts';
 import { events } from './events.ts';
@@ -27,6 +27,7 @@ import { createConnections, type TriageOptions } from './connectors.ts';
 import { retriage } from '../tasks/retriage.ts';
 import { recheck } from '../tasks/recheck.ts';
 import { readReport } from '../tasks/reportread.ts';
+import { readWorks } from '../tasks/workread.ts';
 import { draftAssist } from '../tasks/draft.ts';
 import { composerConfig } from '../config.ts';
 import { directiveAdded, ownerAnswerOf } from '../tasks/directive.ts';
@@ -166,6 +167,16 @@ export function createApp({ store, ownerToken, phoneToken, viberToken, telegram,
           json(response, 200, await readReport({ store, reader: reporter, title: typeof body.title === 'string' ? body.title : '', text: typeof body.text === 'string' ? body.text : '', keys }));
           return;
         }
+        // A phrase of the work log laid out into lines (src/tasks/workread.ts); the client saves them.
+        if (url.pathname === '/api/tasks/works/read' && request.method === 'POST') {
+          const reader = connections.workReader();
+          if (!reader) throw new HttpError(409, 'Нет ключа ИИ — введите его на «Системе» (Разбор задач)');
+          let body: Record<string, unknown>;
+          try { body = JSON.parse((await readBody(request, 64 * 1024)).toString('utf8') || '{}') ?? {}; } catch { throw new HttpError(400, 'Некорректный JSON'); }
+          const said = (key: string) => (typeof body[key] === 'string' ? body[key] as string : '');
+          json(response, 200, await readWorks({ store, reader, title: said('title'), text: said('text'), currency: said('currency'), types: body.types }));
+          return;
+        }
         // «✨ Сверить с перепиской» (src/tasks/recheck.ts): the record's conversations to the AI; only proposals come back.
         const recheckOf = /^\/api\/tasks\/([0-9a-f-]{36})\/recheck$/i.exec(url.pathname);
         if (recheckOf && request.method === 'POST') {
@@ -229,7 +240,7 @@ export function createApp({ store, ownerToken, phoneToken, viberToken, telegram,
       if (url.pathname === '/capture-config.json') {
         const telegram = { accounts: Object.fromEntries(Object.entries(telegramConfig.accounts).map(([key, account]) => [key, { title: account.title, connector: account.connector }])), address_book: telegramConfig.address_book };
         const conversations = { ...conversationsConfig, queue: { ...conversationsConfig.queue, archive_read_days: settings?.archiveReadDays() ?? 3 } };
-        json(response, 200, { ...captureConfig, composer: composerConfig, contexts: contextsConfig.defaults, ai_triage: Boolean(connections.triage) && connections.isOn('ai_triage'), channel_looks: settings?.channelLooks() ?? {}, tagging: tagConfig, conversations, filters: filtersConfig.filters, pulse: pulseConfig, telegram, tasks: { filed_templates: tasksConfig.templates.filter((template) => template.filed).map((template) => template.name),
+        json(response, 200, { ...captureConfig, composer: composerConfig, contexts: contextsConfig.defaults, works: { types: worksConfig.types, units: worksConfig.units, billable_step_min: worksConfig.billable_step_min }, ai_triage: Boolean(connections.triage) && connections.isOn('ai_triage'), channel_looks: settings?.channelLooks() ?? {}, tagging: tagConfig, conversations, filters: filtersConfig.filters, pulse: pulseConfig, telegram, tasks: { filed_templates: tasksConfig.templates.filter((template) => template.filed).map((template) => template.name),
           card: tasksConfig.card, report_fields: tasksConfig.report_fields, report_default: tasksConfig.report_default, currencies: tasksConfig.currencies, cancel_reasons: tasksConfig.cancel_reasons, review: tasksConfig.review,
           reports: Object.fromEntries(tasksConfig.templates.filter((template) => template.report).map((template) => [template.name, template.report])) } }); return;
       }

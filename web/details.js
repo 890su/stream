@@ -7,6 +7,7 @@
 // over it: back, × or a press outside the panel returns to the base. A phone slides it out (a swipe from the right, the
 // top bar's button); a left-to-right swipe closes it.
 // While a task is open, the composer writes into it — to the people chosen in the card (cardpick.js), else a comment.
+import { backStack } from './backclose.js';
 import { placeEdges } from './edges.js';
 import { makeTaskChange, makeCorrection, makePersonChange, makeCounterpartyChange, makeContextChange, ownTask } from './shared.js';
 import { inChat } from './actions.js';
@@ -55,7 +56,7 @@ function element(tag, className, text) {
 // context() → { mode, conversation } of the centre; chat — { quick(), person(), leave() } of the open chat; openNote(opts) —
 // the note opener (notewire.js), which edits in the panel with `host`.
 export function setupDetails({ feed, composer, notify, doneCards, config, quick, onRender = () => {}, openConversation = () => {}, reach = {},
-  context = () => ({ mode: 'home', conversation: null }), chat = {}, openNote = null }) {
+  context = () => ({ mode: 'home', conversation: null }), chat = {}, openNote = null, works = () => null }) {
   const panel = document.querySelector('#details');
   const backdrop = document.querySelector('#details-backdrop');
   const body = document.querySelector('#details-body');
@@ -191,6 +192,7 @@ export function setupDetails({ feed, composer, notify, doneCards, config, quick,
       fold, onFold: (key) => { fold = key; drawTask(); screenBody.scrollTop = 0; }, onShowTalk: showTalk, // a tab opens at its top
       onEdit: () => editTask(task),
       onLink: (anchor) => linkTask(task, anchor),
+      works: works(), // «Работы» of the page (workswire.js)
       // «Комментарии» and «Лог» of the page (taskpanes.js): a comment is a note linked to the task; a log line opens its message.
       viewOf: (id) => feed.view(id) ?? null, onMessage: (id) => openMessage(id),
       onComment: async (text) => {
@@ -463,6 +465,7 @@ export function setupDetails({ feed, composer, notify, doneCards, config, quick,
   closeButton.onclick = close;
   backdrop.onclick = close;
   window.addEventListener('popstate', () => {
+    if (backStack?.covers()) return; // a window over another one closed: the card under them stays
     if (!isWide() && !history.state?.details) hide();
     if (taskId && !history.state?.task && !history.state?.details) hideTask();
   });

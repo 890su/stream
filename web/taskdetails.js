@@ -250,7 +250,7 @@ export function taskDetails(original, ctx) {
   const tabs = [
     // «Задача · Комментарии · Лог» inside the page (taskpanes.js, owner 2026-12-06).
     { key: 'page', title: 'Задача', count: task.items?.length ? `${done}/${task.items.length}` : waitingProposals ? `ИИ ${waitingProposals}` : '',
-      nodes: () => pageTabs(task, { page: pageTab, views, bubble, nameOf, viewOf: ctx.viewOf ?? (() => null), onComment: ctx.onComment ?? null,
+      nodes: () => pageTabs(task, { page: pageTab, views, bubble, nameOf, viewOf: ctx.viewOf ?? (() => null), works: ctx.works ?? null, onComment: ctx.onComment ?? null,
         onMessage: ctx.onMessage ?? null, redraw }) },
     { key: null, title: 'Переписка', count: task.messages?.length ? String(task.messages.length) : '' },
   ];

@@ -6,6 +6,8 @@ import { inWork, isMineToDo } from './focus.js';
 import { backStack } from './backclose.js';
 import { reveal } from './motion.js';
 import { answerable } from './participants.js';
+import { icon } from './icons.js';
+import { isOpen } from './taskfold.js';
 
 function element(tag, className, text) {
   const node = document.createElement(tag);
@@ -27,6 +29,15 @@ export function barContext(task, { feed, quick, openConversation }) {
 
 let closeOpen = null; // one sheet at a time
 
+// «Записать работу» above the bar (owner, 2026-12-14): the task's work log in its window (workswire.js).
+function workButton(onClick) {
+  const node = element('button', 'task-sheet-work');
+  node.type = 'button';
+  node.onclick = onClick;
+  node.append(icon('edit', 'ui-icon'), 'Записать работу');
+  return node;
+}
+
 export function openTaskSheet(task, deps) {
   closeOpen?.();
   const backdrop = element('div', 'task-sheet-backdrop');
@@ -41,7 +52,9 @@ export function openTaskSheet(task, deps) {
     release?.();
     closeOpen = null;
   };
-  sheet.append(element('p', 'task-sheet-title', task.title), actionBar(task, { ...barContext(task, deps), onDone: close }));
+  sheet.append(element('p', 'task-sheet-title', task.title));
+  if (deps.onWork && isOpen(task)) sheet.append(workButton(() => { close(); deps.onWork(task); }));
+  sheet.append(actionBar(task, { ...barContext(task, deps), onDone: close }));
   backdrop.onclick = close;
   document.body.append(backdrop, sheet);
   reveal(sheet, 'translateY(24px)');

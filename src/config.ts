@@ -95,6 +95,13 @@ export const contextsConfig = JSON.parse(readFileSync(new URL('../registry/conte
   defaults: { id: string; key: string; title: string; pos: number }[];
 };
 
+// The work log of a task (CONCEPT.md §2.14): the first types of lines, the units, the step of billable time, the AI's limits.
+export type WorkParam = { id: string; title: string; kind: 'text' | 'number' | 'minutes' | 'money' | 'date' | 'bool' };
+export type WorkType = { id: string; key?: string; title: string; role: 'line' | 'deal' | 'payment'; unit: string | null; act: boolean; params: WorkParam[]; pos: number };
+export const worksConfig = JSON.parse(readFileSync(new URL('../registry/works.json', import.meta.url), 'utf8')) as {
+  version: number; billable_step_min: number; units: string[]; ai: { processor: string; max_tokens: number; max_chars: number; max_lines: number }; types: WorkType[];
+};
+
 // E-mail as a channel (CONCEPT.md §8.5): the oldest letter read at the first connection, how often «Отправленные» are
 // read, the pulse, the reconnect ceiling, the file limit, how many unknown senders the System screen keeps.
 export const emailConfig = JSON.parse(readFileSync(new URL('../registry/email.json', import.meta.url), 'utf8')) as {

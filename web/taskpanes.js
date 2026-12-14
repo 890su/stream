@@ -1,4 +1,5 @@
-// The task page's tabs (owner, 2026-12-06): «Задача» — the page with the result as its last line, «Комментарии» — my
+// The task page's tabs (owner, 2026-12-06): «Задача» — the page with the result as its last line, «Работы» — the work log
+// (worksview.js, 2026-12-14), «Комментарии» — my
 // records in the task with nobody chosen and the notes linked to it, with a field that writes one more, «Лог» — what
 // happened to the task (tasklog.js). The right panel and the phone's «Задача» tab draw the same; the tab chosen is kept
 // per task while the app is open.
@@ -6,8 +7,9 @@ import { cardTabs } from './cardparts.js';
 import { commentViews } from './cardtalk.js';
 import { taskLog, resultOf } from './tasklog.js';
 import { draftOf, noteEntries } from './notes.js';
+import { worksBlock } from './worksview.js';
 
-const panes = new Map(); // task id -> 'page' | 'comments' | 'log'
+const panes = new Map(); // task id -> 'page' | 'works' | 'comments' | 'log'
 export const paneOf = (taskId) => panes.get(taskId) ?? 'page';
 export const setPane = (taskId, key) => { panes.set(taskId, key); };
 
@@ -80,12 +82,13 @@ function logPane(entries, onMessage) {
 }
 
 // → [tabs row, body]. ctx: { page() → nodes of «Задача», views — the task's message views, bubble(view), nameOf(party),
-// viewOf(id), onComment(text) → Promise<boolean>, onMessage(id) — open a message over the page, redraw() }.
+// viewOf(id), works — the work log's context (workswire.js) or null, onComment(text) → Promise<boolean>, onMessage(id) — open a message over the page, redraw() }.
 export function pageTabs(task, ctx) {
-  const open = paneOf(task.id);
+  const open = paneOf(task.id) === 'works' && !ctx.works ? 'page' : paneOf(task.id);
   const comments = commentViews(ctx.views).filter((view) => !view.deleted).length;
   const tabs = [
     { key: 'page', title: 'Задача' },
+    ...(ctx.works ? [{ key: 'works', title: 'Работы', count: task.works?.length ? String(task.works.length) : '' }] : []),
     { key: 'comments', title: 'Комментарии', count: comments ? String(comments) : '' },
     { key: 'log', title: 'Лог' },
   ];
@@ -93,7 +96,7 @@ export function pageTabs(task, ctx) {
   row.classList.add('task-pane-tabs');
   let body;
   if (open === 'comments') body = commentsPane(task, ctx);
-  else if (open === 'log') body = logPane(taskLog(task, { nameOf: ctx.nameOf, viewOf: ctx.viewOf }), ctx.onMessage);
+  else if (open === 'works') { body = element('div', 'task-pane task-works'); body.append(worksBlock(task, ctx.works)); } else if (open === 'log') body = logPane(taskLog(task, { nameOf: ctx.nameOf, viewOf: ctx.viewOf }), ctx.onMessage);
   else {
     body = element('div', 'task-pane');
     body.append(...ctx.page());
