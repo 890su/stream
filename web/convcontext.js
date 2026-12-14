@@ -33,6 +33,7 @@ export function chatContact(conversation, { people = [], counterparties = [] } =
 
 // The channel a chat comes by: the account of its newest message.
 const channelOf = (conversation) => {
+  if (conversation.parts) return [...new Set(conversation.views.map((v) => chatOf(v.event)?.account).filter(Boolean).map(accountTitle))].join(' · ');
   const view = conversation.views?.findLast?.((item) => !item.deleted && chatOf(item.event));
   return view ? accountTitle(chatOf(view.event).account) : '';
 };
@@ -66,8 +67,8 @@ export function convContextNodes(conversation, ctx) {
 
   // The contact's other channels: a call and a first message per number, the other chats (not this one).
   if (person) {
-    const others = (ctx.conversations ?? []).filter((item) => item.key !== conversation.key);
-    const reach = contactActions(person, { conversations: others, people: ctx.people, counterparties: ctx.counterparties, openChat: ctx.openChat, writeTo: ctx.writeTo })
+    const others = (ctx.conversations ?? []).filter((item) => item.key !== conversation.key && !conversation.parts?.some((part) => part.key === item.key));
+    const reach = contactActions(person, { conversations: others, people: ctx.people, counterparties: ctx.counterparties, openChat: ctx.openChat, writeTo: ctx.writeTo, notify: ctx.notify })
       .filter((node) => !node.classList.contains('reach-work'));
     if (reach.length) nodes.push(element('p', 'picker-section', 'Каналы связи'), ...reach);
   }

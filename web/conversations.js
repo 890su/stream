@@ -62,7 +62,12 @@ export function directionOf(event) {
   return event.author === 'me' ? 'out' : 'in';
 }
 const isIncoming = (view) => directionOf(view.event) === 'in';
-const incomingChat = (view) => isIncoming(view) && (view.event.payload?.data?.telegram || view.event.payload?.data?.viber || view.event.payload?.data?.whatsapp || (view.event.payload?.data?.sms && chatOf(view.event)));
+export function latestReply(views) {
+  const incoming = views.findLast(incomingChat);
+  return incoming ? chatOf(incoming.event) : null;
+}
+
+const incomingChat = (view) => isIncoming(view) && (view.event.payload?.data?.email || view.event.payload?.data?.telegram || view.event.payload?.data?.viber || view.event.payload?.data?.whatsapp || (view.event.payload?.data?.sms && chatOf(view.event)));
 
 // The latest message with the archive mark (`answered`, CONCEPT.md §2.5), or null.
 const archiveMark = (views) => views.filter((view) => view.answered).reduce((a, b) => (!a || b.event.ts >= a.event.ts ? b : a), null);
@@ -162,12 +167,11 @@ export function conversations(views, tasks, { now = new Date(), config, question
     const latest = live.at(-1);
     const own = live.filter((view) => conversationOf(view.event) === key).at(-1) ?? latest; // carries the channel's data
     const ids = new Set(live.flatMap((view) => view.taskIds ?? []));
-    const incoming = live.filter(incomingChat).at(-1);
     const conversation = {
       key, title: titleOf(own, key, taskById, live), group: live.some((view) => chatOf(view.event)?.group),
       channels: [...new Set(live.map((view) => channelOf(view.event, key)).filter(Boolean))],
       views: live, last: latest.event.ts, tasks: [...ids].map((id) => taskById.get(id)).filter(Boolean),
-      reply: incoming ? chatOf(incoming.event) : null,
+      reply: latestReply(live),
     };
     list.push({ ...conversation, queue: queueOf({ ...conversation, views: sorted }, { now, config, owner, questions, proposals, tasksById: taskById }), archived: isArchived(conversation) });
   }

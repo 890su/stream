@@ -6,7 +6,8 @@ export function searchConversations(conversations, query) {
   const text = query.trim().toLowerCase();
   if (!text) return [];
   const number = /^[+\d ()-]+$/.test(text) ? text.replace(/\D/g, '') : '';
-  return conversations.filter(({ key, title }) => key !== 'me' && !key.startsWith('task:')
-    && (title.toLowerCase().includes(text) || (number && key.startsWith('tel:') && key.slice(4).includes(number))))
+  return conversations.filter(({ key, title, parts }) => key !== 'me' && !key.startsWith('task:')
+    && (title.toLowerCase().includes(text) || parts?.some((p) => p.title.toLowerCase().includes(text)
+      || p.key.startsWith('mail:') && p.key.slice(5).includes(text) || number && p.key.startsWith('tel:') && p.key.slice(4).includes(number)) || (number && key.startsWith('tel:') && key.slice(4).includes(number))))
     .sort((a, b) => Date.parse(b.last) - Date.parse(a.last));
 }

@@ -84,13 +84,13 @@ function element(tag, className, text) {
 
 // `chosen(conversation)` — the chosen chat or null; `onPick(chat | null)` — a tap chose one or switched it off;
 // `onAway({ key, chat })` — a tap on a person of the task who talks in another conversation.
-export function setupPeopleRow({ chosen, onPick, onAway = () => {} }) {
+export function setupPeopleRow({ chosen, onPick, picker, onAway = () => {} }) {
   const row = document.querySelector('#people-row');
   let spread = false;
   let shown = null; // [conversation, others, add] as drawn
   const list = () => row.querySelector('.people-cloud');
   const set = (open) => {
-    if (!shown || (open && row.querySelectorAll('.person-tile').length < 2)) return;
+    if (!shown || (open && row.querySelectorAll('.person-tile, .channel-trigger').length < 2)) return;
     spread = open;
     render(...shown);
   };
@@ -123,7 +123,8 @@ export function setupPeopleRow({ chosen, onPick, onAway = () => {} }) {
     const adding = talking ? add : null;
     const chats = talking ? replyChats(conversation) : [];
     const away = talking ? others.filter((other) => !chats.some((chat) => chat.key === other.chat.key)) : [];
-    const count = chats.length + away.length;
+    const trigger = talking && picker?.(conversation);
+    const count = (trigger ? 1 : chats.length) + away.length;
     if (!count && !adding) { spread = false; row.hidden = true; row.replaceChildren(); return; }
     if (count < 2) spread = false;
     const scrolled = spread ? list()?.scrollTop ?? 0 : 0;
@@ -132,7 +133,8 @@ export function setupPeopleRow({ chosen, onPick, onAway = () => {} }) {
     const line = element('div', 'people-row');
     const cloud = element('div', 'people-cloud');
     const inner = element('div', 'people-cloud-inner');
-    for (const chat of rowOrder(chats, current?.key)) {
+    if (trigger) inner.append(trigger);
+    else for (const chat of rowOrder(chats, current?.key)) {
       const on = chat.key === current?.key;
       // Spread, a tap chooses (it never switches off): the field folds with that one.
       inner.append(tileOf(chat, { on, label: on && !spread ? 'ответ уходит сюда, выключить' : 'отвечать сюда', onTap: () => {

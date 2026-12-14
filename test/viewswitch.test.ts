@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 // @ts-expect-error Browser modules are deliberately buildless JavaScript.
-import { backTarget, viewHead } from '../web/viewswitch.js';
+import { backTarget, keepsConversation, viewHead } from '../web/viewswitch.js';
 // @ts-expect-error Browser modules are deliberately buildless JavaScript.
 import { likelyConversations, likelyTasks } from '../web/linkwindow.js';
 
@@ -12,6 +12,9 @@ const conv = (key: string, moment: string | null, tasks: any[] = [], last = '202
 const list = [conv('tg:1', '2026-11-19T09:00:00', [task('a'), task('b', 'done')]), conv('tg:2', '2026-11-19T08:00:00', [task('a')]), conv('tel:+48', null, [task('c', 'todo', { filed: true })]), conv('me', null)];
 
 test('back lands on the dashboard from a list, a conversation or the Лента; on the view under a conversation', () => {
+  assert.equal(keepsConversation({ task: true }), true, 'dismissing the reply menu keeps the task and underlying chat');
+  assert.equal(keepsConversation({ conversation: true }), true);
+  assert.equal(keepsConversation(null), false);
   assert.equal(backTarget('tasks', null), 'home');
   assert.equal(backTarget('conversations', null), 'home');
   assert.equal(backTarget('feed', { overlay: 1, page: 'x' }), 'home');

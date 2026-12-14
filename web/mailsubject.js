@@ -9,9 +9,18 @@ export function createMailSubject(form, before) {
   const input = Object.assign(document.createElement('input'), { id: 'mail-subject', className: 'mail-subject', maxLength: 300, placeholder: 'Тема письма', hidden: true });
   input.setAttribute('aria-label', 'Тема письма');
   form.insertBefore(input, before);
+  const drafts = new Map();
+  let current = null;
   return {
-    show(chats) { const on = needsSubject(chats); input.hidden = !on; if (!on) input.value = ''; },
+    show(chats) {
+      const next = chats.find((chat) => needsSubject([chat]))?.key ?? null;
+      if (next === current) return;
+      if (current) drafts.set(current, input.value);
+      current = next;
+      input.hidden = !current;
+      input.value = drafts.get(current) ?? '';
+    },
     value: () => (input.hidden ? '' : input.value.trim()),
-    clear() { input.value = ''; },
+    clear() { drafts.clear(); input.value = ''; },
   };
 }

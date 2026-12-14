@@ -64,7 +64,8 @@ export function setupComposer(config, { notify, onSent, onNote = () => {}, getVi
   // A note that went nowhere — not into a chat, a task or a reply (CONCEPT.md §2.13).
   const freeNote = (entry, continued) => { if (!continued && !entry.event.reply_to && !topic?.task) onNote(entry.event); };
   let linkWindow = null;
-  const rowChanged = () => { tagRow.render(); updateAction(); linkWindow?.refresh(); paintPlaceholder(); };
+  let routeChanged;
+  const rowChanged = () => { routeChanged?.(recipients.selected()); tagRow.render(); updateAction(); linkWindow?.refresh(); paintPlaceholder(); };
   const tagRow = createTagRow({
     dictionary: config.tagging, getViews, lead,
     override: () => selection && { click: (tag) => selection.toggleTag(tag), stateOf: (tag) => selection.stateOf(tag) },
@@ -355,6 +356,8 @@ export function setupComposer(config, { notify, onSent, onNote = () => {}, getVi
     dropReply: () => { if (mode?.type === 'reply') setMode(null); },
     // The card no longer gives a default recipient; the one the owner picked stays until sent or taken back.
     dropDefault: () => { chatDefault = null; },
+    onRoute: (fn) => { routeChanged = fn; },
+    replying: () => mode?.type === 'reply' ? chatOf(mode.view.event) : null,
     onRecipient: (fn) => { onPick = fn; },
     recipient: () => recipients.selected(),
     // A draft the AI wrote (taskdraft.js) waits in the input, never sent: only into an empty input, and taken out again

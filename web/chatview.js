@@ -1,3 +1,7 @@
+// Keep the conversation header and composer in sync with the current person and their raw chats.
+import { actionParts } from './personthreads.js';
+import { setupChatRoutes } from './channelpicker.js';
+import { keepsConversation } from './viewswitch.js';
 import { noteCount } from './notes.js';
 import { paintNoteButton } from './notemode.js';
 import { accountTitle } from './tgbubble.js';
@@ -7,11 +11,10 @@ import { makeTaskChange, makePersonChange, ownTask } from './shared.js';
 import { chatPerson, chatProof } from './contactlinks.js';
 import { personFromConversation } from './personcard.js';
 import { reveal, conceal } from './motion.js';
-import { setupPeopleRow, conversationTask, viewsOfChat } from './peoplerow.js';
+import { setupPeopleRow } from './peoplerow.js';
 import { taskPeople } from './taskpeople.js';
 import { conversationParty, messageParties } from './cardtalk.js';
 import { isOpen } from './taskfold.js';
-import { answerable } from './participants.js';
 import { snoozeMenu } from './snooze.js';
 import { topicOf } from './topic.js';
 import { topicLine } from './cardhead.js';
@@ -37,15 +40,6 @@ const $ = (selector) => document.querySelector(selector);
 export function setupChatView({ feed, composer, correct, notify, choosePerson, openTask = () => {}, openPerson = () => {}, openCounterparty = () => {}, convQuick = null, queueConfig = null, onLeave = () => {}, goTo = () => {}, addToTask = () => {} }) {
   const bar = $('#chat-bar');
   let key = null;
-  let applied = null; // the reply chat this view put into the composer
-  // The chat chosen in the line per conversation: a chat, or null — switched off. Not chosen yet — the default.
-  const picked = new Map();
-  // The default: the chat of the latest incoming message, unless its participant is switched off in the task.
-  const chosen = (conversation) => {
-    if (!conversation) return null;
-    if (picked.has(conversation.key)) return picked.get(conversation.key);
-    return conversation.reply && answerable(conversation, conversationTask(conversation)?.muted ?? []) ? conversation.reply : null;
-  };
   // The task whose people the line shows: the one I came by (a tap on another person of it), else the only active one.
   let via = null; // { key — the conversation opened from the line, taskId }
   const rowTask = (conversation) => {
@@ -61,24 +55,16 @@ export function setupChatView({ feed, composer, correct, notify, choosePerson, o
     run: (button) => addToTask(task.id, button, { onClose: () => sync(),
       exclude: [conversationParty(conversation), ...messageParties(task, feed.conversations())].filter(Boolean) }),
   });
-  // Interlocutors over the tags (peoplerow.js): a tap chooses whom the reply goes to.
-  const people = setupPeopleRow({ chosen, onAway: (other) => {
+  const topic = { last: () => feed.conversation()?.views.filter((view) => !view.deleted).at(-1) };
+  const routing = setupChatRoutes({ feed, composer, notify, topic, sync: () => sync() });
+  const { chosen, picker, pick, writeTo } = routing;
+  const people = setupPeopleRow({ chosen, picker, onPick: pick, onAway: (other) => {
     const task = rowTask(feed.conversation());
     if (!task) return;
     via = { key: other.key, taskId: task.id };
-    picked.set(other.key, other.chat);
+    routing.remember(other.key, other.chat);
     goTo(other.key);
-  }, onPick: (chat) => {
-    const conversation = feed.conversation();
-    if (!conversation) return;
-    picked.set(conversation.key, chat);
-    composer.chat(chat);
-    applied = chat;
-    sync();
-    feed.render({ quiet: true, bottom: true }); // the messages of the chosen chat
   } });
-  feed.setChatScope((views, conversation) => viewsOfChat(views, conversation ? chosen(conversation) : null, conversation));
-  const topic = { last: () => feed.conversation()?.views.filter((view) => !view.deleted).at(-1) };
   // The AI's draft of an assignment (taskdraft.js): into the input once per task and stay, until sent or cleared (✕).
   const filled = new Map(); // task id → the text put into the input
   const dropFilled = () => { for (const text of filled.values()) composer.unfill(text); filled.clear(); }; // only an untouched prefill goes; text I edited is mine
@@ -154,22 +140,6 @@ export function setupChatView({ feed, composer, correct, notify, choosePerson, o
     } }));
   };
 
-  // The composer follows the conversation: its reply chat once known (unless another recipient was chosen), else
-  // a continuation of its last message. The details panel's task topic wins while it is open. A participant switched
-  // off in the conversation (its task's `muted`) is not the recipient by default.
-  function steer() {
-    const conversation = feed.conversation();
-    const reply = chosen(conversation);
-    // The line's choice goes into the composer unless the owner chose another recipient in «связь».
-    const ours = !composer.recipient() || composer.recipient().key === applied?.key;
-    if (ours && (reply?.key ?? null) !== (applied?.key ?? null)) { composer.chat(reply); applied = reply; }
-    const wanted = Boolean(key && key !== 'me' && !reply && conversation);
-    if (wanted && !composer.topic()) composer.enterTopic(topic, 'Заметка в чат');
-    else if (!wanted && composer.topic() === topic) composer.leaveTopic();
-    // Whom the reply goes to, in the input itself (the tile over it is gone when there is no choice).
-    if (key && reply && ours) composer.hint(`→ ${reply.title} · ${accountTitle(reply.account).replace(/^Telegram\s*/, 'TG ')}`);
-  }
-
   // The bar follows the view: «назад» in Беседы, × elsewhere.
   const sync = () => {
     if (!key) return;
@@ -185,7 +155,7 @@ export function setupChatView({ feed, composer, correct, notify, choosePerson, o
     name.textContent = conversation?.title ?? 'Чат';
     const channel = document.createElement('span');
     channel.className = 'chat-channel';
-    channel.append(...(conversation?.channels ?? []).filter((item) => item === 'by' || item === 'pl').map((item) => channelBadge(accountInfo(item), undefined, 14)));
+    if (!conversation?.person) channel.append(...(conversation?.channels ?? []).filter((item) => item === 'by' || item === 'pl').map((item) => channelBadge(accountInfo(item), undefined, 14)));
     $('#chat-title').replaceChildren(name, ...(channel.childNodes.length ? [channel] : []));
     $('#chat-title').setAttribute('aria-label', `${conversation?.title ?? 'Чат'}${channels.length ? `, ${channels.join(', ')}` : ''}: карточка собеседника`);
     // The topic line and the facts: own notes and task notes have no topic of their own; the AI's questions show in
@@ -215,15 +185,15 @@ export function setupChatView({ feed, composer, correct, notify, choosePerson, o
     $('#chat-more').setAttribute('aria-expanded', String(unfolded));
     // A personal chat opens in the Telegram app by the user id; a group has no such link.
     const app = $('#chat-app');
-    app.hidden = !chat || chat.group;
+    app.hidden = !chat || chat.group || !['by', 'pl'].includes(chat.account) || conversation.parts?.length > 1;
     app.href = chat && !chat.group ? `tg://user?id=${chat.chat_id}` : '#';
-    $('#chat-untrack').hidden = !key.startsWith('tg:');
+    $('#chat-untrack').hidden = !key.startsWith('tg:') || conversation?.parts?.length > 1;
     // The queue (CONCEPT.md §2.5): «прочитал, но откладываю» — only for a conversation with someone, only in Беседы.
     for (const id of ['#chat-snooze', '#chat-requeue', '#chat-archive']) $(id).hidden = !inList || key === 'me' || key.startsWith('task:');
     $('#chat-person').hidden = !chatProof(conversation);
     const shownTask = rowTask(conversation);
+    routing.steer();
     people.render(conversation, taskPeople(shownTask, conversation, feed.conversations()), addPerson(conversation, shownTask));
-    steer();
     showDraft(conversation);
     markRead(conversation, inList);
   };
@@ -232,10 +202,13 @@ export function setupChatView({ feed, composer, correct, notify, choosePerson, o
   // per latest incoming message, no toast. A tile's text in the queue never gets here.
   const marked = new Set();
   const markRead = (conversation, inList) => {
-    const id = inList && conversation ? readMark(conversation) : null;
-    if (!id || marked.has(id)) return;
-    marked.add(id);
-    composer.queue(makeCorrection(id, 'read')).catch((error) => { marked.delete(id); notify(error.message); });
+    if (!inList || !conversation) return;
+    for (const part of actionParts(conversation)) {
+      const id = readMark(part);
+      if (!id || marked.has(id)) continue;
+      marked.add(id);
+      composer.queue(makeCorrection(id, 'read')).catch((error) => { marked.delete(id); notify(error.message); });
+    }
   };
 
   // The drawer closes by going back in history; a new entry pushed before that back lands would be popped by it.
@@ -251,7 +224,7 @@ export function setupChatView({ feed, composer, correct, notify, choosePerson, o
     await settled();
     // One history entry per stay in conversations: the system back returns to the list.
     if (!history.state?.conversation) history.pushState({ conversation: true }, '');
-    if (next !== key) { applied = null; composer.chat(null); dropFilled(); }
+    if (next !== key) { routing.reset(key); dropFilled(); }
     if (via && via.key !== next) via = null;
     key = next;
     document.body.classList.add('in-chat'); // a phone shows the conversation's own row instead of the app's (CSS)
@@ -262,12 +235,11 @@ export function setupChatView({ feed, composer, correct, notify, choosePerson, o
   };
   const close = async () => {
     if (!key) return;
+    routing.reset();
     key = null;
-    applied = null;
     via = null;
     conceal(bar, 'translateY(-8px)');
     people.render(null);
-    composer.chat(null);
     dropFilled();
     $('#chat-draft').hidden = true;
     showTasks(null);
@@ -280,7 +252,7 @@ export function setupChatView({ feed, composer, correct, notify, choosePerson, o
   // «назад», ×, the selected «Беседы» tab: through history when the entry is ours, so the system back stays in step.
   const leave = () => { if (history.state?.conversation) history.back(); else close(); };
   // Closing a contact dialog can land on the open details panel above this chat.
-  window.addEventListener('popstate', () => { if (key && !history.state?.conversation && !history.state?.details) close(); });
+  window.addEventListener('popstate', () => { if (key && !keepsConversation(history.state)) close(); });
   $('#chat-close').onclick = leave;
   $('#chat-back').onclick = leave;
   // ⏱ ↧ 🗄: the mark goes on the conversation's latest message, then back to the queue. Leaving without them keeps
@@ -334,5 +306,5 @@ export function setupChatView({ feed, composer, correct, notify, choosePerson, o
   });
   // ✨ «Создать задачу» (magic.js): the topic switch on.
   // person() — the head's «Контакт», also from the right panel (convcontext.js).
-  return { open, close, leave, sync, key: () => key, makeTask: () => topicActs.makeTask(), person: () => $('#chat-person').onclick() };
+  return { open, close, leave, sync, writeTo, key: () => key, makeTask: () => topicActs.makeTask(), person: () => $('#chat-person').onclick() };
 }

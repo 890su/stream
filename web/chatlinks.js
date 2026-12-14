@@ -11,14 +11,16 @@ import { LIST_ROLES } from './parties.js';
 // `party` holds any role of the task.
 export const hasParty = (task, party) => Boolean(party) && Object.values(task.roles ?? {}).some((value) => (Array.isArray(value) ? value.includes(party) : value === party));
 
+const partiesOf = (conversation) => (conversation.parts ?? [conversation]).map(conversationParty).filter(Boolean);
+
 // The chat's open tasks: those of its messages first (tileTasks — the head's own first), then those with its party in a
 // role, the latest changed first; none twice, none closed, filed or unconfirmed.
 export function chatTasks(conversation, tasks = [], now = new Date()) {
   const own = tileTasks(conversation, now);
-  const party = conversationParty(conversation);
-  if (!party) return own;
+  const parties = partiesOf(conversation);
+  if (!parties.length) return own;
   const seen = new Set(own.map((task) => task.id));
-  const roled = tasks.filter((task) => !seen.has(task.id) && isOpen(task) && !task.filed && !task.unconfirmed && hasParty(task, party))
+  const roled = tasks.filter((task) => !seen.has(task.id) && isOpen(task) && !task.filed && !task.unconfirmed && parties.some((party) => hasParty(task, party)))
     .sort((a, b) => String(b.updatedAt ?? '').localeCompare(String(a.updatedAt ?? '')));
   return [...own, ...roled];
 }
@@ -37,8 +39,10 @@ export function chatMessageIds(conversation, task) {
 
 // The task change that unlinks the chat: its party out of every role, its messages out of the task; null — nothing to do.
 export function unlinkPartyChange(task, conversation) {
-  const party = conversationParty(conversation);
-  const roles = hasParty(task, party) ? removeParticipant(task.roles ?? {}, party) : null;
+  let roles = null;
+  for (const party of partiesOf(conversation)) {
+    if (hasParty(task, party)) roles = { ...roles, ...removeParticipant({ ...task.roles, ...roles }, party) };
+  }
   const ids = chatMessageIds(conversation, task);
   if (!roles && !ids.length) return null;
   return { op: 'update', ...(roles ? { roles } : {}), ...(ids.length ? { remove: ids } : {}) };

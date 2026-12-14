@@ -187,7 +187,7 @@ export function setupDetails({ feed, composer, notify, doneCards, config, quick,
       directory: directory(), bar: showBar && quick ? barContext(task, { feed, quick, openConversation }) : null,
       quick: quick ? barContext(task, { feed, quick, openConversation }) : null, // ⚡ beside the title
       conversations: feed.conversations(), tasksById: tasksById(), talk: cardTalk.state(), redraw: redrawTask, onFeed: () => cardTalk.feed(), onOpenChat: (party) => cardTalk.open(party),
-      onReply: replyIn, onChannel: cardTalk.channel,
+      onChannel: cardTalk.channel,
       fold, onFold: (key) => { fold = key; drawTask(); screenBody.scrollTop = 0; }, onShowTalk: showTalk, // a tab opens at its top
       onEdit: () => editTask(task),
       onLink: (anchor) => linkTask(task, anchor),
@@ -244,7 +244,7 @@ export function setupDetails({ feed, composer, notify, doneCards, config, quick,
 
   // The card's talk: who is chosen, what the composer sends to (cardpick.js).
   const cardTalk = setupCardTalk({ composer, notify, conversations: () => feed.conversations(), taskId: () => taskId, redraw: redrawTask, showTalk });
-  // «Ответить» under someone's message in the card: that person alone, and the message quoted.
+  // «Ответить» in the message menu of the card: that person alone, and the message quoted.
   const replyIn = (view) => { if (taskId) cardTalk.reply(view); };
   const recipientsOfCard = () => (taskId ? cardTalk.recipients() : null);
   // 🔗 «Связать» of the card (tasklinkmenu.js): a contact or chat, a note, a new note, the project.
@@ -382,7 +382,7 @@ export function setupDetails({ feed, composer, notify, doneCards, config, quick,
     } else if (next.kind === 'conversation') {
       body.replaceChildren(...convContextNodes(conversation, { people: feed.people(), counterparties: feed.counterparties(), conversations: feed.conversations(), tasks: feed.tasks(),
         queueConfig: feed.queueConfig(), quick: chat.quick?.(), onPerson: () => chat.person?.(), openCounterparty, openTask,
-        openChat: reach.openChat, writeTo: reach.writeTo, onLeave: () => chat.leave?.() }));
+        openChat: reach.openChat, writeTo: chat.writeTo, notify, onLeave: () => chat.leave?.() }));
     } else {
       body.replaceChildren(hintNode(next.id, { onNewNote: openNote ? () => openNote({}) : null }));
     }

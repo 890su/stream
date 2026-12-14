@@ -8,6 +8,7 @@
 // очереди» `requeue`, and its task line (chattasks.js): `newTask`, `link`, `unlink`, `unlinkTask`, `done` — are here too.
 // Each with «Вернуть» in the toast where it can be undone. swipePlan and the
 // message choices are pure.
+import { actionParts } from './personthreads.js';
 import { swipe, hold } from './swipe.js';
 import { makeCorrection, makeTaskChange, ownTask } from './shared.js';
 import { snippet } from './projection.js';
@@ -65,21 +66,34 @@ export const unlinkIds = (conversation, task) => {
 // open decisions that 🗄 asks about first (archivesheet.js); `tasks()` — all folded tasks for the link window.
 export function createConvQuick({ queue, notify, openTask, done = () => {}, config = () => ({ queue: {} }), ai = () => ({}), tasks = () => [] }) {
   const fail = (error) => notify(error.message);
-  const mark = (conversation, op, undo, text, options = {}) => {
-    const anchor = anchorOf(conversation);
-    if (!anchor) return Promise.resolve();
-    return queue(makeCorrection(anchor.id, op, options))
-      .then(() => notify(text, { label: 'Вернуть', run: () => queue(makeCorrection(anchor.id, undo)).catch(fail) }))
-      .catch(fail);
+  const mark = async (conversation, op, undo, text, options = {}) => {
+    const anchors = actionParts(conversation).map(anchorOf).filter(Boolean);
+    if (!anchors.length) return false;
+    const saved = [];
+    const revert = async () => {
+      for (const id of saved) await queue(makeCorrection(id, undo)).catch(fail);
+    };
+    try {
+      for (const anchor of anchors) {
+        await queue(makeCorrection(anchor.id, op, options));
+        saved.push(anchor.id);
+      }
+    } catch (error) {
+      await revert();
+      fail(error);
+      return false;
+    }
+    notify(text, { label: 'Вернуть', run: revert });
+    return true;
   };
 
   const archiveNow = (conversation) => mark(conversation, 'answered', 'unanswered', `В архиве: «${conversation.title}»`);
   // 🗄: with open AI decisions the sheet comes first. Resolves to true once archived, false when cancelled.
   const archive = (conversation) => {
     const decisions = archiveDecisions(conversation, ai());
-    if (!decisions.length) return archiveNow(conversation).then(() => true);
+    if (!decisions.length) return archiveNow(conversation);
     return new Promise((resolve) => openArchiveSheet(decisions, { ...decisionActs({ queue, notify }),
-      done: () => archiveNow(conversation).then(() => resolve(true)), cancel: () => resolve(false) }));
+      done: () => archiveNow(conversation).then(resolve), cancel: () => resolve(false) }));
   };
   const snooze = (conversation, until) => mark(conversation, 'snooze', 'unsnooze', `Отложено до ${new Date(until).toLocaleString('ru', { weekday: 'short', hour: '2-digit', minute: '2-digit' })}: «${conversation.title}»`, { until });
   const requeue = (conversation) => mark(conversation, 'requeue', 'unrequeue', `В конце очереди: «${conversation.title}»`);

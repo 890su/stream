@@ -5,14 +5,13 @@ import { paintNoteButton } from './notemode.js';
 import { isParty, partyOfEvent, PARTY_LABELS } from './parties.js';
 import { chatOf } from './projection.js';
 import { viewsOfChat } from './peoplerow.js';
-import { directionOf } from './conversations.js';
 import { TRIGGER_PX, zoneOf } from './swipezones.js';
 import { describeChange } from './taskfold.js';
 
 export function conversationParty(conversation) {
   const { key, group, title } = conversation;
   const party = key.startsWith('tg:') && (group || key.startsWith('tg:-')) ? `group:${key}` : key;
-  if ((party.startsWith('tg:') || party.startsWith('group:tg:') || party.startsWith('tel:')) && isParty(party)) return party;
+  if ((party.startsWith('tg:') || party.startsWith('group:tg:') || party.startsWith('mail:') || party.startsWith('tel:')) && isParty(party)) return party;
   if (/^(?:wa|viber|tel):/.test(key)) {
     const name = (key.startsWith('tel:') ? key.slice(4) : title ?? '').trim().slice(0, 115);
     return name ? `name:${name}` : null;
@@ -128,10 +127,6 @@ export function taskActivity(task) {
   });
 }
 
-// Someone else's message in a chat — the one «Ответить» answers (not mine, not a note, the AI's or the system's); an
-// incoming SMS too, stored as mine by the phone (conversations.js directionOf).
-const isOther = (view) => !['ai', 'system'].includes(view.event.author) && directionOf(view.event) === 'in' && Boolean(chatOf(view.event));
-
 function element(tag, className, text) {
   const node = document.createElement(tag);
   if (className) node.className = className;
@@ -144,9 +139,9 @@ const noteModes = new Map();
 
 // One conversation of the task (2026-12-06: always whole, nothing hidden or marked as the task's). ctx: { task, party
 // (null — the task's comments), conversation (or null), chat — the tile's chat, taskViews, bubble(view), name, log
-// ([{ ts, text }] — the task's changes, shown in the comments), onReply(view) — «Ответить» under someone's message,
+// ([{ ts, text }] — the task's changes, shown in the comments),
 // onMode() — a redraw }.
-export function talkPane({ task, party, conversation, chat = null, taskViews, bubble, name, log = [], onReply = () => {}, onMode = () => {} }) {
+export function talkPane({ task, party, conversation, chat = null, taskViews, bubble, name, log = [], onMode = () => {} }) {
   const box = element('div', 'card-talk');
   const comments = party === null;
   const internal = comments || Object.hasOwn(PARTY_LABELS, party);
@@ -172,13 +167,6 @@ export function talkPane({ task, party, conversation, chat = null, taskViews, bu
   const message = (view) => {
     const item = element('div', 'details-message');
     item.append(bubble(view));
-    if (!internal && isOther(view)) {
-      const reply = element('button', 'link-button talk-reply', 'Ответить');
-      reply.type = 'button';
-      reply.setAttribute('aria-label', 'Ответить на это сообщение');
-      reply.onclick = (event) => { event.stopPropagation(); onReply(view); };
-      item.append(reply);
-    }
     return item;
   };
   if (internal) {

@@ -175,9 +175,10 @@ The Google importer still reads the original records. No write to Google, AI or 
 
 An unassigned private chat can be linked to an existing person from either side. An ambiguous address
 needs an explicit choice in the chat. Binding uses the actual channel key and an existing message,
-never a display-name guess. Group conversations stay separate. This stage leaves the histories,
-archive state, read marks and sending destinations of individual chats intact. A combined conversation
-and a unified channel picker are a later step.
+never a display-name guess. Group conversations stay separate. The conversation list groups private chats by unambiguous directory owner.
+This is a view only. Raw message, task and channel keys survive linking and unlinking. One active tile combines
+the unread counts of waiting chats. Archived parts do not supply its preview or reappear as separate active tiles.
+Opening the person shows their combined history. Reading and queue actions use each active chat's own anchor.
 
 **Conversation** — a projection of the journal with no events of its own.
 - Key — the channel: a personal chat or group in Telegram (per account), a phone number (calls and SMS), the
@@ -220,10 +221,11 @@ and a unified channel picker are a later step.
   or days. The line «ждёт … · N новых» is gone. **Channel looks** («Настройки → Каналы», server-side in `settings.json`,
   `channel_looks`, same on every device): per channel a caption (may be empty), a colour, or an own icon (a picture shrunk
   to 64 px); defaults live in `web/channels.js`. Calls and SMS of a number are one channel, `phone`, one colour.
-  **One chat at a time** (owner, 2026-12-02): a person written to in two accounts (BY and PL), Viber or WhatsApp is one
-  conversation, but its chats are not mixed in the view — an open conversation and the task card's «Вся переписка с …» show
-  the messages of the chosen tile's chat; a tap on another tile shows that chat; with the tile switched off — all of them.
-  Notes, comments and the number's calls and SMS stay in every view.
+  **Personal conversations** (2026-12-14, supersedes the earlier chat tiles over the input below). The history
+  stays chronological across channels. The selector above the input shows the destination and sending account.
+  Changing it keeps the draft. A direct reply uses the original channel and account, switching away drops the quote.
+  Default to the last incoming route unless a valid preference was saved in this browser. A note stays in Stream.
+  Phone routes use the existing connectors and Android chooses the SMS SIM. Task cards keep their own filters.
   **A Viber chat read without its number** (owner, 2026-12-06: «вообще всей беседы с моей стороны нету»): my messages
   typed in Viber were read back from the desktop's chat window, sometimes without the number. Such a chat joins the number's
   conversation when its name has exactly one number among the Viber messages (never a group); it counts as that Viber chat.
@@ -1057,8 +1059,8 @@ the task). The tiles toggle: the selected ones move left, and a send goes to eac
 separate message (one event per recipient, sharing `outbound.broadcast`), shown once in the task thread with delivery per
 recipient; none selected → a task comment. **Off:** a tap on a tile opens the whole chat with that one person, one
 selected, and the send goes only there. A tile per person; the channel is an icon in place of 📣, and a long press on the
-tile picks the channel when the person has several chats. At opening only the last writer is selected; «Ответить» under
-someone's message selects only that person and quotes the message; the input names the recipient(s) («→ Анна · TG BY»,
+tile picks the channel when the person has several chats. At opening only the last writer is selected; «Ответить» in
+the message menu selects only that person and quotes the message; the input names the recipient(s) («→ Анна · TG BY»,
 «Сообщение для 2: Анна, Борис») or says «Комментарий к задаче». Kept (owner, 2026-11-25): the head toggle «По задаче /
 Вся переписка с …» switches the same mode as 💬, and the long press on «Отправить» lists «Кому отправить» — choosing
 selects only that person with that channel.
@@ -1250,7 +1252,9 @@ goes later (the phone makes the event id, so a resend never duplicates). Later i
 quick-settings tile.
 
 **Message actions** (2026-11-14). A short tap opens the action panel (reply, edit, link, copy, archive, delete);
-on a computer also «⋯» and right click. A long press (or Ctrl/Shift+click) starts selection: further taps add
+on a computer also «⋯» and right click. In an open chat or a task's correspondence a long press opens
+this menu too (2026-12-14). «Ответить» appears only in the menu, with «Выбрать» for multiple selection.
+Elsewhere a long press (or Ctrl/Shift+click) starts selection: further taps add
 messages, and instead of the input a bar for the selection appears (link, tag, copy, archive, delete); «Назад» or ×
 ends it. In selection the tag row acts on all selected: «привязать», «отвязать», and tags (a tap adds the tag to all;
 if all have it — removes).

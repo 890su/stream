@@ -9,10 +9,13 @@ import { icon } from './icons.js';
 const TITLES = { now: 'Сейчас', notes: 'Заметки', feed: 'Лента' };
 const SECTIONS = { conversations: 'Чат', tasks: 'Задачи', notes: 'Заметки', plan: 'План' };
 
+// A menu dismissed above a task must leave its underlying conversation open.
+export const keepsConversation = (state) => Boolean(state?.conversation || state?.details || state?.task);
+
 // Where the system back goes when it lands on `state` in view `mode`: the view under it (a conversation opened over
 // a list), else the queue; null — nothing to do here (an entry of a panel, a card or the view itself, or home).
 export function backTarget(mode, state) {
-  if (state?.drawer || state?.details || state?.conversation || state?.task) return null;
+  if (state?.drawer || keepsConversation(state)) return null;
   const target = state?.view ?? 'home';
   return target === mode ? null : target;
 }

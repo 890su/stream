@@ -59,7 +59,7 @@ export function setupCardTalk({ composer, notify, conversations, taskId, redraw,
   return {
     state: () => state,
     // The card opens over no card: the composer's recipient is kept to give back.
-    enter() { before = composer.recipient() ?? null; replyKey = undefined; },
+    enter() { before = composer.recipient() ?? null; composer.dropReply(); replyKey = undefined; },
     // Another task: a fresh talk — the last writer's chat (talkResolve).
     reset() { state = { order: [], swiped: false }; drawn = null; swipedTo = null; outside = null; },
     leave() {
@@ -67,6 +67,7 @@ export function setupCardTalk({ composer, notify, conversations, taskId, redraw,
       drawn = null;
       swipedTo = null;
       outside = null;
+      composer.dropReply();
       composer.chooseMany([]);
       if (replyKey !== undefined) composer.chat(before); // back to what it was before the card
       replyKey = undefined;
@@ -115,7 +116,7 @@ export function setupCardTalk({ composer, notify, conversations, taskId, redraw,
       showTalk();
       return true;
     },
-    // «Ответить» under someone's message: that person alone, through the chat of the message, and the quote.
+    // «Ответить» in the message menu: that person alone, through the chat of the message, and the quote.
     reply(view) {
       if (!state) return;
       const conversation = conversations().find((item) => item.views.some((each) => each.id === view.id));

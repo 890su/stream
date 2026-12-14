@@ -125,7 +125,7 @@ function internalPeople(task, { directory, conversations, views, save }, groups)
 // The task card (owner, 2026-11-22): like a conversation — on top the title, the line of dates and the counterparty
 // and the cuts; under them the conversation with the chosen interlocutor (or the task's comments); the interlocutors
 // at the bottom. ctx.talk — the talk state (tasktalk.js talkNext; null — fresh); ctx.fold — the open cut; onFold(key),
-// onShowTalk(), onTalk(party), onScope(scope), onChannel(party), onReply(view), onRetry(action id).
+// onShowTalk(), onTalk(party), onScope(scope), onChannel(party), onRetry(action id).
 // ctx.part (2026-12-06, a wide screen): 'talk' — the centre: the title and the conversation, no tabs; 'page' — the right
 // panel: the line of dates, the action bar and the task page, no title, conversation or people.
 export function taskDetails(original, ctx) {
@@ -275,7 +275,7 @@ export function taskDetails(original, ctx) {
   const name = selected ? nameOf(selected) : 'Комментарии задачи';
   if (!open) {
     box.append(talkPane({ task, party: selected, conversation, chat: selected ? chatFor(selected) : null, taskViews: views, bubble, name,
-      onReply: ctx.onReply ?? (() => {}), onMode: redraw }));
+      onMode: redraw }));
     box.append(peopleStrip(task, ctx, recent, state, chatFor));
   }
   // Where «Отправить» sends: the chat of the person shown, or nothing — a comment.

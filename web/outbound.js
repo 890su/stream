@@ -31,7 +31,8 @@ export function replyWindowClosed(chat, views, now = Date.now()) {
 // `subject` — what the owner typed in the subject line of a new letter (mailsubject.js).
 export function outboundData(chat, view, config, { subject = '' } = {}) {
   if (isMail(chat.account)) {
-    const answered = view?.event.payload?.data?.email;
+    const mail = view?.event.payload?.data?.email;
+    const answered = mail?.account && mail.account !== chat.account ? null : mail;
     const thread = answered?.address === chat.chat_id ? answered.message_id : chat.message_id;
     return { connector: chat.account, chat_id: chat.chat_id, chat_title: chat.title, subject: mailSubject(answered?.address === chat.chat_id ? { subject: answered.subject } : chat, subject),
       ...(thread ? { in_reply_to: thread } : {}) };
@@ -42,7 +43,7 @@ export function outboundData(chat, view, config, { subject = '' } = {}) {
   const answered = view?.event.payload?.data?.telegram;
   return {
     connector: config.telegram?.accounts?.[chat.account]?.connector ?? `telegram_${chat.account}`, chat_id: chat.chat_id, chat_title: chat.title,
-    ...(answered && answered.chat_id === chat.chat_id ? { reply_to_message_id: answered.message_id } : {}),
+    ...(answered && (!answered.account || answered.account === chat.account) && answered.chat_id === chat.chat_id ? { reply_to_message_id: answered.message_id } : {}),
   };
 }
 

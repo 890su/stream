@@ -195,7 +195,7 @@ function setupMessageActions(feed, composer, config, openNote) {
     reach: { contacts, openChat: (key) => contactReach.openConversation(key), writeTo: (chat) => contactReach.writeTo(chat) },
     // The right panel follows the centre (contextpanel.js): the open chat's context and acts, a note edited in place.
     context: () => ({ mode: feed.mode(), conversation: feed.mode() === 'conversations' ? feed.conversation() : null }),
-    chat: { quick: () => convActions, person: () => chatView?.person(), leave: () => chatView?.leave() }, openNote });
+    chat: { quick: () => convActions, writeTo: (chat) => chatView.writeTo(chat) || contactReach.writeTo(chat), person: () => chatView?.person(), leave: () => chatView?.leave() }, openNote });
   details.calendar.subscribe(() => feed.render()); // new calendar events: the boxes' lists show them (boxevents.js)
   calendarScreen = setupCalendarWire({ quick: () => taskQuick, details: () => details, rerender: () => feed.render(), onHeadChange: () => viewSwitch?.update(),
     addTask: (prefix) => taskAddRef?.open({ prefix }) });
@@ -522,7 +522,7 @@ async function main() {
     refreshNow: () => refreshNow({ synchronize, live, feed, notify, token: () => getSetting('ownerToken') }) });
   await registerWorker(feed, composer, notify);
   // The mailboxes, for «Написать письмо» on a contact (mailbox.js, emailtargets.js).
-  void loadMailboxes(async (path) => { const response = await fetch(path, { headers: { Authorization: `Bearer ${await getSetting('ownerToken')}` } }); if (!response.ok) throw new Error('почта'); return response.json(); });
+  void loadMailboxes(async (path) => { const response = await fetch(path, { headers: { Authorization: `Bearer ${await getSetting('ownerToken')}` } }); if (!response.ok) throw new Error('почта'); return response.json(); }).then(() => chatView?.sync());
   startSync(config, notify);
   await feed.refresh();
   composer.refreshTags(); // frequent tags are known once the feed is loaded

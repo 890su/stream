@@ -1,10 +1,10 @@
 // Sending the composer's text to one or several chats (CONCEPT.md §8.2, task talk): the per-chat checks, one entry per
 // chat, and a shared `outbound.broadcast` id when there are several. No DOM; the composer passes what it holds.
 import { makeEntry } from './shared.js';
-import { outboundData, phoneAnswerable } from './outbound.js';
+import { isMail, outboundData, phoneAnswerable } from './outbound.js';
 import { chatOf } from './projection.js';
 
-const whereOf = (chat) => (chat.account === 'viber' ? 'Viber' : chat.account === 'sms' ? 'SMS' : chat.account.startsWith('whatsapp_') ? 'WhatsApp' : 'Telegram');
+const whereOf = (chat) => (isMail(chat.account) ? 'почту' : chat.account === 'viber' ? 'Viber' : chat.account === 'sms' ? 'SMS' : chat.account.startsWith('whatsapp_') ? 'WhatsApp' : 'Telegram');
 
 // One entry per chat; with two or more chats they share one new `broadcast` id. A quoted message's Telegram id goes
 // only to the chat it belongs to (outboundData). `replyView` is the quoted message, if any. In a broadcast the quote and
@@ -18,7 +18,7 @@ export async function broadcastEntries(chats, { text, tags, tagging, continuatio
     const outbound = { ...outboundData(chat, replyView, config, { subject }), ...(sendAt ? { send_at: sendAt } : {}) };
     const own = (key) => !broadcast || chat.key === key;
     entries.push(await makeEntry({ kind: 'text', text, tags, tagging, richText, continuation: own(continuedChat) ? continuation : undefined,
-      outbound: broadcast ? { ...outbound, broadcast } : outbound, replyTo: replyView && own(quoted) ? replyView.id : undefined }));
+      outbound: broadcast ? { ...outbound, broadcast } : outbound, replyTo: replyView && chat.key === quoted ? replyView.id : undefined }));
   }
   return entries;
 }

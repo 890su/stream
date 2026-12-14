@@ -462,7 +462,6 @@ body:has(#task-screen:not([hidden])) #people-row { display: none; }
 /* «≡» in the head of a task's conversation (cardtalk.js): unfolds every cut. */
 
 /* «Ответить» under someone's message in the task card. */
-.talk-reply { align-self: flex-start; padding: 0 6px; font-size: var(--fs-sm); }
 
 /* The card's tiles (2026-12-06): «Комментарии» first, then one tile per person — their whole chat. Each tile shows its
    channel; the chosen look marks the selection. */

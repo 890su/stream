@@ -12,7 +12,7 @@ export function messageDirection(event: JournalEvent): MessageDirection {
   if (phone?.direction === 'unknown') return 'unknown';
   if (phone) return phone.direction === 'out' ? 'outgoing' : 'incoming';
   if (event.author !== 'me') return 'incoming';
-  return data.telegram || data.viber || data.whatsapp || data.outbound ? 'outgoing' : 'note';
+  return data.telegram || data.viber || data.whatsapp || data.email || data.outbound ? 'outgoing' : 'note';
 }
 
 export const hasForwardOrigin = (event: JournalEvent): boolean =>

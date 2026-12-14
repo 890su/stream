@@ -158,6 +158,12 @@ test('a box that refuses the login says so on «Система»; it can be remo
 test('the client side: a letter\'s chat, conversation, head and subject; addresses with marks; where a letter can go', () => {
   const incoming = mailEvent(letter(), account);
   assert.equal(conversationOf(incoming), 'mail:anna@client.example');
+  const same = chatOf(incoming);
+  const otherBox = { ...same, account: 'email_aaaa1111', message_id: undefined, subject: undefined };
+  assert.equal(outboundData(same, { event: incoming }, {}).in_reply_to, same.message_id);
+  const switched = outboundData(otherBox, { event: incoming }, {}, { subject: 'Другая тема' });
+  assert.equal(switched.in_reply_to, undefined);
+  assert.equal(switched.subject, 'Другая тема');
   assert.equal(sourceKey(incoming), 'email');
   assert.equal(messengerLabel(incoming).head, 'Почта · Анна <anna@client.example> · «Заявка на роутер»');
   assert.equal(mailSubject({ subject: 'Re: Заявка' }), 'Re: Заявка', 'never «Re: Re:»');

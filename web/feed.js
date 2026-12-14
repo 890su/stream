@@ -24,6 +24,7 @@ import { holdRender } from './holdrender.js';
 import { dayKey, dayLabel } from './days.js';
 import { conversations } from './conversations.js';
 import { seriesHeads } from './chathead.js';
+import { personThreads } from './personthreads.js';
 import { waitingCount } from './queue.js';
 import { convFilter } from './convfilter.js';
 import { reviewDue } from './dayreview.js';
@@ -52,7 +53,7 @@ export function setupFeed({ notify, onQueue, limits, onRender = () => {}, onOpen
   let visibleList = [];
   let tagFilter = new Set(); // messages carrying every selected tag (drawer.js)
   let sourceFilter = null; // 'me' | 'telegram:by' | 'phone' | 'system'… (drawer.js)
-  let chatScope = (list) => list; // the open conversation's messages of the chosen chat only (chatview.js)
+  let currentKeys = new Set();
   let noteMode = 'all'; // «Заметки N» of the open conversation: all · only · none (notes.js)
   let conversationKey = null; // the open conversation (Чат) or the contact filter (Задачи, Лента) — chatview.js
   let taskHead = null; // the name, count and menu of the open list of Задачи, for the top bar (viewswitch.js)
@@ -142,7 +143,7 @@ export function setupFeed({ notify, onQueue, limits, onRender = () => {}, onOpen
     const inSource = (view) => !sourceFilter || sourceKey(view.event) === sourceFilter;
     // Deleted messages stay in the queue's input: a read mark on one still covers what came before it (queue.js).
     const forQueue = projected.filter((view) => showArchive || (!view.archived && !inArchivedTopic(view)));
-    const inConversation = (view) => !conversationKey || convKeys.get(view.id) === conversationKey;
+    const inConversation = (view) => !conversationKey || currentKeys.has(convKeys.get(view.id));
     // Лента: context-only messages and all-finished tasks show with «Завершённые».
     const finished = (view) => view.taskIds.length ? view.taskIds.every((id) => !isOpen(tasksById.get(id) ?? { status: 'todo' })) : view.conversationOnly;
     // The queue moves with the clock (snoozes, quiet days): rebuilt once a minute, or when the journal, the queue
@@ -150,11 +151,13 @@ export function setupFeed({ notify, onQueue, limits, onRender = () => {}, onOpen
     const convStamp = [Math.floor(now.getTime() / 60_000), showArchive];
     if (convCache.model !== model || convCache.config !== queueConfig() || convCache.stamp?.join() !== convStamp.join()) {
       convCache = { model, config: queueConfig(), stamp: convStamp, list: conversations(forQueue, taskList, { now, config: { ...queueConfig(), ai_off: aiOff }, keys: convKeys, questions: asked, proposals }) };
+      convCache.threads = personThreads(convCache.list, peopleList);
     }
     convList = convCache.list;
-    current = conversationKey ? convList.find((item) => item.key === conversationKey) ?? null : null;
+    current = conversationKey ? convCache.threads.byKey.get(conversationKey) ?? null : null;
+    currentKeys = new Set(current?.parts?.map((part) => part.key) ?? [conversationKey]);
     const inside = mode === 'conversations' && Boolean(conversationKey);
-    const visible = inside ? showNotes(chatScope(kept.filter(inConversation), current), noteMode)
+    const visible = inside ? showNotes(kept.filter(inConversation), noteMode)
       : kept.filter((view) => tagged(view) && inSource(view) && inConversation(view) && (showDone || !finished(view)));
     visibleList = visible;
     onQueue({ total: queued.length, failed: queued.filter((entry) => entry.error).length });
@@ -212,7 +215,7 @@ export function setupFeed({ notify, onQueue, limits, onRender = () => {}, onOpen
     const filtered = Boolean((mode === 'feed' && sourceFilter) || tagFilter.size || conversationKey);
     if (atQueue()) {
       // The conversations of the group chosen in the left panel, the newest on top (queuehome.js, convfilter.js).
-      children.push(...home.nodes({ conversations: convList, filter: convFilter.get(), tags: [...tagFilter], counterparties: counterpartyList, questions: asked,
+      children.push(...home.nodes({ conversations: convCache.threads.list, filter: convFilter.get(), tags: [...tagFilter], counterparties: counterpartyList, questions: asked,
         reminders: dueReminders(projected, { tags: [...tagFilter], now }), now,
         review: dueReviews(now) }));
     } else if (mode === 'now') {
@@ -357,7 +360,7 @@ export function setupFeed({ notify, onQueue, limits, onRender = () => {}, onOpen
   const taskMatches = () => byMessages; // the project, people and counterparty are the view's (viewstate.js)
   const byMessages = (task) => (!conversationKey && !tagFilter.size) || task.messages.some((id) => {
     const view = views.get(id);
-    return view && !view.deleted && (!conversationKey || convKeys.get(id) === conversationKey) && [...tagFilter].every((tag) => view.tags.includes(tag));
+    return view && !view.deleted && (!conversationKey || currentKeys.has(convKeys.get(id))) && [...tagFilter].every((tag) => view.tags.includes(tag));
   });
   // A project in Задачи (null — back to the lists).
   function setProject(id) { quick?.reset?.(); if (id) viewStore.replace({ when: 'all', whose: 'all', where: { project: id } }); else viewStore.reset(); return render({ top: true, quiet: true }); }
@@ -386,8 +389,8 @@ export function setupFeed({ notify, onQueue, limits, onRender = () => {}, onOpen
 
   return { review: (day) => reviewsAll.get(day) ?? null, partReview: (part, day) => partsAll.get(`${part}|${day}`) ?? null, listHead: () => (mode === 'tasks' ? (taskHead?.live ? taskHead.live() : taskHead) : mode === 'notes' ? notesList.head() : null), noteFilter: notesList.show, noteSelection: notesList.selection, keyOf: (id) => convKeys.get(id), pulseCount: pulseTotal, refresh, loadOlder, hasOlder, render: draw, receive, jump, setShowArchive, setTagFilter, tagFilter: () => [...tagFilter], setMode, mode: () => mode, taskViews, setTaskFilter, taskFilter, taskFilters: () => taskFilters, taskMatches,
     task: (id) => taskList.find((task) => task.id === id),
-    needsRefresh, openConversation, noteMode: () => noteMode, setNoteMode, setChatScope: (fn) => { chatScope = fn; }, conversation: () => current, queueConfig, conversationKey: () => conversationKey, conversations: () => convList,
-    questions: () => asked, proposals: () => proposalList, rechecks: (taskId) => rechecks.get(taskId) ?? [], waitingCount: () => waitingCount(convList) + (dueReminders(viewList) ? 1 : 0),
+    needsRefresh, openConversation, noteMode: () => noteMode, setNoteMode, chatList: () => convCache.threads?.list ?? [], conversation: () => current, queueConfig, conversationKey: () => conversationKey, conversations: () => convList,
+    questions: () => asked, proposals: () => proposalList, rechecks: (taskId) => rechecks.get(taskId) ?? [], waitingCount: () => waitingCount(convCache.threads?.list ?? []) + (dueReminders(viewList) ? 1 : 0),
     setSourceFilter, sourceFilter: () => sourceFilter, tasks: () => taskList,
     projects: () => projectList, project: currentProject, setProject, people: () => peopleList, counterparties: () => counterpartyList, contexts: () => contextsAll, goals: () => goalsAll, filters: () => filtersAll, goal: currentGoal, knownTags: () => [...new Set(taskList.flatMap((task) => task.tags ?? []))].sort((a, b) => a.localeCompare(b, 'ru')),
     setShowDone, showDone: () => showDone,

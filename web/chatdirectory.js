@@ -34,11 +34,12 @@ function chatRows({ state, readChats, onConversation }) {
     const items = sidebarChats(conversations, group, tags, search.value);
     const limit = state.chatShown ?? PAGE;
     const rows = items.slice(0, limit).map((item) => {
+      const selected = current === item.key || item.parts?.some((part) => part.key === current);
       const count = item.queue?.unread ?? 0;
-      const row = node('button', 'drawer-contact sidebar-chat' + (count ? ' unread' : '') + (current === item.key ? ' on' : ''));
+      const row = node('button', 'drawer-contact sidebar-chat' + (count ? ' unread' : '') + (selected ? ' on' : ''));
       row.type = 'button';
       row.dataset.chatKey = item.key;
-      if (current === item.key) row.setAttribute('aria-current', 'true');
+      if (selected) row.setAttribute('aria-current', 'true');
       const last = item.views.at(-1);
       const head = node('span', 'sidebar-chat-head');
       head.append(channelBadge(channelInfo(last.event), undefined, 17), node('span', 'drawer-title', item.title));
@@ -48,7 +49,7 @@ function chatRows({ state, readChats, onConversation }) {
         head.append(badge);
       }
       row.append(head, node('span', 'drawer-preview', snippet(last)));
-      row.onclick = () => onConversation(item.key);
+      row.onclick = () => onConversation(selected ? current : item.key);
       return row;
     });
     if (!rows.length) rows.push(node('p', 'drawer-empty', search.value ? 'Чаты не найдены' : 'В этой группе нет чатов'));

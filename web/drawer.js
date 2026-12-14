@@ -226,7 +226,7 @@ export function setupDrawer({ feed, onContact, onTask = () => {}, onPerson = () 
     }));
   }
 
-  const groupNodes = () => convGroupNodes({ conversations: feed.conversations(), views: feed.views(), tags: feed.tagFilter(), active: convFilter.get(),
+  const groupNodes = () => convGroupNodes({ conversations: feed.chatList(), views: feed.views(), tags: feed.tagFilter(), active: convFilter.get(),
     onPick: (id) => { showGroup(id); leaveFor(() => onGroups()); } });
 
   function render() {
@@ -239,7 +239,7 @@ export function setupDrawer({ feed, onContact, onTask = () => {}, onPerson = () 
       bodies.conversations.replaceChildren(...groupNodes());
       const known = new Map(feed.conversations().map((item) => [item.key, item]));
       bodies.conversations.append(...chatDirectoryNodes({ people: feed.people(), conversations: feed.conversations(), counterparties: feed.counterparties(), state: contactsState,
-        readChats: () => ({ conversations: feed.conversations(), group: convFilter.get(), tags: feed.tagFilter(), current: feed.conversationKey() }),
+        readChats: () => ({ conversations: feed.chatList(), group: convFilter.get(), tags: feed.tagFilter(), current: feed.conversationKey() }),
         pinned: favourites(pinned()).map((item) => ({ ...item, last: known.get(item.key)?.last ?? null })),
         search: (query) => searchConversations(feed.conversations(), query),
         onConversation: (key) => leaveFor(() => onContact(key)),

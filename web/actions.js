@@ -1,5 +1,4 @@
-// Message actions: a tap opens the action panel; a long press (or Ctrl/Shift+click) selects messages for bulk
-// actions (select.js). Right click and the menu key also open the panel.
+// Message actions from tap, right click or long press in chats. Elsewhere holding starts bulk selection.
 import { backStack } from './backclose.js';
 import { isNote } from './notes.js';
 
@@ -12,12 +11,12 @@ export const inChat = (view) => Boolean(view.event.payload?.data?.telegram || vi
   || view.event.payload?.data?.outbound || view.event.kind === 'call' || view.event.kind === 'sms');
 
 // The shared message menu; bulk linking and archiving are independent of these commands.
-export function messageActionOps(view, { hasNext = false } = {}) {
+export function messageActionOps(view, { hasNext = false, chat = false } = {}) {
   const data = view.event.payload?.data ?? {};
   const external = data.telegram ?? data.viber ?? data.whatsapp;
   const editable = !['call', 'sms'].includes(view.event.kind) && !(external && view.event.author !== 'me') && !data.outbound;
   return ['reply', ...(editable ? ['edit'] : []), ...(view.event.kind !== 'system' ? ['forward'] : []),
-    ...(isNote(view) ? ['note-open'] : []), 'quick-task', 'copy', ...(hasNext ? ['unlink-next'] : []), 'delete'];
+    ...(isNote(view) ? ['note-open'] : []), 'quick-task', 'copy', ...(hasNext ? ['unlink-next'] : []), ...(chat ? ['select'] : []), 'delete'];
 }
 
 export function setupActions({ list, getView, onAction }) {
@@ -43,12 +42,15 @@ export function setupActions({ list, getView, onAction }) {
     panel.style.transform = `translate(${Math.round(x)}px, ${Math.round(Math.max(top, y))}px)`;
   }
 
+  const inThread = (bubble) => Boolean(bubble.closest('.card-talk[role="region"], .in-chat #messages'));
+
   function open(bubble) {
     const view = getView(bubble.dataset.id);
     if (!view) return;
     close();
     selected = bubble;
-    const ops = new Set(messageActionOps(view, { hasNext: bubble.dataset.next !== undefined }));
+    const ops = new Set(messageActionOps(view, { hasNext: bubble.dataset.next !== undefined, chat: inThread(bubble) }));
+    panel.classList.toggle('chat-actions', ops.has('select'));
     for (const button of panel.querySelectorAll('[data-op]')) button.hidden = !ops.has(button.dataset.op);
     layer.hidden = false;
     panel.hidden = false;
@@ -90,9 +92,18 @@ export function setupActions({ list, getView, onAction }) {
     lastPointer = event.pointerType;
     fingerDown = event.pointerType !== 'mouse';
     const bubble = bubbleOf(event.target);
-    if (!bubble || event.pointerType === 'mouse' || isControl(event.target)) return;
+    if (!bubble || event.pointerType === 'mouse') return;
+    // Touch hit testing can target the sender button even on the first text line.
+    if (isControl(event.target) && !(inThread(bubble) && event.target.closest('[data-chat-open]'))) return;
     gesture = { x: event.clientX, y: event.clientY,
-      timer: setTimeout(() => { swallowNextClick(); gesture = undefined; const view = viewOf(bubble); if (view) { navigator.vibrate?.(15); onAction('select', view); } }, LONG_PRESS_MS) };
+      timer: setTimeout(() => {
+        gesture = undefined;
+        if (!bubble.isConnected) return;
+        swallowNextClick();
+        if (inThread(bubble) && !selecting()) { open(bubble); return; }
+        const view = viewOf(bubble);
+        if (view) { navigator.vibrate?.(15); onAction(selecting() ? 'toggle' : 'select', view); }
+      }, LONG_PRESS_MS) };
   });
   // Moving the finger means scrolling, not a long press.
   list.addEventListener('pointermove', (event) => {
@@ -133,7 +144,7 @@ export function setupActions({ list, getView, onAction }) {
     const bubble = bubbleOf(event.target);
     if (!bubble) return;
     event.preventDefault();
-    if (lastPointer !== 'mouse') return; // on touch a long press selects; the browser menu stays closed
+    if (lastPointer !== 'mouse') return; // touch uses the hold timer
     if (selected !== bubble) open(bubble);
   });
   list.addEventListener('keydown', (event) => {

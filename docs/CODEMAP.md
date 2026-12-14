@@ -158,6 +158,8 @@ the device (`web/projection.js`, `web/taskfold.js`, `web/conversations.js`) — 
 | `focus.js` | pure: one task of mine in work (`inWork`, `isMineToDo`), «▶ В работу» / «Пауза» changes with `resume_note` (`startWork`, `pauseWork`, `resumeNoteOf`), `workedMinutes` from the status history |
 | `contacts.js` | pure: the directory (mirror of `src/contacts/fold.ts`), `markCounterparties` (titles for rows) |
 | `conversationkey.js` | shared, original channel key of one event before conversation splitting and note links, `conversationOf` |
+| `personthreads.js` | Group unambiguous private chats for both lists. Resolve original keys to full history and derive separate anchors for read, archive, snooze and undo. Covered by `test/personthreads.test.ts` |
+| `channelpicker.js` | Concrete recipient routes, local preference per contact, account and address selector for the open conversation. Uses existing phone channels, Telegram recipients and configured mailboxes. |
 | `contactlinks.js` | shared pure contact grouping, reversible decisions, duplicate evidence, chat ownership and direct message checks. Used by the server and PWA |
 | `contactdialog.js` | manual comparison, choice of main name, distinct pairs, private chat assignment from either side and undo. Opened from the directory, chat and person card |
 | `counterpartyline.js` | «Контрагент» / «Кто контрагент?» in task details: options, «+ Создать» by the hint, «+ Новый» (organization or address, side), linking the author with a job title |

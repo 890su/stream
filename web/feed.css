@@ -35,6 +35,9 @@
 }
 .action-panel button:hover, .action-panel button:focus-visible, .action-panel button:active { background: var(--press); }
 .action-panel .danger { color: var(--danger); }
+@media (max-width: 500px) {
+  .action-panel.chat-actions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); width: min(300px, calc(100vw - 16px)); }
+}
 
 .context-bar { display: flex; align-items: center; gap: 10px; padding: 4px 4px 4px 14px; border-bottom: 1px solid var(--line); }
 .context-icon { flex: none; color: var(--link); }
@@ -350,6 +353,23 @@ body.picking #feed-list .burst > .bubble { box-shadow: inset 0 0 0 2px color-mix
 #people-row .person-tile-body { display: flex; align-items: center; min-width: 0; min-height: 32px; padding-right: 8px; text-align: start; }
 #people-row .person-tile-icon { width: 30px; height: 32px; }
 /* The line with more than one tile has a grip: pulled up (or tapped) it spreads, one person per row (peoplespread.js). */
+/* One personal route over the draft, with the full address in the picker. */
+.channel-trigger { display: flex; align-items: center; gap: 7px; max-width: min(100%, 78vw); flex: none; min-height: 36px; border: 1px solid var(--line); background: var(--panel); border-radius: 12px; color: var(--link); font-size: var(--fs-sm); padding: 5px 10px; }
+.channel-trigger .chan-label, .channel-option .chan-label { display: none; }
+.channel-trigger > span:nth-last-child(2) { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#channel-picker { width: min(420px, 94vw); max-height: 80dvh; overflow-y: auto; padding: 12px; border-radius: 18px; background: var(--panel); color: var(--bar-text); border: 1px solid var(--line); }
+#channel-picker header, .channel-option { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+#channel-picker h2 { font-size: var(--fs-lg); margin: 0 8px; }
+#channel-picker button { background: transparent; color: var(--link); border: none; min-height: 44px; padding: 8px; border-radius: 10px; }
+#channel-picker button:hover { background: var(--pill); }
+#channel-picker .channel-option button:first-child { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; text-align: left; font-weight: 500; color: inherit; }
+#channel-picker .channel-option button:first-child[aria-pressed=true] { background: var(--bubble); color: var(--bubble-text); }
+.channel-option + .channel-option { margin-top: 3px; }
+.channel-option button > span:nth-last-of-type(1) { flex: 1; overflow-wrap: anywhere; }
+.channel-option small, #channel-picker p { display: block; color: var(--muted); font-size: var(--fs-sm); margin-top: 3px; font-weight: 400; }
+#channel-picker p { margin: 10px 8px 4px; }
+.channel-star { min-width: 44px; font-size: 23px; }
+.channel-star[aria-pressed=false] { opacity: .65; }
 #people-row { position: relative; padding-top: 9px; touch-action: pan-x; }
 #people-row .people-cloud { touch-action: pan-x; }
 #people-row .people-grip { position: absolute; top: 2px; left: calc(50% - 18px); width: 36px; height: 4px; margin: 0; padding: 0; border: 0; border-radius: 2px; background: var(--line); cursor: grab; }
