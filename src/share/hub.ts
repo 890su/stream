@@ -7,7 +7,7 @@ import type { JournalStore } from '../store/store.ts';
 import type { LiveFeed } from '../server/live.ts';
 import { worksConfig } from '../config.ts';
 import { splitChange } from './split.ts';
-import { userAuthor, viewFor } from './view.ts';
+import { userAuthor, userParty, viewFor } from './view.ts';
 import { commentNotices, taskNotices, type Notice } from './notices.ts';
 // @ts-expect-error The same buildless fold runs on both sides.
 import { foldTasks, sharedWith } from '../../web/taskfold.js';
@@ -176,13 +176,26 @@ export class ShareHub {
     const keeper = this.#deps.space(given.keeper)!;
     const kept = own.store.getEvent(event.id) ?? null;
     if (keeper.store.getEvent(event.id)) return { event: kept }; // a retry: the answer was lost, the change was not
-    const { shared, personal } = splitChange({ change, task: this.#task(keeper, given.id)!, user, types: this.#types(keeper), own: this.#types(own) });
+    const task = this.#task(keeper, given.id)!;
+    const { shared, personal } = splitChange({ change, task, user, types: this.#types(keeper), own: this.#types(own) });
+    if (shared) this.#firstTakes(user, task, shared);
     const { received_at: _at, ...base } = event;
     const part = (author: string, task: Any): JournalEvent => ({ ...base, author, reply_to: null, topic_hint: null, payload: { ref: event.payload.ref!, data: { task: { op: 'update', ...task } } } });
     // The personal part first: if the second write fails, the retry finds no shared part and writes it.
     const saved = personal ? kept ?? this.#append(own, part('me', personal)) : null;
     if (shared) this.#append(keeper, part(userAuthor(user), shared));
     return { event: saved };
+  }
+  // «Кто первый» (tasks app design, stage 3): the first who accepts takes the task, in this same write — the journal is one process, so a
+  // second acceptance finds the first and gets 409; the others lose it with «взял <name>».
+  #firstTakes(user: string, task: Any, shared: Any): void {
+    if (task.share?.mode !== 'first' || !(shared.share_set as Any[] | undefined)?.some((item) => item.user === user && item.state === 'accepted')) return;
+    const people = task.share.people as Any[];
+    const taken = people.find((item) => item.user !== user && item.state === 'accepted');
+    if (taken) throw new HttpError(409, `Уже взял ${this.#deps.nameOf(taken.user)}`);
+    const reason = `взял ${this.#deps.nameOf(user)}`.slice(0, 500);
+    shared.share_set = [...shared.share_set, ...people.filter((item) => item.user !== user && item.state === 'offered').map((item) => ({ user: item.user, state: 'revoked', reason }))];
+    shared.roles = { ...shared.roles, executors: [userParty(user)] };
   }
   #comment(user: string, own: Space, given: Given, event: JournalEvent): { event: null } {
     const keeper = this.#deps.space(given.keeper)!;

@@ -1353,7 +1353,7 @@
                   "required": ["mode"],
                   "description": "The task is given to people of the tasks app (CONCEPT.md 2.16): how, and what of the client they see - only what the giver ticked.",
                   "properties": {
-                    "mode": { "enum": ["one"] },
+                    "mode": { "enum": ["one", "first", "together"], "description": "one - one person; first - offered to several, the first who accepts takes it; together - several do one task." },
                     "client": {
                       "type": ["object", "null"],
                       "additionalProperties": false,

@@ -19,7 +19,8 @@ export function taskNotices({ before, after, actor, keeper, nameOf, zoneOf }: { 
     if (person.state === previous) continue;
     const name = nameOf(person.user);
     if (person.state === 'offered') tell(person.user, `${nameOf(keeper)}: новая задача`);
-    if (person.state === 'revoked' && previous) tell(person.user, 'Задачу забрали');
+    // «Кто первый»: the others are told who took it (the reason the server wrote, hub.ts).
+    if (person.state === 'revoked' && previous) tell(person.user, person.reason ? `Задачу ${person.reason}` : 'Задачу забрали');
     if (person.state === 'accepted') tell(keeper, `${name}: принято`);
     if (person.state === 'declined') tell(keeper, `${name}: отказ`, person.reason ? `${after.title} — ${person.reason}` : after.title);
   }

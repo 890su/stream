@@ -437,7 +437,8 @@ async function main() {
     openGiveSheet(task, { people: user ? people.filter((person) => person.id === user) : people, types: feed.workTypes(), notes, messages: views.filter((view) => !isNote(view) && !view.deleted && !view.event.payload?.data?.comment).length,
       client: clientFacts({ counterparty, person: author }), myName: sharedData().name, notify,
       saveName: async (name) => { await system.call('/api/people/owner', { method: 'PUT', body: JSON.stringify({ name }) }); await refreshShared(); },
-      save: (change) => composer.queue(makeTaskChange(task.id, change)).then(() => true, (error) => { notify(error.message); return false; }) });
+      save: (change) => composer.queue(makeTaskChange(task.id, change)).then(() => true, (error) => { notify(error.message); return false; }),
+      saveNew: (change) => composer.queue(makeTaskChange(crypto.randomUUID(), change)).then(() => true, (error) => { notify(error.message); return false; }) });
   };
   taskQuick = quick = createTaskQuick({ queue: composer.queue, notify, config, current: () => inWork(feed.tasks()).current,
     onHold: (task) => openTaskSheet(task, { feed, quick, onWork: (item) => works.open(item), openConversation: (key) => goView?.('conversations', key) }) });

@@ -34,11 +34,36 @@ export function prepareChange(task, change) {
 }
 export const refusedText = (refused) => (refused.includes('отмену') ? 'Отменить может тот, кто поручил. Вы можете отказаться от задачи' : `Меняет тот, кто поручил: ${[...new Set(refused)].join(', ')}`);
 
-// «Поручить»: what is written into my task. `client` — what of the client the person sees, or null.
-export function giveChange(task, user, client = null) {
-  const before = sharedWith(task).filter((item) => item.user !== user).map((item) => ({ user: item.user, state: 'revoked' }));
-  return { op: 'update', share: { mode: 'one', client }, share_set: [...before, { user, state: 'offered' }], roles: { executors: [`user:${user}`], controller: 'me' },
+// How a task is given to several (tasks app design, stage 3): «Кто первый» — the first who accepts takes it, the others lose it;
+// «Вместе» — one task, its items and works shared, «Готово» by anyone; «Каждому своя» — a copy for each (`eachCopy`).
+export const GIVE_MODES = { first: 'Кто первый', together: 'Вместе', each: 'Каждому своя' };
+
+// «Поручить»: what is written into my task. `users` — one id or several; `client` — what of the client they see, or null; `mode` —
+// 'first' or 'together' for several (one person is always 'one').
+export function giveChange(task, users, client = null, mode = 'first') {
+  const list = [].concat(users);
+  const how = list.length > 1 ? mode : 'one';
+  const before = sharedWith(task).filter((item) => !list.includes(item.user)).map((item) => ({ user: item.user, state: 'revoked' }));
+  // «Кто первый»: nobody does it until someone takes it (the server names them then).
+  const executors = how === 'first' ? [] : list.map((user) => `user:${user}`);
+  return { op: 'update', share: { mode: how, client }, share_set: [...before, ...list.map((user) => ({ user, state: 'offered' }))], roles: { executors, controller: 'me' },
     ...(['inbox', 'doing', 'deferred', 'waiting'].includes(task.status) ? { status: 'todo' } : {}) };
+}
+
+// «Каждому своя»: a new task like `task` given to `user` alone — what the person needs to do it, not my planning of it.
+export function eachCopy(task, user, client = null, newId = () => crypto.randomUUID()) {
+  return { op: 'create', title: task.title, status: 'todo', ...(task.note ? { note: task.note } : {}), ...(task.due ? { due: task.due } : {}),
+    ...(task.project ? { project: task.project, section: task.section ?? null } : {}), ...(task.priority ? { priority: task.priority } : {}),
+    ...(task.counterparty ? { counterparty: task.counterparty } : {}),
+    ...(task.items?.length ? { items_add: task.items.map(({ text }) => ({ id: newId(), text })) } : {}),
+    roles: { author: 'me', responsible: 'me', executors: [`user:${user}`], controller: 'me' },
+    share: { mode: 'one', client }, share_set: [{ user, state: 'offered' }] };
+}
+// «Забрать» from one of several: the others keep it; the last one taken back returns it to me.
+export function takeBackOne(task, user) {
+  const left = sharedWith(task).filter((item) => item.user !== user);
+  if (!left.length) return takeBackChange(task);
+  return { op: 'update', share_set: [{ user, state: 'revoked' }], roles: { executors: (task.roles?.executors ?? []).filter((party) => party !== `user:${user}`) } };
 }
 export const takeBackChange = (task) => ({ op: 'update', share_set: sharedWith(task).map(({ user }) => ({ user, state: 'revoked' })), roles: { executors: ['me'], controller: null } });
 export const answerChange = (me, state, reason = '') => ({ op: 'update', share_set: [{ user: me, state, ...(reason.trim() ? { reason: reason.trim().slice(0, 500) } : {}) }] });
@@ -48,6 +73,13 @@ const STATES = { offered: 'ждёт ответа', accepted: 'принято', d
 export function sharePart(task) {
   if (task.given) return `от: ${userOf(task.given.keeper)}${task.given.state === 'offered' ? ' · новая' : ''}`;
   const people = (task.share?.people ?? []).filter((item) => item.state !== 'revoked');
+  const open = people.filter((item) => ['offered', 'accepted'].includes(item.state));
+  // Several: «Анна, Пётр · кто первый», «Анна, Пётр · вместе, принято 1».
+  if (open.length > 1) {
+    const names = open.map((item) => userOf(item.user)).join(', ');
+    const took = open.filter((item) => item.state === 'accepted').length;
+    return task.share.mode === 'first' ? `${names} · кто первый` : `${names} · вместе${took ? `, принято ${took}` : ''}`;
+  }
   const last = people.find((item) => item.state !== 'declined') ?? people.at(-1);
   // A refusal says something until the task is dealt with: given on, or taken up.
   return last && (last.state !== 'declined' || task.status === 'inbox') ? `${userOf(last.user)} · ${STATES[last.state]}` : null;

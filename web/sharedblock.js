@@ -3,7 +3,7 @@
 import { icon } from './icons.js';
 import { contactLinks } from './taskcard.js';
 import { isOpen } from './taskfold.js';
-import { answerChange, commentsShared, giving, setCommentsShared, takeBackChange, userOf, watchersOf } from './given.js';
+import { answerChange, commentsShared, giving, setCommentsShared, takeBackChange, takeBackOne, userOf, watchersOf } from './given.js';
 import { openDeclineSheet } from './givesheet.js';
 import { sharedData } from './sharedstore.js';
 
@@ -18,6 +18,10 @@ export function sharedBlock(task, { save, notify }) {
   if (task.given) {
     const { keeper, state, client } = task.given;
     box.append(element('p', 'shared-who', `Поручение от: ${userOf(keeper)}`));
+    // Given to several (stage 3): «кто первый» says how many more may take it, «вместе» — with whom.
+    if (task.given.mode === 'first' && state === 'offered' && task.given.others) box.append(element('p', 'hint', `Предложено ещё ${task.given.others} — возьмёт первый, кто примет`));
+    const along = (task.roles?.executors ?? []).filter((party) => party.startsWith('user:'));
+    if (task.given.mode === 'together' && along.length) box.append(element('p', 'hint', `Вместе с: ${along.map((party) => userOf(party.slice(5))).join(', ')}`));
     if (client) {
       if (client.name) box.append(element('p', 'shared-client', `Клиент: ${client.name}`));
       const links = element('div', 'card-contacts');
@@ -43,7 +47,7 @@ export function sharedBlock(task, { save, notify }) {
   for (const person of people) {
     const row = element('div', 'shared-person');
     row.append(element('span', 'shared-who', userOf(person.user)), element('span', `shared-state ${person.state}`, ANSWERS[person.state] + (person.reason ? `: ${person.reason}` : '')));
-    if (open && person.state !== 'declined') row.append(button('link-button', 'Забрать', () => { if (confirm(`Забрать задачу? ${userOf(person.user)} больше не увидит её.`)) void save(takeBackChange(task)); }));
+    if (open && person.state !== 'declined') row.append(button('link-button', 'Забрать', () => { if (confirm(`Забрать задачу? ${userOf(person.user)} больше не увидит её.`)) void save(people.length > 1 ? takeBackOne(task, person.user) : takeBackChange(task)); }));
     box.append(row);
   }
   if (task.status === 'review' && task.roles?.controller === 'me' && watchersOf(task).length) {

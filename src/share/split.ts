@@ -53,6 +53,13 @@ export function splitChange({ change, task, user, types, own }: { change: Any; t
   delete shared.share_set;
   if (answer.length && (answer.length > 1 || answer[0]!.user !== user || !['accepted', 'declined'].includes(answer[0]!.state))) refuse('Ответить можно только за себя');
   if (answer[0]?.state === 'declined') {
+    const said = { user, state: 'declined', ...(answer[0].reason ? { reason: String(answer[0].reason) } : {}) };
+    // Given to several: the others keep it; it goes back to the keeper only when nobody is left.
+    const left = (task.share.people as Any[]).filter((item) => item.user !== user && ['offered', 'accepted'].includes(item.state));
+    if (task.share.mode !== 'one' && left.length) {
+      const executors = ((task.roles?.executors ?? []) as string[]).filter((party) => party !== mine);
+      return { shared: { share_set: [said], roles: { executors } }, personal: null };
+    }
     // The work goes back to the keeper, into their «Входящие».
     return { shared: { share_set: [{ user, state: 'declined', ...(answer[0].reason ? { reason: String(answer[0].reason) } : {}) }], roles: { executors: ['me'], controller: null }, status: 'inbox' }, personal: null };
   }

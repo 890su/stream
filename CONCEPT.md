@@ -1033,6 +1033,10 @@ screens and the five stages: `docs/plans/2026-12-14-tasks-app-design.md`.
 - **Giving.** «Поручить» shows what the person will see and what not; the client's name, number and address go only when ticked. The
   person accepts (planning it is accepting too) or declines with a reason, and it is back in my «Входящие». Their «Готово» is «на
   проверке» while I control it. The title, the description and the term are the giver's. It works both ways: a person gives to the owner.
+- **Several people** (stage 3, 2026-12-15). «Поручить» takes several people and then the way: «Кто первый» — all see it, the first who
+  accepts takes it (a second acceptance gets «уже взял …»), the others lose it with «взял Пётр»; «Вместе» — one task, items and works
+  shared, each answers for themselves, one refusing leaves it with the others; «Каждому своя» — a copy for each. «Забрать» takes it back
+  from one; the last one taken back returns it to me.
 - **Comments** of a shared task are seen by its people unless «Только мне» is chosen; everything written before stays private.
 - **Notifications** (Web Push) come to a closed app: given, answered, shown for checking, returned, a comment, a new term. In the quiet
   hours they wait for the morning. They name the person and the task, never the client.

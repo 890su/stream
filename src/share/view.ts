@@ -104,7 +104,9 @@ export function viewFor(input: ViewInput): Any | null {
     id: task.id, title: task.title, status: person.state === 'offered' ? 'inbox' : task.status, due: task.due ?? null, ...(task.note ? { note: task.note } : {}),
     items: task.items, works, ...(Object.keys(report).length ? { report } : {}), roles, assignee: 'me', filed: false, messages: [], ownerTitled: false,
     history: historyFor(task, person.since, works, input), createdBy: userAuthor(keeper), createdAt: person.since, updatedAt: task.updatedAt, ...(task.doneAt ? { doneAt: task.doneAt } : {}),
-    given: { keeper, state: person.state, at: person.at, client: task.share.client ?? null },
+    given: { keeper, state: person.state, at: person.at, client: task.share.client ?? null, mode: task.share.mode ?? 'one',
+      // «Кто первый»: how many more were offered it, without their names until someone takes it.
+      ...(task.share.mode === 'first' ? { others: (task.share.people as Any[]).filter((item) => item.user !== user && ['offered', 'accepted'].includes(item.state)).length } : {}) },
     // What was said before this person came was said to someone else.
     comments: input.comments.filter(({ event }) => event.ts >= person.since).map((item) => commentFor(item, input)).filter(Boolean),
   };
