@@ -1,7 +1,8 @@
 // The queue of conversations (CONCEPT.md §2.5, design 2026-11-25): «Новые» (unread), «Ждут решения» (the AI, an
-// unfinished verdict, a task day) and «Прочитанные». `waiting` means any of those sections. The archive is only 🗄,
-// a task of mine, or N quiet days (`queue.archive_read_days`, default 3, 0 = never). A reply without a task goes to
-// «Прочитанные». A new incoming brings an archived conversation back to «Новые»; a message of mine brings it back to
+// unfinished verdict, a task day) and «Прочитанные». `waiting` means any of those sections. The archive is only 🗄
+// or N quiet days (`queue.archive_read_days`, default 3, 0 = never); a task of mine reads its messages and settles what
+// the AI waited for, but leaves the conversation in «Прочитанные» (owner, 2026-12-15: «в архив — только вручную»).
+// A reply without a task goes to «Прочитанные». A new incoming brings an archived conversation back to «Новые»; a message of mine brings it back to
 // «Прочитанные». Unread is incoming after the later of my handling and the message time of the latest `read` mark
 // (the correction's own time is activity for the quiet-days clock only). Notes («me», a task's notes) are not
 // conversations and wait for nothing (§2.13). Pure — no DOM.
@@ -124,7 +125,7 @@ export function queueOf(conversation, { now = new Date(), config, owner = new Se
     const activity = lastActivity(conversation, all, now, back);
     const days = config.queue.archive_read_days ?? 3;
     const quiet = days !== 0 && activity && now.getTime() - time(activity) >= days * DAY;
-    const notCleared = (last && time(last) > cleared) || Boolean(back);
+    const notCleared = (last && time(last) > archivedAt(views)) || Boolean(back);
     if (notCleared && activity && time(activity) >= start && !quiet) {
       section = 'read';
       moment = activity;
@@ -217,7 +218,15 @@ export function openAiItems(conversation, ai) {
   ];
 }
 
-// When the owner last took the conversation out by a mark: the archive mark, a task of mine taking its messages.
+// When the owner last put the conversation into the archive by hand (🗄): only that takes it out of «Прочитанные».
+function archivedAt(views) {
+  let at = -Infinity;
+  for (const view of views) if (view.answered && view.answeredAt) at = Math.max(at, time(view.answeredAt));
+  return at;
+}
+
+// When the owner last settled the conversation: the archive mark, a task of mine taking its messages (what the AI
+// waited for before that holds it no more).
 function clearedAt(conversation, views) {
   const ids = new Set(views.map((view) => view.id));
   let cleared = -Infinity;

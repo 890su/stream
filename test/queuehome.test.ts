@@ -59,7 +59,7 @@ const mark = (target: string, ts: string) => ({
   id: `h${++n}`, schema_version: 1, source: 'app', author: 'me', ts, kind: 'correction', payload: { ref: { type: 'event', id: target }, data: { op: 'answered' } },
 });
 
-// Names and texts are made up. Chats: 1 new (08:00), 2 new (08:30), 3 read (answered 07:10), 4 archived (06:00), 5 a task.
+// Names and texts are made up. Chats: 1 new (08:00), 2 new (08:30), 3 read (answered 07:10), 4 archived (06:00), 5 a task (read).
 function sample() {
   const archived = tg('4', '2026-11-18T06:00:00', 'd');
   const withTask = tg('5', '2026-11-18T05:00:00', 'e');
@@ -75,12 +75,13 @@ const keys = (list: any[], id: string) => filterConversations(list, id).map((ite
 
 test('the groups hold what they say and the newest message is on top; the counts match', () => {
   const list = sample();
-  assert.deepEqual(keys(list, 'all'), ['tg:2', 'tg:1', 'tg:3']); // without the archived 4 and 5
+  // Without the archived 4; chat 5 with my task stays read — only 🗄 archives (owner, 2026-12-15).
+  assert.deepEqual(keys(list, 'all'), ['tg:2', 'tg:1', 'tg:3', 'tg:5']);
   assert.deepEqual(keys(list, 'new'), ['tg:2', 'tg:1']);
-  assert.deepEqual(keys(list, 'read'), ['tg:3']);
+  assert.deepEqual(keys(list, 'read'), ['tg:3', 'tg:5']);
   assert.deepEqual(keys(list, 'tasks'), ['tg:5']);
-  assert.deepEqual(keys(list, 'archive'), ['tg:4', 'tg:5']); // the last handled first (06:30 before 05:20)
-  assert.deepEqual(filterCounts(list), { all: 3, new: 2, decide: 0, tasks: 1, read: 1, archive: 2 });
+  assert.deepEqual(keys(list, 'archive'), ['tg:4']);
+  assert.deepEqual(filterCounts(list), { all: 4, new: 2, decide: 0, tasks: 1, read: 2, archive: 1 });
   assert.equal(waitingCount(list), 2);
   assert.equal(convFilterId('nonsense'), 'all');
 });

@@ -56,7 +56,7 @@ test('order: the longest waiting first (top), the newest last; a new message mov
   assert.deepEqual(queueList(run([...events, tg('1', '2026-11-18T11:00:00', 'ещё')])).map((c: any) => c.key), ['tg:1', 'tg:2', 'tg:3']);
 });
 
-test('my reply, the archive mark or an owner task link close what came before; a later incoming waits again', () => {
+test('my reply, the archive mark or an owner task link close what came before; only 🗄 archives; a later incoming waits again', () => {
   const ask = tg('501', '2026-11-18T09:00:00', 'можно сегодня?');
   // A reply without a task is «Прочитанные», not the archive (decision 2026-11-25).
   assert.equal(queueOf([ask, mine('501', '2026-11-18T09:10:00', 'да')]).section, 'read');
@@ -65,7 +65,8 @@ test('my reply, the archive mark or an owner task link close what came before; a
   assert.deepEqual([again.section, again.waiting, again.moment], ['new', true, later.ts]);
   assert.equal(queueOf([ask, mark(ask.id, '2026-11-18T09:30:00', 'answered')]).section, null);
   const owned = change('t1', '2026-11-18T09:20:00', { op: 'create', title: 'Анна: приезд', status: 'todo', add: [ask.id] }, 'me');
-  assert.equal(queueOf([ask, owned]).section, null);
+  assert.equal(queueOf([ask, owned]).section, 'read', 'a task of mine reads the chat, the archive is only by hand (owner, 2026-12-15)');
+  assert.equal(queueOf([ask, owned]).unread, 0);
   const thanks = tg('501', '2026-11-18T10:30:00', 'спасибо');
   const filed = change('t2', '2026-11-18T10:31:00', { op: 'create', title: 'без дела', template: 'chatter', status: 'done', add: [thanks.id] });
   const chatter = queueOf([ask, owned, thanks, filed]);
@@ -130,9 +131,9 @@ test('messages before the queue started do not wait; one waiting long stays; an 
 test('«Вернуть» after a task made from the tile brings the conversation back: removed messages are not owner links', () => {
   const ask = tg('501', '2026-11-18T09:00:00', 'вопрос');
   const made = change('t1', '2026-11-18T09:10:00', { op: 'create', title: 'Задача', status: 'todo', add: [ask.id] }, 'me');
-  assert.equal(queueOf([ask, made]).waiting, false);
+  assert.equal(queueOf([ask, made]).section, 'read', 'a task of mine reads the message, the chat stays (owner, 2026-12-15)');
   const undo = change('t1', '2026-11-18T09:11:00', { op: 'update', status: 'cancelled', remove: [ask.id] }, 'me');
-  assert.equal(queueOf([ask, made, undo]).waiting, true);
+  assert.equal(queueOf([ask, made, undo]).section, 'new');
 });
 
 test('a group waits only for a message answering me or in my task', () => {
@@ -163,7 +164,8 @@ test('the archive: what waits for nothing, the last handled first; own notes sta
     mine('702', '2026-11-18T09:30:00', 'ок'),                          // a reply: «Прочитанные», not the archive
     change('t9', '2026-11-18T11:40:00', { op: 'create', title: 'Дело', status: 'todo', add: [c.id] }, 'me'),
   ];
-  assert.deepEqual(archiveList(run(events)).map((item: any) => item.key), ['tg:701', 'tg:703']);
+  assert.deepEqual(archiveList(run(events)).map((item: any) => item.key), ['tg:701'], 'a task of mine does not archive (owner, 2026-12-15)');
+  assert.equal(run(events).find((item: any) => item.key === 'tg:703').queue.section, 'read');
   assert.equal(run(events).find((item: any) => item.key === 'tg:702').queue.section, 'read');
   assert.equal(archiveList(run(events))[0].handledAt, '2026-11-18T11:50:00');
   const snoozed = [d, mark(d.id, '2026-11-18T11:55:00', 'snooze', { until: '2026-11-18T18:00:00' })];
@@ -189,8 +191,8 @@ test('unfinished: the other side waits for me and no task covers it — my reply
   assert.deepEqual(queue.pending, []);
   // The archive mark after the verdict takes it out.
   assert.equal(run([...base, mark(ok.id, '2026-11-18T10:20:00', 'answered')]).find((c: any) => c.key === 'tg:950').queue.waiting, false);
-  // A task made by me for its messages takes it out.
-  assert.equal(run([...base, change('tv', '2026-11-18T10:20:00', { op: 'create', title: 'Выезд', status: 'todo', add: [ask.id] }, 'me')]).find((c: any) => c.key === 'tg:950').queue.waiting, false);
+  // A task made by me for its messages settles it: «Прочитанные», not the archive (owner, 2026-12-15).
+  assert.equal(run([...base, change('tv', '2026-11-18T10:20:00', { op: 'create', title: 'Выезд', status: 'todo', add: [ask.id] }, 'me')]).find((c: any) => c.key === 'tg:950').queue.section, 'read');
   // A later verdict «finished» moves it to «Прочитанные», not the archive (decision 2026-11-25).
   const thanks = mine('950', '2026-11-18T10:30:00', 'до субботы');
   assert.equal(run([...base, thanks, verdict([thanks.id], thanks.id, '2026-11-18T10:33:00', null)]).find((c: any) => c.key === 'tg:950').queue.section, 'read');
@@ -212,11 +214,11 @@ test('an unconfirmed AI task keeps its conversation in the queue until ✓ or �
   assert.equal(run([ask, ok, made, change('tu', '2026-11-18T10:20:00', { status: 'cancelled' }, 'me')]).find((c: any) => c.key === 'tg:951').queue.section, 'read', '✕');
 });
 
-test('the archive or my task hides a conversation until its task day: on that day it waits again', () => {
+test('the archive hides a conversation until its task day, my task keeps it read; on that day it waits again', () => {
   const ask = tg('960', '2026-11-15T09:00:00', 'приедете в среду?');
   const made = change('td', '2026-11-15T09:05:00', { op: 'create', title: 'Выезд', status: 'todo', due: '2026-11-18', roles: { author: 'me', responsible: 'me', executors: ['me'] }, add: [ask.id] }, 'me');
   const before = run([ask, made], new Date('2026-11-17T20:00:00')).find((c: any) => c.key === 'tg:960').queue;
-  assert.equal(before.waiting, false, 'before the day it stays out');
+  assert.equal(before.section, 'read', 'before the day it is read, not archived (owner, 2026-12-15)');
   const onDay = run([ask, made], new Date('2026-11-18T08:00:00')).find((c: any) => c.key === 'tg:960').queue;
   assert.equal(onDay.waiting, true, 'on the task day it is back');
   assert.match(onDay.open, /Выезд/);
@@ -226,7 +228,7 @@ test('the archive or my task hides a conversation until its task day: on that da
   assert.equal(archived.waiting, false, 'handled on the day');
   // A finished task brings nothing back.
   const done = change('td', '2026-11-16T10:00:00', { status: 'done' }, 'me');
-  assert.equal(run([ask, made, done], new Date('2026-11-18T08:00:00')).find((c: any) => c.key === 'tg:960').queue.waiting, false);
+  assert.equal(run([ask, made, done], new Date('2026-11-18T08:00:00')).find((c: any) => c.key === 'tg:960').queue.section, 'read');
 });
 
 test('a planned start or a reminder is the task day too; without a day the archive waits for a new incoming', () => {
@@ -381,7 +383,7 @@ test('handled today: conversations out of the queue that I acted on today', () =
   const events = [...replied, ...quietToday, chatter, filed, decided, answer, snoozed, later, waiting, tasked, myTask, note];
   const list = run(events);
   assert.equal(list.find((c: any) => c.key === 'tg:992').queue.section, 'read', 'chatter on a closed record is not «Новые» (decision 2026-11-25)');
-  assert.equal(handledToday(list, now), 2, 'a reply and an answered question sit in «Прочитанные», not the archive (decision 2026-11-25); counted: my snooze and my task');
+  assert.equal(handledToday(list, now), 1, 'a reply, an answered question and my task sit in «Прочитанные», not the archive (decisions 2026-11-25, 2026-12-15); counted: my snooze');
   assert.equal(handledToday(list, new Date('2026-11-19T12:00:00')), 0, 'tomorrow nothing yet');
 });
 

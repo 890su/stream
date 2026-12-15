@@ -284,10 +284,12 @@ Opening the person shows their combined history. Reading and queue actions use e
   (the end of the queue), not to the archive. «ждёт меня» keeps its rules: in a group only a reply to me or a message
   of my task; an answered incoming call is not new, a missed or rejected one is; messages of closed records only are
   not new; «Я · мои записи» sits only in «Ждут решения». My outgoing call or SMS is a reply.
-  **The archive** only by my action — 🗄 (card head and swipe), a task of mine for the conversation — or by itself after
+  **The archive** only by my action — 🗄 (card head and swipe) — or by itself after
   N quiet days (default 3, set in the ⋮ settings dialog, 1–30, 0 = never; stored on the server like the triage mode):
   a read conversation with nothing new, nothing for me to decide, and no incoming, no message of mine and no mark of
-  mine for N days. The AI verdict «finished» no longer archives: it only moves a conversation from «Ждут решения» to
+  mine for N days. A task of mine for the conversation's messages reads them and settles what the AI waited for, but
+  leaves the conversation in «Прочитанные» (owner, 2026-12-15: «в архив — только когда я вручную»). The AI verdict
+  «finished» no longer archives: it only moves a conversation from «Ждут решения» to
   «Прочитанные». A new incoming brings it back from the archive into «Новые»; a message of mine brings it back into
   «Прочитанные», not into «Новые». A snooze (`snooze`) hides it until its time. **🗄 with an open AI decision asks first** («Перед архивом — решить»: for each pending item ✓ Оставить /
   ✕ Отказаться / Потом, and В архив / Отмена); «Потом» archives the conversation and leaves the item in «Задачи →
@@ -300,7 +302,7 @@ Opening the person shows their combined history. Reading and queue actions use e
   `registry/conversations.json`) waits for nobody — the history imported with the channels.
 - **The archive below the queue** (owner, 2026-11-21; below since the top-down order of the same day): under the
   queue's last section a folded «🗄 Архив» divider. Opened, it shows below itself the five conversations handled last
-  (archived by me, by a task of mine, or by the quiet-days rule; read before the queue
+  (archived by me or by the quiet-days rule; read before the queue
   started; snoozed — with «⏱ до …»); the latest handled stands nearest
   the divider, earlier ones lower. «Загрузить ещё» at the bottom, or scrolling on down, adds the next five (from older
   history when the loaded part runs out). A tile there says «разобрана <когда>» and has no ⏱ / ↥.
