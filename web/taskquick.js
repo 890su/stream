@@ -81,8 +81,9 @@ export function createTaskQuick({ queue, notify, config, onHold = null, current 
   }
 
   // Adds the «Готово» mark (first child), ⚡ (last) and the swipes to a task row or plaque; `onDrop` — the row can be
-  // dragged by a handle before the mark (taskdrag.js), the caller decides what a drop changes.
-  function decorate(item, task, { onDrop = null } = {}) {
+  // dragged by a handle before the mark (taskdrag.js), the caller decides what a drop changes; `board` — a card of a
+  // board: no swipes, a swipe pages the columns there.
+  function decorate(item, task, { onDrop = null, board = false } = {}) {
     const isOpen = open(task);
     const mark = button(`task-check${isOpen ? '' : ' checked'}`, '', () => {
       if (item.classList.contains('closing')) return;
@@ -99,8 +100,8 @@ export function createTaskQuick({ queue, notify, config, onHold = null, current 
     if (isOpen && item.classList.contains('task-item')) {
       item.append(boltButton(task, () => (task.status === 'doing' ? pause(task) : start(task, current()))));
     }
-    if (isOpen) swipe(item, { right: 'done', left: 'when', labels: { right: { icon: 'check', text: 'Готово' }, left: { icon: 'clock', text: 'Когда?' } }, skip: (event) => Boolean(event.target.closest('.task-when, .task-drag, .task-now')), onRight: () => { item.classList.add('closing'); done(task); }, onLeft: () => whenRow(item, task) });
-    if (isOpen && whenFor === task.id) whenRow(item, task, false);
+    if (isOpen && !board) swipe(item, { right: 'done', left: 'when', labels: { right: { icon: 'check', text: 'Готово' }, left: { icon: 'clock', text: 'Когда?' } }, skip: (event) => Boolean(event.target.closest('.task-when, .task-drag, .task-now')), onRight: () => { item.classList.add('closing'); done(task); }, onLeft: () => whenRow(item, task) });
+    if (isOpen && !board && whenFor === task.id) whenRow(item, task, false);
     if (onHold) holdOn(item, task);
   }
 

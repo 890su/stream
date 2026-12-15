@@ -6,18 +6,22 @@ import { popMenu } from './popmenu.js';
 const ICONS = { list: 'list', calendar: 'calendar', matrix: 'flag', agenda: 'week', years: 'date', goals: 'star', board: 'board' };
 
 // The head's action for `shown` ({ view, views }), or the calendar's button, or null for a list with one view.
+// A board is offered twice: by sections and by statuses (its columns, boardcols.js).
 export function listSwitch(shown, { onView, calendarAction = null }) {
   const others = shown.views.filter((view) => view !== 'calendar');
   if (others.length < 2) return calendarAction;
+  const items = shown.views.flatMap((view) => (view === 'board'
+    ? [['sections', 'Канбан по разделам'], ['status', 'Канбан по статусам']].map(([columns, label]) => ({ view, columns, label, now: shown.view === 'board' && shown.columns === columns }))
+    : [{ view, label: VIEW_TITLES[view], now: view === shown.view }]));
   return {
     id: 'list-view',
     icon: ICONS[shown.view] ?? 'list', // an icon keeps the list's name in the bar of a phone
     label: `Вид: ${VIEW_TITLES[shown.view].toLowerCase()}`,
-    onClick: (event) => popMenu(event.currentTarget, shown.views.map((view) => ({
-      icon: ICONS[view] ?? 'list',
-      label: VIEW_TITLES[view],
-      hint: view === shown.view ? 'сейчас' : undefined,
-      run: () => { if (view !== shown.view) onView?.(view); },
+    onClick: (event) => popMenu(event.currentTarget, items.map((item) => ({
+      icon: ICONS[item.view] ?? 'list',
+      label: item.label,
+      hint: item.now ? 'сейчас' : undefined,
+      run: () => { if (!item.now) onView?.(item.view, item.columns); },
     }))),
   };
 }

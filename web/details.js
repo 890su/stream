@@ -333,6 +333,7 @@ export function setupDetails({ feed, composer, notify, doneCards, config, quick,
   const calendar = createPlanCalendar({ notify, redraw: () => { if (!current && base?.kind === 'planner') draw(); } });
 
   function draw() {
+    document.body.classList.toggle('panel-busy', Boolean(taskId || sideId || current)); // a board gives the column back without it (wide.css)
     onRender(); // the view switch counts the open task's conversations
     if (panel.hidden) return;
     closeButton.hidden = isWide() && !current && !(sideId && !taskId); // a wide column stays; a card over its base goes back, a task beside the list closes

@@ -3,7 +3,7 @@
 // last one winning field by field. A value the list does not have reads as its default. Pure: the feed model folds
 // the events, feed.js reads a list's view, taskview.js draws it.
 
-// The views of a list, the first one by default. Agenda (stage 4) and board (stage 3) join their lists later.
+// The views of a list, the first one by default; a project is a list or a board (stage 3). Agenda (stage 4) joins later.
 export const LIST_VIEWS = {
   'box:today': ['list', 'calendar'],
   'box:tomorrow': ['list', 'calendar'],
@@ -14,7 +14,7 @@ export const LIST_VIEWS = {
 export const VIEW_TITLES = { list: 'Список', calendar: 'Календарь', matrix: 'Матрица', agenda: 'Лента', years: 'По годам', goals: 'По целям', board: 'Канбан' };
 export const COLUMNS = ['sections', 'status'];
 
-export const viewsOfList = (id) => LIST_VIEWS[id] ?? ['list'];
+export const viewsOfList = (id) => LIST_VIEWS[id] ?? (String(id).startsWith('project:') ? ['list', 'board'] : ['list']);
 
 // The list a view of viewstate.js is: box:<box>, project:<id>, goal:<id>, context:<id>, when:<list>; null — an own
 // filter (it keeps its grouping in itself) or a narrowed list (a person, a counterparty, tags), whose choice lasts

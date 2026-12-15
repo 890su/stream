@@ -42,7 +42,7 @@ const OLD_MODES = { cases: 'conversations', messages: 'feed' }; // views saved b
 const DEFAULT_CONVERSATIONS = { queue: { since: '2026-11-13T00:00:00Z', snooze: { minutes: [15, 60, 180], noon: { hour: 12, until_hour: 11 }, evening: { hour: 18, until_hour: 17 },
   tomorrow_day: { hour: 13, from_hour: 17 }, morning: { hour: 9 } } } };
 
-export function setupFeed({ notify, onQueue, limits, recipients = () => [], onRender = () => {}, onOpenTask = () => {}, onOpenConversation = () => {}, taskCard = () => null, quick = null, convQuick = null, onMoreLists = () => {}, projectActions = null, goalActions = null, filterActions = null, noteActions = null, onOpenNotes = () => {}, onEdit = null, onReview = null, onMorning = null, onWeek = null, calendar = () => null, calendarScreen = () => null, onViewChange = null, onAddTask = null }) {
+export function setupFeed({ notify, onQueue, limits, recipients = () => [], onRender = () => {}, onOpenTask = () => {}, onOpenConversation = () => {}, taskCard = () => null, quick = null, convQuick = null, onMoreLists = () => {}, projectActions = null, goalActions = null, filterActions = null, noteActions = null, onOpenNotes = () => {}, onEdit = null, onReview = null, onMorning = null, onWeek = null, calendar = () => null, calendarScreen = () => null, onViewChange = null, onAddTask = null, onClosed = null }) {
   const scroller = document.querySelector('#messages');
   const list = document.querySelector('#feed-list');
   const historyState = document.querySelector('#history-state');
@@ -134,6 +134,7 @@ export function setupFeed({ notify, onQueue, limits, recipients = () => [], onRe
   };
 
   async function render({ bottom = false, keep = null, quiet = false, top = false, pin = null } = {}) {
+    if (mode !== 'tasks') document.body.classList.remove('wide-board');
     const queued = await listEntries();
     // What the journal says (feedmodel.js): rebuilt only when the journal, the outbox or the config changed.
     const journal = await cachedJournal();
@@ -244,10 +245,13 @@ export function setupFeed({ notify, onQueue, limits, recipients = () => [], onRe
       // The calendar instead of the list of Сегодня / Завтра / Запланировано when its mode is on (calwire.js).
       const screen = calendarScreen();
       const shown = shownList();
+      // The board and the matrix take the right column too until a task opens there (wide.css).
+      document.body.classList.toggle('wide-board', ['board', 'matrix'].includes(shown.view) && (shown.view !== 'board' || Boolean(currentProject())));
       const calendarNode = shown.view === 'calendar' ? screen?.nodeFor(viewStore.get(), taskList) ?? null : null;
       // Its head is read live (listHead): a swipe moves the calendar without redrawing the feed.
       if (calendarNode) { children.push(calendarNode); taskHead = { live: () => screen.head() }; }
-      else children.push(...taskViewNodes({ listView: shown, onView: (view) => setListView({ view }), onAddTask, calendarAction: shown.views.includes('calendar') ? screen?.listAction(viewStore.get().box) ?? null : null, onHead: (head) => { taskHead = head; }, tasks: taskList, viewsOf, now, filters: taskFilters, filter: taskFilter(), matches: taskMatches(), grouping: shown.group ?? 'due', onGroup: setGrouping, sort: shown.order ?? 'manual', onSort: setSort, userFilters: filtersAll, filterActions, taskTags, onTaskTag: toggleTaskTag, onClearTaskTags: clearTaskTags,
+      else children.push(...taskViewNodes({ listView: shown, onView: (view, columns) => setListView(columns ? { view, columns } : { view }), current: () => taskList.find((task) => task.status === 'doing' && task.roles?.executors?.includes('me')) ?? null,
+        onClosed: (task) => onClosed?.(task), redraw: () => render({ quiet: true }), onAddTask, calendarAction: shown.views.includes('calendar') ? screen?.listAction(viewStore.get().box) ?? null : null, onHead: (head) => { taskHead = head; }, tasks: taskList, viewsOf, now, filters: taskFilters, filter: taskFilter(), matches: taskMatches(), grouping: shown.group ?? 'due', onGroup: setGrouping, sort: shown.order ?? 'manual', onSort: setSort, userFilters: filtersAll, filterActions, taskTags, onTaskTag: toggleTaskTag, onClearTaskTags: clearTaskTags,
         onPick: (id) => setTaskFilter(id), onBox: (box) => { viewStore.replace({ when: 'all', whose: 'all', where: {}, box }); void render({ top: true }); }, onInbox: () => { viewStore.replace({ when: 'all', whose: 'all', where: {}, box: 'inbox' }); void render({ top: true }); }, onMore: onMoreLists, onOpen: onOpenTask, quick, showDone, notify,
         isOpenSection: (key) => openSections.has(key), toggle: (key, open) => toggleGroup(key, open, () => { if (open) openSections.delete(key); else openSections.add(key); }),
         flip: (key, hiding) => toggleGroup(key, hiding, () => { if (openSections.has(key)) openSections.delete(key); else openSections.add(key); }),

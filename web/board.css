@@ -1,0 +1,17 @@
+/* A project's board (boardview.js, task views §5): columns side by side. A phone shows one column and the edge of the
+ * next, a swipe pages them; a wide screen shows as many as fit. A card is the list's row. */
+.board { display: flex; gap: 10px; align-items: flex-start; overflow-x: auto; scroll-snap-type: x mandatory; padding: 4px 2px 16px; margin: 0 -4px; overscroll-behavior-x: contain; }
+.board-col { flex: 0 0 min(86%, 320px); scroll-snap-align: start; min-width: 0; border: 1px solid var(--line); border-radius: 12px; padding: 4px 6px 6px; background: color-mix(in srgb, var(--line) 18%, transparent); }
+.board-col.board-done { flex-basis: min(70%, 240px); opacity: 0.9; }
+.board-col.board-new { background: none; border-style: dashed; flex-basis: min(60%, 200px); }
+.board-col-head { display: flex; align-items: center; gap: 4px; min-height: 40px; padding: 0 4px; }
+.board-col-title { flex: 1; min-width: 0; font-weight: 600; font-size: var(--fs-sm, 14px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+button.board-col-title { text-align: left; color: inherit; }
+.board-col-tools { display: flex; gap: 0; }
+.board-col-tools .icon-button { width: 32px; height: 32px; min-width: 32px; font-size: 16px; }
+.board-card { border-radius: 8px; background: var(--panel); margin-top: 4px; }
+.board-card .board-move { flex: none; width: 36px; color: var(--muted); }
+.board-add { display: block; min-height: 40px; margin: 2px 0 0 4px; }
+.board-start { display: grid; gap: 8px; justify-items: start; margin: 4px 0 10px; }
+.board .drop-into { outline: 2px solid var(--accent); outline-offset: -2px; }
+@media (min-width: 1100px) { .board { scroll-snap-type: none; } .board-col { flex-basis: 280px; } }

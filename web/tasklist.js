@@ -88,7 +88,7 @@ export function listCount(tasks, filter, now = new Date()) {
 // in colour; none when the group's head says it), then the facts · ⚡ (taskquick.js). Owner, 2026-12-01: the date
 // beside the title squeezed it into a narrow column.
 // `group` — the list group the row is in (a drag lands in it); `onDrop` — what a drag of this row changes.
-export function taskRow(task, views, { onOpen, showAssignee, showProject = true, quick, onDrop = null, group = null }) {
+export function taskRow(task, views, { onOpen, showAssignee, showProject = true, quick, onDrop = null, group = null, board = false }) {
   const item = element('div', `task-item ${task.status}${task.proposed === 'done' ? ' proposed' : ''}${task.priority > 0 ? ` prio-${task.priority}` : ''}`);
   item.dataset.task = task.id;
   if (group !== null) item.dataset.group = group;
@@ -115,7 +115,7 @@ export function taskRow(task, views, { onOpen, showAssignee, showProject = true,
   }
   main.onclick = () => onOpen(task.id);
   item.append(main);
-  quick?.decorate(item, task, { onDrop });
+  quick?.decorate(item, task, { onDrop, board });
   return item;
 }
 

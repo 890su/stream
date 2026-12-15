@@ -1,0 +1,77 @@
+// The columns of a project's board (task views design §5, stage 3) and what a move between them writes. Columns are the
+// project's sections (the same as the list by sections) or the fixed statuses; «Готово» is always last, with what was
+// closed in 30 days. A section column changes only the section, a status column only the status; «В работе» is ⚡, so
+// the task in work before goes back. A task given to someone keeps its rules: «В работе» and «Жду» are theirs. Pure.
+import { projectSections } from './projects.js';
+
+export const STATUS_COLUMNS = [
+  { id: 'todo', title: 'Сделать' },
+  { id: 'doing', title: 'В работе' },
+  { id: 'waiting', title: 'Жду' },
+  { id: 'review', title: 'На проверке' },
+];
+// What a board without sections may start with.
+export const STARTER_COLUMNS = ['Сделать', 'В работе', 'Проверить'];
+export const DONE_DAYS = 30;
+const DAY_MS = 86_400_000;
+
+const isClosed = (task) => ['done', 'cancelled'].includes(task.status);
+const statusColumn = (task) => (['doing', 'waiting', 'review'].includes(task.status) ? task.status : 'todo');
+// A task I gave to someone who has not refused or been taken back.
+const givenAway = (task) => (task.share?.people ?? []).some((item) => !['revoked', 'declined'].includes(item.state));
+
+// The columns: [{ id: 'col:section:<id>' | 'col:status:<id>' | 'col:done', title, kind, key, tasks }].
+// `tasks` — the project's tasks; trashed and cancelled ones are not on the board.
+export function boardColumns(project, tasks, { columns = 'sections', now = new Date() } = {}) {
+  const live = tasks.filter((task) => !task.trashed && task.status !== 'cancelled');
+  const open = live.filter((task) => !isClosed(task));
+  const since = now.getTime() - DONE_DAYS * DAY_MS;
+  const done = live.filter((task) => task.status === 'done' && Date.parse(task.doneAt ?? task.updatedAt ?? 0) >= since)
+    .sort((a, b) => String(b.doneAt ?? '').localeCompare(String(a.doneAt ?? '')));
+  const body = columns === 'status'
+    ? STATUS_COLUMNS.map(({ id, title }) => ({ id: `col:status:${id}`, title, kind: 'status', key: id, tasks: open.filter((task) => statusColumn(task) === id) }))
+    : projectSections(project, open).map((section) => ({ id: `col:section:${section.id}`, title: section.title || 'Задачи', kind: 'section', key: section.id, tasks: section.tasks }));
+  return [...body, { id: 'col:done', title: 'Готово', kind: 'done', key: 'done', tasks: done }];
+}
+
+// The column a task stands in.
+export function columnOf(task, project, columns = 'sections') {
+  if (isClosed(task)) return 'col:done';
+  if (columns === 'status') return `col:status:${statusColumn(task)}`;
+  const known = project.sections.some((section) => section.id === task.section);
+  return `col:section:${known ? task.section : 'loose'}`;
+}
+
+// What moving `task` into column `id` does: { change } — a plain change; { done: true } — the same as «Готово» (with the
+// report); { start: true } — ⚡ (the one in work before pauses); { error } — not allowed; null — nothing to do.
+export function columnMove(task, id, project, columns = 'sections') {
+  const from = columnOf(task, project, columns);
+  if (from === id) return null;
+  if (id === 'col:done') return { done: true };
+  const reopen = isClosed(task) ? { status: 'todo' } : {};
+  if (id.startsWith('col:section:')) {
+    const section = id.slice(12);
+    return { change: { ...reopen, section: section === 'loose' ? null : section } };
+  }
+  const status = id.slice(11);
+  if (givenAway(task) && ['doing', 'waiting'].includes(status)) return { error: 'Это ставит исполнитель' };
+  if (status === 'doing') return isClosed(task) ? { change: { status: 'doing' } } : { start: true };
+  if (status === 'review' && task.given) return { done: true }; // the executor's «Готово» is the check
+  return { change: { status } };
+}
+
+// The sections after a column is added, renamed, moved or removed; a removed one's tasks fall to «Без раздела».
+export function sectionsAfter(sections, { add = null, rename = null, move = null, remove = null }, newId = () => Math.random().toString(36).slice(2, 10)) {
+  if (add) return [...sections, ...[].concat(add).map((title) => ({ id: newId(), title: String(title).trim().slice(0, 60) }))];
+  if (rename) return sections.map((section) => (section.id === rename.id ? { ...section, title: String(rename.title).trim().slice(0, 60) || section.title } : section));
+  if (remove) return sections.filter((section) => section.id !== remove);
+  if (move) {
+    const at = sections.findIndex((section) => section.id === move.id);
+    const to = at + move.step;
+    if (at < 0 || to < 0 || to >= sections.length) return sections;
+    const next = [...sections];
+    [next[at], next[to]] = [next[to], next[at]];
+    return next;
+  }
+  return sections;
+}

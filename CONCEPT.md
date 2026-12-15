@@ -875,6 +875,12 @@ a goal given by the project is not dropped off. «Сегодня», «Завтр
 fit, a task picked in a list, on «Сейчас» or in an open chat opens whole on the right and the centre stays; ↑ ↓ walk the list, Esc closes; its
 people open their own chat in the centre, «Вся переписка» the old card. The queue and a phone keep the whole card.
 
+**A project as a board (owner, 2026-12-14; same design, stage 3).** A project is a list or a board, by the person's choice. The board's columns
+are the project's sections (the same as the list by sections; added, renamed, moved and removed on the board, a removed one's tasks fall to
+«Без раздела») or the statuses «Сделать · В работе · Жду · На проверке»; «Готово» is last, with what was closed in 30 days. A section column
+changes only the section, a status column only the status; «В работе» is ⚡; a card dropped in «Готово» is closed. A card is the list's row
+without swipes; a phone shows one column and the edge of the next, «⋯» moves a card without a drag. The rules of a given task hold.
+
 **Ready for sync, not syncing yet:** later any project, goal, context or own filter may be mirrored both ways to
 another service (a CRM, a personal task manager, a Google Sheet) through a connector (§2.3, rule 6). So all four get
 stable ids in the journal and one condition language; the journal's order is the change cursor.

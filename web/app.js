@@ -38,6 +38,7 @@ import { reveal, conceal } from './motion.js';
 import { overWindows } from './toasthost.js';
 import { createDoneCards } from './donecard.js';
 import { setupTaskReports } from './reportwire.js';
+import { taskReports } from './reportsheet.js';
 import { setupWorks } from './workswire.js';
 import { openOrderSheet } from './orderline.js';
 import { createTaskQuick } from './taskquick.js';
@@ -356,6 +357,7 @@ async function main() {
     onOpenNotes: () => goView?.('notes'),
     onReview: () => reviews.evening(), onMorning: () => reviews.morning(), onWeek: () => reviews.week(), calendar: () => details?.calendar, calendarScreen: () => calendarScreen,
     onAddTask: (prefix) => taskAddRef?.open({ prefix }),
+    onClosed: (task) => taskReports.offer?.(task), // a card dropped in «Готово» of a board offers the report
     onViewChange: (id, view) => composerRef.queue(makeViewChange(id, view)).catch((error) => notify(error.message)),
     noteActions: createNoteActions({ queue: (entry) => composerRef.queue(entry), notify, goTo: (key) => goView?.('conversations', key), details: () => details,
       create: ({ tags, facet }) => openNote({ seed: { tags, facet } }) }),

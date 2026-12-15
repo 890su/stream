@@ -18,6 +18,7 @@ import { emptyBin } from './taskactions.js';
 import { dayLoad, loadLine } from './dayload.js';
 import { viewGroups, dropChange, QUADRANTS } from './horizons.js';
 import { listSwitch } from './listswitch.js';
+import { boardNodes } from './boardview.js';
 
 function element(tag, className, text) {
   const node = document.createElement(tag);
@@ -69,9 +70,17 @@ export function taskViewNodes(ctx) {
   if (ctx.project) {
     // One project: its header, then every section (empty ones too: the plan stays visible), loose tasks first.
     const shown = applyView(tasks, { ...view, when: 'any' }, data).filter((task) => task.status !== 'cancelled' && (task.status !== 'done' || ctx.showDone));
-    ctx.onHead?.({ title: 'Проект' }); // the project's own head names it
+    // The project's own head names it; the head of the bar switches the list and the board (boardview.js).
+    const switcher = ctx.listView ? listSwitch(ctx.listView, { onView: ctx.onView }) : null;
+    ctx.onHead?.({ title: 'Проект', actions: switcher ? [switcher] : undefined });
     const origin = originOf(ctx.project.id, ctx.tasks);
     nodes.push(projectHead(ctx.project, shown, ctx.projectActions, origin && { title: origin.title, open: () => ctx.onOpen(origin.id) }));
+    if (ctx.listView?.view === 'board') {
+      const all = applyView(tasks, { ...view, when: 'any' }, data); // the board shows what was closed in 30 days in «Готово»
+      nodes.push(...boardNodes({ project: ctx.project, tasks: all, columns: ctx.listView.columns, now, viewsOf, onOpen: ctx.onOpen, quick, current: ctx.current,
+        actions: ctx.projectActions, notify: ctx.notify, onClosed: ctx.onClosed, redraw: ctx.redraw }));
+      return nodes;
+    }
     for (const section of projectSections(ctx.project, shown)) {
       if (section.title) nodes.push(projectSectionHead(section, ctx.project, ctx.projectActions));
       const key = `section:${section.id}`;

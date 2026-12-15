@@ -33,3 +33,10 @@
   .side-people-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
   .side-person:disabled { opacity: 0.55; }
 }
+
+/* A board or the matrix: the right column is theirs until a task (or a card) opens there (task views §7). */
+@media (min-width: 1100px) {
+  body.wide-board:not(.panel-busy) { grid-template-columns: min(300px, 22vw) minmax(0, 1fr) 0; }
+  body.wide-board:not(.panel-busy) .details-panel, body.wide-board:not(.panel-busy) .details-panel[hidden] { display: none; }
+  body.wide-board #messages { padding-left: 16px; padding-right: 16px; }
+}
