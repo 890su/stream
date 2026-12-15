@@ -61,9 +61,25 @@ export function columnMove(task, id, project, columns = 'sections') {
 }
 
 // The sections after a column is added, renamed, moved or removed; a removed one's tasks fall to «Без раздела».
-export function sectionsAfter(sections, { add = null, rename = null, move = null, remove = null }, newId = () => Math.random().toString(36).slice(2, 10)) {
+// `color` — { id, color } (a palette id of the notes; 'plain' or null takes it away); `place` — { id, before } puts a
+// section before another one (null: last), the drag of a column head.
+export function sectionsAfter(sections, { add = null, rename = null, move = null, remove = null, color = null, place = null }, newId = () => Math.random().toString(36).slice(2, 10)) {
   if (add) return [...sections, ...[].concat(add).map((title) => ({ id: newId(), title: String(title).trim().slice(0, 60) }))];
   if (rename) return sections.map((section) => (section.id === rename.id ? { ...section, title: String(rename.title).trim().slice(0, 60) || section.title } : section));
+  if (color) {
+    return sections.map((section) => {
+      if (section.id !== color.id) return section;
+      const { color: _old, ...rest } = section;
+      return color.color && color.color !== 'plain' ? { ...rest, color: color.color } : rest;
+    });
+  }
+  if (place) {
+    const moving = sections.find((section) => section.id === place.id);
+    if (!moving || place.id === place.before) return sections;
+    const rest = sections.filter((section) => section.id !== place.id);
+    const at = place.before ? rest.findIndex((section) => section.id === place.before) : -1;
+    return at < 0 ? [...rest, moving] : [...rest.slice(0, at), moving, ...rest.slice(at)];
+  }
   if (remove) return sections.filter((section) => section.id !== remove);
   if (move) {
     const at = sections.findIndex((section) => section.id === move.id);

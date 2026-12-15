@@ -1,17 +1,93 @@
-/* A project's board (boardview.js, task views §5): columns side by side. A phone shows one column and the edge of the
- * next, a swipe pages them; a wide screen shows as many as fit. A card is the list's row. */
-.board { display: flex; gap: 10px; align-items: flex-start; overflow-x: auto; scroll-snap-type: x mandatory; padding: 4px 2px 16px; margin: 0 -4px; overscroll-behavior-x: contain; }
-.board-col { flex: 0 0 min(86%, 320px); scroll-snap-align: start; min-width: 0; border: 1px solid var(--line); border-radius: 12px; padding: 4px 6px 6px; background: color-mix(in srgb, var(--line) 18%, transparent); }
-.board-col.board-done { flex-basis: min(70%, 240px); opacity: 0.9; }
-.board-col.board-new { background: none; border-style: dashed; flex-basis: min(60%, 200px); }
-.board-col-head { display: flex; align-items: center; gap: 4px; min-height: 40px; padding: 0 4px; }
-.board-col-title { flex: 1; min-width: 0; font-weight: 600; font-size: var(--fs-sm, 14px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-button.board-col-title { text-align: left; color: inherit; }
-.board-col-tools { display: flex; gap: 0; }
-.board-col-tools .icon-button { width: 32px; height: 32px; min-width: 32px; font-size: 16px; }
-.board-card { border-radius: 8px; background: var(--panel); margin-top: 4px; }
-.board-card .board-move { flex: none; width: 36px; color: var(--muted); }
-.board-add { display: block; min-height: 40px; margin: 2px 0 0 4px; }
+/* A project's board (boardview.js; board design 2026-12-15, after Trello): columns side by side on a quiet tint, light
+ * cards on them. A phone shows one column and the edge of the next with the columns' tabs on top; a wide screen shows as
+ * many as fit. A folded column is a narrow strip. A section's colour (the notebook's palette) is the stripe of its head. */
+.board { display: flex; gap: 12px; align-items: flex-start; overflow-x: auto; scroll-snap-type: x mandatory; padding: 4px 2px 16px; margin: 0 -4px; overscroll-behavior-x: contain; }
+.board-col { --col-tint: var(--line); flex: 0 0 min(86%, 300px); scroll-snap-align: start; min-width: 0; display: flex; flex-direction: column;
+  border-radius: 14px; padding: 0 6px 6px; background: color-mix(in srgb, var(--line) 38%, transparent); border-top: 4px solid transparent; transition: background-color .12s ease-out; }
+.board-col[data-color] { border-top-color: var(--col-tint); background: color-mix(in srgb, var(--col-tint) 14%, color-mix(in srgb, var(--line) 30%, transparent)); }
+.board-col[data-color=lemon], .board-tab[data-color=lemon] { --col-tint: #e6be27; }
+.board-col[data-color=peach], .board-tab[data-color=peach] { --col-tint: #f08a4b; }
+.board-col[data-color=rose], .board-tab[data-color=rose] { --col-tint: #e0708a; }
+.board-col[data-color=mint], .board-tab[data-color=mint] { --col-tint: #3fb58d; }
+.board-col[data-color=sky], .board-tab[data-color=sky] { --col-tint: #4c9fe0; }
+.board-col[data-color=lilac], .board-tab[data-color=lilac] { --col-tint: #9b74e0; }
+.board-col.board-done:not(.folded) { opacity: .92; }
+.board-col.board-new { background: none; border: 1px dashed var(--line); padding-top: 4px; flex-basis: min(60%, 220px); }
+.board-col.col-drop { box-shadow: inset 3px 0 0 var(--accent); }
+.board-col.dragging-col { opacity: .45; }
+
+/* The head: title · count · ⋯ (the ⋯ quiet until the column is pointed at, always on a touch screen). */
+.board-col-head { display: flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 2px 0 6px; }
+.board-col-head[draggable=true] { cursor: grab; }
+.board-col-title { flex: 1; min-width: 0; font-weight: 650; font-size: var(--fs-sm, 14px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.board-col-count { flex: none; min-width: 22px; padding: 1px 7px; border-radius: 999px; background: color-mix(in srgb, var(--muted) 16%, transparent); color: var(--muted); font-size: var(--fs-xs, 12px); font-weight: 600; text-align: center; font-variant-numeric: tabular-nums; }
+.board-col-more { width: 32px; height: 32px; min-width: 32px; color: var(--muted); }
+@media (hover: hover) { .board-col:not(:hover, :focus-within) .board-col-more { opacity: 0; } }
+.board-cards { display: flex; flex-direction: column; gap: 6px; min-height: 8px; }
+
+/* A folded column: a strip, the count on top, the title from top to bottom. */
+.board-col.folded { flex: 0 0 44px; padding: 0; align-self: stretch; min-height: 180px; scroll-snap-align: none; }
+.board-col-folded { display: flex; flex-direction: column; align-items: center; gap: 10px; width: 100%; height: 100%; min-height: 180px; padding: 12px 0; border-radius: 12px; color: inherit; }
+.board-col-folded:hover { background: var(--press); }
+.board-col-vtitle { writing-mode: vertical-rl; font-weight: 650; font-size: var(--fs-sm, 14px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-height: 60vh; }
+
+/* The card. */
+.board-card.task-item { display: grid; grid-template-columns: auto 1fr auto auto; align-items: start; margin: 0; padding: 0; border: 0; border-radius: 10px;
+  background: var(--panel); box-shadow: 0 1px 0 color-mix(in srgb, var(--bar-text) 12%, transparent), 0 0 0 1px color-mix(in srgb, var(--bar-text) 6%, transparent);
+  transition: box-shadow .12s ease-out, opacity .18s ease-out, transform .12s ease-out; }
+.board-card.task-item:hover { box-shadow: 0 2px 8px color-mix(in srgb, var(--bar-text) 14%, transparent), 0 0 0 1px color-mix(in srgb, var(--bar-text) 10%, transparent); }
+.board-card.task-item.prio-1 { box-shadow: inset 4px 0 0 #4f9ee8, 0 1px 0 color-mix(in srgb, var(--bar-text) 12%, transparent), 0 0 0 1px color-mix(in srgb, var(--bar-text) 6%, transparent); }
+.board-card.task-item.prio-2 { box-shadow: inset 4px 0 0 #e0902b, 0 1px 0 color-mix(in srgb, var(--bar-text) 12%, transparent), 0 0 0 1px color-mix(in srgb, var(--bar-text) 6%, transparent); }
+.board-card.task-item.prio-3 { box-shadow: inset 4px 0 0 #d6453a, 0 1px 0 color-mix(in srgb, var(--bar-text) 12%, transparent), 0 0 0 1px color-mix(in srgb, var(--bar-text) 6%, transparent); }
+.board-card.task-item.doing { background: color-mix(in srgb, #f2c230 10%, var(--panel)); }
+.board-card.task-item.stale:not(:hover) { opacity: .62; }
+.board-card.task-item.drop-before { box-shadow: 0 -3px 0 var(--accent); }
+.board-card.task-item.drop-after { box-shadow: 0 3px 0 var(--accent); }
+.board-card .task-drag { position: absolute; left: 0; top: 0; bottom: 0; width: 14px; margin: 0; z-index: 1; }
+.board-card .task-check { width: 36px; height: 36px; margin: 4px 0 0 2px; }
+.board-card .task-check-ring { width: 17px; height: 17px; border-radius: 50%; }
+.board-card .task-main { grid-column: 2; min-width: 0; padding: 9px 4px 9px 0; text-align: left; }
+.board-card .task-now { width: 32px; height: 36px; margin-top: 4px; }
+.board-card .board-move { width: 30px; height: 36px; margin: 4px 2px 0 0; color: var(--muted); }
+@media (hover: hover) {
+  .board-card:not(:hover, :focus-within) .task-check:not(.checked) { opacity: 0; }
+  .board-card:not(:hover, :focus-within) .board-move { opacity: 0; }
+  .board-card:not(.doing):not(:hover, :focus-within) .task-now { opacity: 0; }
+}
+.board-card .board-card-title { font-size: var(--fs, 15px); line-height: 1.3; -webkit-line-clamp: 3; line-clamp: 3; overflow-wrap: anywhere; }
+.board-card-tags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 5px; }
+.board-tag { padding: 1px 7px; border-radius: 999px; background: var(--chip); color: var(--chip-text); font-size: var(--fs-xs, 12px); }
+.board-card-foot { display: flex; align-items: center; gap: 6px; margin-top: 6px; }
+.board-card-marks { display: flex; flex-wrap: wrap; gap: 4px 10px; flex: 1; min-width: 0; }
+.board-mark { display: inline-flex; align-items: center; gap: 3px; color: var(--muted); font-size: var(--fs-xs, 12px); font-weight: 550; font-variant-numeric: tabular-nums; max-width: 100%; }
+.board-mark-icon { display: inline-grid; width: 14px; height: 14px; place-items: center; }
+.board-mark-icon svg { width: 14px; height: 14px; }
+.board-mark-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.board-mark.due.overdue { color: #fff; background: var(--danger); padding: 1px 6px; border-radius: 6px; }
+.board-mark.due.today { color: var(--link); }
+.board-mark.doing { color: #b8860b; }
+.board-mark.review, .board-mark.proposed { color: var(--link); }
+.board-mark.items.full { color: var(--ok); }
+.board-mark.party { max-width: 60%; }
+.board-doer { flex: none; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: color-mix(in srgb, var(--accent) 22%, var(--panel)); color: var(--accent-strong); font-size: 11px; font-weight: 700; }
+
+.board-add { display: flex; align-items: center; gap: 4px; width: 100%; min-height: 40px; margin-top: 6px; padding: 0 8px; border-radius: 10px; color: var(--muted); }
+.board-add:hover { background: var(--press); color: inherit; }
+.board-col .project-form { margin: 6px 0 0; }
 .board-start { display: grid; gap: 8px; justify-items: start; margin: 4px 0 10px; }
 .board .drop-into { outline: 2px solid var(--accent); outline-offset: -2px; }
-@media (min-width: 1100px) { .board { scroll-snap-type: none; } .board-col { flex-basis: 280px; } }
+
+/* The tabs of a phone: the columns with their counts, the one in sight marked. */
+.board-tabs { display: flex; gap: 6px; overflow-x: auto; padding: 2px 0 8px; scrollbar-width: none; }
+.board-tabs::-webkit-scrollbar { display: none; }
+.board-tab { flex: none; display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 12px; border-radius: 999px; background: var(--chip); color: var(--chip-text); font-size: var(--fs-sm, 14px); }
+.board-tab[data-color] { box-shadow: inset 0 -3px 0 var(--col-tint); }
+.board-tab[aria-selected=true] { background: var(--accent); color: var(--bar); }
+.board-tab-count { font-weight: 700; font-variant-numeric: tabular-nums; opacity: .8; }
+
+@media (min-width: 1100px) {
+  .board { scroll-snap-type: none; }
+  .board-col:not(.folded, .board-new) { flex-basis: 288px; }
+  .board-tabs { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { .board-card.task-item, .board-col { transition: none; } }

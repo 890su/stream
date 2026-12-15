@@ -737,7 +737,8 @@
                     "properties": {
                       "id": { "type": "string", "pattern": "^[0-9a-z-]{1,64}$" },
                       "title": { "type": "string", "pattern": "^\\S[^\\n]{0,59}$" },
-                      "role": { "enum": ["next", "ideas"] }
+                      "role": { "enum": ["next", "ideas"] },
+                      "color": { "enum": ["lemon", "peach", "rose", "mint", "sky", "lilac"], "description": "The colour of its board column, a palette id of the notebook (board design 2026-12-15)." }
                     }
                   }
                 }

@@ -880,8 +880,15 @@ people open their own chat in the centre, «Вся переписка» the old 
 **A project as a board (owner, 2026-12-14; same design, stage 3).** A project is a list or a board, by the person's choice. The board's columns
 are the project's sections (the same as the list by sections; added, renamed, moved and removed on the board, a removed one's tasks fall to
 «Без раздела») or the statuses «Сделать · В работе · Жду · На проверке»; «Готово» is last, with what was closed in 30 days. A section column
-changes only the section, a status column only the status; «В работе» is ⚡; a card dropped in «Готово» is closed. A card is the list's row
-without swipes; a phone shows one column and the edge of the next, «⋯» moves a card without a drag. The rules of a given task hold.
+changes only the section, a status column only the status; «В работе» is ⚡; a card dropped in «Готово» is closed. A phone shows one column
+and the edge of the next, «⋯» moves a card without a drag. The rules of a given task hold.
+
+**The board's second version (owner, 2026-12-15: «дизайн и удобство канбана хромает», take the best of Trello, Planfix and others;
+[design](docs/plans/2026-12-15-board-design.md)).** Stage 1: a card of its own (a priority stripe, the task's tags, the due as a word, its
+state, items, my comments, with whom, the one who does it as a round mark; untouched 14 days — paler), a column head with a count and one
+«⋯» (a task on top, rename, a colour from the notebook's palette, fold, left / right, «Перенести все в…», remove), a section's head dragged
+to another place, folded columns as strips (kept in the browser, «Готово» folded until unfolded), «+ Задача» adding in a row, column tabs
+on a phone. Next: stage 2 — «Вид» (columns and lanes by any field, the card's fields); stage 3 — limits, aging settings, filters, keys.
 
 **Ready for sync, not syncing yet:** later any project, goal, context or own filter may be mirrored both ways to
 another service (a CRM, a personal task manager, a Google Sheet) through a connector (§2.3, rule 6). So all four get

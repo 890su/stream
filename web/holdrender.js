@@ -1,10 +1,11 @@
 // Redraws that wait while the owner is busy in a panel (2026-11-19): a live update rebuilds the left panel, the
 // details or the centre, which would throw away a half-typed name or an open list of choices. While an input or a
 // list of choices inside `box` is in use, `run()` is held and done once, when the owner leaves it.
-// The checklist's item field is left out: it keeps focus to add items one after another and wants every redraw.
+// The checklist's item field and the board's «+ Задача» are left out: they keep focus to add one after another and
+// want every redraw (the board keeps what is typed over it, boardview.js).
 // The active field is asked directly (document.activeElement), not by `:focus`, which does not match while the
 // window itself is not focused (another app on top, a split screen) — the redraw would throw the text away then.
-const TYPED = 'input:not(.checklist-add input), textarea, select';
+const TYPED = 'input:not(.checklist-add input, .board-add-form input), textarea, select';
 
 export function holdRender(box, render) {
   let held = false;

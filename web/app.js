@@ -368,7 +368,7 @@ async function main() {
     projectActions: {
       saveProject: (change) => { const project = feedRef.project(); if (project) composerRef.queue(makeProjectChange(project.id, { op: 'update', ...change })).catch((error) => notify(error.message)); },
       bots: () => config.order_bots ?? [], goals: () => goalList(feedRef.goals()), contexts: () => contextList(feedRef.contexts()),
-      addTask: (title, section) => { const project = feedRef.project(); if (project) composerRef.queue(makeTaskChange(crypto.randomUUID(), { op: 'create', title, roles: { author: 'me', responsible: 'me', executors: ['me'] }, status: 'todo', project: project.id, section, ...(project.context ? { context: project.context } : {}) })).catch((error) => notify(error.message)); },
+      addTask: (title, section, extra = {}) => { const project = feedRef.project(); if (project) composerRef.queue(makeTaskChange(crypto.randomUUID(), { op: 'create', title, roles: { author: 'me', responsible: 'me', executors: ['me'] }, status: 'todo', project: project.id, section, ...(project.context ? { context: project.context } : {}), ...extra })).catch((error) => notify(error.message)); },
       leave: () => { feedRef.setProject(null); drawer?.render(); },
     },
     // A goal's page in Задачи (goalview.js): its changes, a project of it, back to the lists.

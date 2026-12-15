@@ -77,3 +77,53 @@ test('a project is a list or a board; the board starts by sections', () => {
   const shown = listView(new Map([['project:x', { view: 'board' }]]), 'project:x');
   assert.deepEqual([shown.view, shown.columns], ['board', 'sections']);
 });
+
+// Second version (board design 2026-12-15): the card's facts, a section's colour and place, what is folded.
+// @ts-expect-error Buildless client module.
+import { cardFacts, initialsOf, STALE_DAYS } from '../web/boardcard.js';
+// @ts-expect-error Buildless client module.
+import { isFolded } from '../web/boardhead.js';
+
+test('a card shows the due as a word, the state, items, with whom, and who does it', () => {
+  const task = t('card', { due: '2026-12-14', status: 'doing', priority: 3, tags: ['wifi', 'срочно', 'a', 'b'], items: [{ text: 'x', done: true }, { text: 'y', done: false }],
+    counterpartyTitle: 'Ковальски', roles: { ...mine, executors: ['name:Анна Новак'] }, updatedAt: '2026-12-15T08:00:00Z' });
+  const facts = cardFacts(task, [], { now });
+  assert.equal(facts.stripe, 3);
+  assert.deepEqual(facts.tags, ['wifi', 'срочно', 'a']);
+  assert.deepEqual(facts.marks.map((mark: any) => [mark.kind, mark.text, mark.state]), [['due', 'просрочено', 'overdue'], ['doing', 'в работе', undefined], ['items', '1/2', 'open'], ['party', 'Ковальски', undefined]]);
+  assert.deepEqual(facts.doer, { name: 'Анна Новак', initials: 'АН' });
+  assert.equal(facts.stale, false);
+});
+
+test('a card of my own names no one; all items done are full; untouched 14 days fades', () => {
+  const task = t('mine', { items: [{ text: 'x', done: true }], updatedAt: new Date(now.getTime() - STALE_DAYS * 86_400_000).toISOString() });
+  const facts = cardFacts(task, [], { now });
+  assert.equal(facts.doer, null);
+  assert.deepEqual(facts.marks, [{ kind: 'items', text: '1/1', state: 'full' }]);
+  assert.equal(facts.stale, true);
+  assert.equal(cardFacts({ ...task, status: 'done' }, [], { now }).stale, false);
+  assert.equal(initialsOf('  мария '), 'М');
+});
+
+test('a section gets a colour and loses it; a dragged head goes before another section or last', () => {
+  const sections = [{ id: 'a', title: 'A' }, { id: 'b', title: 'B' }, { id: 'c', title: 'C' }];
+  const coloured = sectionsAfter(sections, { color: { id: 'b', color: 'mint' } });
+  assert.deepEqual(coloured[1], { id: 'b', title: 'B', color: 'mint' });
+  assert.deepEqual(sectionsAfter(coloured, { color: { id: 'b', color: 'plain' } })[1], { id: 'b', title: 'B' });
+  assert.deepEqual(sectionsAfter(sections, { place: { id: 'c', before: 'a' } }).map((s: any) => s.id), ['c', 'a', 'b']);
+  assert.deepEqual(sectionsAfter(sections, { place: { id: 'a', before: null } }).map((s: any) => s.id), ['b', 'c', 'a']);
+  assert.equal(sectionsAfter(sections, { place: { id: 'zz', before: 'a' } }), sections);
+});
+
+test('«Готово» is folded until unfolded, other columns open until folded', () => {
+  assert.equal(isFolded({}, 'p', { id: 'col:done', kind: 'done' }), true);
+  assert.equal(isFolded({ 'p:col:done': false }, 'p', { id: 'col:done', kind: 'done' }), false);
+  assert.equal(isFolded({}, 'p', { id: 'col:section:a', kind: 'section' }), false);
+  assert.equal(isFolded({ 'p:col:section:a': true }, 'p', { id: 'col:section:a', kind: 'section' }), true);
+});
+
+test('the count of tasks reads right', async () => {
+  // @ts-expect-error Buildless client module.
+  const { tasksWord } = await import('../web/boardhead.js');
+  assert.deepEqual([1, 2, 5, 11, 12, 21, 24, 111].map(tasksWord), ['1 задача', '2 задачи', '5 задач', '11 задач', '12 задач', '21 задача', '24 задачи', '111 задач']);
+});

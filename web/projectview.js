@@ -28,13 +28,23 @@ let editing = null; // the project whose «Изменить» is open: it stays 
 const line = (text, max) => text.replace(/\s+/g, ' ').trim().slice(0, max);
 
 // An inline one-line form: `onSubmit(text)`; Escape or an empty submit closes it.
-export function inlineForm(placeholder, onSubmit, { value = '', max = 200 } = {}) {
+// `keep` — adding in a row (the board, after Trello): Enter saves and leaves the field empty for the next one; Esc,
+// «Готово» on an empty field or leaving an empty field closes it; `onClose()` — it closed.
+export function inlineForm(placeholder, onSubmit, { value = '', max = 200, keep = false, onClose = null } = {}) {
   const form = element('form', 'project-form');
-  const input = Object.assign(document.createElement('input'), { value, placeholder, maxLength: max, enterKeyHint: 'done' });
+  const input = Object.assign(document.createElement('input'), { value, placeholder, maxLength: max, enterKeyHint: keep ? 'enter' : 'done' });
   input.setAttribute('aria-label', placeholder);
-  form.append(input, button('link-button', 'Готово', () => form.requestSubmit()));
-  form.onsubmit = (event) => { event.preventDefault(); const text = line(input.value, max); form.remove(); if (text) onSubmit(text); };
-  input.addEventListener('keydown', (event) => { if (event.key === 'Escape') form.remove(); });
+  const close = () => { if (!form.isConnected) return; form.remove(); onClose?.(); };
+  form.append(input, button('link-button', 'Готово', () => (keep && !line(input.value, max) ? close() : form.requestSubmit())));
+  form.onsubmit = (event) => {
+    event.preventDefault();
+    const text = line(input.value, max);
+    if (keep && text) { input.value = ''; onSubmit(text); requestAnimationFrame(() => input.focus()); return; }
+    close();
+    if (text) onSubmit(text);
+  };
+  input.addEventListener('keydown', (event) => { if (event.key === 'Escape') close(); });
+  if (keep) input.addEventListener('blur', () => setTimeout(() => { if (!line(input.value, max) && !form.contains(document.activeElement)) close(); }, 150));
   requestAnimationFrame(() => input.focus());
   return form;
 }
@@ -58,7 +68,7 @@ export function projectState(project, today = localDay(new Date())) {
   return PROJECT_STATUSES[project.status] ?? project.status;
 }
 
-// actions: { saveProject(change), addTask(title, section), leave(), goals() [{ id, title }], contexts() [{ id, title }], bots() — order bots (orderline.js) }
+// actions: { saveProject(change), addTask(title, section, extra — e.g. { order } for a task on top of a board column), leave(), goals() [{ id, title }], contexts() [{ id, title }], bots() — order bots (orderline.js) }
 // `origin` — { title, open() } the task it grew from («Сделать проектом»).
 export function projectHead(project, tasks, actions, origin = null) {
   const box = element('div', 'project-head');

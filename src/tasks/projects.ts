@@ -3,7 +3,7 @@ import type { JournalEvent } from '../contracts/validate.ts';
 // Projects as the fold of `project_change` events (CONCEPT.md §2.11), server side for the triage; the client folds
 // the same way (web/projects.js).
 
-export interface ProjectSection { id: string; title: string; role?: 'next' | 'ideas' }
+export interface ProjectSection { id: string; title: string; role?: 'next' | 'ideas'; color?: string }
 export interface Project { id: string; title: string; parent: string | null; kind: string; status: string; sections: ProjectSection[]; sources: string[]; scope: string; goal: string | null; start: string | null; due: string | null; someday: boolean; context: string | null; handler?: ProjectHandler | null; handler_since?: string }
 // Where the project's tasks go (CONCEPT.md §2.15): an order bot; take — its orders become tasks here, works — the work log goes to
 // its table, costs — with what the works cost me.
