@@ -24,13 +24,13 @@ const FIELD_OF = { due: 'due', start: 'due', doing: 'state', waiting: 'state', r
 
 // What a card shows, pure (tested in node): { stripe (0–3), title, tags [], marks [{ kind, text, state? }], doer
 // { name, initials } | null, stale }. `views` — the task's messages; `fields` — a Set of the fields to show (null: all).
-export function cardFacts(task, views = [], { now = new Date(), fields = null } = {}) {
-  const facts = allFacts(task, views, now);
+export function cardFacts(task, views = [], { now = new Date(), fields = null, staleDays = STALE_DAYS } = {}) {
+  const facts = allFacts(task, views, now, staleDays);
   if (!fields) return facts;
   return { ...facts, tags: fields.has('tags') ? facts.tags : [], marks: facts.marks.filter((mark) => fields.has(FIELD_OF[mark.kind])), doer: fields.has('doer') ? facts.doer : null };
 }
 
-function allFacts(task, views, now) {
+function allFacts(task, views, now, staleDays) {
   const marks = [];
   const due = dueLabel(task, now);
   if (due) marks.push({ kind: 'due', text: due.text, state: due.state });
@@ -51,7 +51,7 @@ function allFacts(task, views, now) {
   const who = task.roles?.executors?.[0] ?? task.roles?.responsible;
   const name = !share && who && who !== 'me' ? partyName(who, views) : '';
   const touched = Date.parse(task.updatedAt ?? task.createdAt ?? '');
-  const stale = isOpen(task) && task.status !== 'deferred' && Number.isFinite(touched) && now.getTime() - touched >= STALE_DAYS * DAY_MS;
+  const stale = staleDays > 0 && isOpen(task) && task.status !== 'deferred' && Number.isFinite(touched) && now.getTime() - touched >= staleDays * DAY_MS;
   return {
     stripe: Math.max(0, Math.min(3, Number(task.priority) || 0)),
     title: task.title,
@@ -74,8 +74,8 @@ const MARK_ICONS = { due: 'calendar', start: 'date', doing: 'bolt', waiting: 'ho
 
 // The card: a `.task-item.board-card` (so the drag and «Готово» of taskquick.js work on it as on a row). opts: { onOpen,
 // quick, group, onDrop, now, fields }.
-export function boardCard(task, views, { onOpen, quick, group, onDrop, now = new Date(), fields = null }) {
-  const facts = cardFacts(task, views, { now, fields });
+export function boardCard(task, views, { onOpen, quick, group, onDrop, now = new Date(), fields = null, staleDays = STALE_DAYS }) {
+  const facts = cardFacts(task, views, { now, fields, staleDays });
   const item = element('div', `task-item board-card ${task.status}${facts.stripe ? ` prio-${facts.stripe}` : ''}${facts.stale ? ' stale' : ''}`);
   item.dataset.task = task.id;
   if (group !== null && group !== undefined) item.dataset.group = group;

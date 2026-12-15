@@ -119,3 +119,16 @@
   .board-tabs { display: none; }
 }
 @media (prefers-reduced-motion: reduce) { .board-card.task-item, .board-col { transition: none; } }
+
+/* Stage 3: a column above its limit, the filter over the board, the keys' hint. */
+.board-col.over:not(.board-cell) { background: color-mix(in srgb, var(--danger) 12%, color-mix(in srgb, var(--line) 30%, transparent)); }
+.board-col-count.over { background: var(--danger); color: #fff; }
+.board-filter { display: grid; gap: 6px; margin: 0 0 10px; }
+.board-filter-search { width: 100%; max-width: 420px; min-height: 40px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--field); color: inherit; font: inherit; }
+.board-filter-chips { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
+.board-filter-chips::-webkit-scrollbar { display: none; }
+.board-filter-chip { flex: none; min-height: 34px; }
+.board-filter-chip.on { background: var(--accent); color: var(--bar); }
+.board-filter-line { display: flex; align-items: center; gap: 12px; }
+.board-view-keys { margin: 0; }
+.board-card .task-main:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; border-radius: 10px; }

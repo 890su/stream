@@ -4,6 +4,9 @@
 // (listviews.js), the same on every device; the panel stays open over the redraw a choice brings.
 import { COLUMN_BYS, LANE_BYS, CARD_FIELDS, DONE_DAYS_CHOICES } from './boardgroups.js';
 import { icon } from './icons.js';
+import { KEYS_HINT } from './boardkeys.js';
+
+export const STALE_CHOICES = [[0, 'Нет'], [7, '7 дн.'], [14, '14 дн.'], [30, '30 дн.']];
 
 let openFor = null; // the list whose panel is open, while the app is open
 
@@ -63,7 +66,9 @@ export function boardViewBar(shown, { onChange, redraw }) {
     group('Дорожки', Object.entries(LANE_BYS).map(([id, title]) => chip(title, shown.lanes === id, () => onChange({ lanes: id })))),
     group('На карточке', Object.entries(CARD_FIELDS).map(([id, title]) => chip(title, shown.fields.includes(id), () => onChange({ fields: toggledFields(shown.fields, id) }), 'checkbox')), 'group'),
     group('«Готово» за', DONE_DAYS_CHOICES.map((days) => chip(`${days} дн.`, shown.doneDays === days, () => onChange({ done_days: days })))),
+    group('Бледнеет без движения', STALE_CHOICES.map(([days, title]) => chip(title, (shown.staleDays ?? 14) === days, () => onChange({ stale_days: days })))),
   );
+  if (typeof matchMedia !== 'function' || matchMedia('(hover: hover)').matches) panel.append(element('p', 'details-meta board-view-keys', KEYS_HINT));
   const close = element('button', 'link-button board-view-close', 'Готово');
   close.type = 'button';
   close.onclick = () => { openFor = null; redraw?.(); };

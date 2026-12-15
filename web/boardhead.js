@@ -45,7 +45,7 @@ function button(className, text, onClick, label) {
 }
 
 // ctx: { project, column, columns (all of the board), section (the project's section of a section column, else null),
-// count, onFold(folded), onRename(), onColor(id), onMove(step), onMoveAll(targetId), onRemove(), onAddTop(),
+// count, limit (a number or null: «3/5», red above it), onLimit(), onFold(folded), onRename(), onColor(id), onMove(step), onMoveAll(targetId), onRemove(), onAddTop(),
 // onDragStart(), onDropBefore(sectionId) }.
 export function columnHead(ctx) {
   const { column, section } = ctx;
@@ -55,7 +55,10 @@ export function columnHead(ctx) {
     title.ondblclick = () => ctx.onRename();
     title.title = 'Двойной щелчок — переименовать';
   }
-  head.append(title, element('span', 'board-col-count', String(ctx.count)));
+  const over = ctx.limit && ctx.count > ctx.limit;
+  const counter = element('span', `board-col-count${over ? ' over' : ''}`, ctx.limit ? `${ctx.count}/${ctx.limit}` : String(ctx.count));
+  if (ctx.limit) counter.title = over ? `Больше лимита: ${ctx.count} из ${ctx.limit}` : `Лимит колонки: ${ctx.limit}`;
+  head.append(title, counter);
 
   const menu = () => {
     const items = [];
@@ -64,6 +67,7 @@ export function columnHead(ctx) {
       items.push({ icon: 'edit', label: 'Переименовать', run: ctx.onRename });
       items.push({ icon: 'palette', label: 'Цвет…', run: () => popMenu(more, COLUMN_COLORS.map((option) => ({ icon: (section.color ?? 'plain') === option.id ? 'check' : 'palette', label: option.label, run: () => ctx.onColor(option.id) }))) });
     }
+    if (ctx.onLimit) items.push({ icon: 'alert', label: ctx.limit ? `Лимит: ${ctx.limit}…` : 'Лимит…', run: ctx.onLimit });
     items.push({ icon: 'chevron', label: 'Свернуть', run: () => ctx.onFold(true) });
     if (section && ctx.onMove) {
       const at = ctx.project.sections.indexOf(section);

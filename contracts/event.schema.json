@@ -908,7 +908,9 @@
                 "columns": { "enum": ["sections", "status", "people", "priority", "due"], "description": "A board's columns: the project's sections, statuses, or a field (web/boardgroups.js)." },
                 "lanes": { "enum": ["none", "people", "party", "priority"], "description": "A board's lanes (rows across its columns)." },
                 "fields": { "type": "array", "maxItems": 7, "uniqueItems": true, "items": { "enum": ["tags", "due", "state", "items", "comments", "party", "doer"] }, "description": "What a board's card shows." },
-                "done_days": { "enum": [7, 30], "description": "How many days back a board's «Готово» goes." }
+                "done_days": { "enum": [7, 30], "description": "How many days back a board's «Готово» goes." },
+                "limits": { "type": "object", "maxProperties": 40, "propertyNames": { "maxLength": 160 }, "additionalProperties": { "type": "integer", "minimum": 1, "maximum": 99 }, "description": "A board's column limits by column id (web/boardcols.js): the head turns red above it." },
+                "stale_days": { "enum": [0, 7, 14, 30], "description": "After how many days without a change a board's card fades; 0 - never." }
               }
             },
             "context": {

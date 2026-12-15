@@ -81,3 +81,37 @@ test('the card shows only the chosen fields', () => {
   const facts = cardFacts(task, [], { now, fields: new Set(['due']) });
   assert.deepEqual([facts.tags, facts.marks.map((mark: any) => mark.kind), facts.doer], [[], ['due'], null]);
 });
+
+// Stage 3: the filter, column limits and when a card fades.
+// @ts-expect-error Buildless client module.
+import { passes, filterChoices, isEmpty, EMPTY_FILTER, filterOf, setFilter } from '../web/boardfilter.js';
+
+test('the filter: mine, who does it, a tag, a due, a word in the title, tags or items', () => {
+  const anna = { ...mine, executors: ['name:Анна'] };
+  const tasks = [t('Роутер', { tags: ['wifi'], due: '2026-12-15' }), t('Камеры', { roles: anna, items: [{ text: 'кабель', done: false }] }), t('Акт', { due: '2026-12-25' })];
+  const pick = (filter: Record<string, unknown>) => tasks.filter((task) => passes(task, { ...EMPTY_FILTER, ...filter }, now)).map((task) => task.id);
+  assert.deepEqual(pick({ mine: true }), ['Роутер', 'Акт']);
+  assert.deepEqual(pick({ who: 'name:Анна' }), ['Камеры']);
+  assert.deepEqual(pick({ tag: 'wifi' }), ['Роутер']);
+  assert.deepEqual(pick({ due: 'overdue' }), ['Роутер']);
+  assert.deepEqual(pick({ due: 'week' }), ['Роутер']);
+  assert.deepEqual(pick({ due: 'none' }), ['Камеры']);
+  assert.deepEqual(pick({ text: 'КАБЕЛЬ' }), ['Камеры']);
+  assert.deepEqual(filterChoices(tasks), { people: [{ key: 'name:Анна', title: 'Анна' }], tags: ['wifi'] });
+  assert.equal(isEmpty(EMPTY_FILTER), true);
+  setFilter('p', { tag: 'wifi' });
+  assert.equal(filterOf('p').tag, 'wifi');
+  setFilter('p', { tag: null });
+  assert.equal(isEmpty(filterOf('p')), true);
+});
+
+test('limits and the fading days are the board view; 0 days never fades', () => {
+  const event = (view: Record<string, unknown>) => ({ kind: 'view_change', ts: '1', payload: { ref: { type: 'view', id: 'project:p' }, data: { view } } });
+  const shown = listView(foldViews([event({ limits: { 'col:status:doing': 3 }, stale_days: 0 })]), 'project:p');
+  assert.deepEqual([shown.limits, shown.staleDays], [{ 'col:status:doing': 3 }, 0]);
+  assert.equal(listView(new Map(), 'project:p').staleDays, 14);
+  const old = t('old', { updatedAt: '2026-12-01T10:00:00Z' });
+  assert.equal(cardFacts(old, [], { now, staleDays: 0 }).stale, false);
+  assert.equal(cardFacts(old, [], { now, staleDays: 7 }).stale, true);
+  assert.equal(cardFacts(old, [], { now, staleDays: 30 }).stale, false);
+});

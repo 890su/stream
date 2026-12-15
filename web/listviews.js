@@ -39,7 +39,7 @@ export function foldViews(events) {
   for (const event of changes) {
     const id = event.payload.ref.id;
     const next = { ...views.get(id) };
-    for (const key of ['view', 'group', 'order', 'columns', 'lanes', 'fields', 'done_days']) if (Object.hasOwn(event.payload.data.view, key)) next[key] = event.payload.data.view[key];
+    for (const key of ['view', 'group', 'order', 'columns', 'lanes', 'fields', 'done_days', 'limits', 'stale_days']) if (Object.hasOwn(event.payload.data.view, key)) next[key] = event.payload.data.view[key];
     views.set(id, next);
   }
   return views;
@@ -62,5 +62,8 @@ export function listView(views, id, { groups = null, orders = null } = {}) {
     lanes: LANES.includes(stored.lanes) ? stored.lanes : 'none',
     fields: Array.isArray(stored.fields) ? FIELDS.filter((field) => stored.fields.includes(field)) : [...FIELDS],
     doneDays: [7, 30].includes(stored.done_days) ? stored.done_days : 30,
+    // Column limits and when a card fades (stage 3).
+    limits: stored.limits && typeof stored.limits === 'object' ? stored.limits : {},
+    staleDays: [0, 7, 14, 30].includes(stored.stale_days) ? stored.stale_days : 14,
   };
 }

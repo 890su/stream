@@ -10,6 +10,8 @@ import { lanesOf, keyOf, fieldMove, cellId, splitCell } from './boardgroups.js';
 import { boardCard } from './boardcard.js';
 import { columnHead, foldedColumn, columnFolded, setFolded } from './boardhead.js';
 import { boardViewBar } from './boardviewpanel.js';
+import { filterOf, setFilter, passes, filterChoices, filterBar, isEmpty } from './boardfilter.js';
+import { bindBoardKeys } from './boardkeys.js';
 import { byOrder, reorder } from './taskorder.js';
 import { inlineForm } from './projectview.js';
 import { popMenu } from './popmenu.js';
@@ -17,6 +19,10 @@ import { icon } from './icons.js';
 
 // The field «+ Задача» open in a cell, kept over redraws: { project, cell, top, value }.
 let adding = null;
+// The card to focus after redraws (a move by keys: the save and the server's answer each redraw), for 2 s, and
+// whether the board's search had the focus.
+let focusTask = null; // { id, until }
+let searching = false;
 
 function element(tag, className, text) {
   const node = document.createElement(tag);
@@ -50,6 +56,18 @@ export function boardNodes(ctx) {
   const laneList = lanesOf(lanes, list.flatMap((column) => column.tasks), { viewsOf: ctx.viewsOf });
   const nodes = [];
   if (ctx.onBoardView) nodes.push(boardViewBar(shown, { onChange: ctx.onBoardView, redraw: ctx.redraw }));
+  // The filter (boardfilter.js): what does not match is hidden, the heads keep the real counts.
+  const filter = filterOf(project.id);
+  const open = list.filter((column) => column.kind !== 'done').flatMap((column) => column.tasks);
+  const fits = (task) => passes(task, filter, now);
+  nodes.push(filterBar(filter, filterChoices(open, ctx.viewsOf), { shown: open.filter(fits).length, total: open.length,
+    onChange: (change) => { setFilter(project.id, change); ctx.redraw?.(); } }));
+  const limits = shown.limits ?? {};
+  const setLimit = (column, value) => {
+    const next = { ...limits };
+    if (value > 0) next[column.id] = Math.min(99, value); else delete next[column.id];
+    ctx.onBoardView?.({ limits: next });
+  };
   const saveSections = (next, message) => {
     const before = project.sections;
     actions?.saveProject({ sections: next });
@@ -65,6 +83,7 @@ export function boardNodes(ctx) {
   }
 
   const inLane = (tasks, laneKey) => (lanes === 'none' ? tasks : tasks.filter((task) => keyOf(task, lanes, now) === laneKey));
+  const shownIn = (tasks, laneKey) => (isEmpty(filter) ? inLane(tasks, laneKey) : inLane(tasks, laneKey).filter(fits));
 
   // Where a card goes: a cell (a column, in a lane), after a card or at the end; the order inside is kept by hand.
   const move = (task, group, target = null, place = 'after') => {
@@ -105,7 +124,7 @@ export function boardNodes(ctx) {
   };
 
   const card = (task, group) => {
-    const item = boardCard(task, ctx.viewsOf(task), { onOpen: ctx.onOpen, quick, group, now, fields,
+    const item = boardCard(task, ctx.viewsOf(task), { onOpen: ctx.onOpen, quick, group, now, fields, staleDays: shown.staleDays ?? 14,
       onDrop: (drop) => move(task, drop.group ?? group, drop.target ?? null, drop.place) });
     const more = button('icon-button board-move', '', (event) => popMenu(event.currentTarget, list.filter((other) => other.id !== columnOf(task, project, columns, now))
       .map((other) => ({ icon: other.kind === 'done' ? 'check' : 'board', label: other.title, hint: 'в колонку', run: () => move(task, cellId(other.id, keyOf(task, lanes, now), lanes)) }))), `В колонку…: ${task.title}`);
@@ -144,7 +163,7 @@ export function boardNodes(ctx) {
     box.dataset.dropGroup = group; // an empty or folded cell takes a card too (taskdrag.js)
     const cards = element('div', 'board-cards');
     if (addsTo(column) && isAdding(column, laneKey, true)) cards.append(addForm(column, laneKey, true));
-    const tasks = inLane(column.tasks, laneKey);
+    const tasks = shownIn(column.tasks, laneKey);
     for (const task of column.kind === 'done' ? tasks : byOrder(tasks)) cards.append(card(task, group));
     box.append(cards);
     if (!addsTo(column)) return;
@@ -164,7 +183,16 @@ export function boardNodes(ctx) {
       const form = inlineForm('Название колонки', (name) => saveSections(sectionsAfter(project.sections, { rename: { id: section.id, title: name } })), { value: section.title, max: 60 });
       box.querySelector('.board-col-head')?.after(form);
     };
-    box.append(columnHead({ project, column, columns: list, section, count,
+    const limit = column.kind !== 'done' ? limits[column.id] ?? null : null;
+    if (limit && count > limit) box.classList.add('over');
+    box.append(columnHead({ project, column, columns: list, section, count, limit,
+      onLimit: column.kind !== 'done' && ctx.onBoardView ? () => {
+        const form = inlineForm('Лимит задач (пусто — без лимита)', (text) => setLimit(column, Number.parseInt(text, 10) || 0), { value: limit ? String(limit) : '', max: 2 });
+        const input = form.querySelector('input');
+        input.inputMode = 'numeric';
+        form.onsubmit = (event) => { event.preventDefault(); form.remove(); setLimit(column, Number.parseInt(input.value, 10) || 0); };
+        box.querySelector('.board-col-head')?.after(form);
+      } : null,
       onFold: () => { setFolded(project.id, column, true); ctx.redraw?.(); },
       onRename: rename,
       onColor: (id) => saveSections(sectionsAfter(project.sections, { color: { id: section.id, color: id } })),
@@ -231,6 +259,43 @@ export function boardNodes(ctx) {
     }
   }
   nodes.push(columnTabs(board, heads), board);
+
+  // Keys of a computer (boardkeys.js): Ctrl + ← → moves a card to the next column (not into «Готово»: that is ✓), N adds.
+  const columnIds = list.filter((column) => column.kind !== 'done').map((column) => column.id);
+  bindBoardKeys(board, {
+    move: (id, step) => {
+      const task = byId.get(id);
+      if (!task) return;
+      const to = columnIds[columnIds.indexOf(columnOf(task, project, columns, now)) + step];
+      if (!to) return;
+      focusTask = { id, until: Date.now() + 2000 };
+      move(task, cellId(to, keyOf(task, lanes, now), lanes));
+    },
+    add: (group) => {
+      const { column: id, lane } = splitCell(group);
+      const column = list.find((item) => item.id === id) ?? list.find(addsTo);
+      if (!column || !addsTo(column)) return;
+      adding = { project: project.id, cell: cellId(column.id, lane ?? '', lanes), top: false, value: '' };
+      ctx.redraw?.();
+    },
+  });
+  // After a redraw: the card moved by keys keeps the focus, the search keeps it while typed.
+  const search = nodes.find((node) => node.classList?.contains('board-filter'))?.querySelector('input');
+  search?.addEventListener('focus', () => { searching = true; });
+  search?.addEventListener('blur', () => { setTimeout(() => { if (!search.isConnected) return; searching = false; }, 0); });
+  // Right after the redraw is in the page (a microtask), again on the next frame if it was not in yet.
+  const refocus = () => {
+    const lost = document.activeElement === document.body || !document.activeElement;
+    if (focusTask && Date.now() < focusTask.until) {
+      const main = board.isConnected ? board.querySelector(`.board-card[data-task="${CSS.escape(focusTask.id)}"] .task-main`) : null;
+      if (main && lost) main.focus();
+    } else if (searching && search?.isConnected && document.activeElement !== search && (document.activeElement === document.body || !document.activeElement)) {
+      search.focus();
+      search.setSelectionRange(search.value.length, search.value.length);
+    }
+  };
+  queueMicrotask(refocus);
+  requestAnimationFrame(refocus);
   return nodes;
 }
 

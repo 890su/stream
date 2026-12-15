@@ -891,7 +891,10 @@ to another place, folded columns as strips (kept in the browser, «Готово�
 on a phone. Stage 2: «Вид» over the board — columns by the project's sections, statuses, who does it, priority or due (overdue · today ·
 tomorrow · this week · later · none), lanes across them by who does it, counterparty or priority, the card's fields, «Готово» for 7 or 30
 days; kept in the journal as the list's view. A drop writes the column's and the lane's field; «+ Задача» in a cell takes both. Who does a
-task given in the app is changed in its card; «Просрочено» takes no card. Next: stage 3 — limits, aging settings, filters, keys.
+task given in the app is changed in its card; «Просрочено» takes no card. Stage 3: a column limit («⋯» → «Лимит…»; the head shows
+«5/3» and turns red above it), the fading days in «Вид» (never, 7, 14, 30), both in the list's view; a filter over the board (mine, who does
+it, a due, a tag, a word; hidden cards, the heads keep real counts; for the session); keys on a computer — ↑ ↓ ← → over cards, Enter, N for a
+new task in the card's column, Ctrl + ← → to the next column.
 
 **Ready for sync, not syncing yet:** later any project, goal, context or own filter may be mirrored both ways to
 another service (a CRM, a personal task manager, a Google Sheet) through a connector (§2.3, rule 6). So all four get
