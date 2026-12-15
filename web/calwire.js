@@ -1,6 +1,6 @@
 // The calendar inside the app (design 2026-12-07): the second view of the boxes Сегодня, Завтра, Запланировано.
-// feed.js asks `nodeFor(view, tasks)` when it draws a task list: the calendar's node while the calendar mode is on
-// (calmode.js) and the box has one, else null (the list). Choosing a box opens the calendar on that box's day. The
+// feed.js asks `nodeFor(view, tasks)` when the list's view is the calendar (listviews.js, a `view_change` of the person)
+// and the box has one, else null (the list). Choosing a box opens the calendar on that box's day. The
 // top bar gets the calendar's title and its buttons — ‹ ›, «Список», «Сегодня»; a list of the three boxes gets
 // «Календарь» (`listAction`). Tasks close through taskquick.js, cards open in the right panel, events in their
 // window (planevents.js) or in Google.
@@ -9,17 +9,17 @@
 // event window's request, an empty hour's «Задача» opens the quick-add sheet with its day and time, «Событие» the
 // new-event window.
 //
-// setupCalendarWire({ quick, details, rerender, onHeadChange, addTask }) → { nodeFor(view, tasks), head(), listAction(box) }
+// setupCalendarWire({ quick, details, setView, onHeadChange, addTask }) → { nodeFor(view, tasks), head(), listAction(box) }
 //   quick() → taskquick.js actions; details() → the right panel (details.js, its `calendar` — planevents.js);
-//   rerender() — the feed again (a mode switch); onHeadChange() — the top bar again (a move inside the calendar);
+//   setView(view) — the list's view written ('calendar' | 'list'); onHeadChange() — the top bar again (a move inside the calendar);
 //   addTask(prefix) — the quick-add sheet with its line started (taskadd.js).
 import { createCalendar } from './calview.js';
 import { taskMove, eventMove, taskPrefix, eventHours } from './caldrag.js';
 import { clock } from './calparts.js';
 import { dayHead } from './calnav.js';
-import { calendarMode, setCalendarMode, hasCalendar, boxStartDay } from './calmode.js';
+import { hasCalendar, boxStartDay } from './calmode.js';
 
-export function setupCalendarWire({ quick, details, rerender, onHeadChange = () => {}, addTask = () => {} }) {
+export function setupCalendarWire({ quick, details, setView, onHeadChange = () => {}, addTask = () => {} }) {
   let calendar = null;
   let tasks = [];
   let box = null; // the box the calendar was opened from: another box — its day again
@@ -43,12 +43,12 @@ export function setupCalendarWire({ quick, details, rerender, onHeadChange = () 
     },
     onHead: () => onHeadChange(),
   });
-  const switchTo = (on) => { setCalendarMode(on); if (!on) box = null; rerender(); };
+  const switchTo = (on) => { if (!on) box = null; void setView(on ? 'calendar' : 'list'); };
 
   return {
     // The calendar's node for this list, or null to draw the list.
     nodeFor(view, list) {
-      if (!calendarMode() || !hasCalendar(view?.box)) { box = null; return null; }
+      if (!hasCalendar(view?.box)) { box = null; return null; }
       tasks = list;
       ensure();
       void plan()?.load(); // at most once a minute; new events redraw through planevents.subscribe

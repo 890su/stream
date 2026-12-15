@@ -4,7 +4,7 @@
 // until «Сохранить»: one `update` with only what changed (`editChange`, pure and tested in node). On a phone it fills the
 // screen, on a wide one it is a dialog of 640 px.
 import { backStack } from './backclose.js';
-import { PRIORITIES } from './taskfold.js';
+import { PRIORITIES, PRIORITY_MEANINGS } from './taskfold.js';
 import { contextList } from './contexts.js';
 import { startPanel, duePanel, startWords, dueWords } from './editorwhen.js';
 import { fieldRow, dropRow, suggestRow } from './editorrows.js';
@@ -107,7 +107,7 @@ export function openTaskEditor(task, deps) {
   function fields() {
     const nodes = [];
     nodes.push(dropRow('flag', { placeholder: PRIORITIES[0], current: PRIORITIES[draft.priority], className: `te-prio te-prio-${draft.priority}`,
-      items: PRIORITIES.map((label, id) => ({ id, label, on: id === draft.priority, className: `te-prio-${id}` })), onPick: (id) => { draft.priority = id; draw(); } }));
+      items: PRIORITIES.map((label, id) => ({ id, label: PRIORITY_MEANINGS[id] ? `${label} · ${PRIORITY_MEANINGS[id]}` : label, on: id === draft.priority, className: `te-prio-${id}` })), onPick: (id) => { draft.priority = id; draw(); } }));
     const project = deps.projects.find((item) => item.id === draft.project);
     nodes.push(fieldRow('folder', suggestRow('folder', { placeholder: 'Проект', chips: project ? [{ text: project.title }] : [],
       options: () => deps.projects.filter((item) => ['active', 'paused'].includes(item.status)).map((item) => ({ id: item.id, title: item.title })),

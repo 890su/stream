@@ -128,12 +128,28 @@ function internalPeople(task, { directory, conversations, views, save }, groups)
   return block;
 }
 
+// The people of a task beside its list: each opens their own chat in the centre; «Вся переписка» — the whole card.
+function sidePeople(task, parties, { nameOf, chatFor, ctx }) {
+  const box = element('div', 'side-people');
+  box.append(element('p', 'picker-section', 'Переписка'));
+  const row = element('div', 'side-people-row');
+  for (const party of parties) {
+    const chip = button('chip suggest side-person', nameOf(party), () => ctx.onPartyChat?.(party), chatFor(party) ? 'Открыть чат' : 'Чата нет');
+    chip.disabled = !chatFor(party);
+    row.append(chip);
+  }
+  if (ctx.onWhole) row.append(button('link-button side-whole', task.messages?.length ? `Вся переписка · ${task.messages.length}` : 'Открыть целиком', ctx.onWhole));
+  box.append(row);
+  return box;
+}
+
 // The task card (owner, 2026-11-22): like a conversation — on top the title, the line of dates and the counterparty
 // and the cuts; under them the conversation with the chosen interlocutor (or the task's comments); the interlocutors
 // at the bottom. ctx.talk — the talk state (tasktalk.js talkNext; null — fresh); ctx.fold — the open cut; onFold(key),
 // onShowTalk(), onTalk(party), onScope(scope), onChannel(party), onRetry(action id).
 // ctx.part (2026-12-06, a wide screen): 'talk' — the centre: the title and the conversation, no tabs; 'page' — the right
-// panel: the line of dates, the action bar and the task page, no title, conversation or people.
+// panel: the line of dates, the action bar and the task page, no title, conversation or people; 'side' (task views §7) —
+// the right panel beside a list: the page with its title, and the people whose chats open in the centre (sideCtx).
 export function taskDetails(original, ctx) {
   let task = original;
   const { views, save, saveTo, notify, projects, contexts = [], knownTags = [], newContext = null, doneCards, fields, cardSettings, directory, bar,
@@ -160,7 +176,8 @@ export function taskDetails(original, ctx) {
   // срок · проект» goes into the screen's header (`headline`); the rest of the screen is the open tab's — the
   // conversation by default, or the subtasks, the description, the fields.
   const head = element('div', 'task-chat-head');
-  const shownBar = part === 'page' ? ctx.quick ?? bar : part === 'talk' ? null : bar;
+  const paged = part === 'page' || part === 'side';
+  const shownBar = paged ? ctx.quick ?? bar : part === 'talk' ? null : bar;
   if (shownBar) {
     const actions = element('div', 'card-bar');
     actions.append(actionBar(task, shownBar));
@@ -186,7 +203,7 @@ export function taskDetails(original, ctx) {
   if (focus?.quick && isOpen(task)) titleRow.append(boltButton(task, () => (task.status === 'doing' ? focus.quick.pause(task) : focus.quick.start(task, focus.current)), 'task-now card-now'));
   const state2 = [task.status !== 'todo' && !(task.given && task.status === 'inbox') ? STATUSES[task.status] : '', task.resumeNote && task.resumeNote !== 'в работе' ? `дальше: ${task.resumeNote}` : ''].filter(Boolean);
   const card = doneCards.card(task);
-  if (part === 'page') {
+  if (paged) {
     // The right panel starts with when and where (a tap — «Изменить») and ✎ 🔗 at its right; the title stays over the
     // conversation.
     const top = element('div', 'card-page-top');
@@ -196,6 +213,11 @@ export function taskDetails(original, ctx) {
     if (ctx.onLink) tools.append(linkButton());
     top.append(tools);
     head.prepend(top);
+    if (part === 'side') {
+      head.append(titleRow);
+      if (state2.length) head.append(element('p', 'card-headline', state2.join(' · ')));
+      if (card) head.append(card);
+    }
   } else {
     head.append(titleRow);
     if (state2.length) head.append(element('p', 'card-headline', state2.join(' · ')));
@@ -271,14 +293,15 @@ export function taskDetails(original, ctx) {
   // Without chats (the tasks app) a phone shows the page alone: its own tabs hold the comments, and there are no interlocutors.
   const chatless = !has('chat');
   const strip = () => (chatless ? [] : [peopleStrip(task, ctx, recent, state, chatFor)]);
-  const open = part === 'page' || (!part && chatless) ? tabs[0] : part === 'talk' ? null : tabs.find((tab) => tab.key === fold && tab.key !== null) ?? null;
+  const open = paged || (!part && chatless) ? tabs[0] : part === 'talk' ? null : tabs.find((tab) => tab.key === fold && tab.key !== null) ?? null;
   if (!part && !chatless) head.append(cardTabs(tabs, open?.key ?? null, (key) => (key === null ? onShowTalk() : key !== fold ? onFold(key) : null)));
   box.append(head);
-  if (part === 'page') {
+  if (paged) {
     box.classList.add('card-page-panel');
     const body = element('div', 'card-tab-body tab-page');
     body.append(...open.nodes());
     box.append(body);
+    if (part === 'side' && !chatless) box.append(sidePeople(task, groups.external.filter((party) => !muted.includes(party)), { nameOf, chatFor, ctx }));
   } else if (open) {
     // Another tab than the conversation: its body takes the screen; the people and the input stay below.
     const body = element('div', `card-tab-body tab-${open.key}`);

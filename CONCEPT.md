@@ -866,6 +866,15 @@ the same in Stream and in the tasks app (§2.16), each journal by its own person
 - **No move loses a link:** it changes its one field; «Сделать проектом» gives the roles and the counterparty to every new task, the notes,
   comments and messages to the first open one, and the project leads to the task it grew from.
 
+**Each list its own view; a task beside its list (owner, 2026-12-14; same design, stage 2).** Every box, project, goal and context keeps its
+view, grouping and order in the person's journal (`view_change`), so the phone and the computer show it alike. «Следующие» opens as a matrix
+of the four priority levels («Срочно и важно» — high, «Важно, не срочно» — middle, «Срочно, не важно» — low, «Без приоритета»), or as a list.
+«Когда-нибудь» opens by years (an optional `someday_year`: «Этот год», the next two, «Позже», «Без года»), by goals, or as a list; the year
+only lifts a task, leaving the box clears it, the weekly review starts with this year's. A drop on a square, a year or a goal sets that field;
+a goal given by the project is not dropped off. «Сегодня», «Завтра», «Запланировано» switch to the calendar the same way. Where three columns
+fit, a task picked in a list, on «Сейчас» or in an open chat opens whole on the right and the centre stays; ↑ ↓ walk the list, Esc closes; its
+people open their own chat in the centre, «Вся переписка» the old card. The queue and a phone keep the whole card.
+
 **Ready for sync, not syncing yet:** later any project, goal, context or own filter may be mirrored both ways to
 another service (a CRM, a personal task manager, a Google Sheet) through a connector (§2.3, rule 6). So all four get
 stable ids in the journal and one condition language; the journal's order is the change cursor.

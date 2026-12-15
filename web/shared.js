@@ -106,6 +106,12 @@ export function makeFilterChange(filterId, filter, { id = crypto.randomUUID() } 
     payload: { ref: { type: 'filter', id: filterId }, data: { filter } } }, files: [] };
 }
 
+// How one list is shown (listviews.js): its view, grouping, order or board columns; `listId` — box:next, project:<id>…
+export function makeViewChange(listId, view) {
+  return { event: { id: crypto.randomUUID(), schema_version: 1, source: 'app', author: 'me', ts: new Date().toISOString(), kind: 'view_change',
+    payload: { ref: { type: 'view', id: listId }, data: { view } } }, files: [] };
+}
+
 // «Сделать задачей» / «Новое дело» by the owner: a task of mine from one message (P14 roles, no old `assignee`).
 export function ownTask(title, messageId) {
   return { op: 'create', title, roles: { author: 'me', responsible: 'me', executors: ['me'] }, status: 'todo', add: [messageId] };

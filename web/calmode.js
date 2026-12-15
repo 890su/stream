@@ -1,13 +1,8 @@
-// «Список ↔ Календарь» of the boxes Сегодня, Завтра, Запланировано (calendar design 2026-12-07): one switch for the
-// three, kept on the device; the calendar opens on the box's day. `CALENDAR_BOXES` and `boxStartDay` are pure.
+// The calendar of the boxes Сегодня, Завтра, Запланировано (calendar design 2026-12-07); the calendar opens on the box's
+// day. Whether a box shows it is the box's own view (listviews.js, since 2026-12-15). Pure.
 import { localDay, addDays } from './boxes.js';
 
 export const CALENDAR_BOXES = ['today', 'tomorrow', 'scheduled'];
-const KEY = 'stream.calendarMode';
-
-// Is the calendar on (instead of the list) on this device.
-export const calendarMode = () => { try { return localStorage.getItem(KEY) === '1'; } catch { return false; } };
-export const setCalendarMode = (on) => { try { localStorage.setItem(KEY, on ? '1' : '0'); } catch { /* storage may be blocked */ } };
 
 // Does `box` have a calendar view.
 export const hasCalendar = (box) => CALENDAR_BOXES.includes(box);

@@ -7,6 +7,7 @@ import { boxOf, boxChange, boxTitle, localDay } from './boxes.js';
 import { isInactive } from './projects.js';
 import { mondayOf } from './reviews.js';
 import { element, button, reviewDialog, section, itemLine, choices } from './reviewparts.js';
+import { yearKey } from './horizons.js';
 
 const DAY_MS = 86_400_000;
 const live = (task) => isOpen(task) && !task.filed && !task.trashed && !task.unconfirmed;
@@ -36,7 +37,8 @@ export function weekData({ tasks, projects = [], goals = [], now = new Date(), w
     .filter((row) => row.days >= waitingDays)
     .sort((a, b) => b.days - a.days);
   const someday = tasks.filter((task) => live(task) && task.someday && !task.idea && boxOf(task, now) === 'someday')
-    .sort((a, b) => String(a.createdAt).localeCompare(String(b.createdAt)));
+    // Those meant for this year (and the years gone) first: the review is where a year is acted on (task views §4).
+    .sort((a, b) => Number(yearKey(b, now.getFullYear()) === 'this') - Number(yearKey(a, now.getFullYear()) === 'this') || String(a.createdAt).localeCompare(String(b.createdAt)));
   const moving = (project) => project.status === 'active' && !isInactive(project, today);
   const idle = goals.filter((goal) => goal.status === 'active'
     && !projects.some((project) => project.goal === goal.id && moving(project))
@@ -87,8 +89,10 @@ export function weekSheet(ctx) {
   if (data.someday.length) {
     body.append(section(`Когда-нибудь · ${data.someday.length}`));
     for (const task of data.someday.slice(0, SOMEDAY_SHOWN)) {
-      const line = itemLine(task.title, '', () => ctx.onOpenTask(task.id));
-      choices(line, [move(task, 'next'), move(task, 'today'),
+      const due = yearKey(task, now.getFullYear()) === 'this';
+      const line = itemLine(task.title, due ? 'в этом году' : '', () => ctx.onOpenTask(task.id));
+      const later = { label: 'На другой год', run: () => onChange(task, { someday_year: now.getFullYear() + 1 }, `На ${now.getFullYear() + 1}: «${task.title}»`) };
+      choices(line, [move(task, 'next'), move(task, 'today'), ...(due ? [later] : []),
         { label: 'В корзину', run: () => onChange(task, ctx.trashChange(), `В корзину: «${task.title}»`) }, keep]);
       body.append(line);
     }

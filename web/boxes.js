@@ -83,15 +83,18 @@ export function boxChange(task, box, { now = new Date(), date = null, time = tas
     change.start = { date: dated, time: time ?? null }; // a day picked in the window decides only «Запланировано»
     if (task.someday) change.someday = false;
     if (['deferred', 'inbox', 'waiting'].includes(task.status) || (task.status === 'doing' && dated > today)) status('todo'); // ⚡ goes out on another day
-    return change;
+    return dropYear(task, change);
   }
   if (task.start) change.start = null;
   if (box === 'someday') { change.someday = true; if (['deferred', 'inbox', 'doing'].includes(task.status)) status('todo'); }
   if (box === 'next') { if (task.someday) change.someday = false; if (['deferred', 'inbox', 'waiting', 'doing'].includes(task.status)) status('todo'); }
   if (box === 'waiting') { if (task.someday) change.someday = false; status('waiting'); }
   if (box === 'inbox') { if (task.someday) change.someday = false; status('inbox'); }
-  return change;
+  return dropYear(task, change);
 }
+
+// Out of «Когда-нибудь» the year of a someday task goes with it (task views §4).
+const dropYear = (task, change) => (change.someday === false && task.someday_year ? { ...change, someday_year: null } : change);
 
 const dayName = new Intl.DateTimeFormat('ru', { weekday: 'short', day: 'numeric', month: 'short' });
 // A day's head in «Запланировано»: «пн, 14 дек.».

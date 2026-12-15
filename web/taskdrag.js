@@ -23,6 +23,9 @@ function targetAt(x, y, item) {
     const rect = row.getBoundingClientRect();
     return { node: row, mark: y < rect.top + rect.height / 2 ? 'drop-before' : 'drop-after', target: row.dataset.task, group: row.dataset.group };
   }
+  // A group of the matrix, a year or a goal (horizons.js), empty ones too: the task goes to its end.
+  const group = under?.closest('[data-drop-group]');
+  if (group && group.dataset.dropGroup !== item.dataset.group) return { node: group, mark: 'drop-into', target: null, group: group.dataset.dropGroup };
   const box = under?.closest('[data-drop-box]');
   if (box) return { node: box, mark: 'drop-into', box: box.dataset.dropBox };
   const project = under?.closest('[data-drop-project]');
@@ -49,6 +52,7 @@ function dragCore(item, onDrop) {
     drag = null;
     if (!drop || !found) return;
     if (found.target) onDrop({ target: found.target, place: found.mark === 'drop-before' ? 'before' : 'after', group: found.group });
+    else if (found.group) onDrop({ target: null, place: 'after', group: found.group });
     else if (found.box) onDrop({ box: found.box });
     else if (found.project) onDrop({ project: found.project });
     else if (found.goal) onDrop({ goal: found.goal });

@@ -16,6 +16,7 @@ import { isOpen, taskMembers } from './taskfold.js';
 import { GROUPINGS } from './tasklist.js';
 import { SORTS } from './grouping.js';
 import { taskViewNodes } from './taskview.js';
+import { listView, listIdOf } from './listviews.js';
 import { aiDecisionsList } from './archivesheet.js';
 import { pulseBlocks, pulseCount, PULSE_DEFAULTS } from './pulse.js';
 import { dashboardNodes } from './dashboard.js';
@@ -41,7 +42,7 @@ const OLD_MODES = { cases: 'conversations', messages: 'feed' }; // views saved b
 const DEFAULT_CONVERSATIONS = { queue: { since: '2026-11-13T00:00:00Z', snooze: { minutes: [15, 60, 180], noon: { hour: 12, until_hour: 11 }, evening: { hour: 18, until_hour: 17 },
   tomorrow_day: { hour: 13, from_hour: 17 }, morning: { hour: 9 } } } };
 
-export function setupFeed({ notify, onQueue, limits, recipients = () => [], onRender = () => {}, onOpenTask = () => {}, onOpenConversation = () => {}, taskCard = () => null, quick = null, convQuick = null, onMoreLists = () => {}, projectActions = null, goalActions = null, filterActions = null, noteActions = null, onOpenNotes = () => {}, onEdit = null, onReview = null, onMorning = null, onWeek = null, calendar = () => null, calendarScreen = () => null }) {
+export function setupFeed({ notify, onQueue, limits, recipients = () => [], onRender = () => {}, onOpenTask = () => {}, onOpenConversation = () => {}, taskCard = () => null, quick = null, convQuick = null, onMoreLists = () => {}, projectActions = null, goalActions = null, filterActions = null, noteActions = null, onOpenNotes = () => {}, onEdit = null, onReview = null, onMorning = null, onWeek = null, calendar = () => null, calendarScreen = () => null, onViewChange = null, onAddTask = null }) {
   const scroller = document.querySelector('#messages');
   const list = document.querySelector('#feed-list');
   const historyState = document.querySelector('#history-state');
@@ -84,18 +85,22 @@ export function setupFeed({ notify, onQueue, limits, recipients = () => [], onRe
   let taskFilterId = (() => { try { return localStorage.getItem('stream.taskFilter.v3'); } catch { return null; } })();
   const taskFilter = () => taskFilters.find((item) => item.id === taskFilterId) ?? taskFilters[0]; // the first one is the default
   let groupNodes = new Map(); // 'done' -> rows under that header, for smooth folding
-  let grouping = (() => { try { return localStorage.getItem('stream.taskGrouping') ?? 'due'; } catch { return 'due'; } })();
-  let sort = (() => { try { return localStorage.getItem('stream.taskSort') ?? 'manual'; } catch { return 'manual'; } })();
-  const setSort = (next) => {
-    sort = Object.hasOwn(SORTS, next) ? next : 'manual';
-    try { localStorage.setItem('stream.taskSort', sort); } catch { /* storage may be blocked */ }
+  // Each list's view, grouping and order (listviews.js): `view_change` in the journal; a list without an id of its own
+  // (a person, a counterparty, tags) keeps the choice for this session.
+  let listViewsAll = new Map();
+  const sessionViews = new Map();
+  const shownList = () => {
+    const id = listIdOf(viewStore.get());
+    return listView(id ? listViewsAll : sessionViews, id ?? 'session', { groups: Object.keys(GROUPINGS), orders: Object.keys(SORTS) });
+  };
+  const setListView = async (fields) => {
+    const id = listIdOf(viewStore.get());
+    if (id && onViewChange) await onViewChange(id, fields);
+    else sessionViews.set('session', { ...sessionViews.get('session'), ...fields });
     return render({ top: true, quiet: true });
   };
-  const setGrouping = (next) => {
-    grouping = Object.hasOwn(GROUPINGS, next) ? next : 'due';
-    try { localStorage.setItem('stream.taskGrouping', grouping); } catch { /* storage may be blocked */ }
-    return render({ top: true, quiet: true });
-  };
+  const setSort = (next) => setListView({ order: Object.hasOwn(SORTS, next) && next !== 'manual' ? next : null });
+  const setGrouping = (next) => setListView({ group: Object.hasOwn(GROUPINGS, next) && next !== 'due' ? next : null });
   // The tags the list is filtered by («···» → «Метка»); a list change drops those it does not use (taskview.js).
   const taskTags = new Set();
   const toggleTaskTag = (tag) => { if (taskTags.has(tag)) taskTags.delete(tag); else taskTags.add(tag); return render({ top: true, quiet: true }); };
@@ -135,7 +140,7 @@ export function setupFeed({ notify, onQueue, limits, recipients = () => [], onRe
     const model = modelCache.get(journal.events, journal.generation, queued, limits, await sharedNow());
     const { pending, projected, tasksById, aiOff, allChains } = model;
     taskList = model.tasks; projectList = model.projects; counterpartyList = model.counterparties;
-    contextsAll = model.contexts; workTypesAll = model.workTypes; goalsAll = model.goals; reviewsAll = model.reviews; partsAll = model.parts; filtersAll = model.filters;
+    contextsAll = model.contexts; workTypesAll = model.workTypes; goalsAll = model.goals; reviewsAll = model.reviews; partsAll = model.parts; filtersAll = model.filters; listViewsAll = model.listViews;
     proposalList = model.proposals; asked = model.asked; rechecks = model.rechecks; views = model.views; viewList = projected; convKeys = model.convKeys;
     const proposals = model.proposals;
     const now = new Date();
@@ -238,10 +243,11 @@ export function setupFeed({ notify, onQueue, limits, recipients = () => [], onRe
       taskHead = null;
       // The calendar instead of the list of Сегодня / Завтра / Запланировано when its mode is on (calwire.js).
       const screen = calendarScreen();
-      const calendarNode = screen?.nodeFor(viewStore.get(), taskList) ?? null;
+      const shown = shownList();
+      const calendarNode = shown.view === 'calendar' ? screen?.nodeFor(viewStore.get(), taskList) ?? null : null;
       // Its head is read live (listHead): a swipe moves the calendar without redrawing the feed.
       if (calendarNode) { children.push(calendarNode); taskHead = { live: () => screen.head() }; }
-      else children.push(...taskViewNodes({ calendarAction: screen?.listAction(viewStore.get().box) ?? null, onHead: (head) => { taskHead = head; }, tasks: taskList, viewsOf, now, filters: taskFilters, filter: taskFilter(), matches: taskMatches(), grouping, onGroup: setGrouping, sort, onSort: setSort, userFilters: filtersAll, filterActions, taskTags, onTaskTag: toggleTaskTag, onClearTaskTags: clearTaskTags,
+      else children.push(...taskViewNodes({ listView: shown, onView: (view) => setListView({ view }), onAddTask, calendarAction: shown.views.includes('calendar') ? screen?.listAction(viewStore.get().box) ?? null : null, onHead: (head) => { taskHead = head; }, tasks: taskList, viewsOf, now, filters: taskFilters, filter: taskFilter(), matches: taskMatches(), grouping: shown.group ?? 'due', onGroup: setGrouping, sort: shown.order ?? 'manual', onSort: setSort, userFilters: filtersAll, filterActions, taskTags, onTaskTag: toggleTaskTag, onClearTaskTags: clearTaskTags,
         onPick: (id) => setTaskFilter(id), onBox: (box) => { viewStore.replace({ when: 'all', whose: 'all', where: {}, box }); void render({ top: true }); }, onInbox: () => { viewStore.replace({ when: 'all', whose: 'all', where: {}, box: 'inbox' }); void render({ top: true }); }, onMore: onMoreLists, onOpen: onOpenTask, quick, showDone, notify,
         isOpenSection: (key) => openSections.has(key), toggle: (key, open) => toggleGroup(key, open, () => { if (open) openSections.delete(key); else openSections.add(key); }),
         flip: (key, hiding) => toggleGroup(key, hiding, () => { if (openSections.has(key)) openSections.delete(key); else openSections.add(key); }),
@@ -393,7 +399,7 @@ export function setupFeed({ notify, onQueue, limits, recipients = () => [], onRe
     ];
   }
 
-  return { review: (day) => reviewsAll.get(day) ?? null, partReview: (part, day) => partsAll.get(`${part}|${day}`) ?? null, listHead: () => (mode === 'tasks' ? (taskHead?.live ? taskHead.live() : taskHead) : mode === 'notes' ? notesList.head() : null), noteFilter: notesList.show, noteSelection: notesList.selection, keyOf: (id) => convKeys.get(id), pulseCount: pulseTotal, refresh, loadOlder, hasOlder, render: draw, receive, jump, setShowArchive, setTagFilter, tagFilter: () => [...tagFilter], setMode, mode: () => mode, taskViews, setTaskFilter, taskFilter, taskFilters: () => taskFilters, taskMatches,
+  return { setListView, review: (day) => reviewsAll.get(day) ?? null, partReview: (part, day) => partsAll.get(`${part}|${day}`) ?? null, listHead: () => (mode === 'tasks' ? (taskHead?.live ? taskHead.live() : taskHead) : mode === 'notes' ? notesList.head() : null), noteFilter: notesList.show, noteSelection: notesList.selection, keyOf: (id) => convKeys.get(id), pulseCount: pulseTotal, refresh, loadOlder, hasOlder, render: draw, receive, jump, setShowArchive, setTagFilter, tagFilter: () => [...tagFilter], setMode, mode: () => mode, taskViews, setTaskFilter, taskFilter, taskFilters: () => taskFilters, taskMatches,
     task: (id) => taskList.find((task) => task.id === id),
     needsRefresh, openConversation, noteMode: () => noteMode, setNoteMode, chatList: () => convCache.threads?.list ?? [], conversation: () => current, queueConfig, conversationKey: () => conversationKey, conversations: () => convList,
     questions: () => asked, proposals: () => proposalList, rechecks: (taskId) => rechecks.get(taskId) ?? [], waitingCount: () => waitingCount(convCache.threads?.list ?? []) + (dueReminders(viewList) ? 1 : 0),

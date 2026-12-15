@@ -81,10 +81,26 @@ export function whenWindow(task, { now = new Date(), onBox, onDue, onClose }) {
     whenRowIcons((value, label) => onDue(value, label)));
   if (task.due) due.append(button('link-button when-due-clear', 'без срока', () => onDue(null, 'без срока')));
 
+  // «Когда-нибудь» with a year (task views §4): it only lifts the task inside the box, nothing moves by itself.
+  const years = element('div', 'when-years');
+  years.append(element('span', 'when-due-title', 'Когда-нибудь'));
+  const thisYear = now.getFullYear();
+  for (const year of [thisYear, thisYear + 1, thisYear + 2, thisYear + 3, null]) {
+    const on = current === 'someday' && (task.someday_year ?? null) === year;
+    const chip = button(`chip ${on ? 'on' : 'suggest'} when-year`, year === null ? 'без года' : year === thisYear ? 'в этом году' : String(year), () => {
+      const change = { ...boxChange(task, 'someday', { now }) };
+      if ((task.someday_year ?? null) !== year) change.someday_year = year;
+      if (!Object.keys(change).length) { onClose(); return; }
+      onBox(change, year === null ? 'Когда-нибудь' : `Когда-нибудь, ${year}`);
+    });
+    chip.setAttribute('aria-pressed', String(on));
+    years.append(chip);
+  }
+
   const head = element('div', 'when-head');
   head.append(element('span', 'when-title', 'Когда?'), button('icon-button when-close', '✕', onClose, 'Закрыть'));
   const body = element('div', 'when-body');
   body.append(boxes, calendar);
-  box.append(head, body, due);
+  box.append(head, body, years, due);
   return box;
 }

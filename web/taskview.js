@@ -16,6 +16,8 @@ import { goalPage } from './goals.js';
 import { sortTasks, closedDays } from './grouping.js';
 import { emptyBin } from './taskactions.js';
 import { dayLoad, loadLine } from './dayload.js';
+import { viewGroups, dropChange, QUADRANTS } from './horizons.js';
+import { listSwitch } from './listswitch.js';
 
 function element(tag, className, text) {
   const node = document.createElement(tag);
@@ -47,9 +49,11 @@ export function taskViewNodes(ctx) {
     if (drop.project) { quick.act(task, { project: drop.project, section: null }, `В проект: «${task.title}»`); return; }
     if (drop.goal) { quick.act(task, { goal: drop.goal }, `В цель: «${task.title}»`); return; }
     const other = drop.group !== key;
-    // Into another group: a day of «Запланировано» (the start), «Сегодня», a section of the project; elsewhere only
-    // the order inside a group changes.
-    const moved = other ? (drop.group?.startsWith('section:') ? { section: drop.group.slice(8) === 'loose' ? null : drop.group.slice(8) } : groupDrop(task, drop.group, now)) : null;
+    // Into another group: a day of «Запланировано» (the start), «Сегодня», a section of the project, a square of the
+    // matrix (the priority), a year or a goal of «Когда-нибудь» (horizons.js); elsewhere only the order inside a group.
+    const special = other ? dropChange(task, String(drop.group ?? '').replace(/^view:/, ''), now) : undefined;
+    if (special?.error) { ctx.notify?.(special.error); return; }
+    const moved = !other ? null : special !== undefined ? special : drop.group?.startsWith('section:') ? { section: drop.group.slice(8) === 'loose' ? null : drop.group.slice(8) } : groupDrop(task, drop.group, now);
     if (other && !moved) { ctx.notify?.('Сюда — только порядок внутри своей группы'); return; }
     const list = shownIn.get(drop.group) ?? [];
     const orders = reorder(other ? [...list, task] : list, task.id, drop.target, drop.place);
@@ -86,7 +90,10 @@ export function taskViewNodes(ctx) {
   const shown = chosen.size ? inView.filter((task) => [...chosen].every((tag) => task.tags?.includes(tag))) : inView;
   // A goal's page is named by its own head, any other list by the top bar.
   const title = ctx.goal ? 'Цель' : viewTitle(view, { ...ctx, filters: data.filters });
-  ctx.onHead?.({ title, count: ctx.goal ? 0 : shown.length, actions: ctx.calendarAction ? [ctx.calendarAction] : undefined, onMenu: (anchor) => openListMenu(anchor, { current: grouping, sort, tags: usedTags, active: chosen,
+  // The list's own view (listviews.js): the matrix, the years, the goals — groups of their own; the switch in the head.
+  const special = ctx.listView && !ctx.goal ? viewGroups(ctx.listView.view, shown, { now, goals: data.goals }) : null;
+  const switcher = ctx.listView && !ctx.goal ? listSwitch(ctx.listView, { onView: ctx.onView, calendarAction: ctx.calendarAction }) : ctx.calendarAction;
+  ctx.onHead?.({ title, count: ctx.goal ? 0 : shown.length, actions: switcher ? [switcher] : undefined, onMenu: (anchor) => openListMenu(anchor, { current: grouping, sort, tags: usedTags, active: chosen,
     onGroup: own ? (by) => ctx.filterActions?.patch(own.id, { group: by === 'due' ? null : by }) : ctx.onGroup,
     onSort: own ? (by) => ctx.filterActions?.patch(own.id, { order: by === 'manual' ? null : by }) : ctx.onSort,
     onTag: ctx.onTaskTag, onClearTags: ctx.onClearTaskTags, onEdit: ctx.onEdit, onEditFilter: own ? () => ctx.filterActions?.edit(own) : null, onWeek: ctx.onWeek }) });
@@ -113,10 +120,10 @@ export function taskViewNodes(ctx) {
     if (row.childElementCount) nodes.push(row);
   }
   if ((view.when === 'unconfirmed' || view.box === 'inbox') && ctx.aiWaiting) nodes.push(...aiWaitingNodes(ctx.aiWaiting));
-  const byDue = grouping === 'due';
+  const byDue = grouping === 'due' && !special;
   const closed = ['done', 'cancelled', 'trash'].includes(view.when) && !view.box; // closed lists read by the day they were closed
   // A box groups by when to take it on (Сегодня: late and today; Запланировано: by day), the others by due.
-  let grouped = byDue ? closed ? closedDays(shown, now) : (view.box && boxGroups(shown, view.box, now)) || dueGroups(shown, now) : groupsOf(shown, grouping, viewsOf);
+  let grouped = special ?? (byDue ? closed ? closedDays(shown, now) : (view.box && boxGroups(shown, view.box, now)) || dueGroups(shown, now) : groupsOf(shown, grouping, viewsOf));
   // Google Calendar events among the boxes' days (boxevents.js): «Сегодня» and «Завтра» — a block «Календарь» on top;
   // «Запланировано» — under each day, a day with events only gets its head too.
   const calendar = ctx.calendar;
@@ -134,29 +141,42 @@ export function taskViewNodes(ctx) {
     if (open) nodes.push(...eventNodes(items));
   }
   // A box whose tasks have no due at all: one list without the «Без срока» head.
-  if (view.box && grouped.length === 1 && grouped[0].id === 'none') {
+  if (!special && view.box && grouped.length === 1 && grouped[0].id === 'none') {
     const list = ordered(grouped[0].tasks);
     shownIn.set('view:none', list);
     nodes.push(...list.map((task) => row(task, { group: 'view:none' })));
     grouped = [];
   }
+  // The matrix stands as four squares (two by two where it fits), each with its own «+».
+  const matrix = ctx.listView?.view === 'matrix' && special ? element('div', 'matrix') : null;
+  if (matrix) nodes.push(matrix);
   for (const group of grouped) {
     const key = `view:${group.id}`;
+    const into = matrix ? matrix.appendChild(element('section', `matrix-cell ${group.id.replace(':', '-')}${group.tasks.length ? '' : ' empty'}`)) : null;
+    const put = (...items) => (into ? into.append(...items) : nodes.push(...items));
     group.tasks = ordered(group.tasks);
     shownIn.set(key, group.tasks);
     const open = !ctx.isOpenSection(key); // every group starts open; a tap folds it
     const events = view.box === 'scheduled' ? dayEvents.get(group.id.slice(4)) ?? [] : []; // a day of «Запланировано»: its events first
     const head = sectionHeader({ ...group, tasks: events.length ? [...events, ...group.tasks] : group.tasks, folded: true }, { open, onToggle: () => ctx.flip(key, open) });
     head.dataset.group = key;
-    nodes.push(head);
+    if (special) (into ?? head).dataset.dropGroup = key; // an empty square, year or goal takes a task too
+    put(head);
     if (open) {
-      nodes.push(...eventNodes(events));
+      put(...eventNodes(events));
       const rows = group.tasks.map((task) => row(task, { group: key }));
       ctx.keepRows(key, rows);
-      nodes.push(...rows);
+      put(...rows);
+    }
+    const sign = into && ctx.onAddTask ? QUADRANTS.find((item) => `prio:${item.level}` === group.id)?.sign : undefined;
+    if (sign !== undefined) {
+      const add = element('button', 'link-button matrix-add', '+ Задача');
+      add.type = 'button';
+      add.onclick = () => ctx.onAddTask(sign);
+      into.append(add);
     }
   }
-  if (!shown.length) nodes.push(element('div', 'empty', emptyText(view)));
+  if (!shown.length && !special) nodes.push(element('div', 'empty', emptyText(view)));
   // Undated tasks of projects that are not active now are no next steps, but they are never out of sight.
   const parked = view.box === 'next' ? applyView(tasks, { ...view, box: PARKED.id }, data).length : 0;
   if (parked) {

@@ -14,6 +14,7 @@ import { foldWorkTypes } from './works.js';
 import { foldProjects, markNext } from './projects.js';
 import { foldGoals, markGoals } from './goals.js';
 import { foldFilters } from './userfilters.js';
+import { foldViews } from './listviews.js';
 import { foldReviews } from './dayreview.js';
 import { foldAllReviews } from './reviews.js';
 import { conversationKeys } from './conversations.js';
@@ -74,7 +75,7 @@ export function buildModel(events, queued, limits = {}, shared = null) {
   const live = projected.filter((view) => !view.deleted);
   return {
     pending, projected, aiOff, tasks, tasksById, projects, people, counterparties, contexts, workTypes, goals,
-    reviews: foldReviews(all), parts: foldAllReviews(all), filters: foldFilters(all), proposals,
+    reviews: foldReviews(all), parts: foldAllReviews(all), filters: foldFilters(all), listViews: foldViews(all), proposals,
     asked: aiOff ? new Map() : aiQuestionsByMessage(all), // the AI's questions (v21 `ask`) hold their conversations in the queue
     rechecks: recheckProposals(all),
     views: new Map(projected.map((view) => [view.id, view])),

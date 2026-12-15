@@ -265,6 +265,7 @@ button.task-section[aria-expanded="true"]::after { transform: rotate(90deg); }
 .when-time { flex: 1; min-width: 0; }
 .when-ok { align-self: flex-start; min-height: 36px; }
 .when-due { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; border-top: 1px solid var(--line, rgb(0 0 0 / 10%)); padding-top: 8px; }
+.when-years { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; border-top: 1px solid var(--line, rgb(0 0 0 / 10%)); padding-top: 8px; margin-top: 8px; }
 .when-due-title { color: var(--muted); min-width: 4.5em; }
 .task-when .when-window { margin-top: 4px; }
 .when-date { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
@@ -685,3 +686,16 @@ body.task-editing .bottom-nav, body.task-editing .composer-area { display: none 
 .channel-look-name { flex: 1 1 100%; display: inline-flex; align-items: center; gap: 10px; font-weight: 600; }
 .channel-look-label { width: 7em; min-height: 40px; }
 .channel-look-color { width: 44px; height: 40px; padding: 2px; border: 1px solid var(--line); border-radius: 8px; background: transparent; }
+
+/* The matrix of «Следующие» (horizons.js, task views §3): four squares under each other, two by two where they fit. */
+.matrix { display: grid; gap: 10px; margin: 6px 0 12px; }
+.matrix-cell { border: 1px solid var(--line); border-radius: 12px; padding: 2px 6px 6px; min-width: 0; }
+.matrix-cell .task-section-title::before { content: ''; display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; vertical-align: 1px; background: var(--line); }
+.matrix-cell.prio-3 .task-section-title::before { background: #c2410c; }
+.matrix-cell.prio-2 .task-section-title::before { background: #b8860b; }
+.matrix-cell.prio-1 .task-section-title::before { background: var(--accent); }
+.matrix-cell.empty { padding-bottom: 2px; }
+.matrix-add { display: block; margin: 2px 0 0 4px; min-height: 36px; }
+.matrix { grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); }
+/* A phone's bar over a task list: the archive of messages has nothing to show there, the list's name and view need the room. */
+@media (max-width: 1099px) { body:has([data-nav="tasks"].on) :is(#archive-toggle, #notes-button) { display: none; } } /* «Заметки» stays in the bottom bar */

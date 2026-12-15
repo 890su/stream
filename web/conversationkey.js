@@ -17,7 +17,7 @@ export function conversationOf(event) {
 function keyOfEvent(event) {
   const data = event?.payload?.data ?? {};
   if (event?.kind === 'system' || event?.kind === 'day_review' || event?.kind === 'receipt' || event?.kind === 'correction' || event?.kind === 'triage_result' || event?.kind === 'task_change' || event?.kind === 'project_change'
-    || event?.kind === 'contact_change' || event?.kind === 'counterparty_change' || event?.kind === 'context_change' || event?.kind === 'work_type_change' || event?.kind === 'goal_change' || event?.kind === 'filter_change') return null;
+    || event?.kind === 'contact_change' || event?.kind === 'counterparty_change' || event?.kind === 'context_change' || event?.kind === 'work_type_change' || event?.kind === 'goal_change' || event?.kind === 'filter_change' || event?.kind === 'view_change') return null;
   if (data.comment) return `task:${data.comment.task}`; // a shared comment lives in its task (CONCEPT.md §2.16)
   // A letter: the conversation of the other side's address (CONCEPT.md §8.5).
   if (data.email) return `mail:${data.email.address}`;

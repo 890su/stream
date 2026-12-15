@@ -63,6 +63,7 @@
         "work_type_change",
         "goal_change",
         "filter_change",
+        "view_change",
         "proposal",
         "action_result",
         "system",
@@ -124,6 +125,7 @@
                 "goal",
                 "filter",
                 "work_type",
+                "view",
                 "action",
                 "question"
               ]
@@ -894,6 +896,17 @@
                 "status": { "enum": ["active", "archived"] }
               }
             },
+            "view": {
+              "type": "object",
+              "description": "On kind: view_change (payload.ref -> {type: view, id}). How one list of tasks is shown to this person (task views design, 2026-12-14): id is box:<box>, project:<uuid>, goal:<uuid>, context:<uuid> or when:<list>. The last event wins field by field; a value the list does not have reads as its default (web/listviews.js).",
+              "additionalProperties": false,
+              "properties": {
+                "view": { "enum": ["list", "calendar", "matrix", "agenda", "years", "goals", "board"] },
+                "group": { "type": ["string", "null"], "maxLength": 20, "description": "The grouping (web/tasklist.js GROUPINGS); null - the list's own." },
+                "order": { "type": ["string", "null"], "maxLength": 20, "description": "The order inside a group (web/grouping.js SORTS); null - the manual order." },
+                "columns": { "enum": ["sections", "status"] }
+              }
+            },
             "context": {
               "type": "object",
               "description": "On kind: context_change (payload.ref -> {type: context, id}). Where or with what a task is done (CONCEPT.md 2.12, 2026-12-02): Дом, Офис, Компьютер, Телефон, В городе come from registry/contexts.json; own ones are created here.",
@@ -1294,6 +1307,7 @@
                 "works_remove": { "type": "array", "maxItems": 50, "description": "Work lines taken out, by id.", "items": { "type": "string", "pattern": "^[0-9a-z-]{1,64}$" } },
                 "trashed": { "type": "boolean", "description": "In the trash (CONCEPT.md 2.12, stage 4): a cancelled task the owner threw away; it shows in «Корзина», not in «Отменённые». Restored with status todo and trashed false; «Очистить корзину» files it away." },
                 "someday": { "type": "boolean", "description": "Someday / maybe: the box Когда-нибудь (CONCEPT.md 2.12)." },
+                "someday_year": { "type": ["integer", "null"], "minimum": 2000, "maximum": 2100, "description": "The year a someday task is meant for (task views design §4): it only lifts the task inside Когда-нибудь; leaving the box clears it." },
                 "order": { "type": ["number", "null"], "description": "The manual order of rows (Doit's pos, 2026-11-30): lists sort by it, a drag writes it." },
                 "estimate_min": { "type": ["integer", "null"], "minimum": 0, "maximum": 100000, "description": "The owner's estimate of the work, minutes (CONCEPT.md 2.12)." },
                 "promise": {

@@ -16,6 +16,7 @@ export function checkTask(event: JournalEvent): void {
   checkDirectory(event, 'context_change', 'context', 'context', 'title', 'У нового контекста нет названия');
   checkDirectory(event, 'work_type_change', 'work_type', 'work_type', 'title', 'У нового вида работ нет названия');
   checkWorks(event);
+  checkView(event);
   const task = event.payload.data?.task as { op: string; title?: string } | undefined;
   if (task && event.kind !== 'task_change') throw new HttpError(400, 'payload.data.task бывает только у task_change');
   if (event.kind !== 'task_change') return;
@@ -55,6 +56,16 @@ function checkDirectory(event: JournalEvent, kind: string, field: string, refTyp
   const ref = event.payload.ref;
   if (ref?.type !== refType || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(ref.id)) throw new HttpError(400, `${kind} ссылается на payload.ref {type: ${refType}, id}`);
   if (data.op === 'create' && !String(data[nameKey] ?? '').trim()) throw new HttpError(400, missing);
+}
+
+// How one list is shown (view_change, task views design): its id names the list, not a record.
+function checkView(event: JournalEvent): void {
+  const data = event.payload.data?.view;
+  if (data && event.kind !== 'view_change') throw new HttpError(400, 'payload.data.view бывает только у view_change');
+  if (event.kind !== 'view_change') return;
+  if (!data) throw new HttpError(400, 'У view_change нет payload.data.view');
+  const ref = event.payload.ref;
+  if (ref?.type !== 'view' || !/^(box|project|goal|context|when):[\w-]{1,60}$/.test(ref.id)) throw new HttpError(400, 'view_change ссылается на список: payload.ref {type: view, id: box:next}');
 }
 
 // Roles of a task (P14): only ROLE_KEYS; every value is a party (lists for executors and watchers) or null.

@@ -51,7 +51,7 @@ export class TriageStore {
 
   // The owner's own dictionaries — contexts, goals, filters, types of work lines: few, and needed whole on a new device.
   dictionaryEvents(): JournalEvent[] {
-    return (this.#db.prepare(`SELECT * FROM events WHERE kind IN ('context_change', 'goal_change', 'filter_change', 'work_type_change') ORDER BY ts, received_at`).all() as unknown as Row[]).map(fromRow);
+    return (this.#db.prepare(`SELECT * FROM events WHERE kind IN ('context_change', 'goal_change', 'filter_change', 'work_type_change', 'view_change') ORDER BY ts, received_at`).all() as unknown as Row[]).map(fromRow);
   }
 
   projectEvents(): JournalEvent[] {

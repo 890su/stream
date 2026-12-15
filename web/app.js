@@ -16,7 +16,7 @@ import { refreshNow } from './refreshnow.js';
 import { loadMailboxes } from './mailbox.js';
 import { startFeedUpdates } from './live.js';
 import { setupActions } from './actions.js';
-import { makeEntry, makeCorrection, makeProjectChange, makeTaskChange, makePersonChange, makeCounterpartyChange, makeGoalChange } from './shared.js';
+import { makeEntry, makeCorrection, makeProjectChange, makeTaskChange, makePersonChange, makeCounterpartyChange, makeGoalChange, makeViewChange } from './shared.js';
 import { setupReviews } from './reviewwire.js';
 import { goalList } from './goals.js';
 import { contextList } from './contexts.js';
@@ -234,7 +234,7 @@ function setupMessageActions(feed, composer, config, openNote) {
     context: () => ({ mode: feed.mode(), conversation: feed.mode() === 'conversations' ? feed.conversation() : null }),
     chat: { quick: () => convActions, writeTo: (chat) => chatView.writeTo(chat) || contactReach.writeTo(chat), person: () => chatView?.person(), leave: () => chatView?.leave() }, openNote });
   details.calendar.subscribe(() => feed.render()); // new calendar events: the boxes' lists show them (boxevents.js)
-  calendarScreen = setupCalendarWire({ quick: () => taskQuick, details: () => details, rerender: () => feed.render(), onHeadChange: () => viewSwitch?.update(),
+  calendarScreen = setupCalendarWire({ quick: () => taskQuick, details: () => details, setView: (view) => feed.setListView({ view }), onHeadChange: () => viewSwitch?.update(),
     addTask: (prefix) => taskAddRef?.open({ prefix }) });
   system = setupSystem({ notify, onTrack: (messageId) => composer.queue(makeCorrection(messageId, 'track')).catch((error) => notify(error.message)) });
   onCancelSend((view) => system.cancelSend(view, (text) => composer.prefill(text))); // an SMS in its minute (tgbubble.js)
@@ -355,6 +355,8 @@ async function main() {
     quick: quickRef, convQuick: convQuickRef, onMoreLists: () => drawer?.open('tasks'), onEdit: () => taskMoves?.enter(),
     onOpenNotes: () => goView?.('notes'),
     onReview: () => reviews.evening(), onMorning: () => reviews.morning(), onWeek: () => reviews.week(), calendar: () => details?.calendar, calendarScreen: () => calendarScreen,
+    onAddTask: (prefix) => taskAddRef?.open({ prefix }),
+    onViewChange: (id, view) => composerRef.queue(makeViewChange(id, view)).catch((error) => notify(error.message)),
     noteActions: createNoteActions({ queue: (entry) => composerRef.queue(entry), notify, goTo: (key) => goView?.('conversations', key), details: () => details,
       create: ({ tags, facet }) => openNote({ seed: { tags, facet } }) }),
     // The open project (CONCEPT.md §2.11): its changes and a task added to one of its sections.

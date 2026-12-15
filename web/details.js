@@ -45,6 +45,7 @@ import { commentEntries } from './taskpanes.js';
 import { taskReports } from './reportsheet.js';
 import { taskMoves } from './taskmoves.js';
 import { createPlanCalendar } from './planevents.js';
+import { sideFits, neighbour, shownTaskIds, markShown, chatKeyOf, bindSideKeys } from './sidetask.js';
 
 const clock = new Intl.DateTimeFormat('ru', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 const SOURCES = { me: 'мои заметки', phone: 'телефон', system: 'система' };
@@ -73,6 +74,7 @@ export function setupDetails({ feed, composer, notify, doneCards, config, quick,
   const moreButton = document.querySelector('#task-screen-more');
   const taskHeading = document.querySelector('#task-screen-heading');
   let taskId = null; // the task open on the main screen
+  let sideId = null; // the task beside the list of a wide screen (sidetask.js): the centre stays
   let fold = 'page'; // the open tab of the card: 'page' («Задача», Doit.im's page) | null (the conversation)
   let showBar = false; // ⋯ in the head: the action bar shown in the card
   const openParticipantPicker = setupParticipantPicker(document.querySelector('#task-participant-picker'));
@@ -124,7 +126,7 @@ export function setupDetails({ feed, composer, notify, doneCards, config, quick,
   // Each box holds its own redraws while something is typed or chosen in it (holdrender.js).
   const holdPanel = holdRender(panel, () => draw());
   const holdTask = holdRender(screen, () => drawTask());
-  const render = () => { holdPanel(); holdTask(); };
+  const render = () => { holdPanel(); holdTask(); markShown(taskId ? null : sideId); };
   const redrawTask = () => drawTask();
   // The centre shows the conversation (a wide screen always does): its end stays in view; a page opens at its top.
   const talkShown = () => fold === null || isWide();
@@ -333,8 +335,8 @@ export function setupDetails({ feed, composer, notify, doneCards, config, quick,
   function draw() {
     onRender(); // the view switch counts the open task's conversations
     if (panel.hidden) return;
-    closeButton.hidden = isWide() && !current; // a wide column stays; a card over its base goes back
-    closeButton.setAttribute('aria-label', current && isWide() ? 'Назад' : 'Закрыть панель');
+    closeButton.hidden = isWide() && !current && !(sideId && !taskId); // a wide column stays; a card over its base goes back, a task beside the list closes
+    closeButton.setAttribute('aria-label', current && isWide() ? 'Назад' : sideId && !taskId && isWide() ? 'Закрыть задачу' : 'Закрыть панель');
     if (!current) { drawBase(); return; }
     base = null; // the base is drawn again, from its top, once the card goes
     const scroll = body.scrollTop;
@@ -367,7 +369,8 @@ export function setupDetails({ feed, composer, notify, doneCards, config, quick,
     if (mode === 'notes') {
       for (const card of document.querySelectorAll('.note-card')) card.classList.toggle('chosen', card.dataset.note === noteId);
     }
-    const next = contextOf({ mode, task: taskId, conversation: conversation?.key ?? null, note: noteId, wide: isWide() });
+    if (sideId && !taskId && (!feed.task(sideId) || !sideFits({ wide: isWide(), mode, conversation }))) sideId = null;
+    const next = contextOf({ mode, task: taskId ?? sideId, conversation: conversation?.key ?? null, note: noteId, wide: isWide() });
     const same = sameContext(base, next);
     heading.textContent = next.kind === 'hint' ? HINT_HEADINGS[next.id] : HEADINGS[next.kind];
     if (next.kind === 'note') {
@@ -384,8 +387,9 @@ export function setupDetails({ feed, composer, notify, doneCards, config, quick,
         canWrite: calendar.canWrite, onEvent: calendar.edit, onAddEvent: has('google') ? calendar.add : null }));
       void calendar.load();
     } else if (next.kind === 'task') {
-      const task = feed.task(taskId);
-      body.replaceChildren(...(task ? [taskDetails(task, { ...cardCtx(task), part: 'page', redraw: () => draw() }).node] : []));
+      const side = !taskId;
+      const task = feed.task(taskId ?? sideId);
+      body.replaceChildren(...(task ? [taskDetails(task, { ...cardCtx(task), ...(side ? sideCtx(task) : {}), part: side ? 'side' : 'page', redraw: () => draw() }).node] : []));
     } else if (next.kind === 'conversation') {
       body.replaceChildren(...convContextNodes(conversation, { people: feed.people(), counterparties: feed.counterparties(), conversations: feed.conversations(), tasks: feed.tasks(),
         queueConfig: feed.queueConfig(), quick: chat.quick?.(), onPerson: () => chat.person?.(), openCounterparty, openTask,
@@ -419,7 +423,24 @@ export function setupDetails({ feed, composer, notify, doneCards, config, quick,
   // The base by itself: the top bar's button and the screen swipe from the right on a phone.
   const openPanel = () => { current = null; slideOut(); draw(); };
   const reopen = () => { if (isWide() || !panel.classList.contains('open')) openPanel(); return true; };
-  const openTask = (id) => showTask(id);
+  // A task beside the list of a wide screen (sidetask.js), else the card over the centre; `whole` — the card anyway.
+  const openTask = (id, { whole = false } = {}) => {
+    const { mode, conversation } = context();
+    if (whole || taskId || !sideFits({ wide: isWide(), mode, conversation })) { sideId = null; showTask(id); return; }
+    sideId = id;
+    current = null;
+    base = null; // the panel opens at the task's top
+    draw();
+    markShown(sideId);
+  };
+  const closeSide = () => { if (!sideId) return; sideId = null; base = null; draw(); markShown(null); };
+  // What the task beside the list adds: its people open their chats in the centre, «Вся переписка» the whole card.
+  const sideCtx = (task) => ({
+    onPartyChat: (party) => { const key = chatKeyOf(party, feed.conversations()); if (key) openConversation(key); else notify('С этим человеком чата нет'); },
+    onWhole: () => openTask(task.id, { whole: true }),
+  });
+  bindSideKeys({ active: () => Boolean(sideId && !taskId && isWide()), close: closeSide,
+    move: (step) => { const next = neighbour(shownTaskIds(), sideId, step); if (next) openTask(next); } });
   const openMessage = (id) => show({ kind: 'message', id });
   const openPerson = (id) => show({ kind: 'person', id });
   const openCounterparty = (id) => show({ kind: 'counterparty', id });
@@ -434,6 +455,7 @@ export function setupDetails({ feed, composer, notify, doneCards, config, quick,
   }
 
   function hide() {
+    if (isWide() && !current && sideId && !taskId) { closeSide(); return; }
     if (isWide()) { current = null; if (!taskId) composer.leaveTopic(); feed.render(); draw(); return; }
     if (panel.hidden) return;
     current = null;
@@ -486,6 +508,7 @@ export function setupDetails({ feed, composer, notify, doneCards, config, quick,
     if (taskId) drawTask(); // an open task is split on a wide screen and whole on a narrow one
     if (wide) { panel.hidden = false; render(); return; }
     if (current) { current = null; if (!taskId) composer.leaveTopic(); }
+    sideId = null;
     panel.hidden = true;
   };
   onWideChange(dock);
@@ -495,7 +518,7 @@ export function setupDetails({ feed, composer, notify, doneCards, config, quick,
   document.querySelector('#planner-button').onclick = () => (!isWide() && panel.classList.contains('open') ? close() : openPanel());
 
   return { render, openTask, addToTask, openMessage, openPerson, openCounterparty, openPanel, editNote, contextChanged, openFor, createFrom, close, closeTask, leaveTask, reopen,
-    current: () => (taskId ? { kind: 'task', id: taskId } : current), taskOpen: () => Boolean(taskId), screen,
+    current: () => (taskId ? { kind: 'task', id: taskId } : current), side: () => (taskId ? null : sideId), taskOpen: () => Boolean(taskId), screen,
     panel, isOpen: () => !isWide() && panel.classList.contains('open'), recipientsOfCard, replyIn,
     commenting: () => Boolean(taskId) && cardTalk.commenting(), // what is typed is a comment of the task, not a word to someone
     calendar, // the Google Calendar events and their window, for the boxes' lists too (boxevents.js)
