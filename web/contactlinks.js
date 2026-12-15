@@ -103,9 +103,11 @@ export function chatOwners(people) {
 // Profile numbers are evidence, not saved bindings. Do not infer identity through a shared or overridden number.
 export function telegramPeople(people, recipients) {
   const phones = new Map();
+  const names = new Map(); // the name the person set in Telegram (owner, 2026-12-15)
   for (const chat of recipients) {
     if (chat.group || !/^\d+$/.test(chat.chat_id) || !/^\+[1-9]\d{5,14}$/.test(chat.phone)) continue;
     const key = 'tg:' + chat.chat_id;
+    if (chat.title && chat.title !== chat.phone && !names.has(key)) names.set(key, chat.title);
     if (!phones.has(key)) phones.set(key, new Set());
     phones.get(key).add('tel:' + chat.phone);
   }
@@ -118,7 +120,7 @@ export function telegramPeople(people, recipients) {
     const person = owners.get(point);
     if (!person || person.bound?.includes(point)) continue;
     if (!links.has(person)) links.set(person, []);
-    links.get(person).push({ key, phone: point.slice(4) });
+    links.get(person).push({ key, phone: point.slice(4), name: names.get(key) ?? '' });
   }
   return people.map((p) => links.has(p) ? { ...p, telegramMatches: links.get(p),
     points: [...p.points, ...links.get(p).map((link) => link.key)] } : p);

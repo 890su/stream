@@ -30,6 +30,8 @@ export class FakeSocket implements WaSocket {
     return bytes;
   }
   async pnForLid(lid: string): Promise<string | null> { return this.pn.get(lid) ?? null; }
+  accounts = new Set<string>(); // numbers with WhatsApp
+  async hasAccount(phone: string): Promise<boolean> { return this.accounts.has(phone); }
   end(): void {
     if (this.failEnd) throw new Error('fake end failed');
     this.ended = true;

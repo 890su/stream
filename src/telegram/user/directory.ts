@@ -40,6 +40,21 @@ export class Directory implements Names {
     } catch { return undefined; }
   }
 
+  // The background check of a number (CONCEPT.md 2026-12-15): Telegram's search by number, which adds nobody to the
+  // account's contacts. null — no account, or its owner does not let others find them by number. Errors (a limit) go up.
+  async byPhone(phone: string): Promise<{ id: string; name: string } | null> {
+    let user: TdObject;
+    try { user = await this.#api.invoke({ _: 'searchUserByPhoneNumber', phone_number: phone.replace(/\D/g, ''), only_local: false }); }
+    catch (error) {
+      const text = error instanceof Error ? error.message : String((error as TdObject)?.message ?? error);
+      if ((error as TdObject)?.code === 404 || /not found|PHONE_NOT_OCCUPIED|USER_NOT_FOUND/i.test(text)) return null;
+      throw error instanceof Error ? error : new Error(text);
+    }
+    if (user.type?._ !== 'userTypeRegular' || !user.id || user.id === this.#me) return null;
+    this.#people.set(user.id, { at: Date.now(), user });
+    return { id: String(user.id), name: fullName(user) };
+  }
+
   async user(id: number): Promise<string> { try { return fullName(await this.person(id)); } catch { return ''; } }
 
   async chat(id: number): Promise<string> { try { return (await this.#api.invoke({ _: 'getChat', chat_id: id })).title ?? ''; } catch { return ''; } }

@@ -13,7 +13,7 @@ test('every connection is on until switched off; the choice is kept in the data 
   const dir = mkdtempSync(join(tmpdir(), 'switches-'));
   try {
     const switches = new ConnectorSwitches(join(dir, 'switches.json'));
-    assert.deepEqual(CONNECTORS, ['telegram_by', 'telegram_pl', 'telegram_user_by', 'telegram_user_pl', 'whatsapp_pl', 'viber', 'android_phone', 'google_calendar', 'ai_triage', 'orders_by']);
+    assert.deepEqual(CONNECTORS, ['telegram_by', 'telegram_pl', 'telegram_user_by', 'telegram_user_pl', 'whatsapp_pl', 'viber', 'android_phone', 'google_calendar', 'ai_triage', 'orders_by', 'phone_lookup']);
     assert.equal(switches.isOn('viber'), true);
     const changed: [string, boolean][] = [];
     switches.onChange((id, on) => changed.push([id, on]));
@@ -64,11 +64,11 @@ test('the AI triage is off until switched on (owner, 2026-12-01); an old file wi
     const file = join(dir, 'switches.json');
     const switches = new ConnectorSwitches(file);
     assert.equal(switches.isOn('ai_triage'), false);
-    assert.deepEqual(switches.off(), ['ai_triage']);
+    assert.deepEqual(switches.off(), ['ai_triage', 'phone_lookup'], 'the number checks are off until switched on too (owner, 2026-12-15)');
     switches.set('ai_triage', true);
     assert.equal(new ConnectorSwitches(file).isOn('ai_triage'), true);
     switches.set('viber', false);
-    assert.deepEqual(new ConnectorSwitches(file).off(), ['viber']);
+    assert.deepEqual(new ConnectorSwitches(file).off(), ['viber', 'phone_lookup']);
     switches.set('ai_triage', false);
     assert.equal(new ConnectorSwitches(file).isOn('ai_triage'), false);
   } finally { rmSync(dir, { recursive: true, force: true }); }

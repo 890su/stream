@@ -8,7 +8,7 @@ import { ROLE_KEYS } from './parties.js';
 import { isOpen, STATUSES } from './taskfold.js';
 import { pointsOf } from './contacts.js';
 import { contactName, contactWork } from './contactacts.js';
-import { sourceCards, chatOwners } from './contactlinks.js';
+import { sourceCards, chatOwners, nameParts } from './contactlinks.js';
 import { liveNotes } from './notes.js';
 import { snippet } from './projection.js';
 import { inviteButton } from './peoplebox.js';
@@ -87,6 +87,18 @@ function information(person, ctx) {
   const panel = element('section', 'person-data');
   panel.append(...reachIcons(person, ctx));
   const section = (label) => panel.append(element('h4', 'person-label', label));
+  // The name the person set in Telegram (found by the number, owner 2026-12-15): taken only by a tap, with the account.
+  const tg = (person.telegramMatches ?? []).find((m) => m.name && m.name !== person.name);
+  if (tg && person.status !== 'deleted' && ctx.updateProfile) {
+    const line = element('div', 'person-tg-name');
+    line.append(element('span', 'person-caption', 'В Telegram: ' + tg.name), button('link-button', 'Взять имя', () => {
+      const family = nameParts(person).family;
+      const id = tg.key.slice(3);
+      ctx.updateProfile(person.id, { op: 'update', name: [tg.name, family].filter(Boolean).join(' ').slice(0, 120), profile: { given: tg.name, family },
+        ...((person.telegram ?? []).includes(id) ? {} : { telegram: [...(person.telegram ?? []), id] }) });
+    }, 'Взять имя из Telegram: ' + tg.name));
+    panel.append(line);
+  }
   if (person.addresses.length) {
     section('Адреса');
     for (const address of person.addresses) panel.append(element('p', 'person-value', address));

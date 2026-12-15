@@ -87,3 +87,5 @@
 .profile-inline > .link-button { text-align: left; min-height: 40px; }
 .profile-inline .profile-footer { bottom: 0; display: flex; gap: 12px; align-items: center; }
 .profile-inline .profile-footer .primary { flex: 1; }
+.person-tg-name { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin: 8px 0; }
+.person-tg-name .link-button { min-height: 40px; }

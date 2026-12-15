@@ -18,6 +18,7 @@ export function createRecipients({ getViews, notify, queue, onChange }) {
   let list = readCache();
   let chosen = null; // { key, account, chat_id, title, group }
   let enabled = true;
+  let lookups = {}; // the background number checks: { without_whatsapp } (src/contacts/lookup.ts)
   let sessions = new Set(); // accounts whose own session can send: no 24-hour window there (CONCEPT.md §8.2.1)
 
   async function load() {
@@ -28,6 +29,7 @@ export function createRecipients({ getViews, notify, queue, onChange }) {
       const body = await response.json();
       list = body.recipients;
       sessions = new Set(body.sessions ?? []);
+      lookups = body.lookups ?? {};
       writeCache(list);
       onChange?.(chosen);
     } catch { /* offline: the cached list stays */ }
@@ -72,7 +74,7 @@ export function createRecipients({ getViews, notify, queue, onChange }) {
   }
 
   return {
-    choose, load, chip, items, togglePin, isOpen, known: () => list,
+    choose, load, chip, items, togglePin, isOpen, known: () => list, lookups: () => lookups,
     selected: () => (enabled ? chosen : null),
     // Back to no recipient after sending, or a conversation's default recipient.
     reset: (item = null) => choose(item),

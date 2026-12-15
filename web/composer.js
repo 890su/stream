@@ -353,6 +353,7 @@ export function setupComposer(config, { prepare = (entry) => entry, commentTo = 
     loadRecipients: () => recipients.load(),
     pinned: () => recipients.items().filter((item) => item.pinned), // «Избранные» of the left panel
     knownRecipients: recipients.known,
+    recipientLookups: recipients.lookups,
     // A reply to a messenger message chooses its chat as the recipient; another can be chosen in the link window.
     choose: (chat) => recipients.choose(chat), // a recipient chosen from outside (the long-press list)
     reply: (view) => { setMode({ type: 'reply', view }); const chat = chatOf(view.event); if (chat) recipients.choose(chat); },

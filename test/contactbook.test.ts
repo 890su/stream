@@ -66,3 +66,15 @@ test('ways to reach: every number with its channels, and the chats the contact a
   assert.deepEqual(reach.numbers[1].chats.map((chat: any) => chat.account), ['sms']);
   assert.deepEqual(reach.conversations.map((chat: any) => chat.key), ['tel:+48500000002', 'tg:501']);
 });
+
+test('a number-only contact is named by the name its Telegram account carries, found by the number (owner, 2026-12-15)', async () => {
+  // @ts-expect-error Buildless client module.
+  const { telegramPeople } = await import('../web/contactlinks.js');
+  // @ts-expect-error Buildless client module.
+  const { contactName } = await import('../web/contactacts.js');
+  const person = { id: 'p9', name: '+48500100200', status: 'active', createdAt: '2026-12-01T00:00:00Z', phones: ['+48500100200'], telegram: [], roles: [], points: ['tel:+48500100200'] };
+  const [linked] = telegramPeople([person], [{ key: 'by|55', account: 'by', chat_id: '55', title: 'Борис Б.', phone: '+48500100200', group: false }]);
+  assert.deepEqual(linked.telegramMatches, [{ key: 'tg:55', phone: '+48500100200', name: 'Борис Б.' }]);
+  assert.equal(contactName(linked), 'Борис Б.');
+  assert.equal(contactName({ ...linked, name: 'Борис Прохоров' }), 'Борис Прохоров', 'the owner\'s name stays');
+});

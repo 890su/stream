@@ -141,3 +141,16 @@ CREATE TABLE IF NOT EXISTS ai_decisions (
 );
 CREATE INDEX IF NOT EXISTS ai_decisions_open ON ai_decisions (kind, status);
 CREATE INDEX IF NOT EXISTS ai_decisions_at ON ai_decisions (at);
+
+-- Background number checks (CONCEPT.md, 2026-12-15): what a channel said about a number, asked again after a while.
+-- An observation, not the journal: asked again, it may say otherwise. `found` 1 — an account, 0 — none.
+CREATE TABLE IF NOT EXISTS phone_lookups (
+  phone      TEXT NOT NULL,
+  channel    TEXT NOT NULL,          -- 'telegram' | 'whatsapp'
+  account    TEXT NOT NULL,          -- the session or client that asked
+  checked_at TEXT NOT NULL,
+  found      INTEGER NOT NULL,
+  user_id    TEXT,                   -- Telegram: the account's id
+  name       TEXT,                   -- Telegram: the name the person set
+  PRIMARY KEY (phone, channel, account)
+);

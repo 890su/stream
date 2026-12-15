@@ -365,7 +365,8 @@ export function setupDetails({ feed, composer, notify, doneCards, config, quick,
   // What a person card needs from here (contacts design §6).
   function personCtx(dir) {
     return { ...dir, ...reach, notify, profileLabels: config.contact_profile, retryMs: config.retry_initial_ms, updateProfile: (id, change) => queue(makePersonChange(id, change)), emailMarks: config.email_marks ?? [], conversations: feed.conversations(), tasks: feed.tasks(),
-      views: feed.views(), openNote, onOpenPerson: openPerson, onOpenCounterparty: openCounterparty, onOpenTask: openTask };
+      views: feed.views(), openNote, onOpenPerson: openPerson, onOpenCounterparty: openCounterparty, onOpenTask: openTask,
+      known: composer.knownRecipients?.() ?? [], lookups: composer.recipientLookups?.() ?? {} };
   }
 
   // The base: what the centre has chosen (contextpanel.js). A note being edited is not drawn again.

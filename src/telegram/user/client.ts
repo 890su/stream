@@ -79,6 +79,12 @@ export class TelegramUser {
     const number = await directory.visiblePhone(id);
     return this.#ready && this.#directory === directory ? number : undefined;
   }
+  // A number's Telegram account (CONCEPT.md 2026-12-15); undefined — the session cannot ask now.
+  async findByPhone(phone: string): Promise<{ id: string; name: string } | null | undefined> {
+    const directory = this.#directory;
+    if (!this.#ready || !directory) return undefined;
+    return directory.byPhone(phone);
+  }
   // The signed-in Telegram user, or ''.
   get me(): string { return this.#me; }
   get name(): string { return this.#name; }

@@ -15,7 +15,8 @@ const jobs = (person, counterparties) => {
 // The name to show: a contact Google knows only by a company arrived named by its number — the company names it.
 export function contactName(person, counterparties = []) {
   const unnamed = person.name === 'Без имени' || [...(person.phones ?? []), ...(person.emails ?? [])].includes(person.name);
-  return (unnamed && jobs(person, counterparties).find((job) => job.company)?.company) || person.name;
+  // Else the name the person set in Telegram, found by the number (owner, 2026-12-15): shown, never written by itself.
+  return (unnamed && (jobs(person, counterparties).find((job) => job.company)?.company || person.telegramMatches?.find((m) => m.name)?.name)) || person.name;
 }
 
 const words = (text) => ` ${String(text).toLowerCase().replaceAll('ё', 'е').replace(/[^\p{L}\p{N}]+/gu, ' ').trim()} `;

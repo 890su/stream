@@ -75,6 +75,7 @@ export const createSocket: SocketFactory = async (authDir) => {
     },
     download: (message) => downloadMediaMessage(message as unknown as WAMessage, 'buffer', {}, { logger: quiet, reuploadRequest: sock.updateMediaMessage }),
     pnForLid: (lid) => sock.signalRepository.lidMapping.getPNForLID(lid),
+    hasAccount: async (phone) => Boolean((await sock.onWhatsApp(phone))?.[0]?.exists),
     end: () => { void sock.end(undefined); },
   };
 };

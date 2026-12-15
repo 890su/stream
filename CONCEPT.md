@@ -1124,6 +1124,17 @@ conversation already uses is marked; a tap inside the open chat switches the inp
 chat. The card's own data is edited in place in the panel («Изменить» → fields, «Сохранить» · «Отмена»); a contact
 gathered from several Google accounts is edited per copy in «Аккаунты», as before.
 
+**Numbers are checked in the background (owner, 2026-12-15).** Off until switched on («Проверка номеров» on the System
+screen). Every directory number is asked once, again after 90 days, people with recent chats first: Telegram — a search
+by number from the owner's own sessions (BY, then PL; the number is not added to Telegram's contacts, the person sees
+nothing), WhatsApp — whether the number has an account. Slowly, so the owner's working accounts are never limited: about
+20 numbers a day per Telegram account and 50 for WhatsApp, spread over the day; the first «too many requests» pauses that
+channel for a day. A result is evidence, not a binding (like a visible Telegram phone, §8.2.1): a Telegram account found
+for a number owned by one person is that person's (its chat joins their feed, its icon stands in the number's row); a
+number of two people joins nobody. The Telegram name is shown on the card («В Telegram: …», «Взять имя») and names a
+number-only contact in Stream; it never replaces the owner's name and reaches Google only when taken. WhatsApp absent —
+the icon is pale. Viber cannot be asked: only its messages tell.
+
 **Left chat list (owner, 2026-12-13).** The left panel starts on Chat with the home screen and follows
 section changes, including Back. After the group filters the default tab is «Чаты», followed by
 «Контакты» and «Организации». The list uses the same group, tags and ordering as the centre. «Все» excludes

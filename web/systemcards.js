@@ -6,7 +6,7 @@
 
 const STATE = { ok: 'работает', silent: 'молчит', login_required: 'нужен вход', error: 'ошибка', off: 'выключен', unset: 'не подключён' };
 const CHANNELS = ['telegram_by', 'telegram_pl', 'telegram_user_by', 'telegram_user_pl', 'whatsapp_pl', 'viber', 'android_phone'];
-const SERVICES = ['google_calendar', 'ai_triage'];
+const SERVICES = ['google_calendar', 'ai_triage', 'phone_lookup'];
 const GUIDES = { telegram_by: 'TELEGRAM.md', telegram_pl: 'TELEGRAM.md', telegram_user_by: 'TELEGRAM.md', telegram_user_pl: 'TELEGRAM.md', whatsapp_pl: 'WHATSAPP.md', viber: 'DESKTOP.md', android_phone: 'PHONE.md', google_calendar: 'GOOGLE.md' };
 const REPO = 'https://github.com/890su/stream/blob/main/deploy/';
 
@@ -38,6 +38,15 @@ export function cardFacts(item, now = Date.now()) {
   const state = `${STATE[item.state] ?? item.state}${item.failed_24h && item.state !== 'off' ? ` · не отправлено: ${item.failed_24h}` : ''}`;
   const when = item.last_event_at ? `сообщение ${ago(item.last_event_at, now)}` : item.pulse_at ? `сигнал ${ago(item.pulse_at, now)}` : 'ещё ни разу';
   return { state, when, attention: needsAttention(item), guide: GUIDES[item.source] ? `${REPO}${GUIDES[item.source]}` : null };
+}
+
+// The number checks' card (CONCEPT.md 2026-12-15): what is asked and found, a pause a channel asked for.
+export function lookupLines(info) {
+  if (!info) return ['Ещё ни один номер не проверен. Номера проверяются по одному: Telegram — около 20 в сутки на аккаунт, WhatsApp — около 50.'];
+  const lines = [`Проверено номеров: ${info.checked} из ${info.total}`, `Найдено в Telegram: ${info.telegram}`, `Без WhatsApp: ${info.without_whatsapp}`];
+  for (const pause of info.paused ?? []) lines.push(`${pause.key.startsWith('telegram') ? 'Telegram' : 'WhatsApp'} ${pause.key.split('|')[1].toUpperCase()}: пауза до ${new Date(pause.until).toLocaleString('ru', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })} — канал попросил подождать`);
+  lines.push('Viber номера не проверяет: это возможно только по его сообщениям.');
+  return lines;
 }
 
 // The AI triage card (docs/plans/2026-11-21-ai-proposals-design.md): what became of its decisions over 7 days —

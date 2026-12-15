@@ -1,7 +1,8 @@
 // The ways to reach a person as icons without captions (owner, 2026-12-15): one row per number — a call, SMS, WhatsApp,
 // Viber, and Telegram when its account matched the number — then Telegram not tied to a number, then the mail addresses.
 // The account's PL/BY mark sits on the icon; the full name and the number are the tooltip and the accessible name. An
-// icon of a channel the conversation already uses is marked. `reachRows` is pure (tested in node); `reachIcons` builds DOM.
+// icon of a channel the conversation already uses is marked. A Telegram account found by the number in the background
+// (`known`, src/contacts/lookup.ts) stands in its row too; a number WhatsApp said it does not know has a pale icon. `reachRows` is pure (tested in node); `reachIcons` builds DOM.
 import { chatOwners } from './contactlinks.js';
 import { numberAccounts } from './contactacts.js';
 import { replyChats } from './peoplerow.js';
@@ -17,7 +18,7 @@ const routeId = (chat) => `${chat.account}|${digits(chat.chat_id) || chat.chat_i
 
 // { rows: [{ number | null, title, items: [{ kind: 'call', number } | { kind: 'write', chat, used } | { kind: 'telegram', id }] }] }.
 // A person not in the directory yet (`virtual`) owns its own points.
-export function reachRows(person, { conversations = [], people = [] } = {}) {
+export function reachRows(person, { conversations = [], people = [], known = [], lookups = {} } = {}) {
   const owners = chatOwners(people.length ? people : [person]);
   const own = (key) => (person.virtual ? (person.points ?? []).includes(key) : owners.get(key)?.id === person.id);
   const mine = conversations.filter((c) => !c.group && (own(c.key) || c.parts?.some((part) => own(part.key))));
@@ -27,8 +28,21 @@ export function reachRows(person, { conversations = [], people = [] } = {}) {
     const id = routeId(chat);
     if (!chats.has(id) || String(chat.last) > String(chats.get(id).last)) chats.set(id, chat);
   }
+  // Telegram chats known without a conversation yet: found by the number, or written to from elsewhere.
+  for (const chat of known) {
+    if (chat.group || !telegram(chat.account) || !own('tg:' + chat.chat_id)) continue;
+    if (chats.has(routeId(chat))) { if (chat.phone) chats.set(routeId(chat), { ...chats.get(routeId(chat)), phone: chat.phone }); continue; }
+    if (!mine.some((c) => c.key === 'tg:' + chat.chat_id)) chats.set(routeId(chat), { ...chat, fresh: true });
+  }
+  const without = new Set(lookups.without_whatsapp ?? []);
   const placed = new Set();
-  const write = (chat) => { placed.add(routeId(chat)); const used = chats.get(routeId(chat)); return { kind: 'write', chat: used ?? chat, used: Boolean(used) }; };
+  const write = (chat) => {
+    placed.add(routeId(chat));
+    const have = chats.get(routeId(chat));
+    const used = Boolean(have && !have.fresh);
+    const absent = !used && String(chat.account).startsWith('whatsapp_') && without.has(chat.chat_id);
+    return { kind: 'write', chat: have ?? chat, used, ...(absent ? { absent } : {}) };
+  };
   const matches = person.telegramMatches ?? [];
   const rows = [];
   for (const point of person.points ?? []) {
@@ -39,7 +53,7 @@ export function reachRows(person, { conversations = [], people = [] } = {}) {
     // Chats by this number another way (WhatsApp without «+», say) and Telegram whose account matched it.
     for (const chat of chats.values()) {
       if (placed.has(routeId(chat))) continue;
-      const tg = telegram(chat.account) && matches.some((m) => m.key === 'tg:' + chat.chat_id && digits(m.phone) === digits(number));
+      const tg = telegram(chat.account) && (digits(chat.phone) === digits(number) || matches.some((m) => m.key === 'tg:' + chat.chat_id && digits(m.phone) === digits(number)));
       if (tg || (!telegram(chat.account) && !String(chat.account).startsWith('email_') && digits(chat.chat_id) === digits(number))) items.push(write(chat));
     }
     rows.push({ number, title: number, items });
@@ -92,7 +106,8 @@ export function reachIcons(person, ctx) {
         icons.append(node);
       } else {
         const name = item.chat.account === 'sms' ? 'SMS' : accountTitle(item.chat.account);
-        const node = icon('button', accountInfo(item.chat.account), `${name} · ${item.chat.chat_id}`, item.used);
+        const node = icon('button', accountInfo(item.chat.account), `${name} · ${item.chat.chat_id}${item.absent ? ' · нет WhatsApp' : ''}`, item.used);
+        if (item.absent) node.classList.add('idle');
         node.onclick = () => ctx.writeTo?.(item.chat);
         icons.append(node);
       }

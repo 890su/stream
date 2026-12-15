@@ -1,4 +1,5 @@
 // HTTP server: auth (owner and phone tokens), routing to API modules, static files, background workers.
+import { PhoneLookup, SOURCE as LOOKUP_SOURCE, foundChats, withoutWhatsapp } from '../contacts/lookup.ts';
 import { createServer } from 'node:http';
 import { timingSafeEqual, createHash } from 'node:crypto';
 import type { JournalStore } from '../store/store.ts';
@@ -227,7 +228,15 @@ export function createApp({ store, ownerToken, phoneToken, viberToken, telegram,
               if (phone) chat.phone = phone;
             }
           }));
-          json(response, 200, { recipients, sessions: active.map((item) => item.account) });
+          // Telegram found by number in the background (src/contacts/lookup.ts): a chat to write to, joined to its person by its number.
+          const rows = store.lookups.all();
+          const keys = new Set(recipients.map((chat) => chat.key));
+          for (const chat of foundChats(rows)) {
+            const same = recipients.find((item) => item.key === chat.key);
+            if (same) { same.phone ??= chat.phone; continue; }
+            if (!keys.has(chat.key)) recipients.push(chat as never);
+          }
+          json(response, 200, { recipients, sessions: active.map((item) => item.account), lookups: { without_whatsapp: withoutWhatsapp(rows) } });
           return;
         }
         if (url.pathname === '/api/events') return await events(request, response, url, store, live, (event) => {
@@ -266,7 +275,13 @@ export function createApp({ store, ownerToken, phoneToken, viberToken, telegram,
     }
   });
   const stopWatching = watchSilence(store, live, () => switches?.off() ?? []);
-  server.on('listening', () => { connections.start(); mail?.start(); orderBots?.start(); });
-  server.on('close', () => { stopWatching(); connections.stop(); mail?.stop(); orderBots?.stop(); });
+  const lookup = new PhoneLookup({ store, live, isOn: () => connections.isOn(LOOKUP_SOURCE), askers: () => [
+    ...connections.sessions.filter((session) => session.ready).map((session) => ({ channel: 'telegram', asker: { account: session.account,
+      ask: async (phone: string) => { const user = await session.findByPhone(phone); return user === undefined ? undefined : user ? { found: true, user_id: user.id, name: user.name } : { found: false }; } } })),
+    ...connections.whatsappClients.map((client) => ({ channel: 'whatsapp', asker: { account: client.account,
+      ask: async (phone: string) => { const has = await client.hasAccount(phone); return has === undefined ? undefined : { found: has }; } } })),
+  ] });
+  server.on('listening', () => { lookup.start(); connections.start(); mail?.start(); orderBots?.start(); });
+  server.on('close', () => { lookup.stop(); stopWatching(); connections.stop(); mail?.stop(); orderBots?.stop(); });
   return server;
 }

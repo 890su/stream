@@ -50,3 +50,15 @@ test('a number without a country code is only a call and SMS', () => {
   const { rows } = reachRows(local, { conversations: [], people: [local] });
   assert.deepEqual(rows[0].items.map((item: any) => item.kind === 'call' ? 'call' : item.chat.account), ['call', 'sms']);
 });
+
+test('a Telegram account found by the number stands in its row; a number without WhatsApp has it pale', () => {
+  const boris = { id: 'p4', name: 'Борис', status: 'active', createdAt: '2026-12-01T00:00:00Z', roles: [], points: ['tel:+48500100200', 'tg:55'],
+    telegramMatches: [{ key: 'tg:55', phone: '+48500100200', name: 'Борис Б.' }] };
+  const known = [{ key: 'pl|55', account: 'pl', chat_id: '55', title: 'Борис Б.', phone: '+48500100200', group: false, found: true }];
+  const { rows } = reachRows(boris, { conversations: [], people: [boris], known, lookups: { without_whatsapp: ['+48500100200'] } });
+  assert.equal(rows.length, 1, 'no Telegram row of its own');
+  const items = rows[0].items;
+  const tg = items.find((item: any) => item.chat?.account === 'pl');
+  assert.equal(tg.used, false, 'no chat yet: not marked');
+  assert.equal(items.find((item: any) => item.chat?.account === 'whatsapp_pl').absent, true);
+});

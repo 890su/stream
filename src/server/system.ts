@@ -24,7 +24,7 @@ export function sourceTitle(source: string): string {
   if (own) return `${own.title} · ваш аккаунт`;
   if (ordersConfig.connectors[source]) return ordersConfig.connectors[source]!.title;
   if (/^email_[a-z0-9]{4,16}$/.test(source)) return 'Почта'; // a mailbox (CONCEPT.md §8.5); its address is on «Система»
-  return source === 'android_phone' ? 'Телефон (звонки и SMS)' : source === 'ai_triage' ? 'Разбор задач (ИИ)' : source === 'viber' ? 'Viber' : source === 'google_calendar' ? 'Google Календарь' : source;
+  return source === 'android_phone' ? 'Телефон (звонки и SMS)' : source === 'ai_triage' ? 'Разбор задач (ИИ)' : source === 'viber' ? 'Viber' : source === 'google_calendar' ? 'Google Календарь' : source === 'phone_lookup' ? 'Проверка номеров' : source;
 }
 
 export function stateChanged(store: JournalStore, live: LiveFeed, source: string, state: SourceState, previous: SourceState | 'unknown', detail: string | null): void {

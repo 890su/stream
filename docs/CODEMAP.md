@@ -59,9 +59,10 @@ the device (`web/projection.js`, `web/taskfold.js`, `web/conversations.js`) — 
 | `body.ts`, `errors.ts` | request body, JSON reply, `HttpError` | |
 | **store/** | | |
 | `store.ts` | events (append-only), media, derived stores | `JournalStore` |
-| `schema.sql` | tables: events, media, actions, source_status, tg_*, triaged, ai_usage; expression indexes for lookups by kind, reference, Telegram chat and forward, letter, Viber chat (test/store-indexes.test.ts) | |
+| `schema.sql` | tables: events, media, actions, source_status, tg_*, triaged, ai_usage, phone_lookups; expression indexes for lookups by kind, reference, Telegram chat and forward, letter, Viber chat (test/store-indexes.test.ts) | |
 | `actions.ts` | outbound actions: create from event, durable `send_at` eligibility, take, finish, cancel, retry | `ActionStore` |
 | `status.ts` | pulse / state of sources (System screen) | `StatusStore` |
+| `lookups.ts` | the background number checks' answers (`phone_lookups`): per number, channel and asking account | `LookupStore` |
 | `email.ts` | whether a letter answers one the journal has (kept, or sent from the feed) | `EmailQueries` |
 | `receipts.ts` | which own messages a receipt is about: Telegram — own messages and done replies of a chat up to a number since a time; WhatsApp — the reply sent as a message id | `ReceiptQueries` |
 | `telegram.ts` | exclusions, forward origin, albums, 24 h window | `TelegramQueries` |
@@ -134,6 +135,7 @@ the device (`web/projection.js`, `web/taskfold.js`, `web/conversations.js`) — 
 | `projects.ts` | projects as fold of `project_change` (server side), the default project of a stream (`defaultProject`, by `sources`) | `foldProjects`, `defaultProject` |
 | **contacts/** (P7) | | |
 | `fold.ts` | original records for Google import and combined contacts for lookups, counterparties and points | `sourcePeople`, `foldPeople`, `foldCounterparties`, `personOf`, `peopleOf` |
+| `lookup.ts` | background number checks (owner, 2026-12-15; switch `phone_lookup`, off by default): each directory number once per 90 days, recent chats first — Telegram by number from the own sessions, WhatsApp whether it has an account; 20 / 50 a day per account, evenly, a day's pause on «too many requests»; the System card's numbers; found Telegram as `/api/recipients` chats | `PhoneLookup`, `directoryPhones`, `nextPhone`, `due`, `floodSeconds`, `lookupFacts`, `foundChats`, `withoutWhatsapp` |
 | `src/contracts/contactlinks.ts` | owner-only relationship updates checked against current contacts, previous decisions and direct messages in the insert transaction | `checkContactLink` |
 | `parties.ts` | parties and roles: pattern, author → party, incoming call / SMS → caller, phone number form, default controller (client copy `web/parties.js`) | `isParty`, `partyOf`, `partyOfEvent`, `phoneNumber`, `defaultController` |
 
@@ -161,7 +163,7 @@ the device (`web/projection.js`, `web/taskfold.js`, `web/conversations.js`) — 
 | `panelnav.js` | section defaults and docked/overlay press transitions (another section → its default, the section in front → the panel). `panelForView`, `panelMode`, `sectionMode`, `modePress`, `fieldScroll` |
 | `notepanel.js` | registry-defined notebook facets by tags and explicit contact/organization/task links, counts and search; `noteFacetGroups`, `notePanelNodes` |
 | `contactacts.js` | a contact's shown name and work line (Google «Компания» / «Должность», counterparties), the accounts a number can be written to first, the contact's chats (pure `contactName`, `contactWork`, `reachOptions`, `numberAccounts`); test `contactbook` |
-| `reachicons.js` | the ways to reach a person as icons without captions (owner, 2026-12-15): a row per number — call, SMS, WhatsApp, Viber, Telegram that matched it — then Telegram of no number and mail; PL/BY mark on the icon, a ring on a channel already used (pure `reachRows`; `reachIcons`); tests `reachicons`, `contactview` |
+| `reachicons.js` | the ways to reach a person as icons without captions (owner, 2026-12-15): a row per number — call, SMS, WhatsApp, Viber, Telegram that matched it — then Telegram of no number and mail; PL/BY mark on the icon, a ring on a channel already used; a Telegram account found by the number in the background stands in its row, a number WhatsApp does not know is pale (pure `reachRows`; `reachIcons`); tests `reachicons`, `contactview` |
 | `convarchive.js` / `scrollpin.js` | paging of the conversation list: 30 rows, «Загрузить ещё» and growing on scroll down (`createArchive`); keeping the row read across a redraw (`rowOnScreen`, `putBack`) |
 | `tasklist.js` / `days.js` | the «Задачи» view: sections of a list (`sectionsOf`, `listCount`) or groups by tag / person (`groupsOf`), a task row (mark, title, facts with checklist progress, due word — `dueLabel`); day pill labels |
 | `taskview.js` | the «Задачи» centre by the view: the pulse of its tasks, one project by its sections, or a list by dates / tags / people (`taskViewNodes`); the list's name, count, view switch and menu go to the top bar (`ctx.onHead`); the matrix, years and goals draw their groups from `horizons.js` |

@@ -28,6 +28,7 @@ export interface WaSocket {
   sendText(jid: string, text: string): Promise<string>;   // the id of the message sent
   download(message: WaMessage): Promise<Buffer>;
   pnForLid(lid: string): Promise<string | null>;
+  hasAccount(phone: string): Promise<boolean>;            // whether a number has WhatsApp (CONCEPT.md 2026-12-15)
   end(): void;
 }
 

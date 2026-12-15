@@ -55,6 +55,12 @@ export class WhatsAppClient {
 
   // The QR to link this device, while WhatsApp waits for it (the System screen shows it).
   get qr(): string | null { return this.#qr; }
+  // Whether a number has WhatsApp (CONCEPT.md 2026-12-15); undefined — not connected now.
+  async hasAccount(phone: string): Promise<boolean | undefined> {
+    const socket = this.#socket;
+    if (!socket || !this.#open) return undefined;
+    return socket.hasAccount(phone);
+  }
 
   // The System screen asks for the QR: if an unscanned QR expired, connect again for a new one. True if it did.
   requestQr(): boolean {

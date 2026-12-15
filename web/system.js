@@ -7,7 +7,7 @@ import { googleBox } from './googlebox.js';
 import { mailBlock } from './mailbox.js';
 import { peopleBlock } from './peoplebox.js';
 import { keyRows, passwordRow } from './keysbox.js';
-import { systemGroups, card, aiStatsLines, triageModeChoice } from './systemcards.js';
+import { systemGroups, card, aiStatsLines, triageModeChoice, lookupLines } from './systemcards.js';
 
 const ACTION = { proposed: 'ждёт', approved: 'в очереди', running: 'отправляется', done: 'отправлено', failed: 'не отправлено', rejected: 'отменено' };
 const clock = new Intl.DateTimeFormat('ru', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
@@ -185,6 +185,7 @@ export function setupSystem({ notify, onTrack }) {
         const lines = aiStatsLines(item.info?.decisions);
         if (lines.length) nodes.push(...section('За 7 дней', lines.map((line) => element('p', 'system-detail', line))));
       }
+      if (item.source === 'phone_lookup') nodes.push(...lookupLines(item.info).map((line) => element('p', 'system-detail', line)));
       if (showsQr(item)) nodes.push(qrBlock(item));
       if (item.info?.chats !== undefined) nodes.push(element('p', 'system-detail', `Чатов ${item.info.chats}, групп ${item.info.groups}, отключено ${item.info.excluded}`));
       const failed = data.actions.filter((action) => action.connector === item.source && action.status === 'failed');
