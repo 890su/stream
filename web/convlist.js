@@ -115,8 +115,9 @@ export function tileFacts(conversation, { now = new Date(), hotHours = 2, counte
       : ask ? `${ask} · ${waitedLabel(waitedMs)}` : conversation.queue?.open ? `${conversation.queue.open} · ${waitedLabel(waitedMs)}` : `ждёт ${waitedLabel(waitedMs)}`,
     // What holds the conversation, without the waiting time (that is the hourglass): the AI's question or its reason.
     reason: conversation.queue?.section === 'read' ? '' : ask ?? conversation.queue?.open ?? '',
-    // The hourglass: how long it has waited, only while it waits for me (new or to decide).
-    wait: ['new', 'decide'].includes(conversation.queue?.section) && conversation.queue?.moment ? waitedLabel(waitedMs) : '',
+    // The hourglass: how long it has waited, while it waits for me (new or to decide) or has unread messages (owner,
+    // 2026-12-15: under the unread badge, in both lists).
+    wait: (['new', 'decide'].includes(conversation.queue?.section) || (conversation.queue?.unread ?? 0) > 0) && conversation.queue?.moment ? waitedLabel(waitedMs) : '',
     hot: waitedMs >= hotHours * 3_600_000,
     count: conversation.queue?.unread ?? 0,
     counterparty,

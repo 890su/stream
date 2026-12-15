@@ -27,6 +27,7 @@ import { setupPicker } from './picker.js';
 import { setupBulk } from './bulk.js';
 import { setupStatus, setupSettings, registerWorker } from './settings.js';
 import { setupDrawer, TODAY_VIEW } from './drawer.js';
+import { setupPanelSize } from './panelsize.js';
 import { setupSystem } from './system.js';
 import { setAccounts, setSmsDelay, onCancelSend } from './tgbubble.js';
 import { setChannelLooks } from './channels.js';
@@ -240,8 +241,10 @@ function setupMessageActions(feed, composer, config, openNote) {
   system = setupSystem({ notify, onTrack: (messageId) => composer.queue(makeCorrection(messageId, 'track')).catch((error) => notify(error.message)) });
   onCancelSend((view) => system.cancelSend(view, (text) => composer.prefill(text))); // an SMS in its minute (tgbubble.js)
   filterTools = setupFilters({ feed, queue: composer.queue, notify, store: viewStore, open: (view) => { viewStore.replace(view); goView?.('tasks'); } });
+  setupPanelSize(); // the side columns' widths by dragging their edges (wide screens)
   drawer = setupDrawer({
     onDuplicates: contacts.duplicates,
+    onRemind: (row, conversation) => convActions?.remind(row, conversation), // the bell of a chat row: the long press's tiles
     feed, filterTools, noteGroups: config.notes_navigation, notePageSize: config.default_page_size,
     onCreateGoal: (title) => composer.queue(makeGoalChange(crypto.randomUUID(), { op: 'create', title, status: 'active' })).catch((error) => notify(error.message)),
     onCreateProject: (project) => composer.queue(makeProjectChange(crypto.randomUUID(), { op: 'create', status: 'active', ...project })).catch((error) => notify(error.message)),

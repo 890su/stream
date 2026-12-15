@@ -30,7 +30,7 @@ function element(tag, className, text) {
 // `onContact(key)` — open a conversation; `onPerson(id)` — a person's card on the right; `onTasks()` — show the list
 // of the chosen filter; `onNow()` — the dashboard; `onGroups()` — show the chosen group of conversations (the queue).
 export function setupDrawer({ feed, onContact, onTask = () => {}, onPerson = () => {}, onTasks = () => {}, onNow = () => {}, onNotes = () => {}, onGroups = () => {},
-  pinned = () => [], noteGroups = [], notePageSize, onFilterChange, onCreateProject = () => {}, onCreateGoal = () => {}, filterTools = null, section = () => null, onDuplicates }) {
+  pinned = () => [], noteGroups = [], notePageSize, onFilterChange, onCreateProject = () => {}, onCreateGoal = () => {}, filterTools = null, section = () => null, onDuplicates, onRemind = null }) {
   const drawer = document.querySelector('#drawer');
   const backdrop = document.querySelector('#drawer-backdrop');
   const bodies = Object.fromEntries(MODES.map((name) => [name, document.querySelector(`#panel-${name}`)]));
@@ -243,6 +243,7 @@ export function setupDrawer({ feed, onContact, onTask = () => {}, onPerson = () 
         pinned: favourites(pinned()).map((item) => ({ ...item, last: known.get(item.key)?.last ?? null })),
         search: (query) => searchConversations(feed.conversations(), query),
         onConversation: (key) => leaveFor(() => onContact(key)),
+        onRemind,
         onDuplicates,
         onOpen: (contact) => leaveFor(async () => { if (contact.key) await onContact(contact.key); if (contact.id) onPerson(contact.id); }) }));
     } else if (mode === 'notes') {

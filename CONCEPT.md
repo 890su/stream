@@ -1135,6 +1135,11 @@ number of two people joins nobody. The Telegram name is shown on the card («В 
 number-only contact in Stream; it never replaces the owner's name and reaches Google only when taken. WhatsApp absent —
 the icon is pale. Viber cannot be asked: only its messages tell.
 
+**Chat rows and column widths (owner, 2026-12-15).** A row of the left chat list has the queue tile's right column: the
+time, the unread badge with the waiting time under it (minutes, hours, days), or the bell (remind or archive) when all is
+read; the queue's tiles show the wait under the badge too. On a wide screen the left and right columns are as wide as the
+owner drags their inner edge (Telegram-like), kept in this browser; a double click on the edge brings the usual width.
+
 **Left chat list (owner, 2026-12-13).** The left panel starts on Chat with the home screen and follows
 section changes, including Back. After the group filters the default tab is «Чаты», followed by
 «Контакты» and «Организации». The list uses the same group, tags and ordering as the centre. «Все» excludes

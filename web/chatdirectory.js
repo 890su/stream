@@ -5,6 +5,8 @@ import { filterConversations } from './convfilter.js';
 import { searchConversations } from './favourites.js';
 import { snippet } from './projection.js';
 import { channelBadge, channelInfo } from './channels.js';
+import { tileFacts } from './convlist.js';
+import { icon } from './icons.js';
 
 const PAGE = 60;
 const node = (tag, className, text) => {
@@ -22,7 +24,9 @@ export function sidebarChats(conversations, group = 'all', tags = [], query = ''
   return rows.filter((item) => matches.has(item.key));
 }
 
-function chatRows({ state, readChats, onConversation }) {
+// A row like the queue's tile (owner, 2026-12-15): on the right the time, the unread badge with the wait under it, or
+// the bell — to put it off or to the archive (`onRemind`, the long press's tiles).
+function chatRows({ state, readChats, onConversation, onRemind }) {
   const search = node('input', 'view-search contacts-search chat-search');
   search.type = 'search';
   search.placeholder = 'Найти чат';
@@ -36,20 +40,42 @@ function chatRows({ state, readChats, onConversation }) {
     const rows = items.slice(0, limit).map((item) => {
       const selected = current === item.key || item.parts?.some((part) => part.key === current);
       const count = item.queue?.unread ?? 0;
-      const row = node('button', 'drawer-contact sidebar-chat' + (count ? ' unread' : '') + (selected ? ' on' : ''));
-      row.type = 'button';
+      const facts = tileFacts(item);
+      const row = node('div', 'drawer-contact sidebar-chat' + (count ? ' unread' : '') + (selected ? ' on' : ''));
+      row.setAttribute('role', 'button');
+      row.tabIndex = 0;
       row.dataset.chatKey = item.key;
       if (selected) row.setAttribute('aria-current', 'true');
       const last = item.views.at(-1);
+      const main = node('span', 'sidebar-chat-main');
       const head = node('span', 'sidebar-chat-head');
       head.append(channelBadge(channelInfo(last.event), undefined, 17), node('span', 'drawer-title', item.title));
+      main.append(head, node('span', 'drawer-preview', snippet(last)));
+      const side = node('span', 'sidebar-chat-side');
+      side.append(node('span', 'sidebar-time', facts.when));
       if (count) {
-        const badge = node('span', 'sidebar-unread', String(count));
+        const badge = node('span', 'sidebar-unread', count > 99 ? '99+' : String(count));
         badge.setAttribute('aria-label', 'Непрочитанных: ' + count);
-        head.append(badge);
+        side.append(badge);
+        if (facts.wait) {
+          const wait = node('span', 'sidebar-wait' + (facts.hot ? ' hot' : ''));
+          wait.setAttribute('aria-label', 'Ждёт ' + facts.wait);
+          wait.append(icon('hourglass', 'sidebar-wait-icon'), facts.wait);
+          side.append(wait);
+        }
+      } else if (onRemind) {
+        const remind = node('button', 'sidebar-remind');
+        remind.type = 'button';
+        remind.title = 'Напомнить · в архив';
+        remind.setAttribute('aria-label', 'Напомнить или в архив');
+        remind.append(icon('bell', 'sidebar-remind-icon'));
+        remind.onclick = (event) => { event.stopPropagation(); onRemind(row, item); };
+        remind.onkeydown = (event) => event.stopPropagation();
+        side.append(remind);
       }
-      row.append(head, node('span', 'drawer-preview', snippet(last)));
-      row.onclick = () => onConversation(selected ? current : item.key);
+      row.append(main, side);
+      row.onclick = (event) => { if (!event.target.closest?.('.conv-choices')) onConversation(selected ? current : item.key); };
+      row.onkeydown = (event) => { if (event.key === 'Enter' && event.target === row) onConversation(selected ? current : item.key); };
       return row;
     });
     if (!rows.length) rows.push(node('p', 'drawer-empty', search.value ? 'Чаты не найдены' : 'В этой группе нет чатов'));

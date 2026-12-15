@@ -3,11 +3,11 @@
 @media (min-width: 1100px) {
   body {
     display: grid;
-    grid-template-columns: min(300px, 22vw) minmax(0, 1fr) minmax(360px, 440px);
+    grid-template-columns: var(--left-w, min(300px, 22vw)) minmax(0, 1fr) var(--right-w, minmax(360px, 440px));
     grid-template-rows: auto auto minmax(0, 1fr) auto auto;
     grid-template-areas: "top top top" "left bar right" "left main right" "left pick right" "left input right";
   }
-  .topbar { grid-area: top; padding-left: calc(min(300px, 22vw) + 16px); } /* the view switch stands over the centre */
+  .topbar { grid-area: top; padding-left: calc(var(--left-w, min(300px, 22vw)) + 16px); } /* the view switch stands over the centre */
   .chat-bar { grid-area: bar; }
   #messages { grid-area: main; }
   .task-screen { position: static; grid-column: 2; grid-row: 2 / 4; z-index: 4; border-left: 1px solid var(--line); border-right: 1px solid var(--line); }
@@ -22,7 +22,7 @@
 
   /* The centre column reads like a chat: content no wider than ~760 px, centred in the column. */
   #messages, .composer-area > * { padding-left: max(16px, calc(50% - 380px)); padding-right: max(16px, calc(50% - 380px)); }
-  .toast { left: calc(50% + (min(300px, 22vw) - 440px) / 2); } /* centred under the centre column */
+  .toast { left: calc(50% + (var(--left-w, min(300px, 22vw)) - var(--right-w, 440px)) / 2); } /* centred under the centre column */
   .details-empty { margin: 24px 12px; color: var(--muted); font-size: var(--fs-md); line-height: 1.45; }
 }
 
@@ -36,7 +36,21 @@
 
 /* A board or the matrix: the right column is theirs until a task (or a card) opens there (task views §7). */
 @media (min-width: 1100px) {
-  body.wide-board:not(.panel-busy) { grid-template-columns: min(300px, 22vw) minmax(0, 1fr) 0; }
+  body.wide-board:not(.panel-busy) { grid-template-columns: var(--left-w, min(300px, 22vw)) minmax(0, 1fr) 0; }
+  body.wide-board:not(.panel-busy) .panel-resizer.right { display: none; }
   body.wide-board:not(.panel-busy) .details-panel, body.wide-board:not(.panel-busy) .details-panel[hidden] { display: none; }
   body.wide-board #messages { padding-left: 16px; padding-right: 16px; }
+}
+
+/* The side columns' widths by dragging their inner edge (owner, 2026-12-15, as in Telegram; panelsize.js): a thin
+ * handle over the border, a double click goes back to the usual width. */
+.panel-resizer { display: none; }
+@media (min-width: 1100px) {
+  .panel-resizer { display: block; grid-row: 2 / 6; z-index: 30; width: 12px; cursor: col-resize; touch-action: none; }
+  .panel-resizer.left { grid-column: 1; justify-self: end; margin-right: -6px; }
+  .panel-resizer.right { grid-column: 3; justify-self: start; margin-left: -6px; }
+  .panel-resizer::after { content: ''; display: block; width: 2px; height: 100%; margin: 0 auto; background: transparent; transition: background .15s; }
+  .panel-resizer:hover::after, .panel-resizer:focus-visible::after, .panel-resizer.dragging::after { background: var(--accent); }
+  .panel-resizer:focus-visible { outline: none; }
+  body.resizing, body.resizing * { cursor: col-resize !important; user-select: none !important; }
 }
