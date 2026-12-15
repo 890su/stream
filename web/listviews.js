@@ -7,7 +7,7 @@
 export const LIST_VIEWS = {
   'box:today': ['list', 'calendar'],
   'box:tomorrow': ['list', 'calendar'],
-  'box:scheduled': ['list', 'calendar'],
+  'box:scheduled': ['calendar', 'list'], // the calendar first (owner, 2026-12-15)
   'box:next': ['matrix', 'list'],
   'box:someday': ['years', 'goals', 'list'],
 };

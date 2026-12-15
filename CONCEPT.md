@@ -871,7 +871,7 @@ view, grouping and order in the person's journal (`view_change`), so the phone a
 of the four priority levels («Срочно и важно» — high, «Важно, не срочно» — middle, «Срочно, не важно» — low, «Без приоритета»), or as a list.
 «Когда-нибудь» opens by years (an optional `someday_year`: «Этот год», the next two, «Позже», «Без года»), by goals, or as a list; the year
 only lifts a task, leaving the box clears it, the weekly review starts with this year's. A drop on a square, a year or a goal sets that field;
-a goal given by the project is not dropped off. «Сегодня», «Завтра», «Запланировано» switch to the calendar the same way. Where three columns
+a goal given by the project is not dropped off. «Сегодня», «Завтра», «Запланировано» switch to the calendar the same way; «Запланировано» opens as the calendar (owner, 2026-12-15). Where three columns
 fit, a task picked in a list, on «Сейчас» or in an open chat opens whole on the right and the centre stays; ↑ ↓ walk the list, Esc closes; its
 people open their own chat in the centre, «Вся переписка» the old card. The queue and a phone keep the whole card.
 
