@@ -12,7 +12,9 @@ export const LIST_VIEWS = {
   'box:someday': ['years', 'goals', 'list'],
 };
 export const VIEW_TITLES = { list: 'Список', calendar: 'Календарь', matrix: 'Матрица', agenda: 'Лента', years: 'По годам', goals: 'По целям', board: 'Канбан' };
-export const COLUMNS = ['sections', 'status'];
+export const COLUMNS = ['sections', 'status', 'people', 'priority', 'due'];
+export const LANES = ['none', 'people', 'party', 'priority'];
+export const FIELDS = ['tags', 'due', 'state', 'items', 'comments', 'party', 'doer'];
 
 export const viewsOfList = (id) => LIST_VIEWS[id] ?? (String(id).startsWith('project:') ? ['list', 'board'] : ['list']);
 
@@ -29,7 +31,7 @@ export function listIdOf(view) {
   return null;
 }
 
-// The views as the journal says: Map id → { view?, group?, order?, columns? }.
+// The views as the journal says: Map id → { view?, group?, order?, columns?, lanes?, fields?, done_days? }.
 export function foldViews(events) {
   const views = new Map();
   const changes = events.filter((event) => event.kind === 'view_change' && event.payload?.ref?.type === 'view' && event.payload.data?.view)
@@ -37,7 +39,7 @@ export function foldViews(events) {
   for (const event of changes) {
     const id = event.payload.ref.id;
     const next = { ...views.get(id) };
-    for (const key of ['view', 'group', 'order', 'columns']) if (Object.hasOwn(event.payload.data.view, key)) next[key] = event.payload.data.view[key];
+    for (const key of ['view', 'group', 'order', 'columns', 'lanes', 'fields', 'done_days']) if (Object.hasOwn(event.payload.data.view, key)) next[key] = event.payload.data.view[key];
     views.set(id, next);
   }
   return views;
@@ -56,5 +58,9 @@ export function listView(views, id, { groups = null, orders = null } = {}) {
     group: known(stored.group, groups),
     order: known(stored.order, orders),
     columns: COLUMNS.includes(stored.columns) ? stored.columns : COLUMNS[0],
+    // The board's lanes, the card's marks and how far «Готово» goes (board design 2026-12-15, stage 2).
+    lanes: LANES.includes(stored.lanes) ? stored.lanes : 'none',
+    fields: Array.isArray(stored.fields) ? FIELDS.filter((field) => stored.fields.includes(field)) : [...FIELDS],
+    doneDays: [7, 30].includes(stored.done_days) ? stored.done_days : 30,
   };
 }

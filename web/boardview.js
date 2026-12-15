@@ -1,18 +1,21 @@
-// A project as a board (task views design §5; second version — board design 2026-12-15, stage 1): its columns side by side
-// (boardcols.js), a card of its own (boardcard.js), a head with one «⋯» (boardhead.js). A card moves by a drag (the ⠿ handle,
-// on a touch screen the «Готово» mark) or by «В колонку…» under its ⋯; a move into «Готово» is the same as «Готово», with
-// the report. «+ Задача» adds in a row (Enter keeps the field open, it survives the redraw a new task brings); a board
-// without sections offers «Сделать · В работе · Проверить». A phone pages the columns and has their tabs on top.
-// Statuses or sections — the list view switch of the head (listswitch.js).
+// A project as a board (task views design §5; second version — board design 2026-12-15): its columns side by side
+// (boardcols.js; by a field — boardgroups.js), a card of its own (boardcard.js), a head with one «⋯» (boardhead.js),
+// «Вид» over it (boardviewpanel.js) and, when chosen, lanes across the columns. A card moves by a drag (the ⠿ handle, on
+// a touch screen the «Готово» mark) or by «В колонку…» under its ⋯; a move into «Готово» is the same as «Готово», with
+// the report; a move into another lane changes the lane's field too. «+ Задача» adds in a row (Enter keeps the field
+// open, it survives the redraw a new task brings) with the column's and lane's values. A phone pages the columns and
+// has their tabs on top.
 import { boardColumns, columnMove, columnOf, sectionsAfter, STARTER_COLUMNS } from './boardcols.js';
+import { lanesOf, keyOf, fieldMove, cellId, splitCell } from './boardgroups.js';
 import { boardCard } from './boardcard.js';
 import { columnHead, foldedColumn, columnFolded, setFolded } from './boardhead.js';
+import { boardViewBar } from './boardviewpanel.js';
 import { byOrder, reorder } from './taskorder.js';
 import { inlineForm } from './projectview.js';
 import { popMenu } from './popmenu.js';
 import { icon } from './icons.js';
 
-// The field «+ Задача» open in a column, kept over redraws: { project, column, top }.
+// The field «+ Задача» open in a cell, kept over redraws: { project, cell, top, value }.
 let adding = null;
 
 function element(tag, className, text) {
@@ -31,14 +34,22 @@ function button(className, text, onClick, label) {
 }
 
 const reduced = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+const FIELD_KINDS = new Set(['people', 'priority', 'due']);
 
-// ctx: { project, tasks (the project's), columns ('sections' | 'status'), now, viewsOf, onOpen, quick, current() — the
-// task in work, actions (projectActions: saveProject, addTask), notify, onClosed(task) — the report offer, redraw }.
+// ctx: { project, tasks (the project's), shown (listView: columns, lanes, fields, doneDays), now, viewsOf, onOpen,
+// quick, current() — the task in work, actions (projectActions: saveProject, addTask), notify, onClosed(task) — the
+// report offer, onBoardView(fields) — a view_change, redraw }.
 export function boardNodes(ctx) {
-  const { project, columns = 'sections', now = new Date(), quick, actions, notify = () => {} } = ctx;
+  const { project, now = new Date(), quick, actions, notify = () => {} } = ctx;
+  const shown = ctx.shown ?? { id: `project:${project.id}`, columns: ctx.columns ?? 'sections', lanes: 'none', fields: null, doneDays: 30 };
+  const columns = shown.columns;
+  const lanes = shown.lanes ?? 'none';
+  const fields = shown.fields ? new Set(shown.fields) : null;
   const byId = new Map(ctx.tasks.map((task) => [task.id, task]));
-  const list = boardColumns(project, ctx.tasks, { columns, now });
+  const list = boardColumns(project, ctx.tasks, { columns, now, doneDays: shown.doneDays ?? 30, viewsOf: ctx.viewsOf });
+  const laneList = lanesOf(lanes, list.flatMap((column) => column.tasks), { viewsOf: ctx.viewsOf });
   const nodes = [];
+  if (ctx.onBoardView) nodes.push(boardViewBar(shown, { onChange: ctx.onBoardView, redraw: ctx.redraw }));
   const saveSections = (next, message) => {
     const before = project.sections;
     actions?.saveProject({ sections: next });
@@ -53,18 +64,30 @@ export function boardNodes(ctx) {
     nodes.push(start);
   }
 
-  // Where a card goes: a column, after a card or at the end; the order inside the column is kept by hand.
-  const move = (task, id, target = null, place = 'after') => {
-    const step = columnMove(task, id, project, columns);
+  const inLane = (tasks, laneKey) => (lanes === 'none' ? tasks : tasks.filter((task) => keyOf(task, lanes, now) === laneKey));
+
+  // Where a card goes: a cell (a column, in a lane), after a card or at the end; the order inside is kept by hand.
+  const move = (task, group, target = null, place = 'after') => {
+    const { column: id, lane } = splitCell(group);
+    const step = columnMove(task, id, project, columns, now);
     if (step?.error) { notify(step.error); return; }
+    const across = lane !== null && lanes !== 'none' && id !== 'col:done' ? fieldMove(task, lanes, lane, now) : null;
+    if (across?.error) { notify(across.error); return; }
     if (step?.done) { quick?.done(task); ctx.onClosed?.(task); return; }
-    if (step?.start) { quick?.start(task, ctx.current?.()); return; }
+    if (step?.start) { // ⚡ keeps its rule (the task in work before pauses); the lane's field goes first
+      if (across) quick?.many([{ id: task.id, change: { op: 'update', ...across.change } }], byId, `«${task.title}» — ${laneList.find((item) => item.key === lane)?.title ?? ''}`);
+      quick?.start(task, ctx.current?.());
+      return;
+    }
+    const change = { ...(step?.change ?? {}), ...(across?.change ?? {}) };
+    const moved = Object.keys(change).length > 0;
     const column = list.find((item) => item.id === id);
-    const rows = byOrder(column?.tasks ?? []);
-    const orders = id === 'col:done' ? [] : reorder(step ? [...rows, task] : rows, task.id, target, place);
-    const parts = orders.map(({ id: taskId, order }) => ({ id: taskId, change: { op: 'update', order, ...(taskId === task.id && step ? step.change : {}) } }));
-    if (step && !parts.some((item) => item.id === task.id)) parts.push({ id: task.id, change: { op: 'update', ...step.change } });
-    if (parts.length) quick?.many(parts, byId, step ? `«${task.title}» — ${column?.title ?? ''}` : 'Порядок изменён');
+    const rows = byOrder(inLane(column?.tasks ?? [], lane ?? ''));
+    const orders = id === 'col:done' ? [] : reorder(moved ? [...rows, task] : rows, task.id, target, place);
+    const parts = orders.map(({ id: taskId, order }) => ({ id: taskId, change: { op: 'update', order, ...(taskId === task.id ? change : {}) } }));
+    if (moved && !parts.some((item) => item.id === task.id)) parts.push({ id: task.id, change: { op: 'update', ...change } });
+    const laneTitle = across ? laneList.find((item) => item.key === lane)?.title : null;
+    if (parts.length) quick?.many(parts, byId, moved ? `«${task.title}» — ${[column?.title, laneTitle].filter(Boolean).join(' · ')}` : 'Порядок изменён');
   };
 
   // Every card of a column into another one; what needs a step of its own (⚡, «Готово», a rule of a given task) stays.
@@ -73,7 +96,7 @@ export function boardNodes(ctx) {
     const parts = [];
     let kept = 0;
     for (const task of column.tasks) {
-      const step = columnMove(task, id, project, columns);
+      const step = columnMove(task, id, project, columns, now);
       if (step?.change) parts.push({ id: task.id, change: { op: 'update', ...step.change } });
       else if (step) kept += 1;
     }
@@ -81,50 +104,62 @@ export function boardNodes(ctx) {
     else if (kept) notify('Эти задачи переносятся по одной');
   };
 
-  const card = (task, column) => {
-    const item = boardCard(task, ctx.viewsOf(task), { onOpen: ctx.onOpen, quick, group: column.id, now,
-      onDrop: (drop) => move(task, drop.group ?? column.id, drop.target ?? null, drop.place) });
-    const more = button('icon-button board-move', '', (event) => popMenu(event.currentTarget, list.filter((other) => other.id !== columnOf(task, project, columns))
-      .map((other) => ({ icon: other.kind === 'done' ? 'check' : 'board', label: other.title, hint: 'в колонку', run: () => move(task, other.id) }))), `В колонку…: ${task.title}`);
+  const card = (task, group) => {
+    const item = boardCard(task, ctx.viewsOf(task), { onOpen: ctx.onOpen, quick, group, now, fields,
+      onDrop: (drop) => move(task, drop.group ?? group, drop.target ?? null, drop.place) });
+    const more = button('icon-button board-move', '', (event) => popMenu(event.currentTarget, list.filter((other) => other.id !== columnOf(task, project, columns, now))
+      .map((other) => ({ icon: other.kind === 'done' ? 'check' : 'board', label: other.title, hint: 'в колонку', run: () => move(task, cellId(other.id, keyOf(task, lanes, now), lanes)) }))), `В колонку…: ${task.title}`);
     more.append(icon('more'));
     item.append(more);
     return item;
   };
 
-  const addsTo = (column) => (column.kind === 'section' || column.id === 'col:status:todo') && actions?.addTask;
-  const addForm = (column, top) => {
+  // A new task takes the column's value (a section, who does it, a priority, a due) and the lane's.
+  const addsTo = (column) => Boolean(actions?.addTask) && (column.kind === 'section' || column.id === 'col:status:todo' || (FIELD_KINDS.has(column.kind) && column.key !== 'overdue'));
+  const valuesOf = (column, laneKey) => {
+    const blank = { roles: { executors: ['me'] }, priority: 0 };
+    const own = FIELD_KINDS.has(column.kind) ? fieldMove(blank, column.kind, column.key, now)?.change ?? {} : {};
+    const across = lanes !== 'none' ? fieldMove(blank, lanes, laneKey, now)?.change ?? {} : {};
+    const values = { ...own, ...across };
+    if (values.roles) values.roles = { author: 'me', responsible: 'me', ...values.roles };
+    return values;
+  };
+  const addForm = (column, laneKey, top) => {
+    const cell = cellId(column.id, laneKey, lanes);
     const section = column.kind === 'section' && column.key !== 'loose' ? column.key : null;
-    const typed = adding?.project === project.id && adding.column === column.id && adding.top === top ? adding.value ?? '' : '';
-    adding = { project: project.id, column: column.id, top, value: typed };
-    // On top: an order before every card of the column (a card without an order stands after numbered ones).
-    const extra = () => (top ? { order: Math.min(0, ...column.tasks.map((task) => task.order).filter((order) => typeof order === 'number')) - 1 } : {});
+    const typed = adding?.project === project.id && adding.cell === cell && adding.top === top ? adding.value ?? '' : '';
+    adding = { project: project.id, cell, top, value: typed };
+    // On top: an order before every card of the cell (a card without an order stands after numbered ones).
+    const extra = () => ({ ...valuesOf(column, laneKey), ...(top ? { order: Math.min(0, ...inLane(column.tasks, laneKey).map((task) => task.order).filter((order) => typeof order === 'number')) - 1 } : {}) });
     const form = inlineForm(`Задача в «${column.title}»`, (name) => { if (adding) adding.value = ''; actions.addTask(name, section, extra()); }, { value: typed, keep: true, onClose: () => { adding = null; } });
     form.classList.add('board-add-form');
     form.querySelector('input')?.addEventListener('input', (event) => { if (adding) adding.value = event.target.value; });
     return form;
   };
-  const isAdding = (column, top) => adding?.project === project.id && adding.column === column.id && adding.top === top;
+  const isAdding = (column, laneKey, top) => adding?.project === project.id && adding.cell === cellId(column.id, laneKey, lanes) && adding.top === top;
 
-  const board = element('div', `board board-${columns}`);
-  board.setAttribute('role', 'list');
-  const boxes = [];
-  for (const column of list) {
-    const count = column.tasks.length;
-    const section = column.kind === 'section' && column.key !== 'loose' ? project.sections.find((item) => item.id === column.key) : null;
-    const folded = columnFolded(project.id, column);
-    const box = element('section', `board-col board-${column.kind}${count ? '' : ' board-empty'}${folded ? ' folded' : ''}`);
-    if (section?.color) box.dataset.color = section.color;
-    box.dataset.dropGroup = column.id; // an empty or folded column takes a card too (taskdrag.js)
-    box.dataset.column = column.id;
-    box.setAttribute('role', 'listitem');
-    box.setAttribute('aria-label', `${column.title}: ${count}`);
-    boxes.push({ column, box, count });
-    if (section) dropColumnBefore(box, section.id, (id, before) => saveSections(sectionsAfter(project.sections, { place: { id, before } })));
-    if (folded) {
-      box.append(foldedColumn(column, count, () => { setFolded(project.id, column, false); ctx.redraw?.(); }));
-      board.append(box);
-      continue;
+  // The cards of a column in a lane, with «+ Задача» under them.
+  const fillCell = (box, column, laneKey) => {
+    const group = cellId(column.id, laneKey, lanes);
+    box.dataset.dropGroup = group; // an empty or folded cell takes a card too (taskdrag.js)
+    const cards = element('div', 'board-cards');
+    if (addsTo(column) && isAdding(column, laneKey, true)) cards.append(addForm(column, laneKey, true));
+    const tasks = inLane(column.tasks, laneKey);
+    for (const task of column.kind === 'done' ? tasks : byOrder(tasks)) cards.append(card(task, group));
+    box.append(cards);
+    if (!addsTo(column)) return;
+    if (isAdding(column, laneKey, false)) box.append(addForm(column, laneKey, false));
+    else {
+      const add = button('link-button board-add', '', () => add.replaceWith(addForm(column, laneKey, false)));
+      add.append(icon('plus'), document.createTextNode(' Задача'));
+      box.append(add);
     }
+  };
+
+  // The head of a column (or its folded strip) into `box`.
+  const headInto = (box, column, section, folded) => {
+    const count = column.tasks.length;
+    if (folded) { box.append(foldedColumn(column, count, () => { setFolded(project.id, column, false); ctx.redraw?.(); })); return; }
     const rename = () => {
       const form = inlineForm('Название колонки', (name) => saveSections(sectionsAfter(project.sections, { rename: { id: section.id, title: name } })), { value: section.title, max: 60 });
       box.querySelector('.board-col-head')?.after(form);
@@ -136,32 +171,77 @@ export function boardNodes(ctx) {
       onMove: (step) => saveSections(sectionsAfter(project.sections, { move: { id: section.id, step } })),
       onMoveAll: (id) => moveAll(column, id),
       onRemove: () => saveSections(sectionsAfter(project.sections, { remove: section.id }), count ? `Колонка «${section.title}» убрана, задачи — в «Без раздела»` : `Колонка «${section.title}» убрана`),
-      onAddTop: addsTo(column) ? () => { adding = { project: project.id, column: column.id, top: true }; ctx.redraw?.(); } : null,
+      onAddTop: addsTo(column) && lanes === 'none' ? () => { adding = { project: project.id, cell: column.id, top: true, value: '' }; ctx.redraw?.(); } : null,
       onDropBefore: section ? true : null }));
-    const cards = element('div', 'board-cards');
-    if (addsTo(column) && isAdding(column, true)) cards.append(addForm(column, true));
-    for (const task of column.kind === 'done' ? column.tasks : byOrder(column.tasks)) cards.append(card(task, column));
-    box.append(cards);
-    if (addsTo(column)) {
-      if (isAdding(column, false)) box.append(addForm(column, false));
-      else {
-        const add = button('link-button board-add', '', () => add.replaceWith(addForm(column, false)));
-        add.append(icon('plus'), document.createTextNode(' Задача'));
-        box.append(add);
-      }
+  };
+
+  const colBox = (column, extraClass = '') => {
+    const section = column.kind === 'section' && column.key !== 'loose' ? project.sections.find((item) => item.id === column.key) : null;
+    const folded = columnFolded(project.id, column);
+    const box = element('section', `board-col board-${column.kind}${column.tasks.length ? '' : ' board-empty'}${folded ? ' folded' : ''}${extraClass}`);
+    if (section?.color) box.dataset.color = section.color;
+    box.dataset.column = column.id;
+    if (section) dropColumnBefore(box, section.id, (id, before) => saveSections(sectionsAfter(project.sections, { place: { id, before } })));
+    return { box, section, folded };
+  };
+
+  const board = element('div', `board board-${columns}${lanes !== 'none' ? ' has-lanes' : ''}`);
+  const heads = [];
+  if (lanes === 'none') {
+    board.setAttribute('role', 'list');
+    for (const column of list) {
+      const { box, section, folded } = colBox(column);
+      box.setAttribute('role', 'listitem');
+      box.setAttribute('aria-label', `${column.title}: ${column.tasks.length}`);
+      heads.push({ column, box, count: column.tasks.length });
+      headInto(box, column, section, folded);
+      if (folded) box.dataset.dropGroup = column.id;
+      else fillCell(box, column, '');
+      board.append(box);
     }
-    board.append(box);
+    if (columns === 'sections' && project.sections.length) board.append(newColumn(project, saveSections));
+  } else {
+    // Lanes: the heads in one row, then each lane — its title and a row of cells under the heads.
+    const headRow = element('div', 'board-row board-heads');
+    for (const column of list) {
+      const { box, section, folded } = colBox(column, ' board-headcell');
+      box.setAttribute('aria-label', `${column.title}: ${column.tasks.length}`);
+      heads.push({ column, box, count: column.tasks.length });
+      headInto(box, column, section, folded);
+      if (folded) box.dataset.dropGroup = column.id;
+      headRow.append(box);
+    }
+    if (columns === 'sections' && project.sections.length) headRow.append(newColumn(project, saveSections));
+    board.append(headRow);
+    for (const lane of laneList) {
+      const box = element('div', 'board-lane');
+      const count = list.reduce((sum, column) => sum + inLane(column.tasks, lane.key).length, 0);
+      const title = element('div', 'board-lane-title');
+      title.append(element('span', 'board-lane-name', lane.title), element('span', 'board-col-count', String(count)));
+      const row = element('div', 'board-row');
+      for (const column of list) {
+        const folded = columnFolded(project.id, column);
+        const cell = element('div', `board-col board-cell board-${column.kind}${folded ? ' folded' : ''}`);
+        if (!folded) fillCell(cell, column, lane.key);
+        else cell.dataset.dropGroup = cellId(column.id, lane.key, lanes);
+        row.append(cell);
+      }
+      box.append(title, row);
+      board.append(box);
+    }
   }
-  if (columns === 'sections' && project.sections.length) {
-    const more = element('div', 'board-col board-new');
-    const add = button('link-button board-add', '', () => add.replaceWith(inlineForm('Название колонки', (name) => saveSections(sectionsAfter(project.sections, { add: name })), { max: 60, keep: true })));
-    add.append(icon('plus'), document.createTextNode(' Колонка'));
-    more.append(add);
-    dropColumnBefore(more, null, (id) => saveSections(sectionsAfter(project.sections, { place: { id, before: null } })));
-    board.append(more);
-  }
-  nodes.push(columnTabs(board, boxes), board);
+  nodes.push(columnTabs(board, heads), board);
   return nodes;
+}
+
+// «+ Колонка» at the end of the board; a section's head dropped on it goes last.
+function newColumn(project, saveSections) {
+  const more = element('div', 'board-col board-new');
+  const add = button('link-button board-add', '', () => add.replaceWith(inlineForm('Название колонки', (name) => saveSections(sectionsAfter(project.sections, { add: name })), { max: 60, keep: true })));
+  add.append(icon('plus'), document.createTextNode(' Колонка'));
+  more.append(add);
+  dropColumnBefore(more, null, (id) => saveSections(sectionsAfter(project.sections, { place: { id, before: null } })));
+  return more;
 }
 
 // A section's head dropped on a column: the section goes before it (`before` null — last).
@@ -183,7 +263,7 @@ function columnTabs(board, boxes) {
   const tabs = element('div', 'board-tabs');
   tabs.setAttribute('role', 'tablist');
   const buttons = boxes.map(({ column, box, count }) => {
-    const tab = button('board-tab', '', () => box.scrollIntoView({ behavior: reduced() ? 'auto' : 'smooth', inline: 'start', block: 'nearest' }));
+    const tab = button('board-tab', '', () => board.scrollTo({ left: box.offsetLeft - board.firstElementChild.offsetLeft, behavior: reduced() ? 'auto' : 'smooth' }));
     tab.setAttribute('role', 'tab');
     tab.append(element('span', 'board-tab-title', column.title), element('span', 'board-tab-count', String(count)));
     if (box.dataset.color) tab.dataset.color = box.dataset.color;
@@ -195,7 +275,7 @@ function columnTabs(board, boxes) {
     let best = 0;
     boxes.forEach(({ box }, index) => { if (Math.abs(box.getBoundingClientRect().left - left) < Math.abs(boxes[best].box.getBoundingClientRect().left - left)) best = index; });
     buttons.forEach((tab, index) => tab.setAttribute('aria-selected', String(index === best)));
-    buttons[best]?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    if (tabs.offsetParent) buttons[best]?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   };
   let frame = 0;
   board.addEventListener('scroll', () => { cancelAnimationFrame(frame); frame = requestAnimationFrame(mark); }, { passive: true });

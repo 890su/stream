@@ -12,6 +12,8 @@ export function listSwitch(shown, { onView, calendarAction = null }) {
   if (others.length < 2) return calendarAction;
   const items = shown.views.flatMap((view) => (view === 'board'
     ? [['sections', 'Канбан по разделам'], ['status', 'Канбан по статусам']].map(([columns, label]) => ({ view, columns, label, now: shown.view === 'board' && shown.columns === columns }))
+      // A board by a field (its «Вид», boardviewpanel.js) is the current one too.
+      .concat(shown.view === 'board' && !['sections', 'status'].includes(shown.columns) ? [{ view, columns: shown.columns, label: 'Канбан', now: true }] : [])
     : [{ view, label: VIEW_TITLES[view], now: view === shown.view }]));
   return {
     id: 'list-view',

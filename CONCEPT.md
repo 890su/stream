@@ -888,7 +888,10 @@ and the edge of the next, «⋯» moves a card without a drag. The rules of a gi
 state, items, my comments, with whom, the one who does it as a round mark; untouched 14 days — paler), a column head with a count and one
 «⋯» (a task on top, rename, a colour from the notebook's palette, fold, left / right, «Перенести все в…», remove), a section's head dragged
 to another place, folded columns as strips (kept in the browser, «Готово» folded until unfolded), «+ Задача» adding in a row, column tabs
-on a phone. Next: stage 2 — «Вид» (columns and lanes by any field, the card's fields); stage 3 — limits, aging settings, filters, keys.
+on a phone. Stage 2: «Вид» over the board — columns by the project's sections, statuses, who does it, priority or due (overdue · today ·
+tomorrow · this week · later · none), lanes across them by who does it, counterparty or priority, the card's fields, «Готово» for 7 or 30
+days; kept in the journal as the list's view. A drop writes the column's and the lane's field; «+ Задача» in a cell takes both. Who does a
+task given in the app is changed in its card; «Просрочено» takes no card. Next: stage 3 — limits, aging settings, filters, keys.
 
 **Ready for sync, not syncing yet:** later any project, goal, context or own filter may be mirrored both ways to
 another service (a CRM, a personal task manager, a Google Sheet) through a connector (§2.3, rule 6). So all four get

@@ -77,7 +77,7 @@ export function taskViewNodes(ctx) {
     nodes.push(projectHead(ctx.project, shown, ctx.projectActions, origin && { title: origin.title, open: () => ctx.onOpen(origin.id) }));
     if (ctx.listView?.view === 'board') {
       const all = applyView(tasks, { ...view, when: 'any' }, data); // the board shows what was closed in 30 days in «Готово»
-      nodes.push(...boardNodes({ project: ctx.project, tasks: all, columns: ctx.listView.columns, now, viewsOf, onOpen: ctx.onOpen, quick, current: ctx.current,
+      nodes.push(...boardNodes({ project: ctx.project, tasks: all, shown: ctx.listView, onBoardView: ctx.onBoardView, now, viewsOf, onOpen: ctx.onOpen, quick, current: ctx.current,
         actions: ctx.projectActions, notify: ctx.notify, onClosed: ctx.onClosed, redraw: ctx.redraw }));
       return nodes;
     }

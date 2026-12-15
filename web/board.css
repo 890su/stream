@@ -1,7 +1,7 @@
 /* A project's board (boardview.js; board design 2026-12-15, after Trello): columns side by side on a quiet tint, light
  * cards on them. A phone shows one column and the edge of the next with the columns' tabs on top; a wide screen shows as
  * many as fit. A folded column is a narrow strip. A section's colour (the notebook's palette) is the stripe of its head. */
-.board { display: flex; gap: 12px; align-items: flex-start; overflow-x: auto; scroll-snap-type: x mandatory; padding: 4px 2px 16px; margin: 0 -4px; overscroll-behavior-x: contain; }
+.board { position: relative; display: flex; gap: 12px; align-items: flex-start; overflow-x: auto; scroll-snap-type: x mandatory; padding: 4px 2px 16px; margin: 0 -4px; overscroll-behavior-x: contain; }
 .board-col { --col-tint: var(--line); flex: 0 0 min(86%, 300px); scroll-snap-align: start; min-width: 0; display: flex; flex-direction: column;
   border-radius: 14px; padding: 0 6px 6px; background: color-mix(in srgb, var(--line) 38%, transparent); border-top: 4px solid transparent; transition: background-color .12s ease-out; }
 .board-col[data-color] { border-top-color: var(--col-tint); background: color-mix(in srgb, var(--col-tint) 14%, color-mix(in srgb, var(--line) 30%, transparent)); }
@@ -85,9 +85,37 @@
 .board-tab[aria-selected=true] { background: var(--accent); color: var(--bar); }
 .board-tab-count { font-weight: 700; font-variant-numeric: tabular-nums; opacity: .8; }
 
+/* «Вид» (boardviewpanel.js): a chip with what the board shows; open — the choices right under it. */
+.board-view-bar { margin: 0 0 8px; }
+.board-view-toggle { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; max-width: 100%; }
+.board-view-toggle .board-view-label { font-weight: 650; }
+.board-view-summary { color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.board-view-toggle.on .board-view-summary { color: inherit; }
+.board-view-panel { display: grid; gap: 10px; margin-top: 8px; padding: 12px; border-radius: 14px; background: var(--panel); box-shadow: 0 0 0 1px var(--line); }
+.board-view-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+.board-view-chip { min-height: 34px; }
+.board-view-chip.on { background: var(--accent); color: var(--bar); }
+.board-view-close { justify-self: end; }
+
+/* Lanes: the heads in one row, each lane its title and a row of cells; the whole board scrolls sideways. */
+.board.has-lanes { display: block; scroll-snap-type: none; }
+.board-row { display: flex; gap: 12px; width: max-content; align-items: stretch; }
+.board.has-lanes .board-col { flex: 0 0 300px; }
+.board.has-lanes .board-col.folded { flex-basis: 44px; min-height: 0; }
+.board.has-lanes .board-col.board-new { flex-basis: 220px; }
+.board-headcell { padding-bottom: 0; }
+.board-heads { position: sticky; top: 0; z-index: 2; }
+.board-heads .board-col { border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
+.board-heads .board-col.folded .board-col-folded { min-height: 44px; flex-direction: row; justify-content: center; padding: 0 4px; }
+.board-heads .board-col.folded .board-col-vtitle { display: none; }
+.board-lane { margin-top: 10px; width: max-content; min-width: 100%; }
+.board-lane-title { position: sticky; left: 0; display: inline-flex; align-items: center; gap: 8px; padding: 6px 8px; font-weight: 650; font-size: var(--fs-sm, 14px); }
+.board-cell { padding-top: 6px; min-height: 52px; }
+.board-cell.folded { background: color-mix(in srgb, var(--line) 25%, transparent); }
+
 @media (min-width: 1100px) {
   .board { scroll-snap-type: none; }
-  .board-col:not(.folded, .board-new) { flex-basis: 288px; }
+  .board:not(.has-lanes) .board-col:not(.folded, .board-new) { flex-basis: 288px; }
   .board-tabs { display: none; }
 }
 @media (prefers-reduced-motion: reduce) { .board-card.task-item, .board-col { transition: none; } }

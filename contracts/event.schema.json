@@ -905,7 +905,10 @@
                 "view": { "enum": ["list", "calendar", "matrix", "agenda", "years", "goals", "board"] },
                 "group": { "type": ["string", "null"], "maxLength": 20, "description": "The grouping (web/tasklist.js GROUPINGS); null - the list's own." },
                 "order": { "type": ["string", "null"], "maxLength": 20, "description": "The order inside a group (web/grouping.js SORTS); null - the manual order." },
-                "columns": { "enum": ["sections", "status"] }
+                "columns": { "enum": ["sections", "status", "people", "priority", "due"], "description": "A board's columns: the project's sections, statuses, or a field (web/boardgroups.js)." },
+                "lanes": { "enum": ["none", "people", "party", "priority"], "description": "A board's lanes (rows across its columns)." },
+                "fields": { "type": "array", "maxItems": 7, "uniqueItems": true, "items": { "enum": ["tags", "due", "state", "items", "comments", "party", "doer"] }, "description": "What a board's card shows." },
+                "done_days": { "enum": [7, 30], "description": "How many days back a board's «Готово» goes." }
               }
             },
             "context": {

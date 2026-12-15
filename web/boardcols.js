@@ -3,6 +3,7 @@
 // closed in 30 days. A section column changes only the section, a status column only the status; «В работе» is ⚡, so
 // the task in work before goes back. A task given to someone keeps its rules: «В работе» and «Жду» are theirs. Pure.
 import { projectSections } from './projects.js';
+import { fieldColumns, fieldMove, keyOf } from './boardgroups.js';
 
 export const STATUS_COLUMNS = [
   { id: 'todo', title: 'Сделать' },
@@ -15,6 +16,7 @@ export const STARTER_COLUMNS = ['Сделать', 'В работе', 'Прове
 export const DONE_DAYS = 30;
 const DAY_MS = 86_400_000;
 
+const FIELD_COLUMNS = new Set(['people', 'priority', 'due']);
 const isClosed = (task) => ['done', 'cancelled'].includes(task.status);
 const statusColumn = (task) => (['doing', 'waiting', 'review'].includes(task.status) ? task.status : 'todo');
 // A task I gave to someone who has not refused or been taken back.
@@ -22,10 +24,12 @@ const givenAway = (task) => (task.share?.people ?? []).some((item) => !['revoked
 
 // The columns: [{ id: 'col:section:<id>' | 'col:status:<id>' | 'col:done', title, kind, key, tasks }].
 // `tasks` — the project's tasks; trashed and cancelled ones are not on the board.
-export function boardColumns(project, tasks, { columns = 'sections', now = new Date() } = {}) {
+// By a field (people, priority, due — board design 2026-12-15, stage 2) the columns come from boardgroups.js.
+export function boardColumns(project, tasks, { columns = 'sections', now = new Date(), doneDays = DONE_DAYS, viewsOf } = {}) {
+  if (FIELD_COLUMNS.has(columns)) return fieldColumns(columns, tasks, { now, doneDays, viewsOf });
   const live = tasks.filter((task) => !task.trashed && task.status !== 'cancelled');
   const open = live.filter((task) => !isClosed(task));
-  const since = now.getTime() - DONE_DAYS * DAY_MS;
+  const since = now.getTime() - doneDays * DAY_MS;
   const done = live.filter((task) => task.status === 'done' && Date.parse(task.doneAt ?? task.updatedAt ?? 0) >= since)
     .sort((a, b) => String(b.doneAt ?? '').localeCompare(String(a.doneAt ?? '')));
   const body = columns === 'status'
@@ -35,8 +39,9 @@ export function boardColumns(project, tasks, { columns = 'sections', now = new D
 }
 
 // The column a task stands in.
-export function columnOf(task, project, columns = 'sections') {
+export function columnOf(task, project, columns = 'sections', now = new Date()) {
   if (isClosed(task)) return 'col:done';
+  if (FIELD_COLUMNS.has(columns)) return `col:${columns}:${keyOf(task, columns, now)}`;
   if (columns === 'status') return `col:status:${statusColumn(task)}`;
   const known = project.sections.some((section) => section.id === task.section);
   return `col:section:${known ? task.section : 'loose'}`;
@@ -44,11 +49,16 @@ export function columnOf(task, project, columns = 'sections') {
 
 // What moving `task` into column `id` does: { change } — a plain change; { done: true } — the same as «Готово» (with the
 // report); { start: true } — ⚡ (the one in work before pauses); { error } — not allowed; null — nothing to do.
-export function columnMove(task, id, project, columns = 'sections') {
-  const from = columnOf(task, project, columns);
+export function columnMove(task, id, project, columns = 'sections', now = new Date()) {
+  const from = columnOf(task, project, columns, now);
   if (from === id) return null;
   if (id === 'col:done') return { done: true };
   const reopen = isClosed(task) ? { status: 'todo' } : {};
+  if (FIELD_COLUMNS.has(columns)) {
+    const step = fieldMove(task, columns, id.slice(columns.length + 5), now);
+    if (step?.change) return { change: { ...reopen, ...step.change } };
+    return step ?? (isClosed(task) ? { change: reopen } : null);
+  }
   if (id.startsWith('col:section:')) {
     const section = id.slice(12);
     return { change: { ...reopen, section: section === 'loose' ? null : section } };
