@@ -8,7 +8,7 @@ import { makeTaskChange } from './shared.js';
 import { reduced } from './motion.js';
 import { swipe, hold } from './swipe.js';
 import { startWork, pauseWork } from './focus.js';
-import { dragHandle, dragByMark } from './taskdrag.js';
+import { dragHandle, dragByMark, dragByHold } from './taskdrag.js';
 import { boltButton } from './cardparts.js';
 import { askRepeatMove, dateMove, onceChange, settledMove } from './repeatmove.js';
 import { dueHold } from './duehold.js';
@@ -102,7 +102,9 @@ export function createTaskQuick({ queue, notify, config, onHold = null, current 
     }
     if (isOpen && !board) swipe(item, { right: 'done', left: 'when', labels: { right: { icon: 'check', text: 'Готово' }, left: { icon: 'clock', text: 'Когда?' } }, skip: (event) => Boolean(event.target.closest('.task-when, .task-drag, .task-now')), onRight: () => { item.classList.add('closing'); done(task); }, onLeft: () => whenRow(item, task) });
     if (isOpen && !board && whenFor === task.id) whenRow(item, task, false);
-    if (onHold) holdOn(item, task);
+    // An open task with a drop is carried by a hold or a mouse (taskdrag.js), and the hold without a move is the sheet.
+    if (onDrop && isOpen) dragByHold(item, (drop) => onDrop(drop), { onHold: onHold ? () => onHold(task) : null });
+    else if (onHold) holdOn(item, task);
   }
 
   // A long press or a right click opens the action sheet (swipe.js `hold`); not on the row's own controls.

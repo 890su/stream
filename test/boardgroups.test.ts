@@ -115,3 +115,14 @@ test('limits and the fading days are the board view; 0 days never fades', () => 
   assert.equal(cardFacts(old, [], { now, staleDays: 7 }).stale, true);
   assert.equal(cardFacts(old, [], { now, staleDays: 30 }).stale, false);
 });
+
+test('a finger pages the board by one column, a short move stays', async () => {
+  // @ts-expect-error Buildless client module.
+  const { pageTarget } = await import('../web/boardswipe.js');
+  const lefts = [0, 312, 624, 936];
+  assert.equal(pageTarget(lefts, 312, -120), 624);
+  assert.equal(pageTarget(lefts, 312, 90), 0);
+  assert.equal(pageTarget(lefts, 330, -10), 312);
+  assert.equal(pageTarget(lefts, 936, -200), 936);
+  assert.equal(pageTarget([], 0, -200), 0);
+});

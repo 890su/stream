@@ -44,11 +44,16 @@ export function taskViewNodes(ctx) {
   // The rows of each group as shown — a drag lands among them (taskdrag.js, owner 2026-11-30).
   const shownIn = new Map();
   const byId = new Map(ctx.tasks.map((task) => [task.id, task]));
+  // A drop on the left panel: a box, a project, a goal (with «Вернуть»); true — it was one. The board uses it too.
+  const panelDrop = (task, drop) => {
+    if (drop.box) { quick.act(task, boxChange(task, drop.box, { now }), `${boxTitle(drop.box)}: «${task.title}»`); return true; }
+    if (drop.project) { quick.act(task, { project: drop.project, section: null }, `В проект: «${task.title}»`); return true; }
+    if (drop.goal) { quick.act(task, { goal: drop.goal }, `В цель: «${task.title}»`); return true; }
+    return false;
+  };
   const dropFor = (task, key) => (drop) => {
     if (!quick?.many) return;
-    if (drop.box) { quick.act(task, boxChange(task, drop.box, { now }), `${boxTitle(drop.box)}: «${task.title}»`); return; }
-    if (drop.project) { quick.act(task, { project: drop.project, section: null }, `В проект: «${task.title}»`); return; }
-    if (drop.goal) { quick.act(task, { goal: drop.goal }, `В цель: «${task.title}»`); return; }
+    if (panelDrop(task, drop)) return;
     const other = drop.group !== key;
     // Into another group: a day of «Запланировано» (the start), «Сегодня», a section of the project, a square of the
     // matrix (the priority), a year or a goal of «Когда-нибудь» (horizons.js); elsewhere only the order inside a group.
@@ -77,7 +82,7 @@ export function taskViewNodes(ctx) {
     nodes.push(projectHead(ctx.project, shown, ctx.projectActions, origin && { title: origin.title, open: () => ctx.onOpen(origin.id) }));
     if (ctx.listView?.view === 'board') {
       const all = applyView(tasks, { ...view, when: 'any' }, data); // the board shows what was closed in 30 days in «Готово»
-      nodes.push(...boardNodes({ project: ctx.project, tasks: all, shown: ctx.listView, onBoardView: ctx.onBoardView, now, viewsOf, onOpen: ctx.onOpen, quick, current: ctx.current,
+      nodes.push(...boardNodes({ project: ctx.project, tasks: all, shown: ctx.listView, onBoardView: ctx.onBoardView, onPanelDrop: quick?.act ? panelDrop : null, now, viewsOf, onOpen: ctx.onOpen, quick, current: ctx.current,
         actions: ctx.projectActions, notify: ctx.notify, onClosed: ctx.onClosed, redraw: ctx.redraw }));
       return nodes;
     }

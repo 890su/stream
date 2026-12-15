@@ -65,6 +65,7 @@ export function swipe(item, { onRight, onLeft, right = 'right', left = 'left', s
   });
   item.addEventListener('pointermove', (event) => {
     if (!start) return;
+    if (document.body.classList.contains('task-lifted')) { reset(); return; } // a held task is carried, not swiped (taskdrag.js)
     const dx = event.clientX - start.x;
     const dy = event.clientY - start.y;
     if (start.horizontal === null) {

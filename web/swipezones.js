@@ -7,6 +7,7 @@ import { reduced } from './motion.js';
 
 export const EDGE = 0.25;
 export const TRIGGER_PX = 60;
+export const BOARD_EDGE = 0.15;
 const START_PX = 12;
 
 // Which column a point is in.
@@ -74,12 +75,16 @@ export function setupSwipeZones(deps) {
     const surface = deps.details.isOpen() ? 'details' : 'main';
     if (surface === 'details' && !deps.details.panel.contains(target)) return;
     if (objectTakes(zone, Boolean(target.closest?.('[data-swipe-object]')))) return;
-    if (scrollsSideways(target, surface === 'details' ? deps.details.panel : document.querySelector('#messages'))) return;
+    // A sideways scroller keeps its swipes, but the board leaves the left 15 % to the left panel (owner, 2026-12-15).
+    const edgeOpens = surface === 'main' && touch.clientX < window.innerWidth * BOARD_EDGE && Boolean(target.closest?.('[data-edge-drawer]'));
+    if (!edgeOpens && scrollsSideways(target, surface === 'details' ? deps.details.panel : document.querySelector('#messages'))) return;
+    if (!edgeOpens && target.closest?.('[data-edge-drawer]')) return; // the board pages itself (boardswipe.js)
     start = { x: touch.clientX, y: touch.clientY, zone, surface, horizontal: null, drawer: false };
   }, { passive: true });
 
   document.addEventListener('touchmove', (event) => {
     if (!start) return;
+    if (document.body.classList.contains('task-lifted')) { if (start.drawer) deps.drawer.drag.end({ clientX: start.x }); start = null; return; } // a task is carried
     const touch = event.touches[0];
     const dx = touch.clientX - start.x;
     const dy = touch.clientY - start.y;

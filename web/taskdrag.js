@@ -13,6 +13,12 @@ function scrollParent(node) {
 }
 
 const MARKS = ['drop-before', 'drop-after', 'drop-into'];
+
+// The left edge of a phone (owner, 2026-12-15): a task carried into the left 15 % opens the left panel, so it can be
+// dropped on a box, a project or a goal there; the panel closes when the drag ends. Set by app.js.
+export const EDGE_SHARE = 0.15;
+let edge = { open: () => false, close: () => {} };
+export function setDragEdge(hooks) { edge = { ...edge, ...hooks }; }
 const clear = () => { for (const node of document.querySelectorAll(MARKS.map((mark) => `.${mark}`).join(','))) node.classList.remove(...MARKS); };
 
 // Where the pointer is: a task row (before or after it), a box or a project of the panel, or nothing.
@@ -43,7 +49,9 @@ function dragCore(item, onDrop) {
 
   const stop = (drop) => {
     if (!drag) return;
-    const { ghost, found, timer } = drag;
+    const { ghost, found, timer, opened } = drag;
+    document.body.classList.remove('task-lifted');
+    if (opened) setTimeout(() => edge.close(), found?.box || found?.project || found?.goal ? 250 : 0);
     cancelAnimationFrame(timer);
     ghost?.remove();
     item.classList.remove('dragging');
@@ -87,14 +95,18 @@ function dragCore(item, onDrop) {
     window.removeEventListener('keydown', onKey);
   }
 
-  function begin(event, source) {
-    if (event.button !== 0 || drag) return;
+  // `from` — the point the press began at (a held finger starts the drag on a later move); `force` — not a button press.
+  function begin(event, source, { from = null, force = false } = {}) {
+    if ((!force && event.button !== 0) || drag) return;
     for (const stray of document.querySelectorAll('.task-ghost')) stray.remove();
     event.preventDefault();
     event.stopPropagation(); // not a swipe, not a long press of the row
     try { source.setPointerCapture(event.pointerId); } catch { /* the window listeners carry the drag */ }
     const rect = item.getBoundingClientRect();
-    drag = { id: event.pointerId, x0: event.clientX, y0: event.clientY, y: event.clientY, dy: event.clientY - rect.top, rect, ghost: null, found: null, scroller: scrollParent(item), timer: 0 };
+    const x0 = from?.x ?? event.clientX;
+    const y0 = from?.y ?? event.clientY;
+    drag = { id: event.pointerId, x0, y0, y: event.clientY, dy: y0 - rect.top, rect, ghost: null, found: null, scroller: scrollParent(item), timer: 0, opened: false };
+    document.body.classList.add('task-lifted');
     window.addEventListener('pointermove', onMove);
     window.addEventListener('pointerup', onUp);
     window.addEventListener('pointercancel', onCancel);
@@ -114,11 +126,73 @@ function dragCore(item, onDrop) {
       drag.timer = requestAnimationFrame(edgeScroll);
     }
     drag.ghost.style.transform = `translate(${event.clientX - drag.x0}px, ${event.clientY - drag.dy}px)`;
+    if (!drag.opened && event.clientX < window.innerWidth * EDGE_SHARE && edge.open()) drag.opened = true;
     clear();
     drag.found = targetAt(event.clientX, event.clientY, item);
     drag.found?.node.classList.add(drag.found.mark);
   }
-  return { begin, wasDrag: () => justDragged };
+  return { begin, move: (event) => { if (drag) move(event); }, active: () => Boolean(drag), wasDrag: () => justDragged };
+}
+
+// The whole row is carried (owner, 2026-12-15): a finger after a hold (a still press of 400 ms, then a move; let go
+// without moving — the action sheet, `onHold`), a mouse by any place of the row that is not a button of its own. A
+// short move of a finger before the hold is a scroll or a swipe, not a drag.
+const HOLD_MS = 400;
+const SLOP_PX = 8;
+const OWN = '.task-check, .task-now, .task-drag, .board-move, .task-when, a, input, textarea, select';
+export function dragByHold(item, onDrop, { onHold = null } = {}) {
+  const core = dragCore(item, onDrop);
+  let press = null; // { id, x, y, type, armed, timer }
+  const reset = () => {
+    window.removeEventListener('pointermove', onMove);
+    window.removeEventListener('pointerup', release);
+    if (!press) return;
+    clearTimeout(press.timer);
+    item.classList.remove('lifted');
+    press = null;
+  };
+  item.addEventListener('pointerdown', (event) => {
+    if (event.button !== 0 || event.target.closest(OWN) || core.active()) return;
+    reset();
+    press = { id: event.pointerId, x: event.clientX, y: event.clientY, type: event.pointerType, armed: event.pointerType === 'mouse', timer: 0 };
+    // The window hears the moves: a quick mouse leaves the row before its first move reaches it.
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', release);
+    if (press.type !== 'mouse') press.timer = setTimeout(() => { if (!press) return; press.armed = true; item.classList.add('lifted'); document.body.classList.add('task-lifted'); navigator.vibrate?.(10); }, HOLD_MS);
+  });
+  function onMove(event) {
+    if (!press || event.pointerId !== press.id || core.active()) return;
+    const far = Math.abs(event.clientX - press.x) > (press.type === 'mouse' ? 4 : SLOP_PX) || Math.abs(event.clientY - press.y) > (press.type === 'mouse' ? 4 : SLOP_PX);
+    if (!far) return;
+    if (!press.armed) { reset(); return; } // moved before the hold: a scroll or a swipe
+    if (press.type === 'mouse' && !(event.buttons & 1)) { reset(); return; }
+    const from = { x: press.x, y: press.y };
+    item.classList.remove('lifted');
+    window.getSelection?.()?.removeAllRanges();
+    press = null;
+    window.removeEventListener('pointermove', onMove);
+    window.removeEventListener('pointerup', release);
+    core.begin(event, item, { from, force: true });
+    core.move(event);
+  }
+  function release(event) {
+    if (!press || event.pointerId !== press.id) return;
+    const held = press.armed && press.type !== 'mouse';
+    reset();
+    document.body.classList.remove('task-lifted');
+    if (held && onHold) { suppressClick = true; onHold(); }
+  }
+  let suppressClick = false;
+  item.addEventListener('pointercancel', () => { reset(); if (!core.active()) document.body.classList.remove('task-lifted'); });
+  // A held finger must not scroll the list.
+  item.addEventListener('touchmove', (event) => { if ((press?.armed || core.active()) && event.cancelable) event.preventDefault(); }, { passive: false });
+  // A right click of a mouse opens the action sheet; a long touch keeps it for the hold above.
+  item.addEventListener('contextmenu', (event) => {
+    if (event.target.closest(OWN)) return;
+    event.preventDefault();
+    if (!press && onHold && !core.active() && event.pointerType !== 'touch' && !document.body.classList.contains('task-lifted')) onHold();
+  });
+  item.addEventListener('click', (event) => { if (core.wasDrag() || suppressClick) { suppressClick = false; event.stopPropagation(); event.preventDefault(); } }, true);
 }
 
 // The handle of one row (a mouse; a phone hides it and drags by the mark — dragByMark).

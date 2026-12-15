@@ -896,6 +896,12 @@ task given in the app is changed in its card; «Просрочено» takes no 
 it, a due, a tag, a word; hidden cards, the heads keep real counts; for the session); keys on a computer — ↑ ↓ ← → over cards, Enter, N for a
 new task in the card's column, Ctrl + ← → to the next column.
 
+**Carrying tasks (owner, 2026-12-15).** Any open task row or card is carried by a finger after a hold (400 ms still, then a move;
+let go without moving — the action sheet) or by a mouse by any place that is not its own button; a right click is the sheet. Carried
+to the left 15 % of a phone, it opens the tasks panel and drops on a box, a project or a goal there, with «Вернуть». A phone pages
+the board by a swipe, a column at a time, except a swipe from the left 15 % — the left panel; a mouse drags the board by an empty
+place or with the right button. On a card ⚡ stands in the top right corner, › («в колонку») in the bottom right one.
+
 **Ready for sync, not syncing yet:** later any project, goal, context or own filter may be mirrored both ways to
 another service (a CRM, a personal task manager, a Google Sheet) through a connector (§2.3, rule 6). So all four get
 stable ids in the journal and one condition language; the journal's order is the change cursor.

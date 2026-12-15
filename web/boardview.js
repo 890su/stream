@@ -12,6 +12,7 @@ import { columnHead, foldedColumn, columnFolded, setFolded } from './boardhead.j
 import { boardViewBar } from './boardviewpanel.js';
 import { filterOf, setFilter, passes, filterChoices, filterBar, isEmpty } from './boardfilter.js';
 import { bindBoardKeys } from './boardkeys.js';
+import { bindBoardSwipe, bindBoardPan } from './boardswipe.js';
 import { byOrder, reorder } from './taskorder.js';
 import { inlineForm } from './projectview.js';
 import { popMenu } from './popmenu.js';
@@ -125,10 +126,10 @@ export function boardNodes(ctx) {
 
   const card = (task, group) => {
     const item = boardCard(task, ctx.viewsOf(task), { onOpen: ctx.onOpen, quick, group, now, fields, staleDays: shown.staleDays ?? 14,
-      onDrop: (drop) => move(task, drop.group ?? group, drop.target ?? null, drop.place) });
+      onDrop: (drop) => { if ((drop.box || drop.project || drop.goal) && ctx.onPanelDrop?.(task, drop)) return; if (drop.box || drop.project || drop.goal) return; move(task, drop.group ?? group, drop.target ?? null, drop.place); } });
     const more = button('icon-button board-move', '', (event) => popMenu(event.currentTarget, list.filter((other) => other.id !== columnOf(task, project, columns, now))
       .map((other) => ({ icon: other.kind === 'done' ? 'check' : 'board', label: other.title, hint: 'в колонку', run: () => move(task, cellId(other.id, keyOf(task, lanes, now), lanes)) }))), `В колонку…: ${task.title}`);
-    more.append(icon('more'));
+    more.append(icon('forward'));
     item.append(more);
     return item;
   };
@@ -259,6 +260,8 @@ export function boardNodes(ctx) {
     }
   }
   nodes.push(columnTabs(board, heads), board);
+  bindBoardSwipe(board);
+  bindBoardPan(board, () => board.closest('#messages') ?? document.scrollingElement);
 
   // Keys of a computer (boardkeys.js): Ctrl + ← → moves a card to the next column (not into «Готово»: that is ✓), N adds.
   const columnIds = list.filter((column) => column.kind !== 'done').map((column) => column.id);

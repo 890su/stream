@@ -48,6 +48,7 @@ import { setupQuestions } from './question.js';
 import { setupViewTitle, backTarget, toHome } from './viewswitch.js';
 import { googleNotice } from './googlebox.js';
 import { isWide } from './layout.js';
+import { setDragEdge } from './taskdrag.js';
 import { setupSwipeZones } from './swipezones.js';
 import { setupMagic } from './magic.js';
 import { topicOf } from './topic.js';
@@ -261,6 +262,8 @@ function setupMessageActions(feed, composer, config, openNote) {
     pinned: () => composer.pinned(),
     onFilterChange: updateFilter,
   });
+  // A task carried to the left edge of a phone opens the tasks panel to drop it on a box or a project (taskdrag.js).
+  setDragEdge({ open: () => { if (isWide() || drawer.isOpen()) return false; drawer.open('tasks'); return true; }, close: () => { if (!isWide()) drawer.close(); } });
   // «☑+» under a message (msgtask.js): a task with this message, its interlocutor and their counterparty.
   const quickTask = (view) => {
     const conversation = feed.conversations().find((item) => item.views.some((each) => each.id === view.id)) ?? null;

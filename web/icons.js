@@ -61,6 +61,7 @@ const PATHS = {
   palette: '<path d="M12 3a9 9 0 1 0 0 18c2 0 2.5-1.5 1.5-3s0-3 2-3H17c6 0 5-12-5-12Z"/><circle cx="7.5" cy="12" r="0.8"/><circle cx="10" cy="8" r="0.8"/><circle cx="15" cy="8" r="0.8"/><circle cx="17.5" cy="11.5" r="0.8"/>',
   board: '<rect x="3" y="3" width="7" height="10" rx="1.5"/><rect x="14" y="3" width="7" height="6" rx="1.5"/><rect x="3" y="17" width="7" height="4" rx="1.5"/><rect x="14" y="13" width="7" height="8" rx="1.5"/>',
   chevron: '<path d="m6 9 6 6 6-6"/>',
+  forward: '<path d="m9 6 6 6-6 6"/>',
   unlink: '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/><path d="M4.5 19.5 19.5 4.5"/>',
   list:'<path d="M9 6.5h11M9 12h11M9 17.5h11"/><circle cx="4.8" cy="6.5" r=".9"/><circle cx="4.8" cy="12" r=".9"/><circle cx="4.8" cy="17.5" r=".9"/>',
 };
