@@ -60,3 +60,30 @@
   .person-phone .reach-chip { min-width: 46px; padding-inline: 4px; }
   .person-card .profile-tabs .chip { font-size: var(--fs-sm); padding-inline: 7px; }
 }
+
+/* The ways to reach as icons without captions (owner, 2026-12-15): the account's PL/BY mark on the icon's corner,
+   a ring on a channel the conversation already uses. */
+.reach-icons { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 0 -6px; }
+.reach-icon {
+  position: relative; display: inline-grid; place-items: center; width: 46px; height: 46px; padding: 0;
+  border: 0; border-radius: 50%; background: transparent; text-decoration: none; cursor: pointer;
+}
+.reach-icon:hover { background: var(--press); }
+.reach-icon:focus-visible { outline: 2px solid var(--link); outline-offset: -2px; }
+.reach-icon.used .chan-icon { box-shadow: 0 0 0 2px var(--panel), 0 0 0 4px var(--link); border-radius: 50%; }
+.reach-icon.idle { opacity: .5; }
+.reach-mark {
+  position: absolute; right: 1px; bottom: 2px; padding: 0 3px; border-radius: 6px; line-height: 14px;
+  font-size: 10px; font-weight: 700; color: var(--bar-text); background: var(--panel); border: 1px solid var(--line);
+}
+
+/* Beside a chat: its acts as icons over the tabs; the data edited in place. */
+.person-card .context-acts-box { grid-column: 1 / -1; }
+.context-acts { display: flex; gap: 4px; }
+.context-act { width: 44px; height: 44px; }
+.profile-inline { display: flex; flex-direction: column; gap: 10px; }
+.profile-inline .person-label { color: inherit; margin: 12px 0 0; font-size: var(--fs-md); }
+.profile-inline .profile-line > button { min-width: 40px; min-height: 40px; }
+.profile-inline > .link-button { text-align: left; min-height: 40px; }
+.profile-inline .profile-footer { bottom: 0; display: flex; gap: 12px; align-items: center; }
+.profile-inline .profile-footer .primary { flex: 1; }

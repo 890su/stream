@@ -11,7 +11,7 @@ import { backStack } from './backclose.js';
 import { placeEdges } from './edges.js';
 import { makeTaskChange, makeCorrection, makePersonChange, makeCounterpartyChange, makeContextChange, ownTask } from './shared.js';
 import { inChat } from './actions.js';
-import { personCard } from './personcard.js';
+import { personCard, editingPerson } from './personcard.js';
 import { personById } from './contactlinks.js';
 import { barContext } from './tasksheet.js';
 import { counterpartyCard } from './counterpartycard.js';
@@ -38,7 +38,7 @@ import { cardChat } from './tasktalk.js';
 import { acceptEvents } from './proposals.js';
 import { rejectEvent, runRecheck } from './recheck.js';
 import { contextOf, sameContext, HEADINGS, HINT_HEADINGS, hintNode } from './contextpanel.js';
-import { convContextNodes } from './convcontext.js';
+import { convContextNodes, chatContact, chatActs, newTaskForm } from './convcontext.js';
 import { setupTaskLink } from './tasklinkmenu.js';
 import { has } from './features.js';
 import { commentEntries } from './taskpanes.js';
@@ -345,8 +345,8 @@ export function setupDetails({ feed, composer, notify, doneCards, config, quick,
     if (current.kind === 'person' || current.kind === 'counterparty') {
       // The directory's cards (contacts design §6).
       const dir = directory();
-      const cardCtx = { ...dir, ...reach, notify, profileLabels: config.contact_profile, retryMs: config.retry_initial_ms, updateProfile: (id, change) => queue(makePersonChange(id, change)), emailMarks: config.email_marks ?? [], conversations: feed.conversations(), tasks: feed.tasks(),
-        views: feed.views(), openNote, onOpenPerson: openPerson, onOpenCounterparty: openCounterparty, onOpenTask: openTask };
+      const cardCtx = personCtx(dir);
+      if (current.kind === 'person' && editingPerson() === current.id) return; // the fields being typed into stay
       const item = current.kind === 'person' ? personById(dir.people, current.id) : dir.counterparties.find((entry) => entry.id === current.id);
       // Just created: the feed folds it on its next render, which redraws this panel.
       if (!item) { heading.textContent = 'Сохраняется…'; body.replaceChildren(); return; }
@@ -360,6 +360,12 @@ export function setupDetails({ feed, composer, notify, doneCards, config, quick,
     }
     body.scrollTop = scroll;
     if (typing) body.querySelector('.checklist-add input')?.focus({ preventScroll: true });
+  }
+
+  // What a person card needs from here (contacts design §6).
+  function personCtx(dir) {
+    return { ...dir, ...reach, notify, profileLabels: config.contact_profile, retryMs: config.retry_initial_ms, updateProfile: (id, change) => queue(makePersonChange(id, change)), emailMarks: config.email_marks ?? [], conversations: feed.conversations(), tasks: feed.tasks(),
+      views: feed.views(), openNote, onOpenPerson: openPerson, onOpenCounterparty: openCounterparty, onOpenTask: openTask };
   }
 
   // The base: what the centre has chosen (contextpanel.js). A note being edited is not drawn again.
@@ -392,9 +398,18 @@ export function setupDetails({ feed, composer, notify, doneCards, config, quick,
       const task = feed.task(taskId ?? sideId);
       body.replaceChildren(...(task ? [taskDetails(task, { ...cardCtx(task), ...(side ? sideCtx(task) : {}), part: side ? 'side' : 'page', redraw: () => draw() }).node] : []));
     } else if (next.kind === 'conversation') {
-      body.replaceChildren(...convContextNodes(conversation, { people: feed.people(), counterparties: feed.counterparties(), conversations: feed.conversations(), tasks: feed.tasks(),
+      const chatCtx = { people: feed.people(), counterparties: feed.counterparties(), conversations: feed.conversations(), tasks: feed.tasks(),
         queueConfig: feed.queueConfig(), quick: chat.quick?.(), onPerson: () => chat.person?.(), openCounterparty, openTask,
-        openChat: reach.openChat, writeTo: chat.writeTo, notify, onLeave: () => chat.leave?.() }));
+        openChat: reach.openChat, writeTo: chat.writeTo, notify, onLeave: () => chat.leave?.() };
+      // A chat with a known person is their card (owner, 2026-12-15); a number nobody named yet or a group — the chat.
+      const dir = directory();
+      const known = chatContact(conversation, chatCtx).person;
+      const person = known && known.status !== 'deleted' ? personById(dir.people, known.id) ?? known : null;
+      if (person && same && editingPerson() === person.id) return; // the fields being typed into stay
+      heading.textContent = person ? 'Контакт' : heading.textContent;
+      if (person) body.replaceChildren(personCard(person, { ...personCtx(dir), writeTo: chat.writeTo,
+        chat: { acts: chatActs(conversation, chatCtx), newTask: newTaskForm(conversation, chatCtx) } }));
+      else body.replaceChildren(...convContextNodes(conversation, chatCtx));
     } else {
       body.replaceChildren(hintNode(next.id, { onNewNote: openNote ? () => openNote({}) : null }));
     }

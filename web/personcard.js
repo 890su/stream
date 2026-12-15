@@ -1,11 +1,13 @@
-// The person card in the right panel (contacts design §6): on top the company, a call and a message per number and the
-// contact's channels, source-level editing, Google sync, tasks and notes.
-import { editProfile } from './contactprofile.js';
+// The person card in the right panel (contacts design §6): on top the company, the ways to reach them as icons
+// (reachicons.js), editing in place, Google sync, tasks and notes. Beside a chat it is the chat's panel too (owner,
+// 2026-12-15): the chat's acts over the tabs and «Новая задача из чата» on top of «Задачи» (`ctx.chat`).
+import { profileForm } from './contactprofile.js';
+import { reachIcons } from './reachicons.js';
 import { accountPanel } from './contactaccounts.js';
 import { ROLE_KEYS } from './parties.js';
 import { isOpen, STATUSES } from './taskfold.js';
 import { pointsOf } from './contacts.js';
-import { contactActions, contactName, contactWork } from './contactacts.js';
+import { contactName, contactWork } from './contactacts.js';
 import { sourceCards, chatOwners } from './contactlinks.js';
 import { liveNotes } from './notes.js';
 import { snippet } from './projection.js';
@@ -78,21 +80,13 @@ function relatedTasks(box, person, ctx) {
     }
   }
   draw(taskScopes.get(person.id) ?? 'active');
-  box.append(tabs, list);
+  box.append(...(ctx.chat?.newTask ? [ctx.chat.newTask] : []), tabs, list);
 }
 
 function information(person, ctx) {
   const panel = element('section', 'person-data');
-  panel.append(...contactActions(person, ctx));
+  panel.append(...reachIcons(person, ctx));
   const section = (label) => panel.append(element('h4', 'person-label', label));
-  const telegram = [...new Set([...(person.telegram ?? []), ...(person.telegramMatches ?? []).map((m) => m.key.slice(3))])];
-  if (telegram.length) {
-    section('Telegram');
-    for (const id of telegram) {
-      const match = person.telegramMatches?.find((m) => m.key === 'tg:' + id);
-      panel.append(element('p', 'person-value', 'ID ' + id + (match ? ' · совпал номер ' + match.phone : '')));
-    }
-  }
   if (person.addresses.length) {
     section('Адреса');
     for (const address of person.addresses) panel.append(element('p', 'person-value', address));
@@ -125,6 +119,8 @@ function information(person, ctx) {
 }
 
 let lastId, lastPane;
+let editing = null; // the person whose data is open for editing in the panel: the panel is not redrawn under the fields
+export const editingPerson = () => (document.querySelector('.profile-inline') ? editing : null);
 export function personCard(person, ctx) {
   const box = element('div', 'details-card person-card');
   const name = contactName(person, ctx.counterparties);
@@ -135,6 +131,7 @@ export function personCard(person, ctx) {
   box.append(title, avatar);
   const work = contactWork(person, ctx.counterparties);
   if (work) box.append(element('p', 'reach-work', work));
+  if (ctx.chat?.acts) box.append(ctx.chat.acts);
   const tabs = element('div', 'person-nav');
   tabs.setAttribute('role', 'group');
   tabs.setAttribute('aria-label', 'Раздел карточки');
@@ -146,13 +143,22 @@ export function personCard(person, ctx) {
     lastPane = key;
     buttons.forEach((b, i) => b.setAttribute('aria-pressed', String(options[i][0] === key)));
     body.replaceChildren();
+    if (editing === person.id) editing = null;
     if (key === 'tasks') relatedTasks(body, person, ctx);
     else if (key === 'accounts') body.append(accountPanel(person, ctx));
     else body.append(information(person, ctx));
   }
   if (person.status !== 'deleted') box.append(button('link-button person-edit', 'Изменить', () => {
     if (person.sources) show('accounts');
-    else editProfile(person, ctx);
+    else {
+      // In place (owner, 2026-12-15): the data tab turns into fields, «Сохранить» · «Отмена» bring it back.
+      buttons.forEach((b, i) => b.setAttribute('aria-pressed', String(options[i][0] === 'info')));
+      const form = element('section', 'profile-inline');
+      body.replaceChildren(form);
+      editing = person.id;
+      profileForm(person, ctx, { body: form, done: () => show('info') });
+      form.querySelector('input')?.focus();
+    }
   }, 'Изменить контакт'));
   tabs.append(...buttons);
   box.append(tabs, body);

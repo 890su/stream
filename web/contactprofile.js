@@ -52,7 +52,12 @@ export function profileChange(person, draft) {
 
 export function editProfile(person, ctx) {
   const sheet = contactSheet('Изменить контакт');
-  const body = sheet.body;
+  profileForm(person, ctx, { body: sheet.body, done: () => sheet.close() });
+  sheet.show();
+}
+
+// The fields into `body`; `done` — after a save or «Отмена» (an inline form has one; a sheet has «Закрыть»).
+export function profileForm(person, ctx, { body, done, inline = !body.closest?.('dialog') }) {
   const input = (label, value, limit = 200, multiline = false) => {
     const wrap = node('label', 'profile-input', label);
     const field = node(multiline ? 'textarea' : 'input', 'details-input');
@@ -106,7 +111,13 @@ export function editProfile(person, ctx) {
   const error = node('p', 'system-detail');
   error.setAttribute('role', 'status');
   const footer = node('div', 'profile-footer');
-  footer.append(error, save);
+  footer.append(error);
+  if (inline) {
+    const cancel = node('button', 'link-button', 'Отмена');
+    cancel.onclick = () => done();
+    footer.append(cancel);
+  }
+  footer.append(save);
   body.append(note.wrap, footer);
   save.onclick = async () => {
     save.disabled = true;
@@ -114,8 +125,7 @@ export function editProfile(person, ctx) {
       const patch = profileChange(person, { given: given.value(), family: family.value(), organizations: organizations(),
         phones: phones(), telegram: telegram(), addresses: addresses(), emails: emails(), note: note.value() });
       if (Object.keys(patch).length) await ctx.updateProfile(person.id, { op: 'update', ...patch });
-      await sheet.close();
+      await done();
     } catch (e) { error.textContent = e.message; save.disabled = false; }
   };
-  sheet.show();
 }

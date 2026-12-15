@@ -41,7 +41,7 @@ test('the list shows the company and a page of people, «Ещё» adds the rest,
   assert.equal(rows.children.length, 61);
 });
 
-test('the card starts with the work, a call and a message per number, and the chats', () => {
+test('the card starts with the work, then a row of icons per number without captions (owner, 2026-12-15)', () => {
   const written: string[] = [];
   const opened: string[] = [];
   const box: any = personCard(person(1), { counterparties: [], tasks: [], people: [], savePerson: () => {},
@@ -53,11 +53,11 @@ test('the card starts with the work, a call and a message per number, and the ch
   const call = nodes.find((node) => node.tag === 'a');
   assert.equal(call.href, 'tel:+375290000001');
   const labelled = (label: string) => nodes.find((node) => node.attributes['aria-label'] === label);
-  labelled('Написать +375290000001: SMS').onclick();
-  labelled('Написать +375290000001: Viber').onclick();
+  labelled('SMS · +375290000001').onclick();
+  labelled('Viber · +375290000001').onclick();
   assert.deepEqual(written, ['sms|+375290000001', 'viber|+375290000001']);
-  nodes.find((node) => node.textContent === 'Открыть чат: Тестовый 001').onclick();
-  assert.deepEqual(opened, ['tel:+375290000001']);
+  assert.ok(!texts([box]).some((text) => /Позвонить|Открыть чат/.test(text)), 'the names are the tooltips, the chat is one feed');
+  assert.deepEqual(opened, []);
 });
 
 test('contact sections separate work, tasks and Google copies while keeping account controls scoped', async () => {

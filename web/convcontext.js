@@ -1,13 +1,17 @@
-// The right panel beside an open chat (owner, 2026-12-06): who it is — the contact and their organizations, the
-// contact's other channels, the chat's tasks with a field for a new one, and the chat's acts: to the archive, remind and
-// archive (the dials of a tile's long press, snoozetiles.js), to the end of the queue.
+// The right panel beside an open chat (owner, 2026-12-06). A chat with a known person is that person's card (2026-12-15,
+// personcard.js) with the chat's acts (`chatActs`) and a field for a new task (`newTaskForm`) from here. An unknown
+// number is a contact without a name (`convContextNodes`): its number, channel icons, «Добавить в контакты», the chat's
+// tasks and the acts. A group: its title, channel, tasks and acts. The acts: to the archive, remind and archive (the
+// dials of a tile's long press, snoozetiles.js), to the end of the queue.
 import { chatPerson, chatProof } from './contactlinks.js';
-import { contactActions, contactName, contactWork } from './contactacts.js';
 import { chatTasks } from './chatlinks.js';
 import { snoozeTiles } from './snoozetiles.js';
 import { accountTitle } from './tgbubble.js';
 import { chatOf } from './projection.js';
 import { icon } from './icons.js';
+import { reachIcons } from './reachicons.js';
+import { personFromConversation } from './personcard.js';
+import { pointsOf } from './contacts.js';
 
 function element(tag, className, text) {
   const node = document.createElement(tag);
@@ -38,50 +42,8 @@ const channelOf = (conversation) => {
   return view ? accountTitle(chatOf(view.event).account) : '';
 };
 
-// ctx: { people, counterparties, conversations, queueConfig, quick (convquick.js), onPerson(), openCounterparty(id),
-// openTask(id), openChat(key), writeTo(chat), onLeave() — the chat leaves the centre after an archive or a snooze }.
-export function convContextNodes(conversation, ctx) {
-  const { person, organizations } = chatContact(conversation, ctx);
-  const nodes = [];
-
-  // Who: the name opens the contact's card (a chat with nobody known makes one, as the chat head does).
-  const who = element('div', 'context-who');
-  const name = button('details-title context-name', person ? contactName(person, ctx.counterparties) : conversation.title, () => ctx.onPerson?.(),
-    person ? 'Карточка контакта' : 'Выбрать контакт для чата');
-  who.append(name);
-  const channel = channelOf(conversation);
-  if (channel) who.append(element('p', 'details-meta', channel));
-  nodes.push(who);
-  if (!person && chatProof(conversation)) nodes.push(button('link-button card-link', 'Привязать к контакту', () => ctx.onPerson?.()));
-
-  if (organizations.length) {
-    const chips = element('div', 'chips context-orgs');
-    for (const item of organizations) {
-      const chip = button('chip suggest', `${item.kind === 'address' ? '⌂' : '◆'} ${item.title}`, () => ctx.openCounterparty?.(item.id), `Карточка: ${item.title}`);
-      chips.append(chip);
-    }
-    nodes.push(element('p', 'picker-section', 'Организация'), chips);
-  } else if (person && contactWork(person, ctx.counterparties)) {
-    nodes.push(element('p', 'picker-section', 'Организация'), element('p', 'reach-work', contactWork(person, ctx.counterparties)));
-  }
-
-  // The contact's other channels: a call and a first message per number, the other chats (not this one).
-  if (person) {
-    const others = (ctx.conversations ?? []).filter((item) => item.key !== conversation.key && !conversation.parts?.some((part) => part.key === item.key));
-    const reach = contactActions(person, { conversations: others, people: ctx.people, counterparties: ctx.counterparties, openChat: ctx.openChat, writeTo: ctx.writeTo, notify: ctx.notify })
-      .filter((node) => !node.classList.contains('reach-work'));
-    if (reach.length) nodes.push(element('p', 'picker-section', 'Каналы связи'), ...reach);
-  }
-
-  // The chat's open tasks, and a new one with what waits in the chat.
-  nodes.push(element('p', 'picker-section', 'Задачи'));
-  const tasks = chatTasks(conversation, ctx.tasks ?? []);
-  for (const task of tasks) {
-    const row = button(`task-row ${task.status}`, '', () => ctx.openTask?.(task.id), `Открыть задачу «${task.title}»`);
-    row.append(element('span', 'task-title', task.title));
-    nodes.push(row);
-  }
-  if (!tasks.length) nodes.push(element('p', 'details-meta', 'Связанных задач нет'));
+// A field for a new task with what waits in the chat. ctx: { quick (convquick.js) }.
+export function newTaskForm(conversation, ctx) {
   const form = element('form', 'context-new-task');
   const input = Object.assign(document.createElement('input'), { className: 'details-input', placeholder: 'Новая задача из чата', enterKeyHint: 'done', maxLength: 200 });
   input.setAttribute('aria-label', 'Новая задача из чата');
@@ -95,23 +57,65 @@ export function convContextNodes(conversation, ctx) {
     input.disabled = false;
     if (made) input.value = '';
   };
-  nodes.push(form);
+  return form;
+}
 
-  // The chat's acts. In a list it can be put away; my notes and a task's own thread cannot.
-  if (ctx.quick && conversation.key !== 'me' && !conversation.key.startsWith('task:')) {
-    nodes.push(element('p', 'picker-section', 'Действия'));
-    const acts = element('div', 'chips context-acts');
-    const dials = element('div', 'context-dials');
-    const archive = button('chip suggest', '', () => ctx.quick.archive(conversation).then((done) => { if (done) ctx.onLeave?.(); }), 'В архив');
-    archive.append(icon('archive', 'chip-icon'), 'В архив');
-    const remind = button('chip suggest', '', () => snoozeTiles(dials, { config: ctx.queueConfig, on: {
+// The chat's acts as icons in one row, the remind dials under it. Null where a chat cannot be put away (my notes, a
+// task's own thread). ctx: { quick, queueConfig, onLeave() }.
+export function chatActs(conversation, ctx) {
+  if (!ctx.quick || conversation.key === 'me' || conversation.key.startsWith('task:')) return null;
+  const box = element('div', 'context-acts-box');
+  const acts = element('div', 'context-acts');
+  const dials = element('div', 'context-dials');
+  const act = (glyph, label, onClick) => {
+    const node = button('icon-button context-act', '', onClick, label);
+    node.title = label;
+    node.append(icon(glyph, 'chip-icon'));
+    return node;
+  };
+  const archive = () => ctx.quick.archive(conversation).then((done) => { if (done) ctx.onLeave?.(); });
+  acts.append(
+    act('archive', 'В архив', archive),
+    act('bell', 'Напомнить и в архив', () => snoozeTiles(dials, { config: ctx.queueConfig, on: {
       snooze: (until) => { ctx.quick.snooze(conversation, until); ctx.onLeave?.(); },
-      archive: () => ctx.quick.archive(conversation).then((done) => { if (done) ctx.onLeave?.(); }),
-    } }), 'Напомнить и в архив');
-    remind.append(icon('bell', 'chip-icon'), 'Напомнить и в архив…');
-    const requeue = button('chip suggest', 'В конец очереди', () => { ctx.quick.requeue(conversation); ctx.onLeave?.(); });
-    acts.append(archive, remind, requeue);
-    nodes.push(acts, dials);
+      archive,
+    } })),
+    act('next', 'В конец очереди', () => { ctx.quick.requeue(conversation); ctx.onLeave?.(); }),
+  );
+  box.append(acts, dials);
+  return box;
+}
+
+// A number nobody named yet (or a group). ctx: { people, counterparties, conversations, tasks, queueConfig, quick,
+// onPerson() — name it or join it to a person, openCounterparty(id), openTask(id), writeTo(chat), notify, onLeave() }.
+export function convContextNodes(conversation, ctx) {
+  const { person, organizations } = chatContact(conversation, ctx);
+  const nodes = [];
+  const who = element('div', 'context-who');
+  who.append(element('h3', 'details-title context-name', conversation.title));
+  const channel = channelOf(conversation);
+  if (channel) who.append(element('p', 'details-meta', channel));
+  nodes.push(who);
+  const acts = chatActs(conversation, ctx);
+  if (acts) nodes.push(acts);
+  const draft = !person && chatProof(conversation) ? personFromConversation(conversation) : null;
+  if (draft) {
+    nodes.push(element('p', 'details-meta', 'Нет в контактах'), button('chip suggest context-add', 'Добавить в контакты', () => ctx.onPerson?.(), 'Дать имя или объединить с контактом'));
+    nodes.push(...reachIcons({ ...draft, points: pointsOf(draft), roles: [], virtual: true }, ctx));
   }
+  if (organizations.length) {
+    const chips = element('div', 'chips context-orgs');
+    for (const item of organizations) chips.append(button('chip suggest', `${item.kind === 'address' ? '⌂' : '◆'} ${item.title}`, () => ctx.openCounterparty?.(item.id), `Карточка: ${item.title}`));
+    nodes.push(element('p', 'picker-section', 'Организация'), chips);
+  }
+  nodes.push(element('p', 'picker-section', 'Задачи'));
+  const tasks = chatTasks(conversation, ctx.tasks ?? []);
+  for (const task of tasks) {
+    const row = button(`task-row ${task.status}`, '', () => ctx.openTask?.(task.id), `Открыть задачу «${task.title}»`);
+    row.append(element('span', 'task-title', task.title));
+    nodes.push(row);
+  }
+  if (!tasks.length) nodes.push(element('p', 'details-meta', 'Связанных задач нет'));
+  nodes.push(newTaskForm(conversation, ctx));
   return nodes;
 }

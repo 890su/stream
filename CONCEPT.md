@@ -1111,6 +1111,19 @@ message card opens over that context: back, the system back or a press anywhere 
 so does a change of the centre. On a phone the centre stays as it was and the panel slides out by a swipe from the
 right or the top bar's panel button.
 
+**A chat is its contact (owner, 2026-12-15).** A personal chat already gathers every channel of one person into one
+feed, so the panel beside a chat with a known person is that person's card itself (Данные · Задачи · Аккаунты), with
+the chat's acts as icons over the tabs and «Новая задача из чата» on top of «Задачи» (the person's and their
+counterparties' tasks). An unknown number is a contact without a name: its card shows the number, its channel icons, the
+chat's tasks and «Добавить в контакты» — naming it or joining it to an existing person, which then simply gains one
+more way to reach them. It enters the directory (and Google) only then, so a stray number never lands in the owner's
+Google account. A group stays a chat. The ways to reach a person are icons without captions, one row per number: call,
+SMS, WhatsApp, Viber and Telegram when its account matched the number (otherwise a row of its own), with the small PL/BY
+mark of the account; the full name and number are the tooltip and the accessible name. An icon of a channel the
+conversation already uses is marked; a tap inside the open chat switches the input's channel, elsewhere it opens the
+chat. The card's own data is edited in place in the panel («Изменить» → fields, «Сохранить» · «Отмена»); a contact
+gathered from several Google accounts is edited per copy in «Аккаунты», as before.
+
 **Left chat list (owner, 2026-12-13).** The left panel starts on Chat with the home screen and follows
 section changes, including Back. After the group filters the default tab is «Чаты», followed by
 «Контакты» and «Организации». The list uses the same group, tags and ordering as the centre. «Все» excludes
