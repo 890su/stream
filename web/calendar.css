@@ -108,3 +108,18 @@ body.calendar-on #archive-toggle, body.calendar-on #planner-button, body.calenda
 .cal-ghost-time { flex: none; font-weight: 600; font-variant-numeric: tabular-nums; }
 .cal-ghost-title { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .cal-slot { position: absolute; left: var(--cal-gutter); right: 4px; z-index: 2; padding: 1px 6px; border-radius: 6px; background: color-mix(in srgb, var(--accent) 18%, transparent); color: var(--accent); font-size: var(--fs-xs); font-weight: 600; pointer-events: none; }
+
+/* «Запланировано» as a feed (agendaview.js): a month's head, a day — its date, load and «+»; a free day is one quiet line. */
+.agenda-month { margin: 18px 8px 4px; font-size: var(--fs-sm, 14px); font-weight: 700; color: var(--muted); text-transform: none; }
+.agenda-day { margin: 0 8px; padding: 2px 0 6px; border-bottom: 1px solid var(--line); }
+.agenda-day.drop-into { outline: 2px solid var(--accent); outline-offset: -2px; border-radius: 8px; }
+.agenda-head { display: flex; align-items: center; gap: 8px; min-height: 40px; }
+.agenda-date { font-weight: 650; font-size: var(--fs-sm, 14px); }
+.agenda-date.today { color: var(--link); }
+.agenda-load { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.agenda-head .agenda-add { margin-left: auto; width: 36px; height: 36px; color: var(--muted); font-size: 20px; }
+.agenda-day.free { padding-bottom: 0; }
+.agenda-day.free .agenda-head { min-height: 32px; }
+.agenda-free { display: block; width: 100%; min-height: 32px; margin: -4px 0 4px; padding: 0; text-align: left; color: var(--muted); font-size: var(--fs-sm, 14px); }
+.agenda-free:hover { color: inherit; }
+.agenda-day .task-item { margin: 0; }

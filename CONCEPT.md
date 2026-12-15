@@ -701,8 +701,12 @@ project's «Идеи») · Сегодня (`doing`, a start or a due on or befor
 Запланировано (owner, 2026-12-07: a task «на завтра» with only a due date was in Следующие); a due keeps the task out
 of Следующие, as an overdue one stays in Сегодня. **Calendar events in the boxes** (owner, 2026-12-07: «пока что
 добавлять события в список», a full calendar to be designed): Сегодня and Завтра show the day's Google events in a
-folding block «Календарь» on top, Запланировано under each day (a day with events only gets its head); grey rows, not
+folding block «Календарь» on top, Запланировано under each day of its feed; grey rows, not
 tasks — not counted, no «Готово»; a tap opens the event window. «Stream» and hidden calendars are left out.
+**«Запланировано»: Календарь · Лента · Список** (task views design §6, stage 4, 2026-12-15). The feed — the days in a row from
+the day after tomorrow: two weeks whole, a free day one line «Свободно» (a tap or «+» adds a task on it), then only the days with
+something, under the months' heads; in a day its load, the events, the tasks with a time, the rest; a task carried onto a day gets
+it as its start. The list is short: «Эта неделя · Следующая неделя · Этот месяц · Позже», without events. The calendar's bar has «Лента».
 **The calendar** (owner, 2026-12-07, after aCalendar+; design `docs/plans/2026-12-07-calendar-design.md`): the second
 view of Сегодня, Завтра, Запланировано, switched «Список ↔ Календарь» on the device. Tasks and events live together:
 the day by hours (timed things side by side, «Готово» in the grid; on the right the date, all-day events, tasks

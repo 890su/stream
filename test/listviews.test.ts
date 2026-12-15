@@ -43,7 +43,7 @@ test('defaults first; an unknown or unfit value reads as the default', () => {
   assert.equal(listView(empty, `project:${randomUUID()}`, known).view, 'list');
   const odd = foldViews([viewEvent('box:today', { view: 'matrix', group: 'nonsense', order: 'nonsense', columns: 'diagonal' }, '2026-12-15T10:00:00Z')]);
   assert.deepEqual(Object.values(listView(odd, 'box:today', known)).slice(2, 6), ['list', null, null, 'sections']);
-  assert.deepEqual(viewsOfList('box:scheduled'), ['calendar', 'list'], 'the calendar first (owner, 2026-12-15)');
+  assert.deepEqual(viewsOfList('box:scheduled'), ['calendar', 'agenda', 'list'], 'the calendar first (owner, 2026-12-15), then the feed');
   assert.equal(listView(empty, 'box:scheduled', known).view, 'calendar');
 });
 

@@ -16,6 +16,7 @@ import { goalPage } from './goals.js';
 import { sortTasks, closedDays } from './grouping.js';
 import { emptyBin } from './taskactions.js';
 import { dayLoad, loadLine } from './dayload.js';
+import { agendaDays, agendaNodes, periodGroups, dayPrefix } from './agendaview.js';
 import { viewGroups, dropChange, QUADRANTS } from './horizons.js';
 import { listSwitch } from './listswitch.js';
 import { boardNodes } from './boardview.js';
@@ -134,14 +135,26 @@ export function taskViewNodes(ctx) {
     if (row.childElementCount) nodes.push(row);
   }
   if ((view.when === 'unconfirmed' || view.box === 'inbox') && ctx.aiWaiting) nodes.push(...aiWaitingNodes(ctx.aiWaiting));
+  // «Запланировано» as a feed (agendaview.js): the days in a row, free ones too; carried onto a day — its start.
+  if (ctx.listView?.view === 'agenda' && view.box === 'scheduled') {
+    const calendar = ctx.calendar;
+    const events = calendar ? eventsByDay(calendar.events, 'scheduled', now) : new Map();
+    nodes.push(...agendaNodes({ items: agendaDays(shown, events, { now }),
+      row: (task, key) => row(task, { group: key }), keep: (key, list) => shownIn.set(key, list),
+      eventNodes: (items) => items.map((item) => eventRow(item, { calendars: calendar.titles, canWrite: calendar.canWrite, onEvent: calendar.edit })),
+      load: (list) => loadLine(dayLoad(list, now)), onAdd: ctx.onAddTask ? (day) => ctx.onAddTask(dayPrefix(day)) : null }));
+    return nodes;
+  }
   const byDue = grouping === 'due' && !special;
   const closed = ['done', 'cancelled', 'trash'].includes(view.when) && !view.box; // closed lists read by the day they were closed
   // A box groups by when to take it on (Сегодня: late and today; Запланировано: by day), the others by due.
-  let grouped = special ?? (byDue ? closed ? closedDays(shown, now) : (view.box && boxGroups(shown, view.box, now)) || dueGroups(shown, now) : groupsOf(shown, grouping, viewsOf));
+  // The list of «Запланировано» is short (design §6): by weeks and the month, without events; the days are the feed's.
+  const periods = view.box === 'scheduled' && byDue ? periodGroups(shown, now) : null;
+  let grouped = special ?? periods ?? (byDue ? closed ? closedDays(shown, now) : (view.box && boxGroups(shown, view.box, now)) || dueGroups(shown, now) : groupsOf(shown, grouping, viewsOf));
   // Google Calendar events among the boxes' days (boxevents.js): «Сегодня» and «Завтра» — a block «Календарь» on top;
   // «Запланировано» — under each day, a day with events only gets its head too.
   const calendar = ctx.calendar;
-  const dayEvents = calendar && byDue ? eventsByDay(calendar.events, view.box, now) : new Map();
+  const dayEvents = calendar && byDue && !periods ? eventsByDay(calendar.events, view.box, now) : new Map();
   const eventNodes = (items) => items.map((item) => eventRow(item, { calendars: calendar.titles, canWrite: calendar.canWrite, onEvent: calendar.edit }));
   if (view.box === 'scheduled' && dayEvents.size) {
     const have = new Set(grouped.map((group) => group.id));

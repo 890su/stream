@@ -65,6 +65,8 @@ export function setupCalendarWire({ quick, details, setView, onHeadChange = () =
         { id: 'cal-prev', label: '‹', wide: true, title: calendar.head().view === 'day' ? 'Предыдущий день' : 'Предыдущая неделя', onClick: () => calendar.go('down') },
         { id: 'cal-next', label: '›', wide: true, title: calendar.head().view === 'day' ? 'Следующий день' : 'Следующая неделя', onClick: () => calendar.go('up') },
         { id: 'cal-week', label: calendar.head().view === 'day' ? 'Неделя' : 'День', wide: true, onClick: () => calendar.go(calendar.head().view === 'day' ? 'toWeek' : 'toDay') },
+        // «Запланировано» has its feed too (agendaview.js): «Лента» beside «Список».
+        ...(box === 'scheduled' ? [{ id: 'cal-agenda', label: 'Лента', icon: 'week', onClick: () => { box = null; void setView('agenda'); } }] : []),
         { id: 'cal-list', label: 'Список', icon: 'list', onClick: () => switchTo(false) },
         { id: 'cal-today', label: 'Сегодня', strong: true, onClick: () => calendar.today() },
       ],
