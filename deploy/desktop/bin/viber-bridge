@@ -4,7 +4,9 @@
 #    phone, exact time, the chat's phone, photos and files; nothing on screen is touched, no chat is marked read;
 #  · state: the last viber-health result goes to Stream every minute as a pulse (an unreadable base is an error);
 #  · replies: while the channel is healthy, actions written in the feed are taken one by one, sent with viber-send
-#    (by phone only) and reported back. A send is never retried here: a failure goes back to the feed.
+#    (by phone only) and reported back. A send is never retried here: a failure goes back to the feed;
+#  · screen: while the owner looks at it on the System screen (src/server/viberscreen.ts), the desktop's screenshot
+#    goes to Stream every few seconds and the owner's clicks are made here — Viber's login QR after a new phone.
 # Env: STREAM_URL (default http://stream:3790), STREAM_VIBER_TOKEN. State: ~/inbox/bridge-state.json.
 import hashlib, json, mimetypes, os, subprocess, sys, time, urllib.error, urllib.request
 sys.path.insert(0, '/usr/local/bin')
@@ -74,6 +76,28 @@ def upload(path):
         return None
 
 
+def screen_round():
+    """While the owner watches: make the clicks they asked for, then send a fresh screenshot."""
+    status, asked = api('screen/poll', {})
+    if status != 200 or not asked or not asked.get('wanted'):
+        return
+    for click in asked.get('clicks') or []:
+        x, y = int(click['x']), int(click['y'])
+        subprocess.run(['xdotool', 'mousemove', str(x), str(y), 'click', '1'], env={**os.environ, 'DISPLAY': os.environ.get('DISPLAY', ':1')}, timeout=10)
+        log('screen click', x, y)
+        time.sleep(0.8)                         # the click's effect, then the picture
+    shot = subprocess.run(['desktop-shot'], capture_output=True, timeout=30)
+    if shot.returncode != 0 or not shot.stdout:
+        return
+    request = urllib.request.Request(f'{URL}/api/viber/screen', data=shot.stdout, method='PUT',
+                                     headers={'Authorization': f'Bearer {TOKEN}', 'Content-Type': 'image/png'})
+    try:
+        with urllib.request.urlopen(request, timeout=30):
+            pass
+    except urllib.error.HTTPError as error:
+        log('screen not taken', error.code)
+
+
 def health():
     try:
         with open(HEALTH, encoding='utf-8') as source:
@@ -140,6 +164,7 @@ def main():
                 pulse = {'state': 'error', 'detail': db_error} if db_error else {'state': current.get('state'), 'detail': current.get('detail')}
                 api('pulse', pulse)
                 last_pulse = time.time()
+            screen_round()
             if current.get('state') == 'ok':
                 while send_one(state):
                     save_state(state)

@@ -10,6 +10,7 @@ import { json, readBody } from './body.ts';
 import { media } from './media.ts';
 import { actionChanged, stateChanged } from './system.ts';
 import type { LiveFeed } from './live.ts';
+import { ViberScreen, viberScreen } from './viberscreen.ts';
 
 // The Viber bridge on the agent desktop (deploy/desktop/bin/viber-bridge, deploy/DESKTOP.md) talks to Stream here:
 // incoming messages become journal events (photos and files Viber saved on the desktop are uploaded first, PUT
@@ -76,7 +77,11 @@ const MINE_SAME_MS = 3 * 86_400_000;
 // Their message from a notification carries the notification's time, seconds to minutes after Viber's own.
 const THEIRS_SAME_MS = 15 * 60_000;
 
+// The desktop's last screenshot and the owner's clicks (viberscreen.ts): one desktop, one process.
+export const desktopScreen = new ViberScreen();
+
 export async function viber(request: IncomingMessage, response: ServerResponse, path: string, store: JournalStore, live: LiveFeed): Promise<void> {
+  if (path.startsWith('screen') && await viberScreen(request, response, path, desktopScreen)) return;
   const upload = /^media\/([a-f0-9]{64})$/.exec(path);
   if (upload && request.method === 'PUT') return media(request, response, upload[1]!, store);
   if (request.method !== 'POST') throw new HttpError(405, 'Метод не поддерживается');

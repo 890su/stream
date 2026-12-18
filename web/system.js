@@ -7,6 +7,7 @@ import { googleBox } from './googlebox.js';
 import { mailBlock } from './mailbox.js';
 import { peopleBlock } from './peoplebox.js';
 import { keyRows, passwordRow } from './keysbox.js';
+import { viberScreenBlock } from './viberscreen.js';
 import { systemGroups, card, aiStatsLines, triageModeChoice, lookupLines } from './systemcards.js';
 
 const ACTION = { proposed: 'ждёт', approved: 'в очереди', running: 'отправляется', done: 'отправлено', failed: 'не отправлено', rejected: 'отменено' };
@@ -51,6 +52,7 @@ export function setupSystem({ notify, onTrack }) {
   const dialog = document.querySelector('#system');
   const body = document.querySelector('#system-body');
   const opened = new Set(); // cards the owner opened, kept across redraws
+  const viberScreen = { open: false };   // the desktop's screen in the Viber card, kept open across redraws
   let triageMode = null; // the AI mode just chosen here, before the triage reports it (src/ownersettings.ts)
 
   async function call(path, init = {}) {
@@ -187,6 +189,13 @@ export function setupSystem({ notify, onTrack }) {
       }
       if (item.source === 'phone_lookup') nodes.push(...lookupLines(item.info).map((line) => element('p', 'system-detail', line)));
       if (showsQr(item)) nodes.push(qrBlock(item));
+      if (item.source === 'viber' && item.state !== 'off') {
+        if (item.state === 'login_required' && !viberScreen.seen) { viberScreen.open = true; viberScreen.seen = true; }
+        nodes.push(viberScreenBlock({
+          token: () => getSetting('ownerToken'), notify, timers: qrTimers, urls: qrUrls, state: viberScreen, isOpen: () => dialog.open,
+          help: 'Откройте на компьютере. Новый телефон: Viber → «Ещё» → QR-сканер → наведите на код. Нажатие на картинку — нажатие на экране Viber.',
+        }));
+      }
       if (item.info?.chats !== undefined) nodes.push(element('p', 'system-detail', `Чатов ${item.info.chats}, групп ${item.info.groups}, отключено ${item.info.excluded}`));
       const failed = data.actions.filter((action) => action.connector === item.source && action.status === 'failed');
       if (failed.length) nodes.push(...section('Не отправлено', failed.map(actionRow)));

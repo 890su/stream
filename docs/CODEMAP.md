@@ -45,7 +45,8 @@ the device (`web/projection.js`, `web/taskfold.js`, `web/conversations.js`) — 
 | `media.ts` | `/api/media/<sha256>` | `media` |
 | `share.ts` | Android share target | `share` |
 | `phone.ts` | `/api/phone/*` calls, SMS, notes (§8.1); SMS out — `actions/next` (held up to 50 s, the phone's pulse; a send not confirmed in 10 min fails) and `actions/<id>` (the phone's report) | `phone`, `phoneEventId` |
-| `viber.ts` | `/api/viber/*` for the Viber bridge on the agent desktop: messages, pulse, reply actions one by one, hello (deploy/DESKTOP.md) | `viber`, `viberMessage` |
+| `viber.ts` | `/api/viber/*` for the Viber bridge on the agent desktop: messages, pulse, reply actions one by one, hello (deploy/DESKTOP.md) | `viber`, `viberMessage`, `desktopScreen` |
+| `viberscreen.ts` | the desktop's screen for the System screen (owner, 2026-12-18): the last PNG in memory, shot only while the owner looks (3 min), the owner's clicks handed to the bridge once — Viber's login QR after a new phone; test `viberscreen` | `ViberScreen`, `viberScreen` |
 | `email.ts` | `/api/email/accounts`: the boxes (never a password), add, remove; one client per box | `createMail` |
 | `secrets.ts` | `/api/secrets`: the keys of the System screen — list what is set (never a value), set one, remove one | `secretsRoute` |
 | `connectors.ts` | the connections running in the server — Telegram bots, WhatsApp clients, the triage, Google — started, stopped and restarted by keys and switches; switching is written to the feed | `createConnections` |
@@ -210,6 +211,7 @@ the device (`web/projection.js`, `web/taskfold.js`, `web/conversations.js`) — 
 | `contextpanel.js` | pure `contextOf` — what the right panel shows by the centre (task list → day plan, open task → its card, open chat → its context, chosen note on a wide screen → its editing, else a hint), `sameContext`, headings and hints (2026-12-06) |
 | `convcontext.js` | the right panel beside an open chat: a known person — their card (personcard.js) with the chat's acts as icons (`chatActs`: В архив · Напомнить и в архив with snoozetiles.js dials · В конец очереди) and `newTaskForm` in «Задачи»; a number nobody named — its icons, «Добавить в контакты», the chat's tasks (`convContextNodes`); pure `chatContact` |
 | `dayplan.js` | the right panel of a task list: my open tasks by days — «День · 4 дня · 7 дней», overdue first — and Google Calendar events grey among them (`plannerDays`, `dayPlan`) |
+| `viberscreen.js` | the Viber card's «Показать экран Viber»: the desktop's picture every 3 s, opened by itself when Viber needs a login, «На весь экран» over the window, a tap — a click on the desktop (`screenPoint`) |
 | `system.js` / `systemcards.js` | the System screen by cards: «Требуют внимания», Каналы, Сервисы — dot, state, last heard, on/off switch; opened — keys, QR, bot accounts, Google, failed sends; the journal below (`systemGroups`, `cardFacts`, `card`) |
 | `keysbox.js` | keys on the System screen: a hidden field per key, «задан, …последние 4», «Заменить», «Удалить» (`keyFacts`, `keyRows`); the cloud password of the own Telegram session, its answer under the field (`passwordRow`, `sendPassword`) |
 | `googlebox.js` | Google on the System screen: calendar accounts and their toggles; separate Google Contacts grants, side picker, sync result and disconnect (`calendarToggles`, `googleNotice`) |
