@@ -1,6 +1,7 @@
 // Renders message bubbles, validated rich documents, media and delivery state.
 import { partyName, partyOf } from './parties.js';
 import { renderDocument } from './richtext.js';
+import { linkify } from './linkify.js';
 import { formatDuration } from './voice.js';
 import { questionBlock } from './question.js';
 import { play } from './motion.js';
@@ -174,7 +175,8 @@ function file(reference, load, notify) {
 
 // Long texts fold under a cut; the limits are data in registry/capture.json.
 function textBlock(text, limits) {
-  const block = element('div', 'text', text);
+  const block = element('div', 'text');
+  block.append(linkify(text));
   const long = text.length > limits.collapse_chars || text.split(/\r?\n/).length > limits.collapse_lines;
   if (!long) return block;
   block.classList.add('clamped');
@@ -295,13 +297,13 @@ function appendContent(bubble, view, { load, notify, media, photos, limits, note
   if (view.text) {
     const rich = view.richText ?? (!view.edited ? payload.data?.rich_text : null);
     if (rich) {
-      const content = renderDocument(rich);
+      const content = renderDocument(rich, undefined, { links: true });
       content.className = 'rich-document';
       bubble.append(content);
     } else if (notebook) {
       const [first, ...rest] = view.text.trim().split(/\r?\n/);
       bubble.append(element('div', 'note-title', first));
-      if (rest.length) bubble.append(element('div', 'note-copy', rest.join('\n').trim()));
+      if (rest.length) { const copy = element('div', 'note-copy'); copy.append(linkify(rest.join('\n').trim())); bubble.append(copy); }
     } else bubble.append(textBlock(view.text, limits));
   }
   if (payload.url) {

@@ -1,4 +1,5 @@
 // Reads and renders a small structured rich-text document using safe DOM nodes and a portable plain-text fallback.
+import { linkify } from './linkify.js';
 const TAGS = { bold: 'strong', italic: 'em', underline: 'u', strike: 's', code: 'code' };
 const MARKS = { B: 'bold', STRONG: 'bold', I: 'italic', EM: 'italic', U: 'underline', S: 'strike', STRIKE: 'strike', CODE: 'code' };
 export const documentText = (doc) => doc.blocks.map((block, index) => block.type === 'table' ? (block.rows ?? []).map((row) => row.join('\t')).join('\n')
@@ -29,7 +30,8 @@ export function readDocument(root) {
   return { version: 1, blocks };
 }
 
-export function renderDocument(doc, root = document.createElement('div')) {
+// `links` — addresses, mail, phones and nicks as links (a message on screen, not the editor).
+export function renderDocument(doc, root = document.createElement('div'), { links = false } = {}) {
   root.replaceChildren();
   let list = null;
   for (const block of doc.blocks) {
@@ -44,7 +46,7 @@ export function renderDocument(doc, root = document.createElement('div')) {
     if (!grouped) list = null;
     const line = document.createElement(grouped ? 'li' : block.type === 'heading' ? 'h3' : 'p');
     for (const run of block.runs) {
-      let node = document.createTextNode(run.text);
+      let node = links && !(run.marks ?? []).includes('code') ? linkify(run.text) : document.createTextNode(run.text);
       for (const mark of run.marks ?? []) if (TAGS[mark]) { const parent = document.createElement(TAGS[mark]); parent.append(node); node = parent; }
       line.append(node);
     }

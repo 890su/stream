@@ -276,6 +276,7 @@ the device (`web/projection.js`, `web/taskfold.js`, `web/conversations.js`) — 
 | `given.js` | pure: what I may change in a given task, the change of «Поручить», who sees a comment |
 | `givesheet.js` | the windows «Поручить» (what will be seen) and «Отказаться» |
 | `sharedblock.js` | the top of a shared task's page: who, answer, «Принять», «Забрать», «Принять работу»; who sees a comment |
+| `linkify.js` | links in message text: addresses (http, www, a bare domain of a known zone), mail, phones (9–15 digits that look like one), Telegram @nicks (pure `linkParts`; `linkify`) — bubbles, notes, rich messages |
 | `appbadge.js` | the count of chats with unread messages on the app's icon (`setAppBadge`); takes away the notices of chats read since (pure `readNotices`) |
 | `push.js` | «Уведомления» in «Настройки»: allow on this device, quiet hours |
 | `reportsheet.js` / `cancelsheet.js` / `reportwire.js` | the closing report window (free text, «✨ Разобрать» — `POST /api/tasks/report/read`, «Результат» = `note`, «Что осталось» = `left`, the template's fields, «Создать следующую задачу»; pure `sheetKeys`, `reportChange`, `nextTaskChange`; hooks `taskReports.offer`/`cancel` for taskbar.js); «Отменить» → «Причина» (`cancel_reasons`, own words, none; pure `cancelChange`); the app's wiring |
