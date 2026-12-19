@@ -14,7 +14,10 @@ MEDIA_WAIT_S = 120        # a photo or file Viber is still downloading: wait thi
 SENT_SKIP_S = 600         # my reply sent from Stream comes back as my message in the base: skipped, already in the feed
 BACKFILL_S = 2 * 86400    # on the first start, catch up on these days (the server matches what the old bridge wrote)
 # MessageType → what an empty message stands for when its file is not on the desktop (voice, video not downloaded…).
-LABELS = {2: '📷 Фото', 3: '🎬 Видео', 4: '🖼 Стикер', 11: '🎤 Голосовое сообщение', 10: '👤 Контакт', 14: '📍 Место', 15: '📎 Файл'}
+# 11 is a file (a PDF, a document…: its name and size in Info, 2026-12-19 — not a voice message as thought before); Viber downloads a
+# document only when it is pressed, so the label names the file.
+LABELS = {2: '📷 Фото', 3: '🎬 Видео', 4: '🖼 Стикер', 11: '📎 Файл', 10: '👤 Контакт', 14: '📍 Место'}
+FILE_TYPE = 11
 SKIP_TYPES = {72}         # service rows without text (seen 2026-12-10 in both directions)
 ISOLATES = dict.fromkeys(map(ord, '\u2066\u2067\u2068\u2069'))   # Viber wraps names in invisible direction marks
 
@@ -23,7 +26,7 @@ def clean(name):
     return (name or '').translate(ISOLATES).strip()
 
 QUERY = """SELECT e.EventID AS id, e.Token AS token, e.TimeStamp AS ts, e.Direction AS dir, e.Type AS type,
-  e.MessageType AS mt, e.Body AS body, e.PayloadPath AS path, ci.Token AS chat_token, ci.Name AS chat_name,
+  e.MessageType AS mt, e.Body AS body, e.PayloadPath AS path, e.Info AS info, ci.Token AS chat_token, ci.Name AS chat_name,
   COALESCE(NULLIF(c.Name, ''), NULLIF(c.ClientName, ''), c.Number) AS sender,
   p.Number AS peer_phone, COALESCE(NULLIF(p.Name, ''), NULLIF(p.ClientName, ''), p.Number) AS peer_name,
   (SELECT count(*) FROM ChatRelation r WHERE r.ChatID = e.ChatID AND r.ContactID <> me.ContactID) AS others
@@ -89,6 +92,40 @@ def sent_from_stream(state, row):
     return False
 
 
+def _find(value, key):
+    """The first `key` anywhere in Info's JSON."""
+    if isinstance(value, dict):
+        if key in value:
+            return value[key]
+        value = list(value.values())
+    if isinstance(value, list):
+        for item in value:
+            found = _find(item, key)
+            if found is not None:
+                return found
+    return None
+
+
+def file_label(info):
+    """«📎 name.pdf · 120 КБ» from a file row's Info, or the plain label when Info says nothing."""
+    try:
+        data = json.loads(info or '{}')
+    except ValueError:
+        data = {}
+    name = clean(str(_find(data, 'FileName') or ''))
+    try:
+        size = int(_find(data, 'FileSize') or 0)
+    except (TypeError, ValueError):
+        size = 0
+    if not name:
+        return LABELS[FILE_TYPE]
+    if size >= 1024 * 1024:
+        return f"📎 {name} · {str(round(size / 1024 / 1024, 1)).replace('.', ',')} МБ"
+    if size:
+        return f"📎 {name} · {max(1, round(size / 1024))} КБ"
+    return f"📎 {name}"
+
+
 def message_of(row, state, upload, now=None):
     """One base row → ('skip', None) | ('wait', None) | ('post', message for /api/viber/messages)."""
     now = now or time.time()
@@ -110,7 +147,7 @@ def message_of(row, state, upload, now=None):
     elif not text and row.get('mt') in LABELS and now - row['ts'] / 1000 < MEDIA_WAIT_S:
         return 'wait', None                                   # Viber is downloading the file
     if not text and not media:
-        text = LABELS.get(row.get('mt'), '')
+        text = file_label(row.get('info')) if row.get('mt') == FILE_TYPE else LABELS.get(row.get('mt'), '')
         if not text:
             return 'skip', None
     if group and not mine and text and clean(row.get('sender')):

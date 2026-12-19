@@ -50,6 +50,15 @@ test('a photo still downloading waits; later without the file it comes with a la
   assert.equal(late.media, undefined);
 });
 
+test('a file Viber did not download is named, not called a voice message (type 11, 2026-12-19)', { skip: !python }, () => {
+  const info = JSON.stringify({ ContentType: 'file', fileInfo: { FileName: '\u2068Акт сверки.pdf\u2069', FileExt: 'pdf', FileSize: 245_760 } });
+  const [verdict, file] = of(row({ dir: 1, mt: 11, body: '', info, ts: (NOW - 600) * 1000 }));
+  assert.equal(verdict, 'post');
+  assert.equal(file.text, '📎 Акт сверки.pdf · 240 КБ');
+  assert.equal(of(row({ mt: 11, body: '', info: JSON.stringify({ FileName: 'Счёт.pdf', FileSize: 3_250_000 }), ts: (NOW - 600) * 1000 }))[1].text, '📎 Счёт.pdf · 3,1 МБ');
+  assert.equal(of(row({ mt: 11, body: '', info: 'not json', ts: (NOW - 600) * 1000 }))[1].text, '📎 Файл');
+});
+
 test('my reply sent from Stream is not posted again; catching-up rows are marked backfill', { skip: !python }, () => {
   const state = { db_sent: [{ phone: '+375290000001', text: 'Цены прежние', at: NOW - 30 }], db_backfill_to: 600 };
   const [verdict, , after] = of(row({ dir: 1, body: 'Цены прежние', ts: (NOW - 20) * 1000 }), state);
