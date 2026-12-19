@@ -4,8 +4,10 @@ import { test } from 'node:test';
 // @ts-expect-error Browser modules are deliberately buildless JavaScript.
 import { navActive, NAV, setupBottomNav } from '../web/bottomnav.js';
 
-test('three sections, «План» gave way to the right panel; a panel over the centre wins, then the view', () => {
-  assert.deepEqual(NAV.map((item: any) => item.title), ['Чат', 'Задачи', 'Заметки']);
+test('four sections with «Календарь» after «Задачи»; a panel over the centre wins, then the view', () => {
+  assert.deepEqual(NAV.map((item: any) => item.title), ['Чат', 'Задачи', 'Календарь', 'Заметки']);
+  assert.equal(navActive({ mode: 'tasks', calendar: true }), 'calendar');
+  assert.equal(navActive({ mode: 'tasks', calendar: true, drawerOpen: true, drawerMode: 'tasks' }), 'tasks');
   assert.equal(navActive({ mode: 'home' }), 'home');
   assert.equal(navActive({ mode: 'conversations' }), 'home');
   assert.equal(navActive({ mode: 'feed' }), 'home');
@@ -31,6 +33,7 @@ test('switching an open overlay updates its section title callback without navig
   let title = ''; let centreChanges = 0;
   const nav = setupBottomNav({ state: () => state, waiting: () => 0, go: () => centreChanges++,
     pressDrawer: (mode: string, current: string) => { pressed = [mode, current]; state.drawerMode = mode; }, onChange: () => { title = nav.section(); } });
+  assert.ok(host.children.every((button) => !button.innerHTML.includes('nav-label') && button.title), 'icons only, the name a tooltip (owner, 2026-12-19)');
   let pressed: string[] = [];
   host.children.find((button) => button.dataset.nav === 'notes').onclick();
   assert.equal(title, 'notes');

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 // @ts-expect-error Browser modules are deliberately buildless JavaScript.
-import { participants, taskParties, toggleRole, removeParticipant, toggleMuted, roleLabel, ROLE_TITLES } from '../web/participants.js';
+import { participants, taskParties, toggleRole, removeParticipant, toggleMuted, roleLabel, roleIcons, ROLE_ICONS, ROLE_TITLES } from '../web/participants.js';
 // @ts-expect-error Browser modules are deliberately buildless JavaScript.
 import { whenChoices } from '../web/taskbar.js';
 
@@ -19,6 +19,10 @@ test('participants: each party once with its roles, plain members too, me first;
   assert.equal(ROLE_TITLES.counterparty, 'Контрагент');
   assert.equal(roleLabel([]), '', '«Участник» is not shown on the tile');
   assert.equal(roleLabel(['author', 'executors']), 'Постановщик, Исполнитель');
+  // The tile shows icons, not words (owner, 2026-12-19): one per role, at most three, a plain participant — the person.
+  assert.deepEqual(roleIcons([]), ['members']);
+  assert.deepEqual(roleIcons(['author', 'executors', 'controller', 'watchers']), ['author', 'executors', 'controller']);
+  assert.deepEqual(Object.keys(ROLE_ICONS).sort(), Object.keys(ROLE_TITLES).sort(), 'every role has its drawing');
 });
 
 test('the task keeps the owner, AI and system above its conversation participants', () => {

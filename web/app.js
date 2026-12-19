@@ -81,6 +81,13 @@ import { personOf } from './contacts.js';
 import { isNote } from './notes.js';
 
 let details; // right panel «Подробности» (CONCEPT.md §5)
+// «Календарь» of the bottom bar and the wide panel (owner, 2026-12-19): «Сегодня» as the calendar; pressed again — today.
+async function openCalendar(again) {
+  if (again) { calendarScreen?.today(); return; }
+  viewStore.replace(TODAY_VIEW);
+  await goView?.('tasks');
+  if (feedRef?.listViewShown() !== 'calendar') await feedRef?.setListView({ view: 'calendar' });
+}
 let calendarScreen; // the calendar view of Сегодня / Завтра / Запланировано (calwire.js)
 let taskAddRef; // the quick-add sheet (taskadd.js), for the calendar's empty hour
 let doneCards;
@@ -255,6 +262,9 @@ function setupMessageActions(feed, composer, config, openNote) {
     onTask: (id) => details.openTask(id),
     onPerson: (id) => details.openPerson(id),
     onTasks: () => goView?.('tasks'),
+    onCalendar: (again) => openCalendar(again),
+    calendarShown: () => feed.mode() === 'tasks' && feed.listViewShown() === 'calendar',
+    onTasksHome: async () => { await goView?.('tasks'); if (feed.listViewShown() === 'calendar') await feed.setListView({ view: 'list' }); },
     onNow: () => goView?.('now'),
     onNotes: () => goView?.('notes'),
     // A group of «Беседы» in the panel: the queue shows it from its top.
@@ -467,7 +477,7 @@ async function main() {
   // Чат · Задачи · Заметки at the bottom of a phone (bottomnav.js; «План» gave way to the right panel, 2026-12-06).
   const nav = setupBottomNav({
     state: () => ({ mode: feed.mode(), drawerOpen: Boolean(drawer?.isOpen()) && !isWide(), drawerMode: drawer?.mode() ?? null,
-      card: Boolean(details?.isOpen()) }), // the panels are set up a moment later
+      card: Boolean(details?.isOpen()), calendar: feed.mode() === 'tasks' && feed.listViewShown() === 'calendar' }), // the panels are set up a moment later
     waiting: () => feed.waitingCount?.() ?? 0,
     given: () => unanswered(feed.tasks()).length,
     go: (view) => goView?.(view),
@@ -477,6 +487,7 @@ async function main() {
     closeDrawer: () => drawer?.close(),
     closeRight: () => details?.close(),
     rightOpen: () => Boolean(details?.isOpen()),
+    openCalendar: (again) => openCalendar(again),
     // A long press on «Задачи»: the column of boxes; a pick puts that list in front (boxmenu.js).
     boxMenu: (anchor) => openBoxMenu(anchor, { items: boxMenuItems(boxShortcuts(feed.tasks().filter(feed.taskMatches()), { now: new Date(), projects: feed.projects(), people: feed.people() }), viewStore.get().box),
       onPick: async (item) => { viewStore.replace(item.view); await goView?.('tasks'); } }),

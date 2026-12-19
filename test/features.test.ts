@@ -19,7 +19,7 @@ afterEach(() => setFeatures(undefined));
 test('without a word from the server everything is on, as before', () => {
   for (const name of ['chat', 'email', 'google', 'ai', 'system', 'orders']) assert.ok(has(name));
   assert.deepEqual([rootView(), signsInByLink(), appTitle()], ['home', false, 'Stream']);
-  assert.deepEqual(navItems().map((item: any) => item.id), ['home', 'tasks', 'notes']);
+  assert.deepEqual(navItems().map((item: any) => item.id), ['home', 'tasks', 'calendar', 'notes']);
 });
 
 test('the tasks app opens on the tasks: the system back ends there, no section, button or request of a chat', () => {
@@ -27,7 +27,7 @@ test('the tasks app opens on the tasks: the system back ends there, no section, 
   assert.deepEqual([rootView(), signsInByLink(), appTitle()], ['tasks', true, 'Задачи']);
   assert.equal(backTarget('notes', null), 'tasks');
   assert.equal(backTarget('tasks', null), null, 'the root: the system leaves the app');
-  assert.deepEqual(navItems().map((item: any) => item.id), ['tasks', 'notes']);
+  assert.deepEqual(navItems().map((item: any) => item.id), ['tasks', 'calendar', 'notes']);
   assert.equal(navActive({ mode: 'tasks' }), 'tasks');
   assert.deepEqual(plusItems().map((item: any) => item.id), ['task', 'note', 'project']);
   const root = { dataset: {} as Record<string, string> };

@@ -123,7 +123,7 @@ let stripOpen = false;
 // Я, ИИ, Система and their roles — in «Подробности».
 function internalPeople(task, { directory, conversations, views, save }, groups) {
   const block = participantsBlock(task, { strip: true, views, nameOf: namer(directory, conversations, views), people: directory?.people ?? [],
-    save, savePerson: directory?.savePerson, hideAdd: true, compactRoles: true, menuGroup: 'internal', select: { order: groups.internal, selected: null, onSelect: () => {} } });
+    save, savePerson: directory?.savePerson, hideAdd: true, menuGroup: 'internal', select: { order: groups.internal, selected: null, onSelect: () => {} } });
   block.classList.add('task-internal-people');
   return block;
 }

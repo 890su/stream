@@ -201,7 +201,7 @@ body:has(#task-screen:not([hidden])) #list-menu { visibility: hidden; } /* a car
 .panel-body[hidden] { display: none; }
 #drawer-search { margin: 6px 4px; }
 .panel-modes { flex: none; display: flex; border-top: 1px solid var(--line); background: var(--panel); padding: 2px 4px calc(2px + env(safe-area-inset-bottom, 0px)); }
-.panel-modes button { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 1px; min-height: 48px; padding: 6px 0 4px; border-radius: 10px; color: var(--muted); font: inherit; font-size: var(--fs-xs); }
+.panel-modes button { flex: 1; display: grid; place-items: center; min-height: 44px; border-radius: 10px; color: var(--muted); } /* icons only, names as tooltips (owner, 2026-12-19) */
 .panel-modes svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 .panel-modes button[aria-pressed="true"] { color: var(--link); }
 .panel-modes button:active { background: var(--press); }
@@ -268,28 +268,28 @@ body:has(#task-screen:not([hidden])) #list-menu { visibility: hidden; } /* a car
 .attach-menu button { width: 66px; font-size: var(--fs-sm); }
 
 /* The sections at the bottom of a phone (bottomnav.js, review 2026-12-01 step 2): Material 3 navigation bar — the
-   active section's icon in a pill, a count on Чат. Hidden inside a conversation, a task card, a selection and
-   while typing; on a wide screen the columns do this job. Panels opened from it take the whole width. */
+   active section's icon in a pill, a count on Чат, no labels (owner, 2026-12-19). Always there — in a conversation, a
+   task card and a selection too (owner, 2026-12-19: «иногда пропадают»); only the keyboard covers it while typing. On a
+   wide screen the columns do this job. Panels opened from it take the whole width. */
 .bottom-nav { display: none; }
 @media (max-width: 1099px) {
   .bottom-nav { flex: none; display: flex; background: var(--bar); padding: 0 4px env(safe-area-inset-bottom); position: relative; z-index: 2; }
   body:has(.bottom-nav) .composer-area { padding-bottom: 0; }
-  body.in-chat .composer-area, body:has(#task-screen:not([hidden])) .composer-area, body:has(#message:focus) .composer-area { padding-bottom: env(safe-area-inset-bottom); }
-  .nav-item { flex: 1; min-width: 0; min-height: 60px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
-    color: var(--muted); font-size: var(--fs-xs); font-weight: 500; }
+  body:has(#message:focus) .composer-area { padding-bottom: env(safe-area-inset-bottom); }
+  .nav-item { flex: 1; min-width: 0; min-height: 52px; display: flex; align-items: center; justify-content: center; color: var(--muted); }
   .nav-icon { position: relative; display: grid; place-items: center; width: 56px; height: 30px; border-radius: 15px; transition: background-color .15s ease-out; }
   .nav-icon svg { width: 22px; height: 22px; }
-  .nav-item.on { color: var(--bar-text); font-weight: 600; }
+  .nav-item.on { color: var(--bar-text); }
   .nav-item.on .nav-icon { background: var(--chip); color: var(--link); }
   .nav-item:active .nav-icon { background: var(--press); }
   .nav-badge { position: absolute; top: -3px; left: 34px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: #e5533d; color: #fff;
     font-size: var(--fs-xs); font-weight: 700; line-height: 18px; text-align: center; font-variant-numeric: tabular-nums; }
-  body.in-chat .bottom-nav, body:has(#task-screen:not([hidden])) .bottom-nav, body.selecting .bottom-nav, body:has(#message:focus) .bottom-nav { display: none; }
+  body:has(#message:focus) .bottom-nav { display: none; }
   .panel-modes { display: none; }
 }
 @media (max-width: 1099px) {
   /* The toast clears the navigation bar where it shows. */
-  body:not(.in-chat):not(.selecting):not(:has(#task-screen:not([hidden]))):not(:has(#message:focus)) .toast { bottom: calc(140px + env(safe-area-inset-bottom)); }
+  body:not(:has(#message:focus)) .toast { bottom: calc(140px + env(safe-area-inset-bottom)); }
 }
 
 /* ⋮ — a menu under the button (popmenu.js; review step 4, 2026-12-01). */

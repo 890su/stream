@@ -1,10 +1,12 @@
-// Routes narrow-screen navigation to toggleable Chat, Tasks and Notes panels («План» gave way to the right panel, 2026-12-06).
+// Routes narrow-screen navigation: Чат · Задачи · Календарь · Заметки («План» gave way to the right panel, 2026-12-06;
+// «Календарь» — owner, 2026-12-19). Icons only: the name is the tooltip and the button's accessible name.
 
 import { has } from './features.js';
 
 export const NAV = [
   { id: 'home', title: 'Чат', feature: 'chat', icon: '<path d="M20 14a3 3 0 0 1-3 3h-6l-5 3v-3a3 3 0 0 1-2-3V7a3 3 0 0 1 3-3h10a3 3 0 0 1 3 3z"/><path d="M8 9h8m-8 4h5"/>' },
   { id: 'tasks', title: 'Задачи', icon: '<rect x="4.5" y="4.5" width="15" height="15" rx="2.5"/><path d="m8.5 12 2.5 2.5 4.5-5"/>' },
+  { id: 'calendar', title: 'Календарь', icon: '<rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 9.5h17M8 3v4M16 3v4"/><path d="M8 13.5h2m4 0h2m-8 3h2"/>' },
   { id: 'notes', title: 'Заметки', icon: '<rect x="5" y="3" width="15" height="18" rx="2"/><path d="M9 3v18M3 7h4m-4 5h4m-4 5h4m5-9h5m-5 4h5"/>' },
 ];
 
@@ -12,16 +14,18 @@ export const NAV = [
 export const navItems = () => NAV.filter((item) => !item.feature || has(item.feature));
 
 // Which section is in front: a panel opened over the centre wins, then the centre's view.
-export function navActive({ mode, drawerOpen = false, drawerMode = null }) {
+// `calendar` — the tasks show the calendar (calwire.js).
+export function navActive({ mode, drawerOpen = false, drawerMode = null, calendar = false }) {
   if (drawerOpen) return { conversations: 'home', tasks: 'tasks', notes: 'notes' }[drawerMode] ?? 'home';
   if (mode === 'notes') return 'notes';
+  if (mode === 'tasks' && calendar) return 'calendar';
   if (mode === 'tasks' || mode === 'now') return 'tasks';
   return 'home';
 }
 
 // deps: { state() → { mode, drawerOpen, drawerMode, card }, waiting() → the queue's count, go(view), openDrawer(mode),
 //   given() → tasks given to me and not answered, closeDrawer(), pressDrawer(mode, current), rightOpen(), closeRight() — the right panel slid out over the centre,
-//   boxMenu(anchor) — the long press on «Задачи» }
+//   boxMenu(anchor) — the long press on «Задачи», openCalendar(again) — «Календарь» (again: it is in front already) }
 export function setupBottomNav(deps) {
   const nav = document.querySelector('#bottom-nav');
   const buttons = new Map();
@@ -46,7 +50,9 @@ export function setupBottomNav(deps) {
     button.type = 'button';
     button.className = 'nav-item';
     button.dataset.nav = item.id;
-    button.innerHTML = `<span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true">${item.icon}</svg><span class="nav-badge" hidden></span></span><span class="nav-label">${item.title}</span>`;
+    button.title = item.title;
+    button.setAttribute('aria-label', item.title);
+    button.innerHTML = `<span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true">${item.icon}</svg><span class="nav-badge" hidden></span></span>`;
     button.onclick = () => { if (held) { held = false; return; } pick(item.id); };
     if (item.id === 'tasks' && deps.boxMenu) holdTab(button);
     nav.append(button);
@@ -65,7 +71,15 @@ export function setupBottomNav(deps) {
     const state = deps.state();
     const active = navActive(state);
     if (deps.rightOpen?.()) { deps.closeRight(); await settled(); } // the right panel gives the screen back first
-    deps.pressDrawer(id === 'home' ? 'conversations' : id, active === 'home' ? 'conversations' : active);
+    if (id === 'calendar') {
+      if (state.drawerOpen) { deps.closeDrawer?.(); await settled(); }
+      await deps.openCalendar?.(active === 'calendar');
+    } else {
+      // Inside a conversation «Чат» goes back to the chats, not to the panel over it; from the calendar «Задачи» opens
+      // their list (null — the section's default).
+      const current = active === 'calendar' || (id === 'home' && state.mode === 'conversations' && !state.drawerOpen) ? null : active;
+      deps.pressDrawer(id === 'home' ? 'conversations' : id, current === 'home' ? 'conversations' : current);
+    }
     update();
     deps.onChange?.(); // switching an open panel changes its top-bar title too
   }

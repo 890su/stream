@@ -30,8 +30,8 @@ const CLOSED = new Set(['done', 'cancelled']);
 // The bar's icons for a task: `mine` — I do it (▶ / ⏸), `hasChat` — it has a conversation to answer in.
 export function barActions(task, { mine = false, hasChat = false } = {}) {
   const reply = hasChat ? [{ id: 'reply', icon: 'chat', label: 'Ответить' }] : [];
-  if (CLOSED.has(task.status)) return [{ id: 'reopen', icon: '↺', label: 'Вернуть' }, ...reply];
-  const finish = task.status === 'review' && task.roles?.controller === 'me' ? { id: 'verify', icon: '✓', label: 'Проверил' } : { id: 'done', icon: '✓', label: 'Готово' };
+  if (CLOSED.has(task.status)) return [{ id: 'reopen', icon: 'undo', label: 'Вернуть' }, ...reply];
+  const finish = task.status === 'review' && task.roles?.controller === 'me' ? { id: 'verify', icon: 'check', label: 'Проверил' } : { id: 'done', icon: 'check', label: 'Готово' };
   const work = !mine ? [] : task.status === 'doing' ? [{ id: 'pause', icon: 'pause', label: 'Пауза' }] : [{ id: 'start', icon: 'bolt', label: 'В работу' }];
   return [finish, ...work, { id: 'when', icon: 'clock', label: 'Когда' }, ...(task.given ? [] : [{ id: 'delegate', icon: 'person', label: 'Поручить' }]), ...reply, { id: 'more', icon: 'more', label: 'Ещё' }];
 }
@@ -132,7 +132,8 @@ export function actionBar(task, ctx) {
   };
   for (const action of barActions(task, ctx)) {
     const node = button(`task-bar-button act-${action.id}`, '', handlers[action.id], action.label);
-    node.append(setIcon(element('span', 'task-bar-icon'), action.icon), element('span', 'task-bar-label', action.label));
+    node.title = action.label; // icons only (owner, 2026-12-19): the name on a hover and for a screen reader
+    node.append(setIcon(element('span', 'task-bar-icon'), action.icon));
     icons.append(node);
   }
   return bar;

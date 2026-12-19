@@ -28,8 +28,9 @@ function element(tag, className, text) {
 }
 
 // `onContact(key)` — open a conversation; `onPerson(id)` — a person's card on the right; `onTasks()` — show the list
-// of the chosen filter; `onNow()` — the dashboard; `onGroups()` — show the chosen group of conversations (the queue).
-export function setupDrawer({ feed, onContact, onTask = () => {}, onPerson = () => {}, onTasks = () => {}, onNow = () => {}, onNotes = () => {}, onGroups = () => {},
+// of the chosen filter; `onTasksHome()` — the section's default list; `onCalendar(again)` — «Календарь» of the wide panel's
+// buttons, `calendarShown()` — it is in front; `onNow()` — the dashboard; `onGroups()` — show the chosen group of conversations (the queue).
+export function setupDrawer({ feed, onContact, onTask = () => {}, onPerson = () => {}, onTasks = () => {}, onTasksHome = null, onCalendar = null, calendarShown = () => false, onNow = () => {}, onNotes = () => {}, onGroups = () => {},
   pinned = () => [], noteGroups = [], notePageSize, onFilterChange, onCreateProject = () => {}, onCreateGoal = () => {}, filterTools = null, section = () => null, onDuplicates, onRemind = null }) {
   const drawer = document.querySelector('#drawer');
   const backdrop = document.querySelector('#drawer-backdrop');
@@ -101,7 +102,7 @@ export function setupDrawer({ feed, onContact, onTask = () => {}, onPerson = () 
   }
   const openDefault = {
     conversations: () => { showGroup('all'); onGroups(); },
-    tasks: () => { viewStore.replace(TODAY_VIEW); onTasks(); },
+    tasks: () => { viewStore.replace(TODAY_VIEW); (onTasksHome ?? onTasks)(); }, // «Сегодня» as a list: the calendar has its own button
     notes: () => { feed.noteFilter('all'); onNotes(); },
   };
   // `current` — the section in front; the bottom bar passes the one it saw before closing «План».
@@ -116,6 +117,9 @@ export function setupDrawer({ feed, onContact, onTask = () => {}, onPerson = () 
   for (const button of drawer.querySelectorAll('.panel-modes [data-panel]')) {
     button.onclick = () => press(button.dataset.panel);
   }
+  // «Календарь» beside the sections (owner, 2026-12-19): the panel shows the tasks' lists, the centre the calendar.
+  const calendarButton = drawer.querySelector('.panel-modes [data-calendar]');
+  if (calendarButton) calendarButton.onclick = async () => { const again = calendarShown(); setMode('tasks'); await onCalendar?.(again); render(); };
   // Typing in a field of the panel on a phone (the contacts search): the field goes up so the keyboard leaves the results in
   // sight (owner, 2026-12-06; panels.css lets the panel reach down to the keyboard). Twice: at once, and when the keyboard is up.
   drawer.addEventListener('focusin', (event) => {
@@ -231,7 +235,9 @@ export function setupDrawer({ feed, onContact, onTask = () => {}, onPerson = () 
 
   function render() {
     for (const [key, node] of Object.entries(bodies)) node.hidden = key !== mode;
-    for (const button of drawer.querySelectorAll('.panel-modes [data-panel]')) button.setAttribute('aria-pressed', String(button.dataset.panel === mode));
+    const calendarOn = calendarShown();
+    for (const button of drawer.querySelectorAll('.panel-modes [data-panel]')) button.setAttribute('aria-pressed', String(button.dataset.panel === mode && !(calendarOn && mode === 'tasks')));
+    drawer.querySelector('.panel-modes [data-calendar]')?.setAttribute('aria-pressed', String(calendarOn));
     const inFeed = feed.mode() === 'feed';
     drawer.setAttribute('aria-label', mode === 'tasks' && inFeed ? 'Фильтры ленты' : TITLES[mode]);
     if (drawer.hidden) return; // drawn when it opens

@@ -1129,11 +1129,17 @@ A press on another section than the one in front opens that section's default in
 section in front keeps its current view (a filtered «Непрочитанные» stays): when the left column is not docked the
 first press slides its panel out and the next one takes it away; a docked column only shows that section's content.
 This applies to narrow windows with a mouse too.
+**«Календарь» and icons only (owner, 2026-12-19).** The sections are «Чат · Задачи · Календарь · Заметки», drawn as icons
+without words: the name is a tooltip and the accessible name. «Календарь» opens «Сегодня» as the calendar, pressed
+again — today; «Задачи» opens «Сегодня» as the list. The bottom bar of a phone is always there — in a chat, a task
+card and a selection too; only the on-screen keyboard covers it while typing (and the full-screen task editor). In a
+chat «Чат» goes back to the chats. Labels go wherever an icon says enough: the task's action bar, a swipe's reveal, the
+calendar's head; the words stay in menus, where the icons are learnt.
 System back closes an overlay panel once; changing its section
 must not stack extra drawer history entries. Opening a row/filter closes the overlay and opens its content.
 
 **The right panel follows the centre (owner, 2026-12-06; `docs/plans/2026-12-06-context-panel-plan.md`).** There is no
-«План» section any more; the bottom navigation is «Чат · Задачи · Заметки». The right panel shows what belongs to the
+«План» section any more; the bottom navigation is «Чат · Задачи · Календарь · Заметки». The right panel shows what belongs to the
 centre: a task list (no task open) — the day plan; an open task — its card (dates and project, the action bar, the
 description, subtasks, project, people, counterparty, recheck, report, foot) while on a wide screen the centre keeps
 only the title with its mark and the conversation; an open chat — its context: the contact and their organizations,
@@ -1208,7 +1214,11 @@ reads like a conversation. On top — the title, the line of dates and the count
 and the cuts «Описание», «Чеклист», «Подробности» (roles of Я / ИИ / Система, how it was made, the report): one open
 at a time, all folded when the conversation is shown (💬). Under them — the conversation with the chosen interlocutor
 (the most recent one at first), all of it in a row — the task's own messages marked, nothing folded (2026-11-24); at the bottom over the input — the
-interlocutors' tiles: the people with roles and the people of the conversations its messages come from. A tap on a
+interlocutors' tiles: the people with roles and the people of the conversations its messages come from. A tile shows
+its roles as icons, no words (owner, 2026-12-19): person — Участник, pen — Постановщик, briefcase — Контрагент, wrench —
+Исполнитель, shield — Ответственный, magnifier — Контролёр, eye — Наблюдатель; the icons open the menu of roles, which
+stays open while roles are switched and holds «Не отвечать» and «Убрать из задачи» (no × on the tile). Someone just
+added through «+» gets that menu at once. A tap on a
 tile chooses whose conversation shows and gets the reply; a tap on the chosen one switches it off — then the card
 shows the task's comments (notes of mine, the AI's, the system's and the task's changes) and the input writes a
 comment there, later other executors too. A comment never joins someone's chat.

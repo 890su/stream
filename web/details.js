@@ -31,7 +31,7 @@ import { isWide, onWideChange } from './layout.js';
 import { holdRender } from './holdrender.js';
 import { dayPlan } from './dayplan.js';
 import { getSetting } from './db.js';
-import { participants } from './participants.js';
+import { participants, openRolesOf } from './participants.js';
 import { participantOptions, setupParticipantPicker } from './participantpicker.js';
 import { joinTask } from './taskjoin.js';
 import { cardChat } from './tasktalk.js';
@@ -142,6 +142,7 @@ export function setupDetails({ feed, composer, notify, doneCards, config, quick,
         const current = feed.task(task.id);
         if (!current || participants(current).some((item) => item.party === party)) return;
         save(task.id, { op: 'update', roles: { members: [...(current.roles?.members ?? []), party] } });
+        openRolesOf(task.id, 'chat', party); // a role is the next thing to say (participants.js)
       },
       onClose() {
         drawTask();

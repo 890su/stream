@@ -64,14 +64,16 @@ export function setupCalendarWire({ quick, details, setView, onHeadChange = () =
       actions: [
         { id: 'cal-prev', label: '‹', wide: true, title: calendar.head().view === 'day' ? 'Предыдущий день' : 'Предыдущая неделя', onClick: () => calendar.go('down') },
         { id: 'cal-next', label: '›', wide: true, title: calendar.head().view === 'day' ? 'Следующий день' : 'Следующая неделя', onClick: () => calendar.go('up') },
-        { id: 'cal-week', label: calendar.head().view === 'day' ? 'Неделя' : 'День', wide: true, onClick: () => calendar.go(calendar.head().view === 'day' ? 'toWeek' : 'toDay') },
+        { id: 'cal-week', label: calendar.head().view === 'day' ? 'Неделя' : 'День', icon: calendar.head().view === 'day' ? 'week' : 'date', wide: true, onClick: () => calendar.go(calendar.head().view === 'day' ? 'toWeek' : 'toDay') },
         // «Запланировано» has its feed too (agendaview.js): «Лента» beside «Список».
         ...(box === 'scheduled' ? [{ id: 'cal-agenda', label: 'Лента', icon: 'week', onClick: () => { box = null; void setView('agenda'); } }] : []),
         { id: 'cal-list', label: 'Список', icon: 'list', onClick: () => switchTo(false) },
-        { id: 'cal-today', label: 'Сегодня', strong: true, onClick: () => calendar.today() },
+        { id: 'cal-today', label: 'Сегодня', icon: 'sun', onClick: () => calendar.today() },
       ],
     }),
+    // Back to today (the bottom bar's «Календарь» pressed again).
+    today: () => calendar?.today(),
     // The list's button to the calendar, for the three boxes.
-    listAction: (listBox) => (hasCalendar(listBox) ? { id: 'cal-open', label: 'Календарь', onClick: () => switchTo(true) } : null),
+    listAction: (listBox) => (hasCalendar(listBox) ? { id: 'cal-open', label: 'Календарь', icon: 'calendar', onClick: () => switchTo(true) } : null),
   };
 }

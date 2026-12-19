@@ -1,7 +1,8 @@
-// «Участники» of the task card (owner's design, 2026-11-19): a cloud of tiles — 👤 · role · | · name · ×. The person
-// icon opens the roles (Участник — no role, shown without a label; Постановщик, Контрагент, Исполнитель, then the
-// rest); a tap on the name switches the participant off and on (an answer from the task does not go to a switched-off
-// one); × takes them out. The directory's counterparty of the task is a tile too (◆ / ⌂). Up to four rows of tiles;
+// «Участники» of the task card (owner's design, 2026-11-19): a cloud of tiles — role icons · name. The icons say the
+// roles without words (owner, 2026-12-19; the words — a tooltip and the menu): 👤 Участник, ✎ Постановщик, 💼 Контрагент,
+// 🔧 Исполнитель, 🛡 Ответственный, 🔍 Контролёр, 👁 Наблюдатель. They open the menu: the roles switched on and off
+// with the menu staying open, «Не отвечать», «Убрать из задачи». A tap on the name switches the participant off and on
+// outside the card (an answer from the task does not go to a switched-off one). The directory's counterparty of the task is a tile too (◆ / ⌂). Up to four rows of tiles;
 // more — the cloud widens and scrolls sideways. «+» without a label adds a participant (as Участник). The same tiles
 // in one sideways line over the tags of an open conversation (`strip`, peoplerow.js): the conversation's task is
 // edited, so a conversation and its task have one set of participants. Pure helpers are tested in node.
@@ -10,6 +11,20 @@ import { delegateOptions } from './taskactions.js';
 import { personForm } from './taskbar.js';
 import { holding } from './holdrender.js';
 import { counterpartyLine } from './counterpartyline.js';
+
+// The roles' drawings (24-px grid, the app's stroke): a person, a pen, a briefcase, a wrench, a shield, a magnifier, an eye.
+export const ROLE_ICONS = {
+  members: '<circle cx="12" cy="8.5" r="3.6"/><path d="M4.8 20a7.2 7.2 0 0 1 14.4 0"/>',
+  author: '<path d="M4 20h4L19 9l-4-4L4 16Z"/><path d="m13.5 6.5 4 4"/>',
+  counterparty: '<rect x="3.5" y="7.5" width="17" height="12" rx="2"/><path d="M9 7.5v-2A1.5 1.5 0 0 1 10.5 4h3A1.5 1.5 0 0 1 15 5.5v2M3.5 12.5h17"/>',
+  executors: '<path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.4-3.4a6 6 0 0 1-7.9 7.9l-6.9 6.9a2.1 2.1 0 0 1-3-3l6.9-6.9a6 6 0 0 1 7.9-7.9Z"/>',
+  responsible: '<path d="M12 21s7.5-3.5 7.5-9.5V5.5L12 3 4.5 5.5v6C4.5 17.5 12 21 12 21Z"/><path d="m9 12 2 2 4-4"/>',
+  controller: '<circle cx="10.5" cy="10.5" r="6"/><path d="m15 15 5 5"/>',
+  watchers: '<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="2.8"/>',
+};
+const svg = (paths) => `<svg viewBox="0 0 24 24" aria-hidden="true">${paths}</svg>`;
+// The tile's icons: one per role (at most three), a plain participant — the person.
+export const roleIcons = (roles) => (roles.length ? roles.slice(0, 3) : ['members']);
 
 export const ROLE_TITLES = { members: 'Участник', author: 'Постановщик', counterparty: 'Контрагент', executors: 'Исполнитель', responsible: 'Ответственный', controller: 'Контролёр', watchers: 'Наблюдатель' };
 const ROLES = ['author', 'counterparty', 'executors', 'responsible', 'controller', 'watchers']; // the menu after «Участник»
@@ -99,31 +114,34 @@ function button(className, text, onClick, label) {
   if (label) node.setAttribute('aria-label', label);
   return node;
 }
-const PERSON = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.5" r="3.6"/><path d="M4.8 20a7.2 7.2 0 0 1 14.4 0"/></svg>';
-
-// A tile: icon (a button), role | (when there is one), name (a button), the channel a message goes through (the card,
-// 2026-11-25: in place of 📣), × — not on a chosen tile of the card.
-function tile({ icon, iconLabel, onIcon, role, name, nameLabel, onName, off = false, onRemove = null, removeLabel, selected = false, selectable = false, channel = null }) {
-  const node = element('span', `person-tile${role ? ' with-role' : ''}${off ? ' off' : ''}${selected ? ' selected' : ''}`);
-  const glyph = button('person-tile-icon', '', onIcon, iconLabel);
-  if (icon) glyph.textContent = icon; else glyph.innerHTML = PERSON;
+// A tile: the role icons (a button, the roles' names its tooltip) or a glyph, the name (a button), the channel a message
+// goes through (the card, 2026-11-25: in place of 📣). Taking out is in the roles' menu (owner, 2026-12-19: × beside a
+// name was hit by chance and had no «Вернуть»).
+function tile({ icon, roles = [], iconLabel, onIcon, name, nameLabel, onName, off = false, selected = false, selectable = false, channel = null }) {
+  const node = element('span', `person-tile${off ? ' off' : ''}${selected ? ' selected' : ''}`);
+  const glyph = button(`person-tile-icon${roles.length > 1 ? ' several' : ''}`, '', onIcon, iconLabel);
+  if (icon) glyph.textContent = icon; else glyph.innerHTML = roleIcons(roles).map((role) => svg(ROLE_ICONS[role])).join('');
+  if (iconLabel) glyph.title = iconLabel;
   node.append(glyph);
   const label = button(selectable ? 'person-tile-body' : 'person-tile-name', selectable ? '' : name, onName, nameLabel);
-  const roleNodes = role ? [element('span', 'person-tile-role', role), element('span', 'person-tile-divider')] : [];
   if (selectable) {
-    label.append(...roleNodes, element('span', 'person-tile-caption', name));
+    label.append(element('span', 'person-tile-caption', name));
     label.setAttribute('aria-pressed', String(selected));
-  } else {
-    node.append(...roleNodes);
-    if (off !== null) label.setAttribute('aria-pressed', String(!off));
-  }
+  } else if (off !== null) label.setAttribute('aria-pressed', String(!off));
   node.append(label);
   if (channel) {
     if (typeof channel === 'string') node.append(element('span', 'person-tile-channel', channel));
     else { const mark = element('span', 'person-tile-channel'); mark.append(channel); node.append(mark); }
   }
-  if (!selected && onRemove) node.append(button('person-tile-remove', '×', onRemove, removeLabel));
   return node;
+}
+
+// A chip of the roles' menu: the role's icon and its name — the menu is where the icons are learnt.
+function roleChip(className, role, onClick) {
+  const chip = button(`${className} role-chip`, '', onClick);
+  chip.innerHTML = svg(ROLE_ICONS[role]);
+  chip.append(element('span', '', ROLE_TITLES[role]));
+  return chip;
 }
 
 // A long press on a tile of the card (its channel, cardpick.js): `onHold()` true — it acted, the tap that ends the press
@@ -163,8 +181,12 @@ function fitRows(cloud, inner) {
   });
 }
 
-// Open menus survive redraws (each change redraws the card): `<task id>|<party>` or `<task id>|+`.
+// Open menus survive redraws (each change redraws the card): `<task id>|<group>|<party>` or `…|+`.
 let openMenu = null;
+// The roles' menu of a participant just added through the card's picker (details.js) opens with the redraw.
+// A redraw may come before the added one does (the change is on its way): the menu waits for them a few seconds.
+let awaitedUntil = 0;
+export const openRolesOf = (taskId, group, party) => { openMenu = `${taskId}|${group}|${party}`; awaitedUntil = Date.now() + 3000; };
 
 // ctx: { views (the task's messages), people, counterparties (the directory), save(change), savePerson, saveCounterparty,
 //   onOpenCounterparty(id), strip (one sideways line, no counterparty question), readOnly(text) — no task: the tiles
@@ -178,6 +200,9 @@ export function participantsBlock(task, ctx) {
   const prefix = `${task.id}|${ctx.menuGroup ?? 'default'}|`;
   const nameOf = ctx.nameOf ?? ((party) => people.find((person) => person.status !== 'deleted' && person.points.includes(party))?.name ?? partyName(party, views));
   const setRoles = (change) => { openMenu = null; holding(menu, false); save({ op: 'update', roles: change }); };
+  // A role switched in the open menu: the menu stays (the redraw brings it back) — several roles in one go.
+  // The held redraw is let through (holdrender.js), `openMenu` brings the menu back with the new roles.
+  const switchRole = (change) => { holding(menu, false); save({ op: 'update', roles: change }); };
   const show = (key, nodes) => {
     openMenu = nodes ? key : null;
     holding(menu, Boolean(nodes));
@@ -189,14 +214,21 @@ export function participantsBlock(task, ctx) {
     const off = (task.muted ?? []).includes(party);
     return button('chip suggest', off ? 'Отвечать ему' : 'Не отвечать ему', () => { show(null); save({ op: 'update', muted: toggleMuted(task, party) }); });
   };
-  const rolesMenu = (party, held) => [element('span', 'picker-section', nameOf(party)), ...(ctx.select && !Object.hasOwn(PARTY_LABELS, party) ? [muteChip(party)] : []),
-    button(`chip ${held.length ? 'suggest' : 'on'}`, ROLE_TITLES.members, () => setRoles(toggleRole(task.roles, party, 'members'))),
+  const removeChip = (party) => button('chip suggest danger', 'Убрать из задачи', () => {
+    show(null);
+    const muted = (task.muted ?? []).includes(party);
+    save({ op: 'update', roles: removeParticipant(task.roles, party), ...(muted ? { muted: toggleMuted(task, party) } : {}) });
+  });
+  const rolesMenu = (party, held) => [element('span', 'picker-section', nameOf(party)),
+    roleChip(`chip ${held.length ? 'suggest' : 'on'}`, 'members', () => switchRole(toggleRole(task.roles, party, 'members'))),
     ...ROLES.map((role) => {
-      const chip = button(`chip ${held.includes(role) ? 'on' : 'suggest'}`, ROLE_TITLES[role], () => setRoles(toggleRole(task.roles, party, role)));
+      const chip = roleChip(`chip ${held.includes(role) ? 'on' : 'suggest'}`, role, () => switchRole(toggleRole(task.roles, party, role)));
       chip.setAttribute('aria-pressed', String(held.includes(role)));
       return chip;
     }),
-    button('chip suggest muted', 'Закрыть', () => show(null))];
+    ...(ctx.select && !Object.hasOwn(PARTY_LABELS, party) ? [muteChip(party)] : []),
+    ...(ctx.readOnly ? [] : [removeChip(party)]),
+    button('chip suggest muted', 'Готово', () => show(null))];
 
   const cloud = element('div', 'people-cloud');
   const inner = element('div', 'people-cloud-inner');
@@ -212,14 +244,13 @@ export function participantsBlock(task, ctx) {
       inner.append(tile({ icon: '✎', iconLabel: name, name, nameLabel: `Лента: ${name}`, off: null, selected: isSelected(party), selectable: true, onIcon: open, onName: open }));
       continue;
     }
-    if (ctx.readOnly) { inner.append(tile({ role: '', name, off: null, iconLabel: name, nameLabel: name, onIcon: () => ctx.readOnly(), onName: () => ctx.readOnly() })); continue; }
+    if (ctx.readOnly) { inner.append(tile({ roles, name, off: null, iconLabel: roleLabel(roles) || ROLE_TITLES.members, nameLabel: name, onIcon: () => ctx.readOnly(), onName: () => ctx.readOnly() })); continue; }
     const selected = isSelected(party);
-    const label = roleLabel(roles);
-    const node = tile({ role: ctx.compactRoles ? '' : label, name, off: muted, selected, selectable: Boolean(ctx.select), channel: ctx.select?.channelOf?.(party) ?? null,
-      iconLabel: label ? `${name}: ${label}. Изменить роли` : `${name}: изменить роли`, onIcon: () => (openMenu === key ? show(null) : show(key, rolesMenu(party, roles))),
+    const label = roleLabel(roles) || ROLE_TITLES.members;
+    const node = tile({ roles, name, off: muted, selected, selectable: Boolean(ctx.select), channel: ctx.select?.channelOf?.(party) ?? null,
+      iconLabel: `${label} — изменить`, onIcon: () => (openMenu === key ? show(null) : show(key, rolesMenu(party, roles))),
       nameLabel: ctx.select ? `${Object.hasOwn(PARTY_LABELS, party) ? 'Лента' : 'Чат'}: ${name}` : muted ? `${name}: отключён, включить` : `${name}: включён, отключить`,
-      onName: ctx.select ? () => { show(null); ctx.select.onSelect(party); } : () => save({ op: 'update', muted: toggleMuted(task, party) }),
-      removeLabel: `Убрать ${name}`, onRemove: () => save({ op: 'update', roles: removeParticipant(task.roles, party), ...(muted ? { muted: toggleMuted(task, party) } : {}) }) });
+      onName: ctx.select ? () => { show(null); ctx.select.onSelect(party); } : () => save({ op: 'update', muted: toggleMuted(task, party) }) });
     if (ctx.select) node.dataset.party = party;
     if (ctx.select?.onHold) holdable(node.querySelector('.person-tile-body'), () => ctx.select.onHold(party));
     inner.append(node);
@@ -230,11 +261,11 @@ export function participantsBlock(task, ctx) {
   const directory = { people, counterparties: ctx.counterparties ?? [], save, savePerson: ctx.savePerson, saveCounterparty: ctx.saveCounterparty, onOpen: ctx.onOpenCounterparty };
   if (counterparty) {
     const key = prefix + 'counterparty';
-    const change = () => [counterpartyLine(task, { ...directory, picking: true }), button('chip suggest muted', 'Закрыть', () => show(null))];
-    inner.append(tile({ icon: counterparty.kind === 'address' ? '⌂' : '◆', iconLabel: 'Сменить контрагента', role: 'Контрагент',
+    const change = () => [counterpartyLine(task, { ...directory, picking: true }),
+      button('chip suggest danger', 'Убрать контрагента', () => { show(null); save({ op: 'update', counterparty: null }); }), button('chip suggest muted', 'Закрыть', () => show(null))];
+    inner.append(tile({ icon: counterparty.kind === 'address' ? '⌂' : '◆', iconLabel: 'Контрагент — сменить',
       onIcon: () => (openMenu === key ? show(null) : show(key, change())), off: null,
-      name: `${counterparty.title}${counterparty.status === 'archived' ? ' (в архиве)' : ''}`, nameLabel: 'Карточка контрагента', onName: () => ctx.onOpenCounterparty?.(counterparty.id),
-      removeLabel: 'Убрать контрагента', onRemove: () => save({ op: 'update', counterparty: null }) }));
+      name: `${counterparty.title}${counterparty.status === 'archived' ? ' (в архиве)' : ''}`, nameLabel: 'Карточка контрагента', onName: () => ctx.onOpenCounterparty?.(counterparty.id) }));
   }
 
   // «+»: me, the people of the task's conversations, the directory, «Другой…» — added as Участник.
@@ -244,7 +275,8 @@ export function participantsBlock(task, ctx) {
     const candidates = [{ party: 'me', name: 'Я' }, ...delegateOptions(views),
       ...people.filter((person) => person.status !== 'deleted' && person.points.length).map((person) => ({ party: person.points[0], name: person.name }))]
       .filter((item, index, list) => !known.has(item.party) && list.findIndex((other) => other.party === item.party) === index).slice(0, 12);
-    const add = (party) => setRoles({ members: [...new Set([...(task.roles?.members ?? []), party])] });
+    // The one added gets their roles' menu at once: a role is the next thing to say (owner, 2026-12-19).
+    const add = (party) => { setRoles({ members: [...new Set([...(task.roles?.members ?? []), party])] }); openMenu = prefix + party; awaitedUntil = Date.now() + 3000; };
     return [element('span', 'picker-section', 'Добавить'), ...candidates.map(({ party, name }) => button('chip suggest', name, () => add(party))),
       button('chip suggest', 'Другой…', () => show(addKey, [personForm(add)])),
       button('chip suggest muted', 'Закрыть', () => show(null))];
@@ -269,9 +301,10 @@ export function participantsBlock(task, ctx) {
   else if (openMenu?.startsWith(prefix)) {
     const party = openMenu.slice(prefix.length);
     const found = ordered.find((item) => item.party === party && !item.notes);
-    if (party === 'counterparty' && counterparty) show(openMenu, [counterpartyLine(task, { ...directory, picking: true }), button('chip suggest muted', 'Закрыть', () => show(null))]);
+    if (party === 'counterparty' && counterparty) show(openMenu, [counterpartyLine(task, { ...directory, picking: true }),
+      button('chip suggest danger', 'Убрать контрагента', () => { show(null); save({ op: 'update', counterparty: null }); }), button('chip suggest muted', 'Закрыть', () => show(null))]);
     else if (found) show(openMenu, rolesMenu(party, found.roles));
-    else openMenu = null;
+    else if (Date.now() > awaitedUntil) openMenu = null;
   }
   if (!ctx.strip) fitRows(cloud, inner);
   return box;
