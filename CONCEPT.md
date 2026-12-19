@@ -1040,6 +1040,10 @@ screens and the five stages: `docs/plans/2026-12-14-tasks-app-design.md`.
 - **Comments** of a shared task are seen by its people unless «Только мне» is chosen; everything written before stays private.
 - **Notifications** (Web Push) come to a closed app: given, answered, shown for checking, returned, a comment, a new term. In the quiet
   hours they wait for the morning. They name the person and the task, never the client.
+- **New messages** (owner, 2026-12-19): the owner's own private chats ring through the same Web Push — the person and channel, the
+  start of the text, one notice per chat; again after 1, 3, 7, 15 and 30 minutes while the chat stays unread (read, archived, put off or
+  answered here or on any device stops it). Groups, letters and history a channel reads back do not ring; a repeat in the quiet hours is
+  skipped. The app's icon carries the count of chats with unread messages. Stream becomes the one place that rings.
 - **Privacy.** The owner does not see personal tasks in Stream; the app says plainly that the data lie on the owner's server. A person
   downloads or deletes their data by themselves, even after the access is closed.
 

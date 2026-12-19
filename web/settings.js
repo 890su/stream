@@ -126,6 +126,7 @@ export async function registerWorker(feed, composer, notify) {
   });
   navigator.serviceWorker.addEventListener('message', (event) => {
     if (event.data?.task) window.dispatchEvent(new CustomEvent('open-task', { detail: event.data.task })); // a pressed notification (sw.js)
+    if (event.data?.chat) window.dispatchEvent(new CustomEvent('open-chat', { detail: event.data.chat }));
     synchronize().catch((error) => notify(error.message)).finally(() => feed.render({ bottom: true }));
   });
   // A failed registration must not stop the outbox: queued entries still sync while the page is open.

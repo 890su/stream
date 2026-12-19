@@ -1,6 +1,7 @@
 // «Уведомления» in «Настройки» of both apps (CONCEPT.md §2.16): this device allows them by a press, the quiet hours are the person's, on all
 // their devices. The service worker shows what comes (sw.js), a press on it opens the task.
 import { callApi } from './join.js';
+import { has } from './features.js';
 
 const element = (tag, className, text) => Object.assign(document.createElement(tag), { className: className ?? '', ...(text !== undefined ? { textContent: text } : {}) });
 const button = (className, text, onClick) => { const node = element('button', className, text); node.type = 'button'; node.onclick = onClick; return node; };
@@ -37,7 +38,8 @@ export async function pushNodes({ notify, redraw }) {
   const current = supported ? await subscription().catch(() => null) : null;
   const way = pushWay({ supported, permission: supported ? Notification.permission : null, subscribed: Boolean(current) && sameKey(current, server.key), ios, standalone: matchMedia('(display-mode: standalone)').matches || navigator.standalone === true });
   const act = (run, done) => async () => { try { await run(); if (done) notify(done); redraw(); } catch (error) { notify(error.message); } };
-  const nodes = [element('p', 'hint', { on: 'На этом устройстве включены: напоминания, поручения, ответы, комментарии и проверка.', off: 'Поручения, ответы и комментарии придут, даже когда приложение закрыто.',
+  const chats = has('chat') ? 'новые сообщения личных чатов, ' : ''; // src/push/chatnotices.ts
+  const nodes = [element('p', 'hint', { on: `На этом устройстве включены: ${chats}напоминания, поручения, ответы, комментарии и проверка.`, off: `${chats ? 'Новые сообщения, п' : 'П'}оручения, ответы и комментарии придут, даже когда приложение закрыто.`,
     denied: 'Браузер запретил уведомления. Разрешите их в настройках сайта и откройте этот экран снова.', install: 'На iPhone уведомления работают в приложении на главном экране: «Поделиться» → «На экран „Домой“».', none: 'Этот браузер не умеет показывать уведомления.' }[way])];
   if (way === 'off') nodes.push(button('primary', 'Включить уведомления', act(() => turnOn(server.key), 'Уведомления включены')));
   if (way === 'on') nodes.push(button('link-button', 'Выключить на этом устройстве', act(async () => { await callApi('/api/push', 'POST', { remove: current.endpoint }); await current.unsubscribe(); }, 'Уведомления выключены')));

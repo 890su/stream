@@ -5,9 +5,10 @@ import type { Space, Spaces } from '../people/spaces.ts';
 import { PushStore } from '../push/store.ts';
 import { Pusher, pushKeys } from '../push/pusher.ts';
 import { Reminders } from '../push/reminders.ts';
+import { ChatNotices } from '../push/chatnotices.ts';
 import { ShareHub } from './hub.ts';
 
-export interface Share { hub: ShareHub; pusher: Pusher; reminders: Reminders; owner: string }
+export interface Share { hub: ShareHub; pusher: Pusher; reminders: Reminders; chats: ChatNotices; owner: string }
 
 // `send` — a fake push service in tests.
 export function createShare({ access, spaces, url, owner, dataDir, send }: { access: AccessStore; spaces: Spaces; url: string; owner: Space; dataDir: string; send?: ConstructorParameters<typeof Pusher>[0]['send'] }): Share {
@@ -33,5 +34,8 @@ export function createShare({ access, spaces, url, owner, dataDir, send }: { acc
   const reminders = new Reminders({ store: pusher.store, space: (user) => (user === me ? owner : access.get(user) ? spaces.of(user) : null), task: (user, id) => hub.taskOf(user, id), tell: (notice) => pusher.tell(notice),
     users: () => [me, ...access.list().filter((person) => person.state === 'active').map((person) => person.id)] });
   reminders.start();
-  return { hub, pusher, reminders, owner: me };
+  // New messages of the owner's private chats (the people's apps have no chats).
+  const chats = new ChatNotices({ store: owner.store, live: owner.live, quiet: () => pusher.store.quiet(me), send: (notice) => pusher.tell({ to: me, ...notice }) });
+  chats.start();
+  return { hub, pusher, reminders, chats, owner: me };
 }

@@ -49,11 +49,11 @@ export class Pusher {
   start(): void { this.#timer ??= setInterval(() => void this.flush(), TICK_MS).unref(); void this.flush(); }
   stop(): void { clearInterval(this.#timer); this.#timer = undefined; }
 
-  tell({ to, title, body, task, tag = task, urgent = false }: Notice): void {
+  tell({ to, title, body, task, chat, badge, tag = task, urgent = false }: Notice): void {
     const now = this.#now();
     const due = now + (urgent ? 0 : quietLeft(this.#store.quiet(to), now));
     // One task — one notification on the screen: the newer takes the place of the older.
-    for (const { id } of this.#store.of(to)) this.#store.add(id, JSON.stringify({ title, body, tag, task }), due);
+    for (const { id } of this.#store.of(to)) this.#store.add(id, JSON.stringify({ title, body, tag, task, chat, badge }), due);
     if (due <= now) void this.flush();
   }
 

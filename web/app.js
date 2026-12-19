@@ -1,5 +1,6 @@
 // Wires the Stream workspace, contextual composer, editor and connected sources.
 import { setupExpandedEditor } from './expandededitor.js';
+import { updateAppBadge } from './appbadge.js';
 import { taskFromView } from './composercontext.js';
 // Stream PWA entry point: wires the centre (the conversation queue, a conversation, the dashboard, a list of Задачи,
 // the Лента from ⋮), the
@@ -380,7 +381,7 @@ async function main() {
       openProject: (id) => feedRef.setProject(id),
       leave: () => { feedRef.setProject(null); drawer?.render(); },
     },
-    taskCard: (task) => (details?.current()?.id === task.id ? null : doneCards?.card(task)), onRender: () => { details?.render(); works?.render(); bulk?.repaint(); drawer?.render(); chatView?.sync(); composerRef?.refreshTags(); viewSwitch?.update(); } });
+    taskCard: (task) => (details?.current()?.id === task.id ? null : doneCards?.card(task)), onRender: () => { details?.render(); works?.render(); bulk?.repaint(); drawer?.render(); chatView?.sync(); composerRef?.refreshTags(); viewSwitch?.update(); updateAppBadge({ chats: feed.chatList(), byKey: feed.chatByKey }); } });
   feedRef = feed;
   // A change of a task someone gave me goes without what only they change; my own task handed on by hand leaves its holder (given.js).
   const prepare = (entry) => {
@@ -609,6 +610,8 @@ async function main() {
   void renewPush();
   void tellZone();
   window.addEventListener('open-task', (event) => void refreshShared().then(() => feed.render()).then(() => { if (feed.task(event.detail)) details.openTask(event.detail); }));
+  // A pressed notice of a new message (src/push/chatnotices.ts): its chat.
+  window.addEventListener('open-chat', (event) => void goView?.('conversations', event.detail));
   await refreshShared();
   await feed.refresh();
   composer.refreshTags(); // frequent tags are known once the feed is loaded
@@ -642,6 +645,8 @@ async function main() {
   if (params.has('add') || params.has('list')) { const clean = new URL(location.href); clean.searchParams.delete('add'); clean.searchParams.delete('list'); history.replaceState(history.state, '', clean); }
   const opened = params.get('task'); // a notification pressed while the app was closed (sw.js)
   if (opened) { if (feed.task(opened)) details.openTask(opened); const clean = new URL(location.href); clean.searchParams.delete('task'); history.replaceState(history.state, '', clean); }
+  const chat = params.get('chat'); // the same for a message's notice
+  if (chat) { const clean = new URL(location.href); clean.searchParams.delete('chat'); history.replaceState(history.state, '', clean); await goView?.('conversations', chat); }
   if (mode === 'photo') { composer.openAttach(); notify('Выберите «Камера» или «Галерея»'); }
   navigator.storage?.persist?.().catch(() => {});
 }

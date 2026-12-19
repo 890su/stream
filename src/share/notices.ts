@@ -3,7 +3,8 @@
 import { dueDayOf } from '../tasks/zones.ts';
 
 // `tag` — what it replaces on the screen (the task's own by default); `urgent` — the person chose its time: it does not wait for the morning.
-export interface Notice { to: string; title: string; body: string; task: string; tag?: string; urgent?: boolean }
+// `chat` — a conversation's key instead of a task (src/push/chatnotices.ts); `badge` — the count on the app's icon.
+export interface Notice { to: string; title: string; body: string; task?: string; chat?: string; badge?: number; tag?: string; urgent?: boolean }
 type Any = Record<string, any>;
 type NameOf = (user: string) => string;
 const short = (text: string, size = 140) => (text.length > size ? `${text.slice(0, size - 1)}…` : text);

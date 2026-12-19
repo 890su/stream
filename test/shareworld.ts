@@ -76,6 +76,7 @@ export async function shareWorld() {
   return { dir, store, live, access, spaces, share, owner, person, give, told,
     async stop() {
       share.reminders.stop();
+      share.chats.stop();
       share.pusher.stop();
       for (const server of [app, main]) { server.closeAllConnections(); await new Promise<void>((resolve) => server.close(() => resolve())); }
       spaces.close(); access.close(); share.pusher.store.close(); store.close(); rmSync(dir, { recursive: true, force: true });
