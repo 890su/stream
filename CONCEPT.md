@@ -1747,10 +1747,11 @@ say so honestly show it; nothing is guessed from silence.
   within the last `user.receipt_days` (`registry/telegram.json`); an older message gets none. One event per message
   and state (`receipt|<message>|<state>`): a repeat writes nothing, and «доставлено» after «прочитано» is not written.
 - **Never a message.** A receipt is not shown in the feed, does not touch the queue, the triage, unread counts or
-  «Отвечено»; it only changes the line under the owner's own bubble.
-- **Under the bubble.** A reply from the feed: «✓ в Telegram» (sent) → «✓✓ доставлено в WhatsApp» → «✓✓ прочитано в
-  Telegram» (accented). A message the owner wrote on the phone shows the line only once a receipt came. The newest
-  state wins (read over delivered); the time it came is the line's hint.
+  «Отвечено»; it only changes the mark by the time of the owner's own bubble.
+- **The mark by the time** (owner, 2026-12-19; before — a line under the bubble): ✓ sent → ✓✓ delivered → ✓✓ read (the
+  messengers' blue); ◷ while it waits, a red mark when it was not sent. The newest state wins (read over delivered); the
+  words and the time it came are the mark's hint («Прочитано в Telegram, 19 дек., 18:16»). Under the bubble stays only
+  what needs the owner: not sent with «Повторить», waits for the phone, the SMS countdown, a scheduled time.
 - The session still never marks anything read itself (§8.2.1): receipts are only read, never sent.
 
 ### 8.5 E-mail as a channel (2026-12-06)

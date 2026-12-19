@@ -15,7 +15,7 @@ import { project } from '../web/projection.js';
 // @ts-expect-error Browser modules are deliberately buildless JavaScript.
 import { conversationOf } from '../web/conversations.js';
 // @ts-expect-error Browser modules are deliberately buildless JavaScript.
-import { receiptText, receiptHint } from '../web/receipts.js';
+import { receiptText, receiptHint, tickOf } from '../web/receipts.js';
 import type { JournalEvent } from '../src/contracts/validate.ts';
 
 // Delivered / read receipts of the owner's messages (CONCEPT.md §8.4) on a fake TDLib and a fake WhatsApp socket.
@@ -195,4 +195,20 @@ test('the line: ✓✓ доставлено / прочитано, with the chann
   assert.equal(receiptText({ state: 'read' }, '✓ отправлено SMS'), '✓✓ прочитано');
   assert.equal(receiptText({ state: 'seen' }), '');
   assert.match(receiptHint({ state: 'read', at: at(5) }), /^Прочитано /);
+});
+
+test('sent, delivered and read sit on the mark by the time; waiting and failure too', () => {
+  const sent = { delivery: { status: 'done' } };
+  assert.deepEqual(tickOf(sent, { sent: '✓ в Telegram' }), { icon: 'check', cls: '', label: 'Отправлено в Telegram' });
+  assert.equal(tickOf({ ...sent, receipt: { state: 'delivered' } }, { sent: '✓ в WhatsApp' }).label, 'Доставлено в WhatsApp');
+  const read = tickOf({ ...sent, receipt: { state: 'read', at: '2026-12-19T17:16:00Z' } }, { sent: '✓ в Telegram' });
+  assert.deepEqual([read.icon, read.cls], ['double', 'tick-read']);
+  assert.match(read.label, /^Прочитано в Telegram, /);
+  assert.equal(tickOf({ ...sent, receipt: { state: 'read' } }, { sent: '✓ отправлено SMS' }).label, 'Прочитано по SMS');
+  assert.equal(tickOf({ receipt: { state: 'read' } }).icon, 'double', 'written on the phone: the receipt alone');
+  assert.equal(tickOf({ delivery: { status: 'approved' } }).icon, 'clock');
+  assert.equal(tickOf({ delivery: { status: 'failed' } }).cls, 'tick-failed');
+  assert.equal(tickOf({ pending: true }).label, 'В очереди');
+  assert.equal(tickOf({}, { queued: { error: 'x' } }).cls, 'tick-failed');
+  assert.deepEqual(tickOf({}), { icon: 'check', cls: '', label: 'Принято' });
 });

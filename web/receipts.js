@@ -1,4 +1,4 @@
-// Delivered / read under the owner's own bubbles (CONCEPT.md §8.4): ✓ sent (the reply's delivery line, tgbubble.js),
+// Delivered / read of the owner's own messages (CONCEPT.md §8.4), since 2026-12-19 on the mark by the time (`tickOf`): ✓ sent,
 // ✓✓ доставлено, ✓✓ прочитано (accented). The receipt comes from projection.js (`view.receipt`); text is pure and
 // tested in node, the line builds DOM through textContent only.
 
@@ -26,10 +26,20 @@ export function applyReceipt(line, receipt, sentText = '') {
   return line;
 }
 
-// A message the owner wrote on the phone has no delivery line: one appears once a receipt came.
-export function receiptLine(view) {
-  if (!view.receipt) return null;
-  const line = document.createElement('div');
-  line.className = 'tg-delivery';
-  return applyReceipt(line, view.receipt);
+// The mark right of a message's time (owner, 2026-12-19: no line under the message any more): ✓ sent, ✓✓ delivered, ✓✓ accented read;
+// ◷ waits, ⓘ not sent. `sent` — the delivery's words («✓ в Telegram») for the hint. { icon, cls, label }.
+export function tickOf(view, { queued = null, sent = '' } = {}) {
+  const where = String(sent).replace(/^✓\s*/, '').trim();
+  const channel = where.startsWith('в ') ? ` ${where}` : where.endsWith('SMS') ? ' по SMS' : where.endsWith('письмом') ? ' письмом' : '';
+  const when = (at) => (at ? `, ${timeOf.format(new Date(at))}` : '');
+  if (queued?.error) return { icon: 'alert', cls: 'tick-failed', label: 'Не отправлено' };
+  if (queued || view.pending) return { icon: 'clock', cls: '', label: 'В очереди' };
+  const status = view.delivery?.status;
+  if (status === 'failed') return { icon: 'alert', cls: 'tick-failed', label: 'Не отправлено' };
+  if (status === 'rejected') return { icon: 'alert', cls: '', label: 'Отменено' };
+  if (status && status !== 'done') return { icon: 'clock', cls: '', label: 'Отправляется' };
+  if (view.receipt?.state === 'read') return { icon: 'double', cls: 'tick-read', label: `Прочитано${channel}${when(view.receipt.at)}` };
+  if (view.receipt?.state === 'delivered') return { icon: 'double', cls: '', label: `Доставлено${channel}${when(view.receipt.at)}` };
+  if (status === 'done') return { icon: 'check', cls: '', label: `Отправлено${channel}` };
+  return { icon: 'check', cls: '', label: 'Принято' };
 }

@@ -9,13 +9,14 @@ import { snippet } from './projection.js';
 import { isNote, reminderOf } from './notes.js';
 import { icon } from './icons.js';
 import { phoneBlock, isPhoneEvent } from './phonebubble.js';
-import { messengerBlock, deliveryLine, isMessenger } from './tgbubble.js';
-import { receiptLine } from './receipts.js';
+import { messengerBlock, deliveryLine, deliveryText, isMessenger } from './tgbubble.js';
+import { tickOf } from './receipts.js';
 
 // Static, trusted icon markup. User content is only ever set through textContent.
 const ICONS = {
   clock: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor"/><path d="M12 7.5V12l3 2"/></svg>',
   check: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>',
+  double: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m2 12.5 4.5 4.5L16 7.5M10.5 15.5 12 17l9.5-9.5"/></svg>',
   alert: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor"/><path d="M12 7.5v5.5M12 16.5v.2"/></svg>',
   play: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5-11-6.5Z"/></svg>',
   pause: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/></svg>',
@@ -81,13 +82,14 @@ function meta(view, queued, extraClass = '', hasHistory = false) {
   }
   const time = element('time', '', clock.format(new Date(event.ts)));
   time.dateTime = event.ts;
-  const status = element('span');
-  const waiting = queued || view.pending;
-  const state = queued?.error ? 'alert' : waiting ? 'clock' : 'check';
-  status.innerHTML = ICONS[state];
+  // Sent, delivered, read — on this one mark (receipts.js tickOf); the words in its hint.
+  const tick = tickOf(view, { queued, sent: view.delivery ? deliveryText(view.delivery) : '' });
+  const status = element('span', `tick ${tick.cls}`.trim());
+  status.innerHTML = ICONS[tick.icon];
   status.setAttribute('role', 'img');
-  status.setAttribute('aria-label', queued?.error ? 'Не отправлено' : waiting ? 'В очереди' : 'Принято');
-  if (queued?.error) box.classList.add('error');
+  status.setAttribute('aria-label', tick.label);
+  status.title = tick.label;
+  if (tick.cls === 'tick-failed') box.classList.add('error');
   box.append(time, status);
   return box;
 }
@@ -275,8 +277,8 @@ export function createBubble(view, queued, { load, notify, jump, chain, limits, 
   if (isMessenger(event)) bubble.append(messengerBlock(view));
   appendContent(bubble, view, { load, notify, media, photos, limits });
   const onlyPhoto = photos.length && !view.text && !payload.url && !view.tags.length && !view.replyTo && !chain;
-  if (view.delivery) bubble.append(deliveryLine(view));
-  else if (view.receipt) bubble.append(receiptLine(view)); // a message written on the phone
+  // Under the message only what needs the owner (not sent, waits, a countdown, a scheduled time); sent / delivered / read — the mark.
+  if (view.delivery && view.delivery.status !== 'done') bubble.append(deliveryLine(view));
   if (view.question) bubble.append(questionBlock(view));
   if (next) bubble.dataset.next = next;
   bubble.append(meta(view, queued, onlyPhoto ? 'photo-meta' : '', Boolean(view.edited || view.replyTo || view.replies || chain)));

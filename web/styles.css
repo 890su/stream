@@ -104,6 +104,11 @@ svg .fill, svg circle:only-child { fill: currentColor; stroke: none; }
 }
 .meta svg { width: 15px; height: 15px; }
 .meta.error { color: var(--danger); }
+.meta .tick { display: inline-flex; } /* sent ✓, delivered ✓✓, read ✓✓ accented (receipts.js tickOf) */
+.meta .tick-read { color: #1d8fe1; } /* read: the messengers' blue, apart from the grey of the time */
+@media (prefers-color-scheme: dark) { .meta .tick-read { color: #53bdeb; } }
+:root[data-theme="dark"] .meta .tick-read { color: #53bdeb; }
+:root[data-theme="light"] .meta .tick-read { color: #1d8fe1; }
 .photo-meta { position: absolute; right: 8px; bottom: 7px; margin: 0; float: none; background: rgba(0, 0, 0, .4); color: #fff; padding: 1px 6px; border-radius: 10px; top: auto; }
 .bubble.has-text .photo-meta, .bubble.has-tags .photo-meta { position: static; background: none; color: var(--bubble-meta); float: right; margin: 6px 4px 0 10px; }
 .error-text { color: var(--danger); font-size: var(--fs-sm); margin-top: 4px; }
