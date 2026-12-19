@@ -4,6 +4,13 @@
 .bubble { touch-action: pan-y; }
 .bubble:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 @media (hover: none) { .bubble { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; } .more { display: none; } }
+/* A part of a message (textselect.js): the text of the message in selection mode takes the phone's own handles; the bar over it. */
+.bubble.text-select .text, .bubble.text-select .rich-document, .note-card.text-select .note-copy { -webkit-user-select: text; user-select: text; -webkit-touch-callout: default; }
+.text-select-bar { position: fixed; left: 0; top: 0; z-index: 40; display: flex; gap: 2px; padding: 4px; border-radius: 12px; background: var(--panel);
+  box-shadow: var(--shadow); border: 1px solid var(--line, rgba(127, 127, 127, .25)); }
+.text-select-bar[hidden] { display: none; }
+.text-select-bar button { border: 0; background: none; color: var(--text); font: inherit; font-size: var(--fs-sm, 14px); padding: 8px 10px; border-radius: 8px; cursor: pointer; white-space: nowrap; }
+.text-select-bar button:hover, .text-select-bar button:focus-visible { background: var(--chip, rgba(127, 127, 127, .15)); }
 .more {
   position: absolute; left: -44px; top: 50%; transform: translateY(-50%); width: 36px; height: 36px; border-radius: 50%;
   display: grid; place-items: center; background: var(--pill); color: var(--pill-text); opacity: 0; transition: opacity .12s ease-out;

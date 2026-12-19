@@ -276,6 +276,7 @@ the device (`web/projection.js`, `web/taskfold.js`, `web/conversations.js`) — 
 | `given.js` | pure: what I may change in a given task, the change of «Поручить», who sees a comment |
 | `givesheet.js` | the windows «Поручить» (what will be seen) and «Отказаться» |
 | `sharedblock.js` | the top of a shared task's page: who, answer, «Принять», «Забрать», «Принять работу»; who sees a comment |
+| `textselect.js` | a part of a message: a second long press on a message with its menu open selects the word under the finger (pure `wordAt`), the phone's handles move it; with a mouse — any selection in one message; the bar «Копировать · Переслать · Цитировать · Всё · ✕» (quote — `composer.reply(view, quote)`) |
 | `linkify.js` | links in message text: addresses (http, www, a bare domain of a known zone), mail, phones (9–15 digits that look like one), Telegram @nicks (pure `linkParts`; `linkify`) — bubbles, notes, rich messages |
 | `appbadge.js` | the count of chats with unread messages on the app's icon (`setAppBadge`); takes away the notices of chats read since (pure `readNotices`) |
 | `push.js` | «Уведомления» in «Настройки»: allow on this device, quiet hours |

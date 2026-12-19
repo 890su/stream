@@ -356,7 +356,17 @@ export function setupComposer(config, { prepare = (entry) => entry, commentTo = 
     recipientLookups: recipients.lookups,
     // A reply to a messenger message chooses its chat as the recipient; another can be chosen in the link window.
     choose: (chat) => recipients.choose(chat), // a recipient chosen from outside (the long-press list)
-    reply: (view) => { setMode({ type: 'reply', view }); const chat = chatOf(view.event); if (chat) recipients.choose(chat); },
+    // `quote` — a part of the message chosen by a second long press (textselect.js): it heads the answer «…» and stands over the input.
+    reply: (view, quote = '') => {
+      setMode({ type: 'reply', view });
+      const chat = chatOf(view.event); if (chat) recipients.choose(chat);
+      if (!quote) return;
+      $('#context-snippet').textContent = `«${quote}»`;
+      text.value = `«${quote}»\n${text.value.trim()}`; autosize(); updateAction();
+      text.focus(); // the caret after the quote, where the answer goes
+      const end = document.createRange(); end.selectNodeContents(text); end.collapse(false);
+      const selection = window.getSelection(); selection.removeAllRanges(); selection.addRange(end);
+    },
     chat: (chat) => { chatDefault = chat; recipients.reset(chat); },
     // Two or more chats: one message to each as a broadcast; none or one — back to the single recipient.
     chooseMany: (chats) => { many = chats.length > 1 ? [...chats] : []; updateAction(); paintPlaceholder(); },

@@ -20,7 +20,8 @@ export function messageActionOps(view, { hasNext = false, chat = false } = {}) {
     ...(isNote(view) ? ['note-open'] : []), 'quick-task', 'copy', ...(hasNext ? ['unlink-next'] : []), ...(chat ? ['select'] : []), 'delete'];
 }
 
-export function setupActions({ list, getView, onAction }) {
+// `textSelect` — a second long press on the message whose menu is open selects its text (textselect.js).
+export function setupActions({ list, getView, onAction, textSelect = null }) {
   const layer = document.querySelector('#action-layer');
   const panel = document.querySelector('#action-panel');
   let selected; // the bubble the panel belongs to
@@ -94,13 +95,16 @@ export function setupActions({ list, getView, onAction }) {
     fingerDown = event.pointerType !== 'mouse';
     const bubble = bubbleOf(event.target);
     if (!bubble || event.pointerType === 'mouse') return;
+    if (textSelect?.active(bubble)) return; // the phone's own selection moves now
     // Touch hit testing can target the sender button even on the first text line.
     if (isControl(event.target) && !(inThread(bubble) && event.target.closest('[data-chat-open]'))) return;
-    gesture = { x: event.clientX, y: event.clientY,
+    const [x, y] = [event.clientX, event.clientY];
+    gesture = { x, y,
       timer: setTimeout(() => {
         gesture = undefined;
         if (!bubble.isConnected) return;
         swallowNextClick();
+        if (textSelect && selected === bubble) { close(); textSelect.begin(bubble, x, y); return; }
         if (inThread(bubble) && !selecting()) { open(bubble); return; }
         const view = viewOf(bubble);
         if (view) { navigator.vibrate?.(15); onAction(selecting() ? 'toggle' : 'select', view); }
@@ -115,6 +119,7 @@ export function setupActions({ list, getView, onAction }) {
   list.addEventListener('pointercancel', end);
   list.addEventListener('click', (event) => {
     if (suppressClick) { event.preventDefault(); event.stopPropagation(); return; }
+    if (textSelect?.active(bubbleOf(event.target))) return; // a tap in the text being selected
     if (selecting() && event.target.closest('[data-chat-open]')) {
       const target = viewOf(bubbleOf(event.target));
       if (target) { event.preventDefault(); event.stopPropagation(); onAction('toggle', target); return; }
@@ -147,7 +152,7 @@ export function setupActions({ list, getView, onAction }) {
   }, true);
   list.addEventListener('contextmenu', (event) => {
     const bubble = bubbleOf(event.target);
-    if (!bubble) return;
+    if (!bubble || textSelect?.active(bubble)) return; // the phone's own selection menu may come
     event.preventDefault();
     if (lastPointer !== 'mouse') return; // touch uses the hold timer
     if (selected !== bubble) open(bubble);

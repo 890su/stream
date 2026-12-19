@@ -1,6 +1,7 @@
 // Wires the Stream workspace, contextual composer, editor and connected sources.
 import { setupExpandedEditor } from './expandededitor.js';
 import { updateAppBadge } from './appbadge.js';
+import { setupTextSelect } from './textselect.js';
 import { taskFromView } from './composercontext.js';
 // Stream PWA entry point: wires the centre (the conversation queue, a conversation, the dashboard, a list of Задачи,
 // the Лента from ⋮), the
@@ -279,9 +280,17 @@ function setupMessageActions(feed, composer, config, openNote) {
         return true;
       } });
   };
+  // A part of a message (textselect.js): copied, forwarded or quoted in a reply.
+  const textSelect = setupTextSelect({
+    getView: (id) => feed.view(id),
+    onCopy: async (text) => { try { await navigator.clipboard.writeText(text); notify('Скопировано'); } catch { notify('Не удалось скопировать: браузер не дал доступ к буферу обмена'); } },
+    onForward: (view, text) => forward([{ ...view, text, richText: null }]),
+    onQuote: (view, text) => { if (details?.taskOpen()) details.replyIn(view); composer.reply(view, text); },
+  });
   setupActions({
     list: document.body, // the centre and the details panel share the same message actions
     getView: (id) => feed.view(id),
+    textSelect,
     onAction: async (op, view) => {
       if (op === 'reply') { if (details?.taskOpen()) details.replyIn(view); else composer.reply(view); } // in a task card the tile follows
       else if (op === 'task') details.createFrom(view);
