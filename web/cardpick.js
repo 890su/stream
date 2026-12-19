@@ -12,8 +12,9 @@ import { makeCorrection } from './shared.js';
 import { openRecipientSheet } from './recipientsheet.js';
 
 // `conversations()` — the feed's; `taskId()` — the open card's task; `redraw()` — draws the card now; `showTalk()` —
-// draws it with the cuts folded and the newest messages in view.
-export function setupCardTalk({ composer, notify, conversations, taskId, redraw, showTalk }) {
+// draws it with the cuts folded and the newest messages in view; `onComments()` — the card's «Процесс», where a comment is
+// written (owner, 2026-12-19: the «Комментарии» tile is gone).
+export function setupCardTalk({ composer, notify, conversations, taskId, redraw, showTalk, onComments = () => {} }) {
   let state = null; // the talk of the open card; null — no card
   let drawn = null; // what the last draw returned (taskdetails.js): { talk, chats, chatOf, parties, name, conversation, comments }
   let replyKey; // the single chat put into the composer (undefined — none yet: the first draw applies)
@@ -94,7 +95,7 @@ export function setupCardTalk({ composer, notify, conversations, taskId, redraw,
     },
     // The tiles (owner, 2026-12-06): «Комментарии» — the task's comments, the input writes one; a person — their whole
     // chat, the input answers them.
-    feed() { if (!state) return; act({ type: 'comments' }); swipedTo = null; showTalk(); },
+    feed() { if (!state) return; act({ type: 'comments' }); swipedTo = null; onComments(); },
     open(party) {
       if (!state) return;
       if (!drawn?.chatOf(party)) { notify('С ним нет чата для ответа — сообщение станет комментарием'); }
@@ -131,7 +132,7 @@ export function setupCardTalk({ composer, notify, conversations, taskId, redraw,
         if (!state) return false; // a sheet left over a closed card: nothing to choose or send
         act({ type: 'only', party: option.party, channel: option.chat?.key });
         outside = null; // the list's choice replaces a pick made in «связь»; the comment option leaves no recipient
-        if (!option.chat) composer.choose(null);
+        if (!option.chat) { composer.choose(null); onComments(); }
         redraw();
         if (option.chat) composer.choose(option.chat);
       } }));

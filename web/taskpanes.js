@@ -3,6 +3,7 @@
 // (processpane.js, owner 2026-12-19: «Работы» and «Комментарии» were two tabs), «Лог» — what happened to the task (tasklog.js). The right panel and the phone's «Задача» tab draw the same; the tab chosen is kept
 // per task while the app is open.
 import { cardTabs } from './cardparts.js';
+import { CARD_TABS } from './cardtabs.js';
 import { taskLog, resultOf } from './tasklog.js';
 import { draftOf, noteEntries } from './notes.js';
 import { processPane, processOf } from './processpane.js';
@@ -36,7 +37,9 @@ export function resultLine(task) {
   return line;
 }
 
-function logPane(entries, onMessage) {
+// «Лог»: what happened to the task, the newest first (taskdetails.js draws it as a tab of the card too).
+export const logNode = (task, ctx) => logPane(taskLog(task, { nameOf: ctx.nameOf, viewOf: ctx.viewOf }), ctx.onMessage);
+export function logPane(entries, onMessage) {
   const box = element('div', 'task-pane task-log');
   for (const entry of [...entries].reverse()) { // the newest on top
     const line = element(entry.messageId && onMessage ? 'button' : 'div', 'task-log-line');
@@ -56,9 +59,9 @@ export function pageTabs(task, ctx) {
   const open = paneOf(task.id);
   const count = processOf(task, ctx.views).length;
   const tabs = [
-    { key: 'page', title: 'Задача' },
-    { key: 'process', title: 'Процесс', count: count ? String(count) : '' },
-    { key: 'log', title: 'Лог' },
+    { key: 'page', ...CARD_TABS.page },
+    { key: 'process', ...CARD_TABS.process, count: count ? String(count) : '' },
+    { key: 'log', ...CARD_TABS.log },
   ];
   const row = cardTabs(tabs, open, (key) => { if (key !== open) { setPane(task.id, key); ctx.redraw(); } });
   row.classList.add('task-pane-tabs');

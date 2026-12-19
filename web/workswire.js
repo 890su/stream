@@ -115,5 +115,11 @@ export function setupWorks({ config, feed, queue, notify, redraw, comment }) {
     if (!task.works?.length) body.querySelector('.works-input')?.focus();
   }
 
-  return { context, open, render: () => shown?.() };
+  // A record written in the card's input to no chat (composer.js `composer:sent`): read into work lines like «Процесс»'s own field.
+  const fromComment = (taskId, id, text) => {
+    const task = feed.task(taskId);
+    if (task && has('ai') && measurable(text, hint)) void readNote(task, id, text);
+  };
+
+  return { context, open, fromComment, render: () => shown?.() };
 }

@@ -473,6 +473,8 @@ async function main() {
     comment: async (task, text) => {
       try { const entries = await commentEntries(task, text); for (const entry of entries) await composer.queue(entry); return entries[0]?.event.id ?? null; } catch (error) { notify(error.message); return null; }
     } });
+  // What the card's input writes to no chat is a record of «Процесс» (cardtabs.js): its work lines too.
+  document.addEventListener('composer:sent', (event) => { const sent = event.detail; if (sent?.task && sent.text) works.fromComment(sent.task, sent.id, sent.text); });
   // The closing report and the cancel reason (reportwire.js, 2026-12-06): a task closed from its card offers the report.
   const reports = setupTaskReports({ config, queue: composer.queue, notify, quick, openTask: (id) => details?.openTask(id),
     openTaskId: () => (details?.taskOpen() ? details.current()?.id ?? null : null), offer: (task) => doneCards?.offer(task), workTypes: () => feed.workTypes() });

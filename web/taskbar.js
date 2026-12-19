@@ -28,7 +28,13 @@ function button(className, text, onClick, label) {
 const CLOSED = new Set(['done', 'cancelled']);
 
 // The bar's icons for a task: `mine` — I do it (▶ / ⏸), `hasChat` — it has a conversation to answer in.
-export function barActions(task, { mine = false, hasChat = false } = {}) {
+// `compact` — the card's page (owner, 2026-12-19): ☐ and ⚡ stand in its head, «Переписка» is a tab — the bar keeps the rest.
+const IN_HEAD = new Set(['done', 'verify', 'reopen', 'start', 'pause', 'reply']);
+export function barActions(task, options = {}) {
+  const all = allActions(task, options);
+  return options.compact ? all.filter((action) => !IN_HEAD.has(action.id)) : all;
+}
+function allActions(task, { mine = false, hasChat = false } = {}) {
   const reply = hasChat ? [{ id: 'reply', icon: 'chat', label: 'Ответить' }] : [];
   if (CLOSED.has(task.status)) return [{ id: 'reopen', icon: 'undo', label: 'Вернуть' }, ...reply];
   const finish = task.status === 'review' && task.roles?.controller === 'me' ? { id: 'verify', icon: 'check', label: 'Проверил' } : { id: 'done', icon: 'check', label: 'Готово' };

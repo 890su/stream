@@ -1267,6 +1267,15 @@ added to the task's messages (the journal is unchanged); the queue's rules and t
 links: subtasks (the checklist) and the project go up and down, a shared project or counterparty goes sideways.
 «Изменить» is the ✎ icon by the title (left of ⚡) and at the top right of the right panel with 🔗 «Связать» — a menu:
 contact or chat, a note (an existing one or a new one), the project. «В проект» (make a project) stays only in «Ещё».
+**The task card, second version (owner, 2026-12-19, variant A of `docs/plans/2026-12-19-task-card-v2-design.md`).** The head
+is one row: ☐, the title with when and where under it, ⚡, ⋯ («Изменить», «Связать»); on a phone the app's top bar gives way
+to it. Under it one row of icon tabs without words — Задача · Переписка · Процесс · Лог, a count on the icon, the name as
+its tooltip. The input follows the tab: «Переписка» answers the chosen person (the tiles under it are only people, no
+«Комментарии»), «Процесс» writes a comment and its work lines (§2.14), «Задача» and «Лог» write nothing — a phone hides the
+input there; the subtasks have their own field. «Задача» starts with what is left of the action bar after ☐ and ⚡ —
+Когда, Поручить, Ещё («Ответить» is the tab). A task opens on «Переписка» from a chat, else on the tab last open for it,
+else «Задача». On a wide screen «Задача» stands in the right panel, the centre has Переписка · Процесс · Лог; beside a list
+the panel has Задача · Процесс · Лог. What follows (2026-12-06) is the earlier layout.
 **The task page's tabs, 2026-12-06** (owner: «чат — сообщения по задаче, заметки — комментарии, лог — технические
 сведения»): the right panel's task page (and the phone's «Задача» tab) has three tabs. **Задача** — the page as before,
 its last line «Результат: …» (the closing report's result, for a cancelled task its reason — stage 3). **Комментарии N**

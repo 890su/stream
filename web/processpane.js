@@ -71,7 +71,8 @@ function inputForm(task, ctx) {
   return form;
 }
 
-// ctx: { views, bubble(view), works — the work log's context (workswire.js) or null, onComment(text) → Promise<boolean> | null, redraw() }.
+// ctx: { views, bubble(view), works — the work log's context (workswire.js) or null, onComment(text) → Promise<boolean> | null, redraw(),
+//   form — the tab's own field (false in the card: the app's input writes there, taskdetails.js) }.
 export function processPane(task, ctx) {
   const box = element('div', 'task-pane task-process');
   const works = ctx.works;
@@ -113,7 +114,7 @@ export function processPane(task, ctx) {
   if (works || ctx.onComment) {
     const audience = commentAudience(task, ctx.redraw);
     if (audience) box.append(audience);
-    box.append(inputForm(task, ctx));
+    if (ctx.form !== false) box.append(inputForm(task, ctx));
   }
   return box;
 }

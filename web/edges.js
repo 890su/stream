@@ -7,8 +7,12 @@
 
 const edges = () => {
   const top = document.querySelector('.topbar')?.getBoundingClientRect().bottom ?? 0;
+  // The input hidden (a card's tab that writes nothing, owner 2026-12-19): the layers end at the bottom bar, else the screen's end.
+  const shown = (node) => node && node.getClientRects().length > 0;
   const area = document.querySelector('.composer-area');
-  const bottom = area ? window.innerHeight - area.getBoundingClientRect().top : 0;
+  const nav = document.querySelector('#bottom-nav');
+  const edge = shown(area) ? area : shown(nav) ? nav : null;
+  const bottom = edge ? window.innerHeight - edge.getBoundingClientRect().top : 0;
   const centre = document.querySelector('#messages')?.getBoundingClientRect(); // «+» keeps to the centre column (plusmenu.js)
   const right = centre?.width ? window.innerWidth - centre.right : 0;
   return { top: Math.max(0, Math.round(top)), bottom: Math.max(0, Math.round(bottom)), right: Math.max(0, Math.round(right)) };

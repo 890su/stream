@@ -242,7 +242,9 @@ export function setupComposer(config, { prepare = (entry) => entry, commentTo = 
       if (refs) await queue(makeCorrection(entry.event.id, 'refs', refs));
       const noteTaskId = !continued && !topic?.task ? noteTask() : null;
       if (noteTaskId) await queue(makeTaskChange(noteTaskId, { op: 'update', add: [entry.event.id] }));
-      text.value = ''; draftFiles.clear(); document.dispatchEvent(new Event('composer:sent'));
+      // `comment` — a record of the open task that went to no chat (its «Процесс», CONCEPT.md §2.14): workswire.js may read it into work lines.
+      const toTask = topic?.task && !outgoingChats(recipients.selected(), many).length && mode?.type !== 'reply' ? topic.task : null;
+      text.value = ''; draftFiles.clear(); document.dispatchEvent(new CustomEvent('composer:sent', { detail: { id: entry.event.id, text: message, task: toTask } }));
       if (mode) setMode(null);
       if (!comment) { await sent(entry, continued); freeNote(entry, continued); }
       autosize(); resetTags(); closePanels();

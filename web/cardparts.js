@@ -100,8 +100,17 @@ export function cardTabs(tabs, open, onPick) {
     const node = button(`card-page${on ? ' on' : ''}`, '', () => onPick(tab.key));
     node.setAttribute('role', 'tab');
     node.setAttribute('aria-selected', String(on));
-    node.append(element('span', 'card-page-title', tab.title));
-    if (tab.count) node.append(element('span', 'card-page-count', tab.count));
+    // An icon tab (owner, 2026-12-19: «только иконки»): the name is its tooltip and accessible name, the count a badge.
+    if (tab.icon) {
+      node.classList.add('icon-tab');
+      node.title = tab.title;
+      node.setAttribute('aria-label', tab.count ? `${tab.title}: ${tab.count}` : tab.title);
+      node.append(icon(tab.icon, 'ui-icon'));
+      if (tab.count) node.append(element('span', 'card-page-badge', tab.count));
+    } else {
+      node.append(element('span', 'card-page-title', tab.title));
+      if (tab.count) node.append(element('span', 'card-page-count', tab.count));
+    }
     row.append(node);
   }
   return row;
