@@ -1305,6 +1305,7 @@
                       "fields": { "type": "object" },
                       "said": { "type": "string", "maxLength": 1000 },
                       "ai": { "type": "boolean" },
+                      "note": { "type": "string", "format": "uuid", "description": "The comment of «Процесс» the line was read from (CONCEPT.md 2.14, 2026-12-19)." },
                       "by": { "type": "string", "pattern": "^user:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$", "description": "Who wrote the line when it is not the keeper of the task (CONCEPT.md 2.16); set by the server." },
                       "type_name": { "type": "string", "maxLength": 60, "description": "The title of a type only the writer has (CONCEPT.md 2.16); `type` is null then." }
                     }

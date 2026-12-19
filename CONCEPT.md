@@ -988,8 +988,15 @@ money is for the whole line; every field is optional. This is the working form o
 - **Totals are computed:** time in fact and billable (a line's own value, else rounded up to `billable_step_min`),
   kilometres, and per currency the costs, what is to be paid (the latest agreement, else the lines «в акт»), received and
   left. Currencies are never added together.
-- **A phrase.** What the owner types is saved at once as an untyped line, offline too; then the AI (`works-ai-v1`) lays it out
-  into lines that replace it («Вернуть» puts it back). The words stay in `said`; a line from the AI is marked until edited.
+- **«Процесс» — comments and work in one (owner, 2026-12-19).** The task page has one tab «Процесс» in place of «Работы» and
+  «Комментарии»: one timeline, oldest first, and one field at its bottom. What is written there is a **comment** (a note
+  linked to the task, a shared comment in a task given to people — §2.16), offline too. When the words hold something
+  measurable (a number, hours, kilometres — the pattern `measure_hint` of `registry/works.json`) and the AI is on, the AI
+  (`works-ai-v1`) lays them out into work lines that point at the comment (`note`, the words in `said`); the lines show
+  under it, «Вернуть» takes them away, the comment stays. A comment without lines has «✨ Разложить». A line added by hand,
+  and an old untyped phrase line, stand in the timeline at their time. Over the timeline — the totals and «Всё · Работы»:
+  «Работы» is the lines' table for checking and the act. Data stay apart: comments are events, lines are `works_set`;
+  only the view and the input are one. The log's own window (a long press, «Развернуть») writes the same way.
 - **The closing report** (§2.9) starts from the log: time, price, costs, what was done.
 
 Next, by the owner's decision of the same day: no «spaces» above projects — a **project** gets its handler (where its tasks go
@@ -1263,6 +1270,7 @@ contact or chat, a note (an existing one or a new one), the project. «В про
 **The task page's tabs, 2026-12-06** (owner: «чат — сообщения по задаче, заметки — комментарии, лог — технические
 сведения»): the right panel's task page (and the phone's «Задача» tab) has three tabs. **Задача** — the page as before,
 its last line «Результат: …» (the closing report's result, for a cancelled task its reason — stage 3). **Комментарии N**
+(since 2026-12-19 «Процесс N» together with the work log, §2.14)
 — my records in the task with nobody chosen and the notes linked to it, by time, with a field at the bottom that writes
 one more (a note linked to the task). **Лог** — read-only: when and how the task came (from which message, whose and
 which channel — a tap opens the message), status changes and time «в работе», who was given a role or taken out

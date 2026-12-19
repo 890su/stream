@@ -1,5 +1,5 @@
 // The work log on the screen (CONCEPT.md §2.14): the totals, the field for a phrase, the lines — the newest on top. One
-// markup for the task page's «Работы» tab and the log's own window: in a narrow box a line is two rows, in a wide one
+// markup for «Работы» of the task page's «Процесс» (processpane.js, without the field) and the log's own window: in a narrow box a line is two rows, in a wide one
 // (works.css, a container query) the lines make a table. Drawing only; what happens is in workswire.js.
 import { icon } from './icons.js';
 import { partyName } from './parties.js';
@@ -22,7 +22,7 @@ export function button(className, text, onClick, label) {
   return node;
 }
 
-function totalsRow(works, { types, step }) {
+export function totalsRow(works, { types, step }) {
   const facts = totalFacts(workTotals(works, types, step));
   if (!facts.length) return null;
   const row = element('dl', 'works-totals');
@@ -55,7 +55,7 @@ function phraseForm(task, ctx) {
   return form;
 }
 
-function lineRow(task, line, ctx) {
+export function lineRow(task, line, ctx) {
   const { types, step } = ctx;
   const type = typeOf(line, types);
   const role = roleOf(line, types);
@@ -94,7 +94,7 @@ function lineRow(task, line, ctx) {
 }
 
 // → the block. ctx: { types, step, reading (ids of lines at the AI), onAdd(task, text) → Promise<boolean>, onLine(task, line | null),
-// onRead(task, line) | null — no AI here, onTypes(), onExpand(task) | null }.
+// onRead(task, line) | null — no AI here, onTypes(), onExpand(task) | null, form — the phrase's field (false: «Процесс» has its own) }.
 export function worksBlock(task, ctx) {
   const box = element('div', 'works');
   const works = task.works ?? [];
@@ -103,7 +103,8 @@ export function worksBlock(task, ctx) {
   const tools = element('div', 'works-tools');
   tools.append(button('link-button', '+ Строка', () => ctx.onLine(task, null)), button('link-button', 'Виды', () => ctx.onTypes()));
   if (ctx.onExpand && works.length) tools.append(button('link-button works-expand', 'Развернуть', () => ctx.onExpand(task)));
-  box.append(phraseForm(task, ctx), tools);
+  if (ctx.form !== false) box.append(phraseForm(task, ctx));
+  box.append(tools);
   if (!works.length) {
     box.append(element('p', 'drawer-empty', ctx.onRead ? 'Записей пока нет. Напишите, что сделали: ИИ разложит фразу на строки с временем и суммами.' : 'Записей пока нет. Напишите, что сделали, или добавьте строку с временем и суммой.'));
     return box;

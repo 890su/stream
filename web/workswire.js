@@ -1,6 +1,7 @@
-// What the app does with the work log (CONCEPT.md §2.14): a phrase is saved at once as an untyped line and then laid out by the
-// AI (`POST /api/tasks/works/read`) into lines that replace it — «Вернуть» puts it back, a failure leaves it as it was; a line is
-// edited or removed; the types are changed; the log opens in a window of its own («Развернуть», «Записать работу»).
+// What the app does with the work log (CONCEPT.md §2.14): what is written in «Процесс» (2026-12-19) is a comment, saved at once;
+// when it holds something measurable the AI (`POST /api/tasks/works/read`) lays it out into lines pointing at it (`note`) —
+// «Вернуть» takes them away, the comment stays. An old untyped line is laid out into lines that replace it. A line is edited or
+// removed; the types are changed; the log opens in a window of its own («Развернуть», «Записать работу»).
 import { getSetting } from './db.js';
 import { makeTaskChange, makeWorkTypeChange, nameUuid } from './shared.js';
 import { holdRender } from './holdrender.js';
@@ -8,14 +9,17 @@ import { has } from './features.js';
 import { worksBlock, element, button } from './worksview.js';
 import { openLayer, openLineSheet } from './worksheet.js';
 import { openTypesSheet } from './worktypes.js';
-import { activeTypes, currencyFor, lineOfParsed, phraseLine } from './works.js';
+import { activeTypes, currencyFor, lineOfParsed } from './works.js';
+import { measurable } from './process.js';
 
-// deps: { config, feed, queue(entry) → Promise, notify(text, action?), redraw() — the open task card }.
-export function setupWorks({ config, feed, queue, notify, redraw }) {
+// deps: { config, feed, queue(entry) → Promise, notify(text, action?), redraw() — the open task card,
+//   comment(task, text) → Promise<id | null> — the comment written (taskpanes.js commentEntries) }.
+export function setupWorks({ config, feed, queue, notify, redraw, comment }) {
+  const hint = config.works?.measure_hint ?? '';
   const units = config.works?.units ?? ['шт', 'км', 'min'];
   const step = config.works?.billable_step_min ?? 15;
   const currencies = config.tasks?.currencies ?? ['PLN'];
-  const reading = new Set(); // ids of the lines at the AI now
+  const reading = new Set(); // ids of the lines and comments at the AI now
   let shown = null; // draws the log's own window while it is open
   const refresh = () => { redraw(); shown?.(); };
   const failed = (error) => { notify(error.message); return false; };
@@ -51,11 +55,31 @@ export function setupWorks({ config, feed, queue, notify, redraw }) {
     } catch (error) { notify(`Записано без разбора. ${error.message}`); } finally { reading.delete(line.id); refresh(); }
   }
 
-  async function add(task, text) {
-    const line = phraseLine(text, { id: crypto.randomUUID(), at: new Date().toISOString() });
-    if (!await write(task.id, { works_set: [line] })) return false;
-    await feed.render().catch(() => {}); // the line is in the journal before the AI's answer looks for it
-    if (has('ai')) void read(task, line);
+  // A comment laid out into lines pointing at it. `asked` — the owner pressed «Разложить» (or wrote in the log's window): only
+  // then an empty answer or a failure is said; a comment the AI finds nothing in just stays a comment.
+  async function readNote(task, id, text, asked = false) {
+    if (reading.has(id)) return;
+    if (!navigator.onLine) { if (asked) notify('Разложить на работы можно, когда будет сеть'); return; }
+    reading.add(id);
+    refresh();
+    try {
+      const parsed = await ask(task, text);
+      if (!parsed.length) { if (asked) notify('ИИ не нашёл здесь работ: строку можно добавить самому'); return; }
+      const now = feed.task(task.id);
+      if (!now || now.works?.some((line) => line.note === id)) return; // read already (another device, a second press)
+      const at = new Date().toISOString();
+      const lines = parsed.map((item, index) => ({ ...lineOfParsed(item, { id: nameUuid(`work|${id}|${index}`), at, said: text.slice(0, 1000), types: feed.workTypes() }), note: id }));
+      if (!await write(task.id, { works_set: lines })) return;
+      notify(`Работы: ${lines.length} ${lines.length === 1 ? 'строка' : lines.length < 5 ? 'строки' : 'строк'}`, { label: 'Вернуть', run: () => write(task.id, { works_remove: lines.map((item) => item.id) }) });
+    } catch (error) { if (asked) notify(`Не разложено. ${error.message}`); } finally { reading.delete(id); refresh(); }
+  }
+
+  // A record of «Процесс»: the comment, then its work lines when the words hold something measurable (`force` — always).
+  async function add(task, text, { force = false } = {}) {
+    const id = await comment(task, text);
+    if (!id) return false;
+    await feed.render().catch(() => {}); // the comment is drawn before its lines
+    if (has('ai') && (force || measurable(text, hint))) void readNote(task, id, text, force);
     return true;
   }
 
@@ -71,7 +95,8 @@ export function setupWorks({ config, feed, queue, notify, redraw }) {
   const types = () => openTypesSheet({ types: () => feed.workTypes(), units, notify,
     save: (id, change) => queue(makeWorkTypeChange(id, change)).then(async () => { await feed.render(); return true; }, failed) });
 
-  const context = () => ({ types: feed.workTypes(), step, reading, onAdd: add, onLine: edit, onRead: has('ai') ? read : null, onTypes: types, onExpand: open });
+  const context = () => ({ types: feed.workTypes(), step, reading, hint, onAdd: add, onLine: edit, onRead: has('ai') ? read : null,
+    onReadNote: has('ai') ? (task, view) => readNote(task, view.id, view.text ?? '', true) : null, onTypes: types, onExpand: open });
 
   // The log in a window: from a long press on a task, or as a table on a wide screen.
   function open(task) {
@@ -83,7 +108,8 @@ export function setupWorks({ config, feed, queue, notify, redraw }) {
     shown = holdRender(body, () => {
       if (!isOpen()) { shown = null; return; }
       const now = feed.task(task.id);
-      if (now) body.replaceChildren(worksBlock(now, { ...context(), onExpand: null })); else close();
+      // The window is for work: its phrase is a comment read into lines whatever the words (`force`).
+      if (now) body.replaceChildren(worksBlock(now, { ...context(), onExpand: null, onAdd: (item, text) => add(item, text, { force: true }) })); else close();
     });
     shown();
     if (!task.works?.length) body.querySelector('.works-input')?.focus();

@@ -99,7 +99,7 @@ export const contextsConfig = JSON.parse(readFileSync(new URL('../registry/conte
 export type WorkParam = { id: string; title: string; kind: 'text' | 'number' | 'minutes' | 'money' | 'date' | 'bool' };
 export type WorkType = { id: string; key?: string; title: string; role: 'line' | 'deal' | 'payment'; unit: string | null; act: boolean; params: WorkParam[]; pos: number };
 export const worksConfig = JSON.parse(readFileSync(new URL('../registry/works.json', import.meta.url), 'utf8')) as {
-  version: number; billable_step_min: number; units: string[]; ai: { processor: string; max_tokens: number; max_chars: number; max_lines: number }; types: WorkType[];
+  version: number; billable_step_min: number; measure_hint: string; units: string[]; ai: { processor: string; max_tokens: number; max_chars: number; max_lines: number }; types: WorkType[];
 };
 
 // Order bots a project can be handled by (CONCEPT.md §2.15).

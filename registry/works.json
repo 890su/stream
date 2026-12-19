@@ -2,6 +2,8 @@
   "_comment": "Types of work lines every owner starts with (CONCEPT.md §2.14, owner 2026-12-14). Fixed ids: a rename, an archive or other parameters are a work_type_change on the same id. unit 'min' is time, 'км' is distance; billable_min is the billable time of a line.",
   "version": 1,
   "billable_step_min": 15,
+  "_measure_hint": "A comment of «Процесс» goes to the AI for work lines only when its words match this (case ignored): a digit, a number word, hours, minutes, kilometres, money (CONCEPT.md §2.14, 2026-12-19).",
+  "measure_hint": "\\d|полтор|пол ?часа|час|минут|км|километр|злот|рубл|евро|доллар|бесплатн",
   "units": ["шт", "м", "км", "min", "кг", "л", "упак", "услуга"],
   "ai": { "processor": "works-ai-v1", "max_tokens": 2500, "max_chars": 1000, "max_lines": 15 },
   "types": [

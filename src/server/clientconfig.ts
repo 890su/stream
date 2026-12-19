@@ -8,7 +8,7 @@ const tasks = () => ({ filed_templates: tasksConfig.templates.filter((template) 
   reports: Object.fromEntries(tasksConfig.templates.filter((template) => template.report).map((template) => [template.name, template.report])) });
 
 const common = (archiveReadDays: number) => ({ ...captureConfig, composer: composerConfig, contexts: contextsConfig.defaults,
-  works: { types: worksConfig.types, units: worksConfig.units, billable_step_min: worksConfig.billable_step_min },
+  works: { types: worksConfig.types, units: worksConfig.units, billable_step_min: worksConfig.billable_step_min, measure_hint: worksConfig.measure_hint },
   tagging: tagConfig, conversations: { ...conversationsConfig, queue: { ...conversationsConfig.queue, archive_read_days: archiveReadDays } }, filters: filtersConfig.filters, pulse: pulseConfig, tasks: tasks() });
 
 export function ownerClientConfig({ settings, aiTriage }: { settings?: OwnerSettings; aiTriage: boolean }): Record<string, unknown> {

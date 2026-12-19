@@ -43,6 +43,7 @@ import { createDoneCards } from './donecard.js';
 import { setupTaskReports } from './reportwire.js';
 import { taskReports } from './reportsheet.js';
 import { setupWorks } from './workswire.js';
+import { commentEntries } from './taskpanes.js';
 import { openOrderSheet } from './orderline.js';
 import { createTaskQuick } from './taskquick.js';
 import { createConvQuick } from './convquick.js';
@@ -467,7 +468,11 @@ async function main() {
   convActions = convQuick = createConvQuick({ queue: composer.queue, notify, config: () => feed.queueConfig(), tasks: () => feed.tasks(), done: (task) => quick.done(task),
     ai: () => ({ questions: feed.questions(), proposals: feed.proposals(), tasksById: new Map(feed.tasks().map((task) => [task.id, task])) }), openTask: async (id) => { if (!feed.task(id)) await feed.render(); details.openTask(id); } });
   // The work log of a task (workswire.js, 2026-12-14): the page's «Работы» tab and the window of a long press.
-  works = setupWorks({ config, feed, queue: composer.queue, notify, redraw: () => details?.render() });
+  works = setupWorks({ config, feed, queue: composer.queue, notify, redraw: () => details?.render(),
+    // A record of «Процесс» is a comment of the task first (taskpanes.js); its id is what work lines point at.
+    comment: async (task, text) => {
+      try { const entries = await commentEntries(task, text); for (const entry of entries) await composer.queue(entry); return entries[0]?.event.id ?? null; } catch (error) { notify(error.message); return null; }
+    } });
   // The closing report and the cancel reason (reportwire.js, 2026-12-06): a task closed from its card offers the report.
   const reports = setupTaskReports({ config, queue: composer.queue, notify, quick, openTask: (id) => details?.openTask(id),
     openTaskId: () => (details?.taskOpen() ? details.current()?.id ?? null : null), offer: (task) => doneCards?.offer(task), workTypes: () => feed.workTypes() });
