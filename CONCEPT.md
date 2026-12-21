@@ -1659,6 +1659,13 @@ needed; notification reading goes there later (§8).
   Once the phone took it, it cannot be cancelled. Telegram, Viber and WhatsApp go at once.
 - The sent SMS also appears in the phone's SMS store; the companion skips it there (the same number and text it
   sent itself), so the conversation does not show it twice.
+- **A changed phone** (2026-12-21). Row ids of the SMS store and the call log start over on another phone or after a
+  restore, so the companion remembers the date of the last row too and finds its place by it; rows older than its
+  installation on this phone are history and stay there. An SMS still being sent is set aside and looked at again for
+  a day, it never holds up the ones after it. Android 17 keeps some rows («restricted») from every app but the default
+  messenger even with the permission given: an incoming SMS Android announced is then sent from the announcement, once.
+  The companion's screen shows the last SMS announced, seen in the store and sent to Stream. RCS chats are not SMS:
+  they are not promised, Android may keep them from other apps; so are hidden SMS sent from the phone's messenger.
 - **Staying awake.** The companion keeps a foreground service with a quiet notification «Stream · на связи»: it
   holds one request to the server (`/api/phone/actions/next`, up to 50 s) — an SMS written anywhere goes out within
   seconds — and watches the SMS store and the call log, so a sent SMS or a call is uploaded at once, without the

@@ -27,6 +27,9 @@
     <string name="battery_button">Не экономить батарею</string>
     <string name="state">Состояние</string>
     <string name="status">Последняя отправка: %1$s</string>
+    <string name="sms_state">Android сообщил о входящем SMS: %1$s\nПоследнее входящее, видное приложению: %2$s\nПоследнее SMS, ушедшее в Stream: %3$s</string>
+    <string name="sms_state_no_permission">SMS: нет разрешения на чтение</string>
+    <string name="sms_state_hint">Если новое сообщение есть в «Сообщениях», а первое время здесь старое, оно пришло как чат RCS: Android не отдаёт такие чаты другим приложениям. «Сообщения» → настройки → «Чаты RCS» → выключить.</string>
     <string name="never">ещё не было</string>
     <string name="channel_after_call">После звонка</string>
     <string name="channel_after_call_description">Вопрос «О чём был звонок?» после разговора</string>

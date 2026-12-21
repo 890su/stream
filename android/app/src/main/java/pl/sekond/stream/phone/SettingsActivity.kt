@@ -8,6 +8,7 @@ import android.os.Build
 import android.os.Bundle
 import android.os.PowerManager
 import android.provider.Settings as SystemSettings
+import android.provider.Telephony
 import android.text.format.DateUtils
 import android.widget.Button
 import android.widget.EditText
@@ -94,6 +95,17 @@ class SettingsActivity : Activity() {
         }.start()
     }
 
+    /** Where an SMS got lost: announced by Android, seen in the store, sent to Stream. Chats (RCS) are not announced. */
+    private fun smsState(): String {
+        if (checkSelfPermission(Manifest.permission.READ_SMS) != PackageManager.PERMISSION_GRANTED) return getString(R.string.sms_state_no_permission)
+        val newest = runCatching {
+            contentResolver.query(Telephony.Sms.Inbox.CONTENT_URI, arrayOf(Telephony.Sms.DATE), null, null, "${Telephony.Sms.DATE} DESC")
+                ?.use { if (it.moveToFirst()) it.getLong(0) else 0L }
+        }.getOrNull() ?: 0L
+        fun ago(at: Long) = if (at == 0L) getString(R.string.never) else DateUtils.getRelativeTimeSpanString(at).toString()
+        return getString(R.string.sms_state, ago(settings.lastAnnouncedAt), ago(newest), ago(settings.lastSmsSentAt))
+    }
+
     private fun showState() {
         val missing = permissions.filter { checkSelfPermission(it) != PackageManager.PERMISSION_GRANTED }
         find<TextView>(R.id.permissions_state).text =
@@ -105,6 +117,7 @@ class SettingsActivity : Activity() {
         val polled = settings.lastPollAt
         find<TextView>(R.id.link_state).text = getString(R.string.link_state,
             if (polled == 0L) getString(R.string.never) else DateUtils.getRelativeTimeSpanString(polled).toString())
+        find<TextView>(R.id.sms_state).text = smsState()
         val last = settings.lastSentAt
         val sent = if (last == 0L) getString(R.string.never) else DateUtils.getRelativeTimeSpanString(last).toString()
         val error = settings.lastError

@@ -5,6 +5,7 @@ import android.app.RemoteInput
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.provider.Telephony
 import android.telephony.TelephonyManager
 import java.util.UUID
 
@@ -16,10 +17,23 @@ class PhoneStateReceiver : BroadcastReceiver() {
     }
 }
 
-/** An SMS arrived: it is in the SMS store a moment later. */
+/**
+ * An SMS arrived: it is in the SMS store a moment later. Android may keep the row from this app («restricted»
+ * messages, Android 17), so the announced text is remembered and sent itself when no such row shows up (SyncWorker).
+ */
 class SmsReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
-        if (intent.action == "android.provider.Telephony.SMS_RECEIVED") Sync.soon(context, 2)
+        if (intent.action != Telephony.Sms.Intents.SMS_RECEIVED_ACTION) return
+        val parts = Telephony.Sms.Intents.getMessagesFromIntent(intent).orEmpty().filterNotNull()
+        val number = parts.firstOrNull()?.originatingAddress ?: ""
+        val text = parts.joinToString("") { it.messageBody ?: "" }
+        val settings = Settings(context)
+        settings.lastAnnouncedAt = System.currentTimeMillis()
+        if (settings.smsOn && SmsFilter.accept(number, settings.exclusions) && text.isNotBlank()) {
+            settings.announce(SmsEcho.Sent(number, text, System.currentTimeMillis()))
+        }
+        Sync.soon(context, 2)
+        Sync.checkAnnounced(context)
     }
 }
 

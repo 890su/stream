@@ -58,5 +58,7 @@
         <TextView style="@style/Heading" android:text="@string/state" />
         <TextView android:id="@+id/link_state" style="@style/Hint" />
         <TextView android:id="@+id/status" style="@style/Hint" />
+        <TextView android:id="@+id/sms_state" style="@style/Hint" />
+        <TextView style="@style/Hint" android:text="@string/sms_state_hint" />
     </LinearLayout>
 </ScrollView>

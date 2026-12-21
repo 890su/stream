@@ -36,6 +36,12 @@ object Sync {
         WorkManager.getInstance(context).enqueueUniquePeriodicWork("tick", ExistingPeriodicWorkPolicy.KEEP, tick)
     }
 
+    /** One more sync after an announced SMS had time to appear in the store (SyncWorker.syncAnnounced). */
+    fun checkAnnounced(context: Context) {
+        val request = OneTimeWorkRequestBuilder<TickWorker>().setInitialDelay(SyncWorker.APPEAR_MS + 5_000, TimeUnit.MILLISECONDS).build()
+        WorkManager.getInstance(context).enqueueUniqueWork("announced", ExistingWorkPolicy.REPLACE, request)
+    }
+
     /** The result of an SMS Stream asked for, one report per action (ReportWorker). */
     fun report(context: Context, actionId: String, status: String, error: String?) {
         val request = OneTimeWorkRequestBuilder<ReportWorker>()
