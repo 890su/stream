@@ -1,23 +1,52 @@
-// The «Задача» page of the card — Doit.im's task page (owner, 2026-12-02: «карточка задачи как она есть в Doit.im»): the
-// description as plain text, the subtasks with «Добавить подзадачу», then what Stream adds, and the foot — the estimate
-// and the bin. The fields of the task are not here: the line in the screen's header shows them and ✎ by the title opens
-// the editor (taskeditor.js); «В проект» is gone from the page (owner, 2026-12-06), «Сделать проектом» stays in «Ещё».
+// The page of a task (owner, 2026-12-24, docs/plans/2026-12-24-task-module-rework-design.md §5.1): everything of the task in one
+// scroll — what it needs from me now, the fields as chips (cardfields.js), the description edited in place, the subtasks, what else
+// belongs to it, and «Ход работы» (processpane.js). The conversations with people stay a tab of their own (taskdetails.js).
+import { offerRow } from './foundrow.js';
 
-function element(tag, className, text) {
-  const node = document.createElement(tag);
-  if (className) node.className = className;
-  if (text !== undefined) node.textContent = text;
-  return node;
+const element = (tag, className, text) => { const node = document.createElement(tag); if (className) node.className = className; if (text !== undefined) node.textContent = text; return node; };
+
+let writing = null; // the task whose description is being written: a redraw brings the field back
+
+// When the description was last written: «завтра» in it is the day after that.
+const noteTime = (task) => (task.history ?? []).findLast(({ change }) => change?.note !== undefined)?.ts ?? task.createdAt ?? new Date().toISOString();
+
+export const writeNote = (taskId) => { writing = taskId; };
+function noteBlock(task, { save, onDate, redraw }) {
+  if (writing === task.id && !task.given) {
+    const form = element('form', 'task-note-form');
+    const input = Object.assign(element('textarea', 'details-input'), { value: task.note ?? '', rows: 4, maxLength: 1000, placeholder: 'Описание' });
+    input.setAttribute('aria-label', 'Описание');
+    const done = Object.assign(element('button', 'chip on', 'Готово'), { type: 'submit' });
+    form.append(input, done);
+    const store = async () => {
+      if (writing !== task.id) return;
+      writing = null;
+      const note = input.value.trim();
+      input.blur();
+      if (note !== (task.note ?? '')) await save({ op: 'update', note });
+      redraw();
+    };
+    form.onsubmit = (event) => { event.preventDefault(); void store(); };
+    input.addEventListener('focusout', () => setTimeout(() => { if (!form.contains(document.activeElement)) void store(); }, 0));
+    input.addEventListener('keydown', (event) => { if (event.key === 'Escape') { event.stopPropagation(); writing = null; redraw(); } });
+    queueMicrotask(() => { input.focus(); input.setSelectionRange(input.value.length, input.value.length); });
+    return form;
+  }
+  if (!task.note) return null;
+  const box = element('div', 'task-note');
+  const text = element(task.given ? 'p' : 'button', 'task-note-text', task.note);
+  if (!task.given) { text.type = 'button'; text.title = 'Изменить описание'; text.onclick = () => { if (String(getSelection()) === '') { writing = task.id; redraw(); } }; }
+  box.append(text);
+  const at = noteTime(task);
+  const offer = onDate ? offerRow(task.note, at, task, `${task.id}|note|${at}`, { onPick: onDate, redraw }) : null;
+  if (offer) box.append(offer);
+  return box;
 }
 
-// → the page node. `subtasks` — the checklist block or null, `contacts` — the call and map chips or null, `foot` — the
-// estimate row, `rest` — Stream's own.
-export function taskPage(task, { subtasks = null, contacts = null, foot = null, rest = [] }) {
+// → the page node. `top` — what waits for me (an order, a question, «Принять»), `fields` — the chips, `subtasks`, `contacts`, `rest` —
+// nodes or null; `feed` — «Ход работы».
+export function taskPage(task, { top = [], fields, contacts = null, subtasks = null, rest = [], feed = null, save, onDate, redraw }) {
   const page = element('div', 'task-page');
-  if (task.note) page.append(element('p', 'task-page-note', task.note));
-  if (contacts) page.append(contacts);
-  if (subtasks) page.append(subtasks);
-  if (rest.length) page.append(element('hr', 'task-page-rule'), ...rest);
-  if (foot) page.append(foot);
+  page.append(...[...top, fields, contacts, noteBlock(task, { save, onDate, redraw }), subtasks, ...rest, feed].filter(Boolean));
   return page;
 }

@@ -357,7 +357,7 @@ dialog.plus-menu::backdrop { background: rgb(0 0 0 / 55%); }
   .task-now::before { content: ''; position: absolute; inset: -2px -4px; }
   body .task-drag { position: relative; }
   .task-drag::before { content: ''; position: absolute; inset: 0 0 0 -16px; }
-  body .task-people-bottom .feed-tile, body .card-meta, body .card-estimate, body .task-add-boxes .chip { min-height: 44px; }
+  body .task-people-bottom .feed-tile, body .task-add-boxes .chip { min-height: 44px; }
   body .when-day, body .when-time { min-height: 40px; }
   body .person-tile-body, body .tg-head { position: relative; }
   .person-tile-body::before { content: ''; position: absolute; inset: -6px 0; }

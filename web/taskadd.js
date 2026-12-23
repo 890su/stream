@@ -6,7 +6,8 @@
 // first line as the title and keeps the whole text as the description. `addFields` and `carriedTask` are pure — tested in node.
 import { boxChange } from './boxes.js';
 import { icon } from './icons.js';
-import { parseQuick, parsedWords, parseBatch } from './quickparse.js';
+import { parseQuick, parsedWords, parseBatch, quickFound } from './quickparse.js';
+import { foundRow } from './foundrow.js';
 import { contextList } from './contexts.js';
 
 export const ADD_BOXES = [
@@ -40,6 +41,7 @@ export function addFields(title, box, { now = new Date(), project = null, parsed
   if (parsed?.context) fields.context = parsed.context;
   else if (chosenProject) { const own = projects.find((item) => item.id === chosenProject)?.context; if (own) fields.context = own; } // the project's default context (stage 3)
   if (parsed?.tags?.length) fields.tags_add = parsed.tags;
+  for (const key of ['repeat', 'reminders', 'estimate_min']) if (parsed?.[key]) fields[key] = parsed[key]; // dates in plain words (textdates.js)
   return fields;
 }
 
@@ -96,6 +98,8 @@ export function setupTaskAdd(deps) {
   toolbar.setAttribute('aria-label', 'Знаки быстрого добавления');
   const helper = element('div', 'chips task-add-helper');
   const parsedLine = element('p', 'hint task-add-parsed');
+  const foundHost = element('div', 'found-dates-host'); // the dates in plain words: a tap switches one off (foundrow.js)
+  const off = new Set();
   const where = element('p', 'hint task-add-where');
   const carriedLine = element('p', 'hint task-add-carried', 'Весь набранный текст — в описание задачи.');
   carriedLine.hidden = true;
@@ -113,14 +117,14 @@ export function setupTaskAdd(deps) {
   const create = element('button', 'primary', 'Добавить');
   create.type = 'submit';
   actions.append(packButton, close, create);
-  form.append(heading, input, carriedLine, batch, toolbar, helper, parsedLine, boxes, where, done, actions);
+  form.append(heading, input, carriedLine, batch, toolbar, helper, foundHost, parsedLine, boxes, where, done, actions);
   dialog.append(form);
   document.body.append(dialog);
 
   let chosen = 'inbox';
   let sign = null;
   const lookup = () => ({ now: new Date(), contexts: deps.contexts?.() ?? [], projects: deps.projects?.() ?? [] });
-  const parsedNow = () => parseQuick(input.value, lookup());
+  const parsedNow = () => parseQuick(input.value, { ...lookup(), off: [...off] });
 
   const drawBoxes = () => {
     const parsed = parsedNow();
@@ -138,6 +142,9 @@ export function setupTaskAdd(deps) {
   };
   // What the line sets, in words, and which toolbar signs are used.
   const refresh = () => {
+    if (!input.value.trim()) off.clear();
+    const found = quickFound(input.value, lookup());
+    foundHost.replaceChildren(...(found.length ? [foundRow(found, { off, onToggle: (kind) => { if (off.has(kind)) off.delete(kind); else off.add(kind); refresh(); input.focus(); } })] : []));
     const parsed = parsedNow();
     const words = parsedWords(parsed, lookup());
     parsedLine.textContent = words.length ? `Поставлю: ${words.join(' · ')}` : '';

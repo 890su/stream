@@ -90,16 +90,8 @@
   .te-box.on { background: var(--link); }
 }
 
-/* The «Задача» page of the card (taskpage.js) — Doit.im's task page: plain description, subtasks, two buttons, the foot. */
-.task-page { padding: 4px 0 24px; }
-.task-page-note { margin: 4px 0 14px; padding: 0 2px; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.5; }
-.task-page-actions { display: flex; justify-content: flex-end; gap: 10px; margin: 14px 0 8px; }
 .page-button { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 14px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); font-size: var(--fs-sm); }
 .page-button .ui-icon { width: 18px; height: 18px; color: var(--muted); }
-.task-page-rule { margin: 14px 0; border: 0; border-top: 1px dashed var(--line); }
-.task-page .card-foot { margin-top: 18px; padding-top: 12px; border-top: 1px dashed var(--line); justify-content: center; }
-.task-page .card-trash { margin-left: auto; width: 40px; height: 40px; display: inline-flex; align-items: center; justify-content: center; color: var(--muted); }
-.task-page .card-trash .ui-icon { width: 20px; height: 20px; }
 
 /* The filter editor (filtereditor.js): the same window as the task editor; rows of «поле — условие — значение». */
 .filter-editor .te-title { border-bottom: 1px solid var(--line); margin-bottom: 8px; }

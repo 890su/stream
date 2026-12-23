@@ -142,7 +142,7 @@ const noteModes = new Map();
 // (null — the task's comments), conversation (or null), chat — the tile's chat, taskViews, bubble(view), name, log
 // ([{ ts, text }] — the task's changes, shown in the comments),
 // onMode() — a redraw }.
-export function talkPane({ task, party, conversation, chat = null, taskViews, bubble, name, log = [], onMode = () => {} }) {
+export function talkPane({ task, party, conversation, chat = null, taskViews, bubble, name, log = [], offer = null, onMode = () => {} }) {
   const box = element('div', 'card-talk');
   const comments = party === null;
   const internal = comments || Object.hasOwn(PARTY_LABELS, party);
@@ -168,6 +168,8 @@ export function talkPane({ task, party, conversation, chat = null, taskViews, bu
   const message = (view) => {
     const item = element('div', 'details-message');
     item.append(bubble(view));
+    const date = offer?.(view); // a date in their words, offered to the task (foundrow.js)
+    if (date) item.append(date);
     return item;
   };
   if (internal) {

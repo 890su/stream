@@ -6,7 +6,7 @@
 // (convcontext.js), a chosen note on a wide screen — its editing, else a hint. A message, a person or a counterparty opens
 // over it: back, × or a press outside the panel returns to the base. A phone slides it out (a swipe from the right, the
 // top bar's button); a left-to-right swipe closes it.
-// While a task is open, the composer writes into it — to the people chosen in the card (cardpick.js), else a comment.
+// While a task is open, the composer writes into it — to the person of its open conversation (cardpick.js), else a record of the task.
 import { backStack } from './backclose.js';
 import { placeEdges } from './edges.js';
 import { makeTaskChange, makeCorrection, makePersonChange, makeCounterpartyChange, makeContextChange, ownTask } from './shared.js';
@@ -26,8 +26,8 @@ import { reminderHint } from './push.js';
 import { partyName } from './parties.js';
 import { bindTalkSwipe, commentViews, messageParties } from './cardtalk.js';
 import { setupCardTalk } from './cardpick.js';
-import { openingFold, writesHere } from './cardtabs.js';
-import { popMenu } from './popmenu.js';
+import { openingFold } from './cardtabs.js';
+import { setupCardPage } from './cardpagewire.js';
 import { slideIn } from './swipezones.js';
 import { isWide, onWideChange } from './layout.js';
 import { holdRender } from './holdrender.js';
@@ -77,9 +77,11 @@ export function setupDetails({ feed, composer, notify, doneCards, config, quick,
   const taskHeading = document.querySelector('#task-screen-heading');
   let taskId = null; // the task open on the main screen
   let sideId = null; // the task beside the list of a wide screen (sidetask.js): the centre stays
-  // The open tab of the card (cardtabs.js, owner 2026-12-19): 'page' | null (the talk) | 'process' | 'log'; kept per task while
+  // The open tab of the card (cardtabs.js, owner 2026-12-24): 'page' | null (the talk); kept per task while
   // the app is open — a task opens on the one last open, from a chat on its talk.
   let fold = 'page';
+  let shownTab = 'page'; // the tab last drawn: 'page' | 'talk' | 'process' (a wide centre of a task with nobody to talk with)
+  let toEnd = 0; // until this time a redraw goes to the end of the page: a record was just written
   const folds = new Map();
   const setFold = (next) => { fold = next; if (taskId) folds.set(taskId, next); };
   const openParticipantPicker = setupParticipantPicker(document.querySelector('#task-participant-picker'));
@@ -131,10 +133,10 @@ export function setupDetails({ feed, composer, notify, doneCards, config, quick,
   // Each box holds its own redraws while something is typed or chosen in it (holdrender.js).
   const holdPanel = holdRender(panel, () => draw());
   const holdTask = holdRender(screen, () => drawTask());
-  const render = () => { holdPanel(); holdTask(); markShown(taskId ? null : sideId); };
+  const render = () => { holdPanel(); holdTask(); page.redrawSheet(); markShown(taskId ? null : sideId); };
   const redrawTask = () => drawTask();
   // The centre shows the conversation (a wide screen always does): its end stays in view; a page opens at its top.
-  const talkShown = () => fold === null || fold === 'process' || (isWide() && fold === 'page');
+  const talkShown = () => shownTab !== 'page';
 
   function addParticipant(task, anchor) {
     // Who the card shows already is not offered: its roles and the people of its messages.
@@ -187,8 +189,7 @@ export function setupDetails({ feed, composer, notify, doneCards, config, quick,
     const draft = document.activeElement?.matches('.checklist-add input') && screenBody.contains(document.activeElement) ? document.activeElement.value : null;
     const drawn = taskDetails(task, { ...cardCtx(task), part: isWide() ? 'talk' : null });
     cardTalk.apply(drawn); // the composer's recipients and hint; the long press on «Отправить» lists its people
-    // The input shows where it writes — «Переписка» and «Процесс»; a phone gives the rest of the tabs the room (panels.css).
-    document.body.classList.toggle('card-quiet', !writesHere(drawn.tab));
+    shownTab = drawn.tab;
     screenBody.replaceChildren(drawn.node);
     finishTask(drawn, { scroll, atEnd, draft });
   }
@@ -202,12 +203,11 @@ export function setupDetails({ feed, composer, notify, doneCards, config, quick,
       quick: quick ? barContext(task, { feed, quick, openConversation }) : null, // ⚡ beside the title
       conversations: feed.conversations(), tasksById: tasksById(), talk: cardTalk.state(), redraw: redrawTask, onFeed: () => cardTalk.feed(), onOpenChat: (party) => cardTalk.open(party),
       onChannel: cardTalk.channel,
-      fold, onFold: (key) => { setFold(key); drawTask(); screenBody.scrollTop = key === 'process' ? screenBody.scrollHeight : 0; }, onShowTalk: showTalk, // a tab opens at its top, «Процесс» at its end
-      onEdit: () => editTask(task),
-      onLink: (anchor) => linkTask(task, anchor),
+      fold, onFold: (key) => { setFold(key); drawTask(); screenBody.scrollTop = 0; }, onShowTalk: showTalk,
+      ...page.ctx(task), // the fields, ⋯, the dates in words (cardpagewire.js)
       orders, // the order bots of projects (orderline.js)
-      works: works(), // «Работы» of the page (workswire.js)
-      // «Комментарии» and «Лог» of the page (taskpanes.js): a comment is a note linked to the task; a log line opens its message.
+      works: works(), // the report lines of «Ход работы» (workswire.js)
+      // A record is a note linked to the task (taskpanes.js); an event of the log opens its message.
       viewOf: (id) => feed.view(id) ?? null, onMessage: (id) => openMessage(id), onTask: (id) => openTask(id),
       onComment: async (text) => {
         try { for (const entry of await commentEntries(task, text)) await composer.queue(entry); return true; } catch (error) { notify(error.message); return false; }
@@ -219,9 +219,9 @@ export function setupDetails({ feed, composer, notify, doneCards, config, quick,
   }
 
   function finishTask(drawn, { scroll, atEnd, draft }) {
-    // The header says when and where the task is instead of the bare word «Задача» (cardparts.js metaLine).
     taskHeading.replaceChildren(Object.assign(document.createElement('span'), { className: 'visually-hidden', textContent: 'Задача: ' }), drawn.headline);
-    screenBody.scrollTop = atEnd && talkShown() ? screenBody.scrollHeight : scroll; // only the conversation keeps its end in view
+    const written = shownTab === 'page' && Date.now() < toEnd; // the record just written shows
+    screenBody.scrollTop = written || (atEnd && talkShown()) ? screenBody.scrollHeight : scroll; // else only the conversation keeps its end in view
     const input = screenBody.querySelector('.checklist-add input');
     if (input && draft !== null) {
       input.value = draft;
@@ -233,7 +233,7 @@ export function setupDetails({ feed, composer, notify, doneCards, config, quick,
     requestAnimationFrame(() => {
       const end = screenBody.scrollHeight - screenBody.scrollTop - screenBody.clientHeight < 80;
       place();
-      if (end && talkShown()) screenBody.scrollTop = screenBody.scrollHeight;
+      if (written || (end && talkShown())) screenBody.scrollTop = screenBody.scrollHeight;
     });
   }
 
@@ -260,13 +260,18 @@ export function setupDetails({ feed, composer, notify, doneCards, config, quick,
 
   // The card's talk: who is chosen, what the composer sends to (cardpick.js).
   const cardTalk = setupCardTalk({ composer, notify, conversations: () => feed.conversations(), taskId: () => taskId, redraw: redrawTask, showTalk,
-    onComments: () => { setFold('process'); drawTask(); screenBody.scrollTop = screenBody.scrollHeight; } }); // a comment is written in «Процесс»
+    onComments: () => { // a record of the task is written on its page: a phone's input, a field of its own in a wide screen's panel
+      if (isWide()) { body.querySelector('.task-comment-input')?.focus(); return; }
+      setFold('page'); drawTask(); screenBody.scrollTop = screenBody.scrollHeight;
+    } });
+  document.addEventListener('composer:sent', (event) => { if (taskId && event.detail?.task === taskId) { toEnd = Date.now() + 2500; drawTask(); } });
   // «Ответить» in the message menu of the card: that person alone, and the message quoted.
   const replyIn = (view) => { if (taskId) cardTalk.reply(view); };
   const recipientsOfCard = () => (taskId ? cardTalk.recipients() : null);
   // 🔗 «Связать» of the card (tasklinkmenu.js): a contact or chat, a note, a new note, the project.
   const linkTask = setupTaskLink({ views: () => feed.views(), save: (id, change) => save(id, change), addParticipant: (task, anchor) => addParticipant(task, anchor),
     openNote, move: (tasks) => taskMoves.move?.(tasks), notify });
+  const page = setupCardPage({ feed, composer, quick, notify, config, doneCards, directory, save, createContext, editTask, linkTask, recheck: recheckContext, redraw: () => { if (taskId) drawTask(); draw(); } });
 
   // 💬: the cuts fold, the conversation shows from its newest message.
   function showTalk() {
@@ -311,7 +316,6 @@ export function setupDetails({ feed, composer, notify, doneCards, config, quick,
     taskId = null;
     screen.hidden = true;
     screenBody.replaceChildren();
-    document.body.classList.remove('card-quiet');
     composer.leaveTopic();
     cardTalk.leave(); // the recipient goes back to what it was before the card; no several chats left chosen
     onRender();
@@ -524,13 +528,9 @@ export function setupDetails({ feed, composer, notify, doneCards, config, quick,
   });
   // «назад» in the head: from the card to where it was opened.
   document.querySelector('#task-screen-back').onclick = () => closeTask();
-  // ⋯ of the head (owner, 2026-12-19): what does not stand in the head — «Изменить» and «Связать».
-  moreButton.onclick = () => {
-    const task = taskId ? feed.task(taskId) : null;
-    if (!task) return;
-    popMenu(moreButton, [{ icon: 'edit', label: 'Изменить', run: () => editTask(task) }, { icon: 'link', label: 'Связать', run: () => linkTask(task, moreButton) }]);
-  };
-  bindTalkSwipe(screen, () => Boolean(taskId && cardTalk.state() && fold === null), (step) => {
+  // ⋯ of the head: everything that is not a field (taskmenu.js).
+  moreButton.onclick = () => { const task = taskId ? feed.task(taskId) : null; if (task) page.menu(task, moreButton); };
+  bindTalkSwipe(screen, () => Boolean(taskId && cardTalk.state() && shownTab === 'talk'), (step) => {
     if (cardTalk.swipe(step)) slideIn(screenBody.querySelector('.card-talk'), step > 0 ? 'next' : 'prev');
   });
   // Crossing the breakpoint: a column of its own, or a panel that slides over the feed.

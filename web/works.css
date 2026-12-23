@@ -70,7 +70,6 @@
 /* «Процесс» (processpane.js, owner 2026-12-19): the totals and «Всё · Работы» on top, the comments with their work lines
    under them, a line of its own at its time, one field at the bottom. */
 .task-process { display: flex; flex-direction: column; gap: 10px; }
-.process-modes { display: flex; gap: 6px; }
 .process-list { display: flex; flex-direction: column; gap: 6px; }
 .process-comment { display: grid; gap: 2px; }
 .process-lines { gap: 0; margin: 0 0 0 14px; padding-left: 8px; border-left: 2px solid var(--line); }

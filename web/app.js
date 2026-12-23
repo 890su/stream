@@ -3,6 +3,9 @@ import { setupExpandedEditor } from './expandededitor.js';
 import { updateAppBadge } from './appbadge.js';
 import { setupTextSelect } from './textselect.js';
 import { taskFromView } from './composercontext.js';
+import { setupFoundRow } from './foundrow.js';
+import { quickFound } from './quickparse.js';
+import { foundWords } from './textdates.js';
 // Stream PWA entry point: wires the centre (the conversation queue, a conversation, the dashboard, a list of Задачи,
 // the Лента from ⋮), the
 // left panel (conversations, contacts, task filters), details on the right, the composer, and starts sync and live
@@ -424,7 +427,7 @@ async function main() {
       return facet && ['people', 'counterparties'].includes(facet.field) ? { people: facet.field === 'people' ? [facet.id] : [], counterparties: facet.field === 'counterparties' ? [facet.id] : [] } : null;
     },
     createTask: async (draft) => {
-      const result = taskFromView(draft.text, { view: viewStore.get(), filters: feed.filters(), projects: feed.projects(), contexts: feed.contexts(), people: feed.people(), config: config.composer });
+      const result = taskFromView(draft.text, { view: viewStore.get(), filters: feed.filters(), projects: feed.projects(), contexts: feed.contexts(), people: feed.people(), config: config.composer, off: foundDates.off() });
       if (result.ambiguous) { notify('У фильтра неоднозначные условия — проверьте новую задачу в форме'); taskFromInput(); return false; }
       const fields = result.fields;
       fields.tags_add = [...new Set([...(fields.tags_add ?? []), ...draft.tags])];
@@ -432,7 +435,11 @@ async function main() {
         const entry = await makeEntry({ kind: draft.files.length ? 'file' : 'text', text: draft.text, files: draft.files, tags: draft.tags, richText: draft.richText });
         await composer.queue(entry); fields.add = [entry.event.id];
       }
-      await composer.queue(makeTaskChange(crypto.randomUUID(), fields)); return true;
+      const id = crypto.randomUUID();
+      await composer.queue(makeTaskChange(id, fields));
+      // It went by the day in its words, maybe out of the open list: say where.
+      if (result.dated && fields.start) notify(foundWords({ kind: 'start', date: fields.start.date, time: fields.start.time }).text.replace(/^./u, (letter) => letter.toUpperCase()), { label: 'Открыть', run: () => details.openTask(id) });
+      return true;
     }, notify, onSent: () => feed.render({ bottom: true }), getViews: () => feed.views(),
     // A note that went nowhere: the list «Заметки» shows it on top; elsewhere (but the Лента) say where it is.
     onNote: () => { if (feed.mode() === 'notes') feed.render({ top: true }); else if (feed.mode() !== 'feed') notify('Заметка сохранена', { label: 'Открыть', run: () => goView?.('notes') }); },
@@ -447,6 +454,8 @@ async function main() {
         today: today ? visibleTasks(feed.tasks(), { filter: today }) : [] };
     } });
   composerRef = composer;
+  // Dates in plain words of a new task, as chips over the input (foundrow.js, owner 2026-12-24).
+  const foundDates = setupFoundRow({ active: () => feed.mode() === 'tasks' && !details?.taskOpen(), read: (text) => quickFound(text.split('\n')[0], { projects: feed.projects(), contexts: feed.contexts() }) });
   // «Поручить» to a person of the tasks app (givesheet.js, CONCEPT.md §2.16).
   giving.people = () => sharedData().people;
   giving.open = (task, user = null) => {
@@ -501,7 +510,7 @@ async function main() {
   });
   const titleUpdate = viewSwitch.update;
   const notesButton = $('#notes-button'); // «Заметки» in the top bar; a second press goes back to «Чат»
-  viewSwitch.update = () => { nav.update(); composer.refreshContext(); titleUpdate(nav.section()); notesButton.setAttribute('aria-pressed', String(feed.mode() === 'notes')); }; // the top bar names the panel in front too
+  viewSwitch.update = () => { foundDates.draw(); nav.update(); composer.refreshContext(); titleUpdate(nav.section()); notesButton.setAttribute('aria-pressed', String(feed.mode() === 'notes')); }; // the top bar names the panel in front too
   const navWatch = new MutationObserver(() => viewSwitch.update());
   for (const node of [$('#drawer'), $('#details')]) navWatch.observe(node, { attributes: true, attributeFilter: ['hidden', 'class'] });
   viewSwitch.update();

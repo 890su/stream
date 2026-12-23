@@ -1,0 +1,160 @@
+// One field of a task in a sheet (owner, 2026-12-24: «поля меняются нажатием»): a tap on a chip of the page (cardfields.js) opens it, a
+// choice saves at once with «Вернуть» in the toast and closes the sheet; tags, reminders and people stay open for more. The
+// calendars, the repeat and the reminders are the editor's own panels (editorwhen.js, editorrepeat.js).
+import { openLayer } from './worksheet.js';
+import { startPanel, duePanel } from './editorwhen.js';
+import { repeatPanel, reminderRow } from './editorrepeat.js';
+import { matches } from './editorrows.js';
+import { fieldTitle, minutesWords } from './cardfields.js';
+import { PRIORITIES, PRIORITY_MEANINGS } from './taskfold.js';
+import { changeFor } from './taskactions.js';
+import { giving, takeBackChange, watchersOf } from './given.js';
+import { personParty } from './parties.js';
+import { parseMinutes } from './donecard.js';
+import { boxOf, boxTitle, localDay, planDay } from './boxes.js';
+import { contextList } from './contexts.js';
+import { counterpartyLine } from './counterpartyline.js';
+import { icon } from './icons.js';
+
+const element = (tag, className, text) => { const node = document.createElement(tag); if (className) node.className = className; if (text !== undefined) node.textContent = text; return node; };
+function row({ title, sub = '', mark = null, on = false, className = '' }, onPick) {
+  const node = element('button', `field-option${on ? ' on' : ''} ${className}`.trim());
+  node.type = 'button';
+  node.setAttribute('aria-pressed', String(on));
+  if (mark) node.append(icon(mark, 'ui-icon'));
+  const text = element('span', 'field-option-text', title);
+  if (sub) text.append(element('small', '', sub));
+  node.append(text);
+  node.onclick = onPick;
+  return node;
+}
+
+// A search over a list with an own word at its end. `options()` → [{ id, title, sub, on }].
+function pickList({ options, placeholder, onPick, onCreate = null, createLabel = (text) => `+ ${text}`, search = true }) {
+  const box = element('div', 'field-list');
+  const input = Object.assign(element('input', 'details-input'), { type: 'text', placeholder, autocomplete: 'off', enterKeyHint: 'done' });
+  input.setAttribute('aria-label', placeholder);
+  const list = element('div', 'field-options');
+  const draw = () => {
+    const typed = input.value.trim();
+    const all = options();
+    const found = typed ? matches(all, typed, 30) : all.slice(0, 60);
+    const fresh = onCreate && typed && !all.some((item) => item.title.toLowerCase() === typed.toLowerCase());
+    list.replaceChildren(...found.map((item) => row(item, () => onPick(item))), ...(fresh ? [row({ title: createLabel(typed), className: 'create' }, () => { input.value = ''; onCreate(typed); })] : []));
+    if (!list.childNodes.length) list.append(element('p', 'link-empty', typed ? 'Ничего не найдено' : 'Пока пусто'));
+  };
+  input.oninput = draw;
+  input.onkeydown = (event) => { if (event.key !== 'Enter') return; event.preventDefault(); list.querySelector('button')?.click(); };
+  if (search && (onCreate || options().length > 7)) box.append(input);
+  box.append(list);
+  draw();
+  return box;
+}
+
+// Each field: (task, api) → nodes. api: { deps, act(change, message), close(), redraw(), now }.
+const BODIES = {
+  start: (task, { act, now }) => [startPanel(task, { now, onPick: (change) => { const box = boxOf({ ...task, ...change }, now); act(change, box ? boxTitle(box) : 'Когда'); } })],
+  due: (task, { act, now }) => [duePanel(task.due ?? null, { now, onPick: (due) => act({ due }, due ? 'Срок поставлен' : 'Без срока') })],
+  priority: (task, { act }) => [...PRIORITIES.keys()].reverse().map((level) => row({ title: PRIORITIES[level], sub: PRIORITY_MEANINGS[level] ?? '', mark: 'up', on: (task.priority ?? 0) === level, className: `level-${level}` },
+    () => act({ priority: level }, `Приоритет: ${PRIORITIES[level].toLowerCase()}`))),
+  estimate: (task, { act, deps }) => {
+    const chips = element('div', 'chips');
+    for (const min of [0, ...deps.durations]) {
+      const chip = element('button', `chip ${(task.estimate_min ?? 0) === min ? 'on' : 'suggest'}`, min ? minutesWords(min) : 'Без оценки');
+      chip.type = 'button';
+      chip.onclick = () => act({ estimate_min: min || null }, min ? `Оценка: ${minutesWords(min)}` : 'Без оценки');
+      chips.append(chip);
+    }
+    const form = element('form', 'field-own');
+    const input = Object.assign(element('input', 'details-input'), { placeholder: 'Своё: 90, 1:30 или 1,5 ч', enterKeyHint: 'done', autocomplete: 'off' });
+    input.setAttribute('aria-label', 'Своя оценка');
+    const save = Object.assign(element('button', 'chip on', 'Готово'), { type: 'submit' });
+    form.append(input, save);
+    form.onsubmit = (event) => { event.preventDefault(); const min = parseMinutes(input.value); if (min === null) { input.focus(); return; } act({ estimate_min: min || null }, min ? `Оценка: ${minutesWords(min)}` : 'Без оценки'); };
+    return [chips, form];
+  },
+  repeat: (task, { act, now }) => [...(task.repeat ? [row({ title: 'Без повтора', mark: 'cross' }, () => act({ repeat: null }, 'Без повтора'))] : []),
+    repeatPanel(task.repeat ?? null, { day: planDay(task) ?? localDay(now), onPick: (repeat) => act({ repeat, ...(planDay(task) ? {} : { start: { date: localDay(now), time: null } }) }, 'Повтор настроен') })],
+  remind: (task, { act, deps }) => reminderRow(task, { hint: deps.pushHint?.() ?? null, onChange: (list) => act({ reminders: list }, list.length ? 'Напоминание поставлено' : 'Без напоминаний', { stay: true }) }),
+  project: (task, { act, deps }) => {
+    const current = deps.projects().find((item) => item.id === task.project);
+    const nodes = [];
+    if (current?.sections?.length) {
+      nodes.push(element('p', 'picker-section', `Раздел в «${current.title}»`));
+      const chips = element('div', 'chips');
+      for (const section of [{ id: null, title: 'Без раздела' }, ...current.sections]) {
+        const chip = element('button', `chip ${(task.section ?? null) === section.id ? 'on' : 'suggest'}`, section.title);
+        chip.type = 'button';
+        chip.onclick = () => act({ section: section.id }, section.title);
+        chips.append(chip);
+      }
+      nodes.push(chips);
+    }
+    const suggested = new Set(task.project ? [] : task.project_options ?? []);
+    nodes.push(pickList({ placeholder: 'Найти или назвать новый проект',
+      options: () => [...(current ? [{ id: null, title: 'Без проекта' }] : []),
+        ...deps.projects().filter((item) => ['active', 'paused'].includes(item.status)).sort((a, b) => Number(suggested.has(b.id)) - Number(suggested.has(a.id)))
+          .map((item) => ({ id: item.id, title: item.title, sub: suggested.has(item.id) ? 'похоже, сюда' : '', on: item.id === task.project, mark: 'folder' }))],
+      onPick: (item) => act({ project: item.id, section: null, project_options: [] }, item.id ? `В проекте «${item.title}»` : 'Без проекта'),
+      onCreate: deps.newProject ? async (title) => { const id = await deps.newProject(title); if (id) act({ project: id, section: null, project_options: [] }, `В проекте «${title}»`); } : null, createLabel: (text) => `+ Новый проект «${text}»` }));
+    return nodes;
+  },
+  context: (task, { act, deps }) => [pickList({ placeholder: 'Найти или назвать новый контекст',
+    options: () => [...(task.context ? [{ id: null, title: 'Без контекста' }] : []), ...contextList(deps.contexts()).map((item) => ({ id: item.id, title: `@${item.title}`, on: item.id === task.context }))],
+    onPick: (item) => act({ context: item.id }, item.id ? item.title : 'Без контекста'),
+    onCreate: deps.newContext ? async (title) => { const id = await deps.newContext(title.replace(/^@/, '')); if (id) act({ context: id }, `@${title.replace(/^@/, '')}`); } : null })],
+  tags: (task, { act, deps }) => {
+    const own = task.tags ?? [];
+    return [pickList({ placeholder: 'Найти или добавить метку',
+      options: () => [...own, ...deps.knownTags().filter((tag) => !own.includes(tag))].map((tag) => ({ id: tag, title: tag, mark: own.includes(tag) ? 'check' : 'tag', on: own.includes(tag) })),
+      onPick: (item) => (item.on ? act({ tags_remove: [item.id] }, `Без метки ${item.id}`, { stay: true }) : own.length < 5 ? act({ tags_add: [item.id] }, `Метка: ${item.id}`, { stay: true }) : deps.notify('Больше пяти меток не бывает')),
+      onCreate: own.length < 5 ? (text) => { const tag = text.replace(/^[&#]/, '').slice(0, 30); if (tag) act({ tags_add: [tag] }, `Метка: ${tag}`, { stay: true }); } : null })];
+  },
+  who: (task, { act, deps, close }) => {
+    const doing = task.roles?.executors ?? [];
+    const give = (party, name) => act(changeFor('delegate', task, party), `Поручено: ${name}`);
+    const nodes = [row({ title: 'Делаю сам', mark: 'person', on: doing.length === 1 && doing[0] === 'me' }, () => {
+      if (!watchersOf(task).length) { act({ roles: { executors: ['me'], controller: null } }, 'Делаю сам'); return; }
+      const { op: _op, ...back } = takeBackChange(task);
+      act(back, 'Задача снова у меня');
+    })];
+    const app = giving.open ? giving.people() : [];
+    if (app.length) {
+      nodes.push(element('p', 'picker-section', 'Увидят задачу в приложении «Задачи»'));
+      nodes.push(...app.map((person) => row({ title: person.name, mark: 'forward', on: doing.includes(`user:${person.id}`) }, () => { close(); giving.open(task, person.id); })));
+      if (app.length > 1) nodes.push(row({ title: 'Нескольким…', mark: 'group' }, () => { close(); giving.open(task); }));
+    }
+    nodes.push(element('p', 'picker-section', app.length ? 'Отметить для себя' : 'Кому'));
+    nodes.push(pickList({ placeholder: 'Имя или телефон',
+      options: () => [...deps.assignOptions().map((item) => ({ id: item.party, title: item.title, sub: item.sub, on: doing.includes(item.party) })), ...(deps.ai ? [{ id: 'ai', title: 'ИИ', on: doing.includes('ai') }] : [])],
+      onPick: (item) => give(item.id, item.title), onCreate: (text) => { const party = personParty(text); if (party) give(party, text); }, createLabel: (text) => `Поручить: ${text}` }));
+    return nodes;
+  },
+  people: (task, { deps }) => [deps.peopleBlock(task)],
+  client: (task, { act, deps }) => [counterpartyLine(task, { ...deps.directory(), picking: Boolean(task.counterparty), save: ({ op: _op, ...change }) => act(change, 'Контрагент выбран', { stay: true }) }),
+    ...(task.counterparty ? [row({ title: 'Открыть карточку', mark: 'home' }, () => deps.openClient(task.counterparty)), row({ title: 'Убрать контрагента', mark: 'cross' }, () => act({ counterparty: null }, 'Без контрагента'))] : [])],
+  wait: (task, { act, deps }) => [pickList({ placeholder: 'Кого ждём: имя или телефон', options: () => deps.assignOptions().map((item) => ({ id: item.party, title: item.title, sub: item.sub })),
+    onPick: (item) => act(changeFor('wait', task, item.id), `Ждём: ${item.title}`), onCreate: (text) => { const party = personParty(text); if (party) act(changeFor('wait', task, party), `Ждём: ${text}`); }, createLabel: (text) => `Ждать: ${text}` })],
+};
+
+// Opens a field of `task()` — read again on every draw. deps: { act(task, change, message), projects(), contexts(), knownTags(), assignOptions(),
+// durations, newContext, newProject, directory(), openClient(id), peopleBlock(task), pushHint, notify, ai }. → { redraw } or null.
+export function openFieldSheet(key, task, deps) {
+  if (!BODIES[key] || !task()) return null;
+  const title = key === 'wait' ? 'Кого ждём' : fieldTitle(key);
+  const { sheet, close, isOpen } = openLayer('field-sheet', title, 'div');
+  const head = element('p', 'field-sheet-title', title);
+  const body = element('div', 'field-sheet-body');
+  sheet.append(head, body);
+  const draw = () => {
+    const now = task();
+    if (!isOpen()) return;
+    if (!now) { close(); return; }
+    const api = { deps, now: new Date(), close, redraw: draw,
+      act: (change, message, { stay = false } = {}) => { if (!stay) close(); deps.act(now, change, message); } };
+    body.replaceChildren(...BODIES[key](now, api));
+  };
+  draw();
+  // A live change draws the sheet again, not over what is being typed.
+  return { isOpen, close, redraw: () => { const field = document.activeElement; if (!isOpen() || (body.contains(field) && field.matches('input, textarea, select') && field.value)) return; draw(); } };
+}

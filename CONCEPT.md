@@ -988,15 +988,13 @@ money is for the whole line; every field is optional. This is the working form o
 - **Totals are computed:** time in fact and billable (a line's own value, else rounded up to `billable_step_min`),
   kilometres, and per currency the costs, what is to be paid (the latest agreement, else the lines «в акт»), received and
   left. Currencies are never added together.
-- **«Процесс» — comments and work in one (owner, 2026-12-19).** The task page has one tab «Процесс» in place of «Работы» and
-  «Комментарии»: one timeline, oldest first, and one field at its bottom. What is written there is a **comment** (a note
-  linked to the task, a shared comment in a task given to people — §2.16), offline too. When the words hold something
-  measurable (a number, hours, kilometres — the pattern `measure_hint` of `registry/works.json`) and the AI is on, the AI
-  (`works-ai-v1`) lays them out into work lines that point at the comment (`note`, the words in `said`); the lines show
-  under it, «Вернуть» takes them away, the comment stays. A comment without lines has «✨ Разложить». A line added by hand,
-  and an old untyped phrase line, stand in the timeline at their time. Over the timeline — the totals and «Всё · Работы»:
-  «Работы» is the lines' table for checking and the act. Data stay apart: comments are events, lines are `works_set`;
-  only the view and the input are one. The log's own window (a long press, «Развернуть») writes the same way.
+- **«Ход работы» — records, report and events in one (owner, 2026-12-19 as «Процесс», 2026-12-24 on the task's page).** One timeline, the
+  oldest first, with «Всё · Записи · Отчёт» and the totals over it. What is written is a **record** (a note linked to the task, a shared
+  comment in a task given to people — §2.16), offline too. When the words hold something measurable (the pattern `measure_hint` of
+  `registry/works.json`) and the AI is on, the AI (`works-ai-v1`) lays them out into report lines that point at the record (`note`, the words in
+  `said`); they show under it, «Вернуть» takes them away, the record stays. A record without lines has «✨ Разложить». A line added by hand
+  stands at its time. Between them stand the task's events (what the «Лог» tab showed), a run of more than three folded. «Отчёт» is the lines'
+  table for checking and the act. Data stay apart: records are events, lines are `works_set`; only the view and the input are one.
 - **The closing report** (§2.9) starts from the log: time, price, costs, what was done.
 
 Next, by the owner's decision of the same day: no «spaces» above projects — a **project** gets its handler (where its tasks go
@@ -1267,15 +1265,22 @@ added to the task's messages (the journal is unchanged); the queue's rules and t
 links: subtasks (the checklist) and the project go up and down, a shared project or counterparty goes sideways.
 «Изменить» is the ✎ icon by the title (left of ⚡) and at the top right of the right panel with 🔗 «Связать» — a menu:
 contact or chat, a note (an existing one or a new one), the project. «В проект» (make a project) stays only in «Ещё».
-**The task card, second version (owner, 2026-12-19, variant A of `docs/plans/2026-12-19-task-card-v2-design.md`).** The head
-is one row: ☐, the title with when and where under it, ⚡, ⋯ («Изменить», «Связать»); on a phone the app's top bar gives way
-to it. Under it one row of icon tabs without words — Задача · Переписка · Процесс · Лог, a count on the icon, the name as
-its tooltip. The input follows the tab: «Переписка» answers the chosen person (the tiles under it are only people, no
-«Комментарии»), «Процесс» writes a comment and its work lines (§2.14), «Задача» and «Лог» write nothing — a phone hides the
-input there; the subtasks have their own field. «Задача» starts with what is left of the action bar after ☐ and ⚡ —
-Когда, Поручить, Ещё («Ответить» is the tab). A task opens on «Переписка» from a chat, else on the tab last open for it,
-else «Задача». On a wide screen «Задача» stands in the right panel, the centre has Переписка · Процесс · Лог; beside a list
-the panel has Задача · Процесс · Лог. What follows (2026-12-06) is the earlier layout.
+**The task page (owner, 2026-12-24, stage 1 of `docs/plans/2026-12-24-task-module-rework-design.md`, replaces the four tabs of 2026-12-19).**
+Everything of a task stands on one page: what waits for me (an answer, an order, proposals), the **fields as chips** — what is set with its
+value, what is not only as an icon — the description, the subtasks, **«Ход работы»** (§2.14). A tap on a chip opens that field alone, a choice
+is saved at once with «Вернуть»; the description is edited in place. The head is one row: ☐, the title, ⚡ and ⋯ — the one menu of what is not
+a field: Принять, Жду, Переместить, Превратить в проект, Связать, Сверить с перепиской, Все поля сразу (Doit.im's window), Отменить, В корзину.
+The conversations stay apart, so that service records and words to a client never mix: a task whose people have a chat has two icon tabs —
+the page and «Переписка» — and the input writes into the open one, a record of the task or a word to the person. A task opens on «Переписка»
+from a chat, else on the tab last open for it, else on the page. On a wide screen the page stands on the right with a field of its own, the
+conversation (or, with nobody to talk with, «Ход работы») in the centre.
+**Dates in words (owner, 2026-12-24: «если в задаче есть текст даты, срока или времени, то это используется»).** Read on the device without
+the AI (`web/textdates.js`): a day with an hour is a start and so a place in the calendar, a day — a start, «до / к / не позже / срок» — the term,
+«напомни …» — a reminder, «каждый … / по будням» — a repeat, «на 2 часа» — the estimate. In a **new task** they are set at once and shown as
+chips over the input; a tap switches one off and its words stay in the title. In a **record, a person's message or the description** a chip only
+offers: a date there is often about something else; × puts it away. «Завтра» counts from when it was written. An invoice «от 12.12», a sum, a
+version, a passed day are no dates. A task's words decide where it goes, whatever list is open.
+What follows (2026-12-06) is the earlier layout.
 **The task page's tabs, 2026-12-06** (owner: «чат — сообщения по задаче, заметки — комментарии, лог — технические
 сведения»): the right panel's task page (and the phone's «Задача» tab) has three tabs. **Задача** — the page as before,
 its last line «Результат: …» (the closing report's result, for a cancelled task its reason — stage 3). **Комментарии N**

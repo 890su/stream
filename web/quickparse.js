@@ -3,11 +3,13 @@
 //   #Проект — a project (by its name; an unknown one is a tag)      @Контекст — a context (an unknown one stays in the title)
 //   &метка — a tag                                                  !  !!  !!!  (or !1 !2 !3) — the priority
 //   ^дата — when to take it on: сегодня, завтра, послезавтра, пн…вс, «через 3 дня», 5.12, 5.12.2026, with 10:00
-//   до дата — the due; only when a date follows («до свидания» stays a title)       ~ — someday
+//   ~ — someday
+// What is left is read for dates in plain words (textdates.js, owner 2026-12-24): «завтра в 15:00», «до пятницы», «напомни за час».
 // Dates in Russian are read without the AI. Pure: no DOM — tested in node.
 import { localDay, addDays } from './boxes.js';
 import { contextByName } from './contexts.js';
 import { dueDay } from './taskfold.js';
+import { readDates, titleWithout, foundChange } from './textdates.js';
 
 const DAY_STEMS = [['пн', 'понедельник'], ['вт', 'вторник'], ['ср', 'сред'], ['чт', 'четверг'], ['пт', 'пятниц'], ['сб', 'суббот'], ['вс', 'воскресен']];
 const weekdayOf = (word) => {
@@ -77,8 +79,9 @@ export function projectByName(projects, name) {
 }
 
 // The line → { title, start: { date, time } | null, due, someday, priority (0–3), context (id | null), project (id | null),
-// tags: [] }. `contexts` and `projects` are the lists names are looked up in.
-export function parseQuick(text, { now = new Date(), contexts = [], projects = [] } = {}) {
+// tags: [] } and, only when the words name them, `repeat`, `reminders`, `estimate_min`. `contexts` and `projects` are the lists
+// names are looked up in; `off` — the kinds of dates in words the owner switched off (textdates.js), their words stay in the title.
+export function parseQuick(text, { now = new Date(), contexts = [], projects = [], off = [] } = {}) {
   const tokens = String(text ?? '').trim().split(/\s+/).filter(Boolean);
   const result = { title: '', start: null, due: null, someday: false, priority: 0, context: null, project: null, tags: [] };
   const kept = [];
@@ -90,10 +93,6 @@ export function parseQuick(text, { now = new Date(), contexts = [], projects = [
       const list = token.length > 1 ? [token.slice(1), ...tokens.slice(i + 1)] : tokens.slice(i + 1);
       const found = readDate(list, 0, now);
       if (found) { result.start = { date: found.date, time: found.time }; i += (token.length > 1 ? found.used - 1 : found.used); continue; }
-    }
-    if (token.toLowerCase() === 'до' && i + 1 < tokens.length) {
-      const found = readDate(tokens, i + 1, now);
-      if (found) { result.due = found.time ? new Date(`${found.date}T${found.time}:00`).toISOString() : found.date; i += found.used; continue; }
     }
     if (token[0] === '@' && token.length > 1) {
       const context = contextByName(contexts, token.slice(1).replace(/[.,;]+$/, ''));
@@ -112,8 +111,21 @@ export function parseQuick(text, { now = new Date(), contexts = [], projects = [
     kept.push(token);
   }
   result.title = kept.join(' ');
+  const found = wordDates(result, now).filter((item) => !off.includes(item.kind));
+  if (found.length) {
+    const change = foundChange(found, { start: result.start });
+    result.title = titleWithout(result.title, found);
+    if (change.start && !result.start) result.start = change.start;
+    if (change.due) result.due = change.due;
+    for (const key of ['repeat', 'reminders', 'estimate_min']) if (change[key]) result[key] = change[key];
+  }
   return result;
 }
+
+// The dates in words a line would take besides its signs: a day set by `^` or «~» leaves no second start.
+const wordDates = (parsed, now) => readDates(parsed.title, now).filter((item) => !(item.kind === 'start' && (parsed.start || parsed.someday)));
+// The same for the chips over the input: every kind found, the switched off ones too.
+export const quickFound = (text, lookup = {}) => wordDates(parseQuick(text, { ...lookup, off: ['start', 'due', 'remind', 'repeat', 'estimate'] }), lookup.now ?? new Date());
 
 // What a parse sets, as quiet words for the sheet's line under the input: ['завтра 10:00', 'до 12.12', '@Телефон', …].
 export function parsedWords(parsed, { contexts = [], projects = [], now = new Date() } = {}) {

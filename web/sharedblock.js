@@ -12,7 +12,8 @@ const button = (className, text, onClick) => { const node = element('button', cl
 const ANSWERS = { offered: 'ждёт ответа', accepted: 'принято', declined: 'отказ' };
 
 // `save(change)` → Promise<boolean>. null — nothing to say about this task.
-export function sharedBlock(task, { save, notify }) {
+// `give: false` — the page has «Исполнитель» for giving it on.
+export function sharedBlock(task, { save, notify, give: offer = true }) {
   const box = element('section', 'shared-block');
   box.setAttribute('aria-label', 'Кому поручено');
   if (task.given) {
@@ -57,7 +58,7 @@ export function sharedBlock(task, { save, notify }) {
     box.append(row);
     return box;
   }
-  if (open && giving.open && giving.people().length) {
+  if (offer && open && giving.open && giving.people().length) {
     const give = button('chip suggest', '', () => giving.open(task));
     give.append(icon('person', 'chip-icon'), people.some((item) => item.state !== 'declined') ? 'Поручить другому' : 'Поручить в приложении');
     box.append(give);

@@ -22,8 +22,24 @@ export function measurable(text, hint) {
   try { return new RegExp(hint, 'iu').test(text); } catch { return false; }
 }
 
-// The count on the tab: comments and the lines that stand by themselves.
-export const processCount = (items) => items.length;
+// The page's «Ход работы» (owner, 2026-12-24): the records with the task's events between them by time. More than `keep` events in a row
+// fold into one line that opens (`open` — the ids of the runs opened: the time of the first event); the last of them stays seen.
+export function feedItems(records, log, { keep = 2, open = new Set() } = {}) {
+  const all = [...records.map((item) => ({ item, at: timeOf(item) })), ...log.map((entry) => ({ item: { kind: 'event', entry }, at: Date.parse(entry.ts) }))]
+    .map((entry, index) => ({ ...entry, index })).sort((a, b) => a.at - b.at || a.index - b.index).map(({ item }) => item);
+  const out = [];
+  for (let i = 0; i < all.length; i += 1) {
+    if (all[i].kind !== 'event') { out.push(all[i]); continue; }
+    let end = i;
+    while (all[end + 1]?.kind === 'event') end += 1;
+    const run = all.slice(i, end + 1);
+    const id = run[0].entry.ts;
+    if (run.length > keep + 1 && !open.has(id)) out.push({ kind: 'more', id, count: run.length - keep }, ...run.slice(-keep));
+    else out.push(...run);
+    i = end;
+  }
+  return out;
+}
 
 // A comment's words.
 export const commentText = (view) => String(view.text ?? view.event?.payload?.text ?? '');

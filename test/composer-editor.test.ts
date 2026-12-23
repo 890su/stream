@@ -21,6 +21,15 @@ test('a task inherits Today, a project/context and its explicit tags without los
   validateEvent(event({ kind: 'task_change', payload: { ref: { type: 'task', id: contextId }, data: { task: fields } } }));
 });
 
+test('a day in the words decides the box, whatever list is open; a date switched off stays in the title', () => {
+  const made = taskFromView('Позвонить завтра в 15:00, напомни за час', { view: { box: 'today' }, config, now });
+  assert.equal(made.ambiguous, false);
+  assert.deepEqual([made.fields.title, made.fields.start, made.fields.reminders.length], ['Позвонить', { date: '2026-12-05', time: '15:00' }, 1]);
+  validateEvent(event({ kind: 'task_change', payload: { ref: { type: 'task', id: contextId }, data: { task: made.fields } } }));
+  const kept = taskFromView('Позвонить завтра', { view: { box: 'next' }, config, now, off: ['start'] });
+  assert.deepEqual([kept.fields.title, kept.fields.start, kept.dated], ['Позвонить завтра', undefined, false]);
+});
+
 test('a custom filter supplies equality fields; OR, unknown or conflicting constraints require review', () => {
   const base = { box: 'next', where: {} };
   const filter = { id: 'f', base, all: [{ field: 'priority', op: 'eq', value: 3 }, { field: 'tag', op: 'includes', value: '#ремонт' }] };

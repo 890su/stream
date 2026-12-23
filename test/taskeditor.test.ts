@@ -8,8 +8,6 @@ import { draftOf, editChange, repeatWords } from '../web/taskeditor.js';
 import { matches } from '../web/editorrows.js';
 // @ts-expect-error Browser modules are deliberately buildless JavaScript.
 import { startWords, dueWords } from '../web/editorwhen.js';
-// @ts-expect-error Browser modules are deliberately buildless JavaScript.
-import { metaParts } from '../web/cardparts.js';
 
 // The task editor — Doit.im's edit window (2026-12-02). Names are made up.
 const task = (extra = {}) => ({ id: 't1', title: 'Настроить Wi-Fi', status: 'todo', note: '', tags: [], priority: 0, roles: { executors: ['me'] }, ...extra });
@@ -62,11 +60,4 @@ test('a field\'s matches: every word, the ones that start with the query first, 
   assert.deepEqual(matches(options, 'для сайта').map((item: any) => item.title), ['Тексты для сайта']);
   assert.equal(matches(options, '').length, 4);
   assert.equal(matches(options, '', 2).length, 2);
-});
-
-test('the header line also shows the context and the tags', () => {
-  const parts = metaParts(task({ tags: ['срочно', 'дом'], start: { date: '2026-12-05', time: null } }), { now: new Date('2026-12-02T09:00:00'), projectTitle: 'Сеть', contextTitle: 'Дом' });
-  assert.deepEqual(parts.map((part: any) => part.key), ['start', 'project', 'context', 'tags']);
-  assert.equal(parts.find((part: any) => part.key === 'context').text, '@Дом');
-  assert.equal(parts.find((part: any) => part.key === 'tags').text, '&срочно &дом');
 });

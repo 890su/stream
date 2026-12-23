@@ -20,6 +20,11 @@ export function resultOf(task) {
   return text || null;
 }
 
+// What «Ход работы» shows itself.
+const FEED_OWN = new Set(['works_set', 'works_remove', 'items_add', 'items_set', 'project_options', 'counterparty_options', 'counterparty_hint', 'keep']);
+// «2026-12-25 10:00» and a moment as people write them.
+const plainDays = (text) => text.replace(/\d{4}-\d{2}-\d{2}T[\d:.]+Z/g, (iso) => { const at = new Date(iso); return `${at.getDate()}.${String(at.getMonth() + 1).padStart(2, '0')} ${String(at.getHours()).padStart(2, '0')}:${String(at.getMinutes()).padStart(2, '0')}`; })
+  .replace(/\d{4}-(\d{2})-(\d{2})/g, (_, month, day) => `${Number(day)}.${month}`);
 const short = (text, size = 60) => (text.length > size ? `${text.slice(0, size - 1)}…` : text);
 const listOf = (value) => (Array.isArray(value) ? value : value ? [value] : []);
 
@@ -64,13 +69,17 @@ function messageLines(change, viewOf) {
   return lines;
 }
 
-// → [{ ts, who, text, messageId? }] by time. `nameOf(party)` — a person's name; `viewOf(id)` — a message view or null.
-export function taskLog(task, { nameOf = (party) => party, viewOf = () => null } = {}) {
+// → [{ ts, who, text, messageId? }] by time. `nameOf(party)` — a person's name; `viewOf(id)` — a message view or null. `feed` — for «Ход
+// работы» of the page (processpane.js), where the records and the report lines stand by themselves: they are left out, a ticked item
+// says its words.
+export function taskLog(task, { nameOf = (party) => party, viewOf = () => null, feed = false } = {}) {
+  const items = new Map();
   const roles = {};
   let since = null;
   const entries = [];
   for (const { ts, author, change = {} } of task.history ?? []) {
     if (Object.keys(change).every((key) => ['op', 'order', 'items_order'].includes(key))) continue; // a drag of the manual order
+    for (const item of [...(change.items_add ?? []), ...(change.items_set ?? [])]) if (item.text) items.set(item.id, item.text);
     const who = author === 'me' ? WHO.me : change.processor || author === 'ai' ? WHO.ai : author === 'system' ? WHO.system : nameOf(partyOf(author));
     const parts = [];
     let messageId;
@@ -78,6 +87,7 @@ export function taskLog(task, { nameOf = (party) => party, viewOf = () => null }
       const source = change.add?.[0] ? viewOf(change.add[0]) : null;
       parts.push(source ? `создана из сообщения ${originOf(source, nameOf)}` : 'создана');
       if (source) messageId = source.id;
+      if (feed) { entries.push({ ts, who, text: parts[0], ...(messageId ? { messageId } : {}) }); since = change.status === 'doing' ? Date.parse(ts) : null; if (change.roles) Object.assign(roles, change.roles); continue; } // its fields stand on the page
       if (change.status && change.status !== 'todo') parts.push(STATUSES[change.status] ?? change.status);
       if (change.note) parts.push('с описанием');
     } else {
@@ -90,13 +100,16 @@ export function taskLog(task, { nameOf = (party) => party, viewOf = () => null }
     }
     if (change.status) since = change.status === 'doing' ? Date.parse(ts) : null;
     if (change.roles) parts.push(...(change.op === 'create' ? startRoles(change.roles, nameOf) : roleLines(roles, change.roles, nameOf)));
-    if (change.op !== 'create') parts.push(...messageLines(change, viewOf));
+    if (change.op !== 'create') parts.push(...messageLines(feed ? { ...change, add: (change.add ?? []).filter((id) => { const view = viewOf(id); return !view || !(isNote(view) || view.event?.payload?.data?.comment); }) } : change, viewOf));
     if (change.report) { const result = resultOf({ report: change.report }); parts.push(result ? `${change.status === 'cancelled' ? 'причина' : 'результат'}: ${result}` : 'отчёт'); }
-    const rest = Object.fromEntries(Object.entries(change).filter(([key]) => !OWN.has(key) && !(change.op === 'create' && key === 'note')));
+    if (feed) for (const item of change.items_set ?? []) if (item.done !== undefined) parts.push(`${item.done ? '✓' : 'снова открыто:'} ${short(items.get(item.id) ?? 'пункт')}`);
+    if (feed && change.op !== 'create' && change.items_add?.length) parts.push(`+ ${short(change.items_add.map((item) => item.text).join(', '), 80)}`);
+    const rest = Object.fromEntries(Object.entries(change).filter(([key]) => !OWN.has(key) && !(feed && FEED_OWN.has(key)) && !(change.op === 'create' && key === 'note')));
     if (Object.keys(rest).length) { const text = describeChange(rest); if (text !== 'изменена') parts.push(text); }
     if (change.roles) for (const role of ROLE_KEYS) if (change.roles[role] !== undefined) roles[role] = change.roles[role];
+    if (!parts.length && feed) continue;
     if (!parts.length) parts.push(describeChange(change));
-    entries.push({ ts, who, text: parts.join(' · '), ...(messageId ? { messageId } : {}) });
+    entries.push({ ts, who, text: feed ? plainDays(parts.join(' · ')) : parts.join(' · '), ...(messageId ? { messageId } : {}) });
   }
   return entries.sort((a, b) => Date.parse(a.ts) - Date.parse(b.ts));
 }

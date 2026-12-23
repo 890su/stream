@@ -1,0 +1,74 @@
+/* The page of a task (taskpage.js, cardfields.js, fieldsheet.js, processpane.js; owner 2026-12-24) and the dates found in words (foundrow.js). */
+.task-page { display: flex; flex-direction: column; gap: 14px; padding: 2px 0 20px; }
+.task-page > .card-contacts { margin: 0; }
+
+/* The fields: what is set has its value, the rest are icons at the end of the row. */
+.task-fields { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 6px; }
+.task-field { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; height: 40px; min-height: 0; padding: 0 12px; border-radius: 20px; background: var(--chip); color: var(--bar-text); font-size: var(--fs-md); text-align: left; }
+.task-field .ui-icon { flex: none; width: 18px; height: 18px; color: var(--muted); }
+.task-field-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.task-field.late, .task-field.late .ui-icon { color: var(--warn); }
+.task-field.empty { justify-content: center; width: 44px; padding: 0; background: none; box-shadow: inset 0 0 0 1px var(--line); }
+.task-field:is(button):hover { box-shadow: inset 0 0 0 1px var(--muted); }
+.level-1.ui-icon, .field-option.level-1 .ui-icon { color: #3a7bd5; }
+.level-2.ui-icon, .field-option.level-2 .ui-icon { color: var(--warn); }
+.level-3.ui-icon, .field-option.level-3 .ui-icon { color: var(--danger); }
+.page-accept { align-self: flex-start; }
+
+.task-note-text { display: block; width: 100%; margin: 0; padding: 2px; border-radius: 6px; font: inherit; line-height: 1.5; text-align: left; white-space: pre-wrap; overflow-wrap: anywhere; user-select: text; }
+.task-note-form { display: grid; gap: 8px; }
+.task-note-form textarea { width: 100%; min-height: 96px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--field); color: inherit; font: inherit; line-height: 1.45; resize: vertical; }
+.task-note-form .chip { justify-self: end; }
+
+.task-part-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; }
+.task-part-title { margin: 0; font-size: var(--fs-md); font-weight: 600; }
+.task-page .checklist, .task-page .task-process { padding-top: 12px; border-top: 1px solid var(--line); }
+.task-page .task-process { gap: 10px; }
+.feed-modes { display: flex; gap: 2px; }
+.feed-mode { min-height: 36px; padding: 0 10px; border-radius: 18px; color: var(--muted); font-size: var(--fs-sm); }
+.feed-mode.on { background: var(--chip); color: var(--bar-text); font-weight: 600; }
+.feed-event { display: block; width: 100%; padding: 3px 2px; color: var(--muted); font-size: var(--fs-sm); line-height: 1.4; text-align: left; overflow-wrap: anywhere; }
+.feed-event.more { min-height: 36px; color: var(--link); }
+.feed-empty { margin: 6px 2px; color: var(--muted); }
+.task-page .task-comment-form { display: grid; gap: 8px; }
+.task-comment-input { width: 100%; min-height: 64px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--field); color: inherit; font: inherit; line-height: 1.4; resize: vertical; }
+.task-page .task-comment-form .chip { justify-self: end; }
+
+/* One field in a sheet. */
+.recipient-sheet.field-sheet { display: flex; flex-direction: column; width: min(460px, 100%); max-height: min(86vh, calc(100dvh - env(keyboard-inset-height, 0px) - 12px)); margin-bottom: 0; padding: 14px 16px calc(16px + env(safe-area-inset-bottom)); border-radius: 18px 18px 0 0; }
+.field-sheet-title { flex: none; margin: 0 0 8px; font-size: var(--fs-lg); font-weight: 600; }
+.field-sheet-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+.field-sheet .te-panel { margin: 0; padding: 4px 0; border: 0; box-shadow: none; }
+.field-sheet .te-box { min-height: 40px; }
+.field-sheet .te-ok, .field-sheet .te-unset { min-height: 44px; border-radius: 22px; }
+.field-sheet .te-ok { background: var(--accent-strong); border-color: var(--accent-strong); color: #fff; }
+.field-list { display: grid; gap: 6px; }
+.field-list .details-input, .field-own .details-input { width: 100%; min-height: 44px; padding: 0 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--field); color: inherit; font-size: 16px; }
+.field-options { display: grid; }
+.field-option { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 48px; padding: 6px 4px; border-bottom: 1px solid var(--line); text-align: left; }
+.field-option:last-child { border-bottom: 0; }
+.field-option .ui-icon { flex: none; width: 20px; height: 20px; color: var(--muted); }
+.field-option.on { color: var(--link); font-weight: 600; }
+.field-option.create { color: var(--link); }
+.field-option:hover { background: var(--press); }
+.field-option-text { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.field-option-text small { display: block; color: var(--muted); font-size: var(--fs-sm); font-weight: 400; }
+.field-own { display: flex; gap: 8px; }
+@media (min-width: 700px) { .recipient-sheet-layer:has(.field-sheet) { align-items: center; } .recipient-sheet.field-sheet { border-radius: 14px; } }
+
+/* Dates in plain words: over the input of a new task — what will be set; under a written text — an offer. */
+.found-dates { display: flex; flex-wrap: wrap; gap: 6px; }
+.found-dates-host:not([hidden]) { padding: 8px 12px 0; }
+.task-add-form .found-dates-host { padding: 0; }
+.found-date { display: inline-flex; align-items: center; min-height: 36px; padding: 0 12px; border-radius: 18px; background: #ffe7b0; color: #3b2a00; font-size: var(--fs-sm); }
+.found-date.off { background: none; color: var(--muted); text-decoration: line-through; box-shadow: inset 0 0 0 1px var(--line); }
+.found-date .chip-icon { width: 16px; height: 16px; margin-right: 6px; }
+.found-dates.offers { margin: 6px 0 2px; }
+.found-date.offer { background: none; color: var(--link); box-shadow: inset 0 0 0 1px var(--accent); }
+.found-date.offer.plain { padding: 0 8px; box-shadow: none; color: var(--muted); }
+:root[data-theme="dark"] .found-date:not(.off, .offer) { background: #57430f; color: #ffeec4; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .found-date:not(.off, .offer) { background: #57430f; color: #ffeec4; } }
+
+.task-page .process-list { padding: 0; background: none; border-radius: 0; }
+.task-screen-head .card-title-row .details-title { -webkit-line-clamp: 4; }
+.field-sheet .people-cloud, .field-sheet .people-cloud-inner { width: auto !important; max-width: 100%; max-height: none !important; overflow: visible; flex-wrap: wrap; }
