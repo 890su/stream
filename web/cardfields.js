@@ -38,7 +38,7 @@ export function fieldChips(task, { now = new Date(), projectTitle = null, sectio
     const plan = task.plan?.start && !task.start ? clock(new Date(task.plan.start)) : null;
     if (day) put('start', 'date', `${dayWord(day, now)}${task.start?.time ?? plan ? ` ${task.start?.time ?? plan}` : ''}`, { late: day < today });
     else if (box === 'waiting' && task.waitingFor?.party) put('start', 'hourglass', `Жду: ${nameOf(task.waitingFor.party)}`);
-    else put('start', { someday: 'cloud', waiting: 'hourglass', inbox: 'inbox', next: 'next' }[box] ?? 'date', box && !['today', 'tomorrow', 'scheduled'].includes(box) ? boxTitle(box) : '');
+    else put('start', { someday: 'cloud', waiting: 'hourglass', inbox: 'inbox', next: 'next' }[box] ?? 'date', box && !['today', 'tomorrow', 'scheduled', 'nested', 'parked'].includes(box) ? boxTitle(box) : '');
   } else {
     const at = task.doneAt ? new Date(task.doneAt) : null;
     put('start', task.status === 'done' ? 'check' : 'cross', `${task.status === 'done' ? 'Готово' : 'Отменено'}${at ? ` ${dayWord(localDay(at), now)} ${clock(at)}` : ''}`, { fixed: true });

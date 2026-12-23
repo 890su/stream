@@ -41,6 +41,7 @@ export function dueLabel(task, now = new Date()) {
 // Pure (tested in node).
 export function rowParts(task, views, { showAssignee = false, showProject = true } = {}) {
   const parts = [];
+  if (task.parentTask) parts.push(`↳ ${task.parentTask.title}`); // a part of another task (family.js)
   if (task.contextTitle) parts.push(`@${task.contextTitle}`);
   // With whom the matter is (contacts design §6) says more than the project; the project shows without it.
   if (task.counterpartyTitle) parts.push(`◆ ${task.counterpartyTitle}`);
@@ -51,7 +52,8 @@ export function rowParts(task, views, { showAssignee = false, showProject = true
   if (share) parts.push(share);
   if (task.status !== 'todo' && !(task.given && task.status === 'inbox')) parts.push(STATUSES[task.status] ?? task.status);
   if (task.proposed === 'done') parts.push('готово?');
-  if (task.items?.length) parts.push(`☑ ${itemsProgress(task)}`);
+  const progress = itemsProgress(task);
+  if (progress) parts.push(`☑ ${progress}`);
   const who = task.roles?.executors?.[0] ?? task.roles?.responsible;
   // «Я» on my own tasks says nothing (owner, 2026-12-01): only someone else doing it is named.
   const doer = showAssignee && !share && who && who !== 'me' ? partyName(who, views) : '';

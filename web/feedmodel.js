@@ -12,6 +12,7 @@ import { foldPeople, foldCounterparties, markCounterparties } from './contacts.j
 import { foldContexts, markContexts } from './contexts.js';
 import { foldWorkTypes } from './works.js';
 import { foldProjects, markNext } from './projects.js';
+import { markFamily } from './family.js';
 import { foldGoals, markGoals } from './goals.js';
 import { foldFilters } from './userfilters.js';
 import { foldViews } from './listviews.js';
@@ -61,6 +62,7 @@ export function buildModel(events, queued, limits = {}, shared = null) {
   const contexts = foldContexts(all, limits.contexts ?? []);
   markContexts(tasks, contexts);
   const workTypes = foldWorkTypes(all, limits.works?.types ?? []);
+  markFamily(tasks); // subtasks with their tasks, before the boxes and the lists read them
   markNext(tasks, projects); // next actions of projects for «Сегодня»; project titles for rows
   const goals = foldGoals(all);
   markGoals(tasks, goals, projects);

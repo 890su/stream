@@ -82,7 +82,13 @@ export const PRIORITIES = ['Без приоритета', 'Низкий', 'Ср�
 export const PRIORITY_MEANINGS = ['', 'срочно, не важно', 'важно, не срочно', 'срочно и важно'];
 
 // Checklist progress for rows and plaques: «2/5», or '' without items.
-export const itemsProgress = (task) => (task.items?.length ? `${task.items.filter((item) => item.done).length}/${task.items.length}` : '');
+// Its lines and its subtasks (family.js `kids`) together.
+export function itemsProgress(task) {
+  const items = task.items ?? [];
+  const kids = task.kids ?? [];
+  const all = items.length + kids.length;
+  return all ? `${items.filter((item) => item.done).length + kids.filter((kid) => !isOpen(kid)).length}/${all}` : '';
+}
 
 // `filedTemplates` — names of templates marked `filed` in the config: such tasks are filed away, not worked on.
 // `given` — tasks other people gave me, as the server shows them (given.js): my own changes — a day, a context — lie over them.
@@ -99,7 +105,7 @@ export function foldTasks(events, { filedTemplates = [], given = [] } = {}) {
       task = { id, title: change.title, status: 'todo', assignee: 'me', roles: emptyRoles(), filed: false, messages: [], items: [], ownerTitled: false, history: [], createdBy: event.author, createdAt: event.ts, updatedAt: event.ts };
       tasks.set(id, task);
     }
-    for (const key of ['title', 'status', 'assignee', 'person', 'template', 'due', 'confidence', 'processor', 'note', 'proposed', 'report', 'plan', 'promise', 'project', 'section', 'project_options', 'counterparty', 'counterparty_options', 'counterparty_hint', 'muted', 'repeat', 'repeat_of', 'reminders', 'draft', 'start', 'someday', 'order', 'estimate_min', 'priority', 'context', 'goal', 'trashed', 'remote', 'someday_year']) {
+    for (const key of ['title', 'status', 'assignee', 'person', 'template', 'due', 'confidence', 'processor', 'note', 'proposed', 'report', 'plan', 'promise', 'project', 'section', 'parent', 'project_options', 'counterparty', 'counterparty_options', 'counterparty_hint', 'muted', 'repeat', 'repeat_of', 'reminders', 'draft', 'start', 'someday', 'order', 'estimate_min', 'priority', 'context', 'goal', 'trashed', 'remote', 'someday_year']) {
       if (change[key] !== undefined) task[key] = change[key];
     }
     if (change.waiting_for !== undefined) task.waitingFor = change.waiting_for;
@@ -121,6 +127,7 @@ export function foldTasks(events, { filedTemplates = [], given = [] } = {}) {
     if (change.keep || change.remove) task.keep = [...new Set([...(task.keep ?? []), ...(change.keep ?? [])])].filter((id) => !change.remove?.includes(id)); // linked notes a repeat takes along
     foldTags(task, change);
     foldItems(task.items, change);
+    if (change.items_order) task.itemsOrder = change.items_order; // lines and subtasks in one order (family.js stepsOf)
     foldWorks(task, change);
     foldShare(task, change, event.ts);
     if (change.op === 'update' && change.title !== undefined && event.author === 'me' && !change.proposal) task.ownerTitled = true; // an accepted AI rename stays the AI's
@@ -175,6 +182,7 @@ export function describeChange(change) {
   if (change.someday !== undefined) parts.push(change.someday ? 'когда-нибудь' : 'не «когда-нибудь»');
   if (change.reminders !== undefined) parts.push(change.reminders?.length ? `напоминания: ${change.reminders.length}` : 'без напоминаний');
   if (change.repeat !== undefined) parts.push(change.repeat ? 'повтор настроен' : 'повтор отключён');
+  if (change.parent !== undefined) parts.push(change.parent ? 'стала подзадачей' : 'стала отдельной задачей');
   if (change.project !== undefined) parts.push(change.project ? 'проект изменён' : 'без проекта');
   if (change.note !== undefined) parts.push('описание изменено');
   if (change.add?.length) parts.push(`+${change.add.length} сообщ.`);

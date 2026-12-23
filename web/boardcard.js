@@ -38,8 +38,8 @@ function allFacts(task, views, now, staleDays) {
   const state = STATE_MARKS[task.status];
   if (state && !(task.given && task.status === 'inbox')) marks.push({ ...state });
   if (task.proposed === 'done') marks.push({ kind: 'proposed', text: 'готово?' });
-  if (task.items?.length) {
-    const left = task.items.some((item) => !item.done);
+  if (itemsProgress(task)) {
+    const left = (task.items ?? []).some((item) => !item.done) || (task.kids ?? []).some(isOpen);
     marks.push({ kind: 'items', text: itemsProgress(task), state: left ? 'open' : 'full' });
   }
   const comments = commentViews(views).filter((view) => !view.deleted).length;

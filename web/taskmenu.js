@@ -18,6 +18,8 @@ export function taskMenuItems(task, run = {}) {
     ...(task.status === 'inbox' ? item('accept', 'check', 'Принять') : []),
     ...(task.status === 'waiting' ? item('resume', 'undo', 'Больше не жду') : item('wait', 'hourglass', 'Жду…', 'от кого зависит')),
     ...item('move', 'next', 'Переместить…', 'ящик, проект, цель'),
+    ...item('out', 'up', 'Сделать отдельной задачей', 'записи, отчёт и люди остаются с ней'),
+    ...item('nest', 'into', 'Вложить в другую задачу'),
     ...(mine ? item('project', 'folder', 'Превратить в проект', 'подзадачи станут задачами') : []),
     ...(mine ? item('link', 'link', 'Связать…', 'люди, заметки') : []),
     ...(task.messages?.length ? item('recheck', 'sparkle', 'Сверить с перепиской') : []),

@@ -12,6 +12,8 @@ import { dragHandle, dragByMark, dragByHold } from './taskdrag.js';
 import { boltButton } from './cardparts.js';
 import { askRepeatMove, dateMove, onceChange, settledMove } from './repeatmove.js';
 import { dueHold } from './duehold.js';
+import { openKids, outChange } from './family.js';
+import { askKids } from './kidsclose.js';
 
 
 function element(tag, className, text) {
@@ -57,7 +59,19 @@ export function createTaskQuick({ queue, notify, config, onHold = null, current 
   }
 
   const open = (task) => !['done', 'cancelled'].includes(task.status);
-  const done = (task) => act(task, closeChange(reportKeys(task, tasksConfig), task.report), task.given && task.roles?.controller ? `Отправлено на проверку: «${task.title}»` : `Готово: «${task.title}»`);
+  // «Готово»; with open subtasks it asks first and answers false: nothing is closed yet.
+  function done(task) {
+    const kids = openKids(task);
+    if (!kids.length) { close(task); return true; }
+    askKids(task, kids, (choice) => {
+      const own = kids.filter((kid) => kid.parent === task.id);
+      const parts = [...(choice === 'all' ? kids.map((kid) => ({ id: kid.id, change: { op: 'update', ...closeChange([], kid.report) } })) : own.map((kid) => ({ id: kid.id, change: { op: 'update', ...outChange() } }))),
+        { id: task.id, change: { op: 'update', ...closeChange(reportKeys(task, tasksConfig), task.report) } }];
+      void actAll(parts, new Map([task, ...kids].map((item) => [item.id, item])), choice === 'all' ? `Готово вместе с подзадачами: «${task.title}»` : `Готово: «${task.title}», подзадачи стали отдельными`);
+    });
+    return false;
+  }
+  const close = (task) => act(task, closeChange(reportKeys(task, tasksConfig), task.report), task.given && task.roles?.controller ? `Отправлено на проверку: «${task.title}»` : `Готово: «${task.title}»`);
   const reopen = (task) => act(task, { status: 'todo' }, `Снова в работе: «${task.title}»`);
   const setDue = (task, due, label) => act(task, { due }, `Срок «${label}»: «${task.title}»`);
 
@@ -89,7 +103,7 @@ export function createTaskQuick({ queue, notify, config, onHold = null, current 
       if (item.classList.contains('closing')) return;
       if (isOpen) {
         item.classList.add('closing');
-        setTimeout(() => done(task), reduced() ? 0 : 180);
+        setTimeout(() => { if (done(task) === false) item.classList.remove('closing'); }, reduced() ? 0 : 180);
       } else reopen(task);
     }, isOpen ? `Готово: ${task.title}` : `Вернуть в работу: ${task.title}`);
     mark.append(element('span', 'task-check-ring'));

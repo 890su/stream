@@ -10,6 +10,7 @@ import { processItems, feedItems, measurable, commentText } from './process.js';
 import { worksBlock, totalsRow, lineRow } from './worksview.js';
 import { taskLog } from './tasklog.js';
 import { offerRow } from './foundrow.js';
+import { familyWorks } from './family.js';
 
 const modes = new Map(); // task id → 'all' | 'notes' | 'works'
 const opened = new Map(); // task id → the runs of events opened
@@ -52,6 +53,9 @@ function commentItem(task, { view, lines }, ctx) {
   if (offer) item.append(offer);
   return item;
 }
+
+// Subtasks done, as events of their task.
+const kidEvents = (task) => (task.kids ?? []).filter((kid) => kid.status === 'done' && kid.doneAt).map((kid) => ({ ts: kid.doneAt, who: 'вы', text: `✓ ${kid.title}` }));
 
 function eventLine(entry, onMessage) {
   const open = entry.messageId && onMessage;
@@ -107,7 +111,7 @@ export function processPane(task, ctx) {
   }
   head.append(tabs);
   box.append(head);
-  const totals = works ? totalsRow(lines, works) : null;
+  const totals = works ? totalsRow(familyWorks(task), works) : null; // the subtasks' lines count too
   if (totals) box.append(totals);
   if (mode === 'works' && works) {
     const block = worksBlock(task, { ...works, form: false });
@@ -117,7 +121,7 @@ export function processPane(task, ctx) {
     const list = element('div', 'details-talk process-list');
     const records = processOf(task, ctx.views);
     const runs = opened.get(task.id) ?? new Set();
-    const items = mode === 'notes' ? records.filter((item) => item.kind === 'comment') : feedItems(records, taskLog(task, { nameOf: ctx.nameOf, viewOf: ctx.viewOf, feed: true }), { open: runs });
+    const items = mode === 'notes' ? records.filter((item) => item.kind === 'comment') : feedItems(records, [...taskLog(task, { nameOf: ctx.nameOf, viewOf: ctx.viewOf, feed: true }), ...kidEvents(task)], { open: runs });
     for (const item of items) {
       if (item.kind === 'comment') list.append(commentItem(task, item, ctx));
       else if (item.kind === 'event') list.append(eventLine(item.entry, ctx.onMessage));

@@ -30,7 +30,7 @@ import { AiLog } from './ailog.ts';
 import { GoogleContactStore, type GoogleCopy } from './google-contacts.ts';
 import { HttpError } from '../server/errors.ts';
 import { captureConfig } from '../config.ts';
-import { repeatChange } from '../tasks/repeat.ts';
+import { repeatChange, repeatKids } from '../tasks/repeat.ts';
 import { DEFAULT_ZONE } from '../tasks/zones.ts';
 
 export interface MediaRecord { id: string; mime: string; size_bytes: number; path: string; created_at: string }
@@ -103,7 +103,7 @@ export class JournalStore {
     } catch (error) { rmSync(destination, { recursive: true, force: true }); throw error; }
   }
 
-  appendEvent(input: JournalEvent, fromGoogle = false): { created: boolean; event: JournalEvent; related?: JournalEvent } {
+  appendEvent(input: JournalEvent, fromGoogle = false): { created: boolean; event: JournalEvent; related?: JournalEvent; kids?: JournalEvent[] } {
     this.#db.exec('BEGIN IMMEDIATE');
     try {
       const result = this.#insertEvent(input);
@@ -112,9 +112,10 @@ export class JournalStore {
       }
       const next = result.created ? repeatChange(result.event, (id) => this.triage.taskEvents(id), { zone: this.zone(), eventOf: (id) => this.getEvent(id) }) : null;
       const related = next ? this.#insertEvent(next).event : undefined;
+      const kids = related ? repeatKids(result.event.payload.ref!.id, related, { eventsOf: (id) => this.triage.taskEvents(id), kidsOf: (id) => this.triage.partsOf(id) }).map((item) => this.#insertEvent(item).event) : [];
       if (result.created) this.ailog.observe(result.event); // the owner's answers settle the AI's proposals
       this.#db.exec('COMMIT');
-      return related ? { ...result, related } : result;
+      return related ? { ...result, related, kids } : result;
     } catch (error) { this.#db.exec('ROLLBACK'); throw error; }
   }
 

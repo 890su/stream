@@ -113,7 +113,11 @@ function goalOf(task, projects) {
 
 function whereMatch(task, where, { projects = [], people = [] }) {
   if (where.goal && goalOf(task, projects) !== where.goal) return false;
-  if (where.project && !projectScope(projects, where.project).has(task.project)) return false;
+  if (where.project) {
+    const scope = projectScope(projects, where.project);
+    if (!scope.has(task.project)) return false;
+    if (task.nested && scope.has(task.parentTask.project)) return false; // its parent stands for it in the same project
+  }
   if (where.counterparty && task.counterparty !== where.counterparty) return false;
   if (where.context && task.context !== where.context) return false;
   if (where.person) {

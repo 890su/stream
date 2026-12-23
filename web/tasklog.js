@@ -21,7 +21,7 @@ export function resultOf(task) {
 }
 
 // What «Ход работы» shows itself.
-const FEED_OWN = new Set(['works_set', 'works_remove', 'items_add', 'items_set', 'project_options', 'counterparty_options', 'counterparty_hint', 'keep']);
+const FEED_OWN = new Set(['works_set', 'works_remove', 'items_add', 'items_set', 'items_remove', 'project_options', 'counterparty_options', 'counterparty_hint', 'keep']);
 // «2026-12-25 10:00» and a moment as people write them.
 const plainDays = (text) => text.replace(/\d{4}-\d{2}-\d{2}T[\d:.]+Z/g, (iso) => { const at = new Date(iso); return `${at.getDate()}.${String(at.getMonth() + 1).padStart(2, '0')} ${String(at.getHours()).padStart(2, '0')}:${String(at.getMinutes()).padStart(2, '0')}`; })
   .replace(/\d{4}-(\d{2})-(\d{2})/g, (_, month, day) => `${Number(day)}.${month}`);
@@ -83,6 +83,8 @@ export function taskLog(task, { nameOf = (party) => party, viewOf = () => null, 
     const who = author === 'me' ? WHO.me : change.processor || author === 'ai' ? WHO.ai : author === 'system' ? WHO.system : nameOf(partyOf(author));
     const parts = [];
     let messageId;
+    // A turn into a project or back says it in one line (toproject.js), not by its fields.
+    if (feed && author === 'me' && change.op !== 'create' && change.reason) { if (change.status) since = null; entries.push({ ts, who, text: change.reason }); continue; }
     if (change.op === 'create') {
       const source = change.add?.[0] ? viewOf(change.add[0]) : null;
       parts.push(source ? `создана из сообщения ${originOf(source, nameOf)}` : 'создана');
@@ -99,7 +101,11 @@ export function taskLog(task, { nameOf = (party) => party, viewOf = () => null, 
       }
     }
     if (change.status) since = change.status === 'doing' ? Date.parse(ts) : null;
-    if (change.roles) parts.push(...(change.op === 'create' ? startRoles(change.roles, nameOf) : roleLines(roles, change.roles, nameOf)));
+    if (feed && change.roles?.executors && change.op !== 'create') { // giving it on is one fact, not three roles
+      const doing = change.roles.executors.filter((party) => party !== 'me');
+      const { executors: _executors, controller: _controller, ...others } = change.roles;
+      parts.push(doing.length ? `поручено: ${doing.map(nameOf).join(', ')}` : 'делаю сам', ...roleLines(roles, others, nameOf));
+    } else if (change.roles) parts.push(...(change.op === 'create' ? startRoles(change.roles, nameOf) : roleLines(roles, change.roles, nameOf)));
     if (change.op !== 'create') parts.push(...messageLines(feed ? { ...change, add: (change.add ?? []).filter((id) => { const view = viewOf(id); return !view || !(isNote(view) || view.event?.payload?.data?.comment); }) } : change, viewOf));
     if (change.report) { const result = resultOf({ report: change.report }); parts.push(result ? `${change.status === 'cancelled' ? 'причина' : 'результат'}: ${result}` : 'отчёт'); }
     if (feed) for (const item of change.items_set ?? []) if (item.done !== undefined) parts.push(`${item.done ? '✓' : 'снова открыто:'} ${short(items.get(item.id) ?? 'пункт')}`);

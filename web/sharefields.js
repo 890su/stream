@@ -12,7 +12,7 @@ export const SHARE_FIELDS = {
   ...fields('share', 'part', 'no'),
   ...fields('roles', 'part', 'drop'),
   // The person's own: when and where they take it, what they link to it. The keeper's are the keeper's.
-  ...fields('start someday someday_year order priority context goal plan remind_at reminders estimate_min tags_add tags_remove project section add remove keep resume_note waiting_for', 'no', 'own'),
+  ...fields('start someday someday_year order priority context goal plan remind_at reminders estimate_min tags_add tags_remove project section parent add remove keep resume_note waiting_for', 'no', 'own'),
   // The keeper's affairs.
   ...fields('trashed repeat counterparty template remote', 'no', 'no'),
   ...fields('op assignee person confidence processor reason proposal repeat_of kind offer draft unconfirmed proposed project_options alternatives counterparty_options counterparty_hint muted promise filed', 'no', 'drop'),

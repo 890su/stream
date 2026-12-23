@@ -61,6 +61,7 @@ export class StreamCalendar {
     const result = this.#store.appendEvent(event);
     if (result.created) this.#live.publish(result.event);
     if (result.related) this.#live.publish(result.related);
+    for (const item of result.kids ?? []) this.#live.publish(item);
   }
 
   #taskChange(task: string, change: Record<string, unknown>, author: 'me' | 'system', key: string): void {

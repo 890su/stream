@@ -101,3 +101,28 @@ export function repeatChange(event: JournalEvent, taskEvents: (id: string) => Jo
     payload: { ref: { type: 'task', id: nextId }, data: { task: change } },
   };
 }
+
+// The subtasks of the next time (CONCEPT.md §2.8, 2026-12-24): each part of the closed task that was not cancelled is made again for the next one
+// with its people, estimate and lines, its days moved as far as the task's; when the next time is taken back or put back, its untouched
+// parts go with it. `next` — the event repeatChange made; `kidsOf(id)` — the events of every task that ever was a part of `id`, by task.
+export function repeatKids(closed: string, next: JournalEvent, { eventsOf, kidsOf }: { eventsOf: (id: string) => JournalEvent[]; kidsOf: (id: string) => JournalEvent[][] }): JournalEvent[] {
+  const change = dataOf(next)!;
+  const nextId = next.payload.ref!.id;
+  const make = (id: string, ref: string, task: Record<string, unknown>): JournalEvent => ({ id, schema_version: 1, source: 'system', author: 'system', ts: next.ts, kind: 'task_change', payload: { ref: { type: 'task', id: ref }, data: { task } } });
+  if (change.op === 'create') {
+    const [before] = foldTasks(eventsOf(closed));
+    const from = before?.start?.date ?? before?.due?.slice(0, 10);
+    const to = (change.start as { date?: string } | undefined)?.date ?? (change.due as string | undefined)?.slice(0, 10);
+    const moved = from && to ? daysBetween(from, to) : 0;
+    return kidsOf(closed).map((events) => foldTasks(events)[0]).filter((kid): kid is Task => Boolean(kid) && kid!.parent === closed && kid!.status !== 'cancelled' && !kid!.filed).map((kid) =>
+      make(nameId(`repeat-kid|${closed}|${kid.id}`), nameId(`repeat-kid-task|${closed}|${kid.id}`), {
+        op: 'create', title: kid.title, status: 'todo', roles: kid.roles, parent: nextId, repeat_of: kid.id,
+        ...(kid.project ? { project: kid.project } : {}), ...(kid.note ? { note: kid.note } : {}), ...(kid.priority ? { priority: kid.priority } : {}), ...(kid.context ? { context: kid.context } : {}),
+        ...(kid.tags?.length ? { tags_add: kid.tags } : {}), ...(kid.estimate_min ? { estimate_min: kid.estimate_min } : {}), ...(kid.items.length ? { items_add: kid.items.map(({ id, text }) => ({ id, text })) } : {}),
+        ...(kid.start ? { start: { ...kid.start, date: shiftDay(kid.start.date, moved) } } : {}), ...(kid.due && /^\d{4}-\d{2}-\d{2}$/.test(kid.due) ? { due: shiftDay(kid.due, moved) } : {}),
+        ...(kid.share?.people.some(stillTheirs) ? { share: { mode: kid.share.mode, client: kid.share.client }, share_set: kid.share.people.filter(stillTheirs).map(({ user, state }) => ({ user, state })) } : {}),
+      }));
+  }
+  return kidsOf(nextId).filter((events) => events.every((item) => item.author === 'system')).map((events) => foldTasks(events)[0]).filter((kid): kid is Task => Boolean(kid) && kid!.parent === nextId && kid!.status !== change.status)
+    .map((kid) => make(nameId(`repeat-kid-update|${next.id}|${kid.id}`), kid.id, { op: 'update', status: change.status }));
+}

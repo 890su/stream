@@ -4,6 +4,7 @@ import { updateAppBadge } from './appbadge.js';
 import { setupTextSelect } from './textselect.js';
 import { taskFromView } from './composercontext.js';
 import { setupFoundRow } from './foundrow.js';
+import { makeTask } from './toproject.js';
 import { quickFound } from './quickparse.js';
 import { foundWords } from './textdates.js';
 // Stream PWA entry point: wires the centre (the conversation queue, a conversation, the dashboard, a list of Задачи,
@@ -394,6 +395,19 @@ async function main() {
     // The open project (CONCEPT.md §2.11): its changes and a task added to one of its sections.
     projectActions: {
       saveProject: (change) => { const project = feedRef.project(); if (project) composerRef.queue(makeProjectChange(project.id, { op: 'update', ...change })).catch((error) => notify(error.message)); },
+      // «Свернуть в задачу» (toproject.js): the project's tasks become its subtasks.
+      toTask: async () => {
+        const project = feedRef.project();
+        if (!project) return;
+        try {
+          const made = await makeTask(project, feedRef.tasks(), feedRef.projects(), (entry) => composerRef.queue(entry));
+          if (made.error) { notify(made.error); return; }
+          feedRef.setProject(null); drawer?.render();
+          await feedRef.render();
+          details.openTask(made.plan.taskId);
+          notify(`Проект свёрнут в задачу «${project.title}»${made.plan.sections.length ? ', разделы стали метками' : ''}`, { label: 'Вернуть', run: () => made.undo().catch((error) => notify(error.message)) });
+        } catch (error) { notify(error.message); }
+      },
       bots: () => config.order_bots ?? [], goals: () => goalList(feedRef.goals()), contexts: () => contextList(feedRef.contexts()),
       addTask: (title, section, extra = {}) => { const project = feedRef.project(); if (project) composerRef.queue(makeTaskChange(crypto.randomUUID(), { op: 'create', title, roles: { author: 'me', responsible: 'me', executors: ['me'] }, status: 'todo', project: project.id, section, ...(project.context ? { context: project.context } : {}), ...extra })).catch((error) => notify(error.message)); },
       leave: () => { feedRef.setProject(null); drawer?.render(); },
@@ -472,7 +486,7 @@ async function main() {
   };
   taskQuick = quick = createTaskQuick({ queue: composer.queue, notify, config, current: () => inWork(feed.tasks()).current,
     onHold: (task) => openTaskSheet(task, { feed, quick, onWork: (item) => works.open(item), openConversation: (key) => goView?.('conversations', key) }) });
-  taskMoves = setupTaskMoves({ feed, quick, queue: composer.queue, notify, config, host: $('#messages') });
+  taskMoves = setupTaskMoves({ feed, quick, queue: composer.queue, notify, config, host: $('#messages'), openProject: async (id) => { await goView?.('tasks'); feed.setProject(id); drawer?.render(); } });
   // A new task is opened once the feed has drawn it (the queue redraws without waiting).
   convActions = convQuick = createConvQuick({ queue: composer.queue, notify, config: () => feed.queueConfig(), tasks: () => feed.tasks(), done: (task) => quick.done(task),
     ai: () => ({ questions: feed.questions(), proposals: feed.proposals(), tasksById: new Map(feed.tasks().map((task) => [task.id, task])) }), openTask: async (id) => { if (!feed.task(id)) await feed.render(); details.openTask(id); } });

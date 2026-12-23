@@ -1,7 +1,7 @@
 // The task card (owner, 2026-12-24): the page — everything of the task in one scroll (taskpage.js): fields as chips (cardfields.js),
 // the description, the subtasks, «Ход работы» (processpane.js) — and, when the task has people, the conversation with one of them
 // (a chat is linked by its contact in a role — «Связать»). The input writes where the owner looks: into the task, or to the person.
-import { checklistBlock } from './checklist.js';
+import { subtasksBlock } from './subtasks.js';
 import { personOf } from './contacts.js';
 import { contactLinks } from './taskcard.js';
 import { taskParties, participantsBlock } from './participants.js';
@@ -150,7 +150,7 @@ function sidePeople(task, parties, { nameOf, chatFor, ctx }) {
 // chats open in the centre (sideCtx).
 export function taskDetails(original, ctx) {
   let task = original;
-  const { views, save, saveTo, notify, projects, contexts = [], doneCards, fields, directory, bar,
+  const { views, save, notify, projects, contexts = [], doneCards, fields, directory, bar,
     conversations, onDone, talk, bubble, redraw, fold = null, onFold = () => {}, onShowTalk = () => {}, now = new Date(), part = null } = ctx;
   const box = element('div', 'details-task card-as-chat');
   // The people of the task's conversations join its tiles as plain members (a role or a mute saves them for good).
@@ -228,6 +228,7 @@ export function taskDetails(original, ctx) {
   const feedInCentre = part === 'page' && !talkable; // a wide screen's centre has nobody to show: «Ход работы» stands there
   const pageNode = () => {
     const top = [];
+    if (task.parentTask) top.push(button('link-button task-parent', `↳ ${task.parentTask.title}`, () => ctx.onTask?.(task.parentTask.id), `Часть задачи «${task.parentTask.title}»: открыть`));
     const shared = sharedBlock(task, { save, notify, give: false }); // «Поручить» is the field «Исполнитель»
     if (shared) top.push(shared);
     if (task.status === 'inbox' && !task.given && !closed) {
@@ -255,7 +256,7 @@ export function taskDetails(original, ctx) {
     }
     const result = resultLine(task);
     if (result) rest.push(result);
-    return taskPage(task, { top, fields: fieldRow(chips, (key) => ctx.onField?.(key)), contacts: contacts(), subtasks: checklistBlock(task, { save, saveTo, notify }), rest,
+    return taskPage(task, { top, fields: fieldRow(chips, (key) => ctx.onField?.(key)), contacts: contacts(), subtasks: subtasksBlock(task, { save, nameOf, now, onStep: ctx.onStep, onStepWho: ctx.onStepWho, onStepDone: ctx.onStepDone }), rest,
       feed: feedInCentre ? null : processPane(task, { ...panes, form: paged }), save, onDate: panes.onDate, redraw });
   };
   const keys = cardTabKeys({ part, talk: talkable });

@@ -23,6 +23,7 @@ export async function events(request: IncomingMessage, response: ServerResponse,
     const result = store.appendEvent(input);
     if (result.created) live.publish(result.event);
     if (result.related) live.publish(result.related);
+    for (const item of result.kids ?? []) live.publish(item);
     if (result.created) appended?.(result.event);
     json(response, result.created ? 201 : 200, result.event);
     return;

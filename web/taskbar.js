@@ -113,8 +113,8 @@ export function actionBar(task, ctx) {
   ];
   const dates = (onPick) => [whenRowIcons(onPick)];
   const handlers = {
-    done: () => { ctx.quick.done(task); taskReports.offer?.(task); finish(); }, // a task closed in its card offers the report
-    verify: () => { ctx.quick.done(task); taskReports.offer?.(task); finish(); },
+    done: () => { if (ctx.quick.done(task) !== false) taskReports.offer?.(task); finish(); }, // a task closed in its card offers the report
+    verify: () => { if (ctx.quick.done(task) !== false) taskReports.offer?.(task); finish(); },
     reopen: () => run('reopen', undefined, `Снова в работе: «${task.title}»`),
     start: () => { ctx.quick.start(task, ctx.current); finish(); },
     pause: () => { ctx.quick.pause(task); finish(); },

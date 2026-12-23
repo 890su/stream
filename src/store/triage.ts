@@ -65,6 +65,12 @@ export class TriageStore {
     return ((id ? statement.all(id) : statement.all()) as unknown as Row[]).map(fromRow);
   }
 
+  // The changes of every task that ever was a part of `parent` (2026-12-24), by task. Asked only when a repeating task closes.
+  partsOf(parent: string): JournalEvent[][] {
+    const rows = this.#db.prepare("SELECT DISTINCT json_extract(payload, '$.ref.id') AS id FROM events WHERE kind = 'task_change' AND json_extract(payload, '$.data.task.parent') = ?").all(parent) as { id: string }[];
+    return rows.map(({ id }) => this.taskEvents(id));
+  }
+
   // Tasks ever given to someone in the tasks app (CONCEPT.md §2.16), and the shared comments of one.
   sharedTaskIds(): string[] {
     return (this.#db.prepare(`SELECT DISTINCT json_extract(payload, '$.ref.id') AS id FROM events WHERE kind = 'task_change' AND json_extract(payload, '$.data.task.share_set') IS NOT NULL`).all() as { id: string }[]).map((row) => row.id);

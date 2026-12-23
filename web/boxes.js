@@ -58,6 +58,7 @@ export function boxOf(task, now = new Date()) {
   if (day === addDays(today, 1)) return 'tomorrow';
   if (day) return 'scheduled';
   // A project on pause, not begun, put off or closed has no next actions: its undated tasks wait in the project (Doit.im).
+  if (task.nested) return 'nested'; // an undated part of a task waits inside it (family.js)
   return task.parked ? 'parked' : 'next';
 }
 

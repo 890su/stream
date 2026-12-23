@@ -580,6 +580,17 @@ is text with «сделано»; it has no roles or dates. Items live in `task_c
 `items_remove`). Triage never renames a task the owner named. «Отдельной задачей» on an item makes it a task of its
 own. The add field uses a circled plus. Corrections are golden examples.
 
+**Subtasks (owner, 2026-12-24: «делать подзадачи, которые можно поручить кому-то … превращение в проекты и обратно»).** A task's steps are one
+list. A step begins as a line of the checklist; when it is opened, given to someone or gets a day or a record it **grows by itself** into a
+task inside the first one (`parent`, the same id), with its own people, days, records and report. There is no choice between «пункт» and
+«подзадача». Rules: at most three levels; an undated part of mine stands only inside its open task, one with a day or a person also in its own box
+(«↳ …» names the task); in the same project the task stands for its parts in lists, boards and counts; the totals of a task include its
+parts; closing a task with open parts asks — close them too, leave them as tasks of their own, or not now; a part given to a person shows them that
+part alone. **Turning:** a part is taken out («Сделать отдельной задачей»), a task put into another («Вложить»), a task turned into a project
+(the project has the task's id, its lines and parts become tasks) and the project folded back («Свернуть в задачу»: the same task opens again,
+sections become tags, the project is archived, a project with projects inside refuses). Ids, people, days, records and reports survive every turn. The
+next time of a repeating task gets its parts again with their people, days moved along.
+
 **Filed outcomes stay tasks** with `filed`: they do not affect conversation state and are excluded from default
 filters, processes and mirrors.
 

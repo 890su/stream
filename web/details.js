@@ -214,7 +214,7 @@ export function setupDetails({ feed, composer, notify, doneCards, config, quick,
       },
       onAdd: (anchor) => addParticipant(task, anchor),
       recheck: recheckContext(task),
-      onDone: () => { if (['done', 'cancelled'].includes(task.status)) quick?.act(task, { status: 'todo' }, `Снова в работе: «${task.title}»`); else { quick?.done(task); taskReports.offer?.(task); } },
+      onDone: () => { if (['done', 'cancelled'].includes(task.status)) quick?.act(task, { status: 'todo' }, `Снова в работе: «${task.title}»`); else if (quick?.done(task) !== false) taskReports.offer?.(task); },
     };
   }
 
@@ -271,7 +271,7 @@ export function setupDetails({ feed, composer, notify, doneCards, config, quick,
   // 🔗 «Связать» of the card (tasklinkmenu.js): a contact or chat, a note, a new note, the project.
   const linkTask = setupTaskLink({ views: () => feed.views(), save: (id, change) => save(id, change), addParticipant: (task, anchor) => addParticipant(task, anchor),
     openNote, move: (tasks) => taskMoves.move?.(tasks), notify });
-  const page = setupCardPage({ feed, composer, quick, notify, config, doneCards, directory, save, createContext, editTask, linkTask, recheck: recheckContext, redraw: () => { if (taskId) drawTask(); draw(); } });
+  const page = setupCardPage({ feed, composer, quick, notify, config, doneCards, directory, save, createContext, editTask, linkTask, recheck: recheckContext, openTask: (id) => openTask(id), redraw: () => { if (taskId) drawTask(); draw(); } });
 
   // 💬: the cuts fold, the conversation shows from its newest message.
   function showTalk() {

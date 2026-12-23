@@ -10,6 +10,7 @@ import { peopleRoles } from './taskdetails.js';
 import { participantOptions } from './participantpicker.js';
 import { reminderHint } from './push.js';
 import { makeProjectChange } from './shared.js';
+import { growPlan, outChange } from './family.js';
 import { taskMoves } from './taskmoves.js';
 import { taskReports } from './reportsheet.js';
 import { popMenu } from './popmenu.js';
@@ -32,7 +33,7 @@ export function setupCardPage(deps) {
 
   function onField(task, key) {
     if (key === 'note') { writeNote(task.id); deps.redraw(); return; }
-    sheet = openFieldSheet(key, () => feed.task(task.id), { act, notify, projects: () => feed.projects(), contexts: () => feed.contexts(), knownTags: () => feed.knownTags?.() ?? [],
+    sheet = openFieldSheet(key, () => feed.task(task.id), { act, notify, tasks: () => feed.tasks(), projects: () => feed.projects(), contexts: () => feed.contexts(), knownTags: () => feed.knownTags?.() ?? [],
       assignOptions, durations: config.tasks?.card?.durations_min ?? DURATIONS, newContext: deps.createContext, newProject, directory: deps.directory,
       openClient: (id) => { sheet?.close(); deps.directory().onOpen(id); }, pushHint: () => reminderHint({ notify }), ai: has('ai'),
       peopleBlock: (now) => peopleRoles(now, { directory: deps.directory(), conversations: feed.conversations(), views: feed.taskViews(now.id), save: (change) => deps.save(now.id, change) }) });
@@ -47,6 +48,8 @@ export function setupCardPage(deps) {
       wait: () => onField(task, 'wait'),
       move: taskMoves.move ? () => taskMoves.move([task]) : null,
       project: taskMoves.project ? () => taskMoves.project(task) : null,
+      out: task.parentTask ? () => act(task, outChange(), `Отдельная задача: «${task.title}»`) : null,
+      nest: () => onField(task, 'nest'),
       link: () => deps.linkTask(task, anchor),
       recheck: recheck && has('ai') ? recheck.run : null,
       edit: () => deps.editTask(task),
@@ -57,6 +60,19 @@ export function setupCardPage(deps) {
     }));
   }
 
+  // A step as a task: a line grows first (family.js), a second tap while it is written waits for the same one.
+  const growing = new Map();
+  function stepTask(task, step) {
+    if (step.task) return Promise.resolve(step.task);
+    if (!growing.has(step.id)) growing.set(step.id, (async () => {
+      const plan = growPlan(feed.task(task.id) ?? task, step.id);
+      if (!plan || !await deps.save(plan.id, plan.create) || !await deps.save(task.id, plan.parent)) return null;
+      await feed.render().catch(() => {});
+      return feed.task(plan.id) ?? null;
+    })().finally(() => growing.delete(step.id)));
+    return growing.get(step.id);
+  }
+
   // A date taken from a record, a message or the description.
   function onDate(task, found) {
     const change = foundChange([found], task);
@@ -64,7 +80,10 @@ export function setupCardPage(deps) {
   }
 
   return {
-    ctx: (task) => ({ act, onField: (key) => onField(task, key), onMenu: (anchor) => onMenu(task, anchor), onDate: (found) => onDate(task, found) }),
+    ctx: (task) => ({ act, onField: (key) => onField(task, key), onMenu: (anchor) => onMenu(task, anchor), onDate: (found) => onDate(task, found),
+      onStep: async (step) => { const kid = await stepTask(task, step); if (kid) deps.openTask(kid.id); },
+      onStepWho: async (step) => { const kid = await stepTask(task, step); if (kid) onField(kid, 'who'); },
+      onStepDone: (kid) => (['done', 'cancelled'].includes(kid.status) ? act(kid, changeFor('reopen', kid), `Снова в работе: «${kid.title}»`) : quick ? quick.done(kid) : void deps.save(kid.id, { op: 'update', status: 'done' })) }),
     menu: onMenu,
     redrawSheet: () => { if (sheet && !sheet.isOpen()) sheet = null; sheet?.redraw(); },
   };

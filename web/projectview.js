@@ -105,6 +105,7 @@ export function projectHead(project, tasks, actions, origin = null) {
     ...[handlerBlock(project, actions.bots?.(), (handler) => actions.saveProject({ handler }))].filter(Boolean),
     button('link-button', '+ Раздел', () => edit.append(inlineForm('Название раздела', (title) => actions.saveProject({ sections: [...project.sections, { id: crypto.randomUUID().slice(0, 8), title: line(title, 60) }] }), { max: 60 }))),
   );
+  if (actions.toTask) edit.append(button('link-button', 'Свернуть в задачу', actions.toTask));
   box.append(button('link-button project-edit-toggle', 'Изменить', () => { edit.hidden = !edit.hidden; editing = edit.hidden ? null : project.id; }), edit);
   return box;
 }

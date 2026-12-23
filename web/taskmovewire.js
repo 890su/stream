@@ -11,7 +11,8 @@ import { reportKeys } from './donecard.js';
 import { inWork } from './focus.js';
 
 // deps: { feed, quick (taskquick.js), queue (the composer's), notify, config, host (the list's container) }
-export function setupTaskMoves({ feed, quick, queue, notify, config, host }) {
+// `openProject(id)` — shows a project's tasks, leaving the open card.
+export function setupTaskMoves({ feed, quick, queue, notify, config, host, openProject = (id) => feed.setProject(id) }) {
   // A new project, context or goal made in the sheet: its id, so the tasks can go into it at once; null on a failure.
   const create = async (kind, title) => {
     const id = crypto.randomUUID();
@@ -35,9 +36,11 @@ export function setupTaskMoves({ feed, quick, queue, notify, config, host }) {
       }
     } catch (error) { notify(error.message); return; }
     if (!made.length) { notify(tasks.length > 1 ? 'Эти задачи уже закрыты' : 'Эта задача уже закрыта'); return; }
-    const open = { label: 'Открыть', run: () => feed.setProject(made[0].plan.projectId) };
-    if (made.length === 1) notify(`Стала проектом: «${made[0].task.title}»${made[0].plan.items.length ? ` · задач: ${made[0].plan.items.length}` : ''}`, open);
-    else notify(`Стали проектами: ${made.length}${made.length < tasks.length ? ` из ${tasks.length}` : ''} · задач в них: ${made.reduce((sum, item) => sum + item.plan.items.length, 0)}`, open);
+    const size = (plan) => plan.items.length + plan.kids.filter((kid) => kid.change.parent === null).length;
+    const open = { label: 'Открыть', run: () => openProject(made[0].plan.projectId) };
+    if (made.length === 1) await openProject(made[0].plan.projectId); // the card was the task's: now it is the project
+    if (made.length === 1) notify(`Стала проектом: «${made[0].task.title}»${size(made[0].plan) ? ` · задач: ${size(made[0].plan)}` : ''}`, null);
+    else notify(`Стали проектами: ${made.length}${made.length < tasks.length ? ` из ${tasks.length}` : ''} · задач в них: ${made.reduce((sum, item) => sum + size(item.plan), 0)}`, open);
   };
   const done = (tasks) => {
     const open = tasks.filter((task) => !['done', 'cancelled'].includes(task.status));

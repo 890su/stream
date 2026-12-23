@@ -14,6 +14,7 @@ import { parseMinutes } from './donecard.js';
 import { boxOf, boxTitle, localDay, planDay } from './boxes.js';
 import { contextList } from './contexts.js';
 import { counterpartyLine } from './counterpartyline.js';
+import { canNestInto, nestChange } from './family.js';
 import { icon } from './icons.js';
 
 const element = (tag, className, text) => { const node = document.createElement(tag); if (className) node.className = className; if (text !== undefined) node.textContent = text; return node; };
@@ -133,6 +134,9 @@ const BODIES = {
   people: (task, { deps }) => [deps.peopleBlock(task)],
   client: (task, { act, deps }) => [counterpartyLine(task, { ...deps.directory(), picking: Boolean(task.counterparty), save: ({ op: _op, ...change }) => act(change, 'Контрагент выбран', { stay: true }) }),
     ...(task.counterparty ? [row({ title: 'Открыть карточку', mark: 'home' }, () => deps.openClient(task.counterparty)), row({ title: 'Убрать контрагента', mark: 'cross' }, () => act({ counterparty: null }, 'Без контрагента'))] : [])],
+  nest: (task, { act, deps }) => [pickList({ placeholder: 'Найти задачу', options: () => deps.tasks().filter((item) => canNestInto(task, item)).sort((a, b) => Number(b.project === task.project) - Number(a.project === task.project) || String(b.updatedAt).localeCompare(String(a.updatedAt)))
+    .map((item) => ({ id: item.id, title: item.title, sub: item.projectTitle ?? item.counterpartyTitle ?? '' })),
+    onPick: (item) => act(nestChange(deps.tasks().find((each) => each.id === item.id)), `Подзадача в «${item.title}»`) })],
   wait: (task, { act, deps }) => [pickList({ placeholder: 'Кого ждём: имя или телефон', options: () => deps.assignOptions().map((item) => ({ id: item.party, title: item.title, sub: item.sub })),
     onPick: (item) => act(changeFor('wait', task, item.id), `Ждём: ${item.title}`), onCreate: (text) => { const party = personParty(text); if (party) act(changeFor('wait', task, party), `Ждём: ${text}`); }, createLabel: (text) => `Ждать: ${text}` })],
 };
@@ -141,7 +145,7 @@ const BODIES = {
 // durations, newContext, newProject, directory(), openClient(id), peopleBlock(task), pushHint, notify, ai }. → { redraw } or null.
 export function openFieldSheet(key, task, deps) {
   if (!BODIES[key] || !task()) return null;
-  const title = key === 'wait' ? 'Кого ждём' : fieldTitle(key);
+  const title = { wait: 'Кого ждём', nest: 'Вложить в задачу' }[key] ?? fieldTitle(key);
   const { sheet, close, isOpen } = openLayer('field-sheet', title, 'div');
   const head = element('p', 'field-sheet-title', title);
   const body = element('div', 'field-sheet-body');

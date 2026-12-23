@@ -77,7 +77,7 @@ export function projectTree(projects, tasks, { all = false } = {}) {
     children.get(parent).push(project);
   }
   const own = new Map();
-  for (const task of tasks) if (task.project && isOpen(task) && !task.filed) own.set(task.project, (own.get(task.project) ?? 0) + 1);
+  for (const task of tasks) if (task.project && isOpen(task) && !task.filed && !(task.nested && task.parentTask?.project === task.project)) own.set(task.project, (own.get(task.project) ?? 0) + 1);
   const total = (id) => (own.get(id) ?? 0) + (children.get(id) ?? []).reduce((sum, child) => sum + total(child.id), 0);
   const rows = [];
   const walk = (parent, depth) => {

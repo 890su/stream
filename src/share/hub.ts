@@ -170,6 +170,7 @@ export class ShareHub {
     const result = space.store.appendEvent(event);
     if (result.created) space.live.publish(result.event);
     if (result.related) space.live.publish(result.related);
+    for (const item of result.kids ?? []) space.live.publish(item);
     return result.event;
   }
   #change(user: string, own: Space, given: Given, event: JournalEvent, change: Any): { event: JournalEvent | null } {

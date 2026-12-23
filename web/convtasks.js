@@ -14,7 +14,7 @@ export function plaqueFacts(conversation, now = new Date()) {
       const facts = [task.proposed === 'done' ? 'готово?' : STATUSES[task.status] ?? task.status];
       const executor = task.roles?.executors?.[0];
       if (executor) facts.push(partyName(executor, conversation.views));
-      if (task.items?.length) facts.push(`☑ ${itemsProgress(task)}`);
+      if (itemsProgress(task)) facts.push(`☑ ${itemsProgress(task)}`);
       if (task.due) facts.push(`${dueState(task, now) === 'overdue' ? 'просрочено, ' : ''}до ${day.format(new Date(task.due))}`);
       return { id: task.id, task, title: task.title, facts: facts.join(' · '), status: task.status, overdue: dueState(task, now) === 'overdue' };
     });

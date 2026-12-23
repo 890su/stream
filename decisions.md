@@ -2699,3 +2699,14 @@ Telegram `up_to`. Telegram (собственная сессия TDLib) сооб�
 **Отклонено.** Только переставить вкладки (вариант A′); конструктор объектов как в Планфиксе — его пришлось бы настраивать вместо работы.
 **Affected:** `web/taskpage.js`, `web/cardfields.js`, `web/fieldsheet.js`, `web/taskmenu.js`, `web/cardpagewire.js`, `web/processpane.js`, `web/process.js`, `web/textdates.js`,
 `web/foundrow.js`, `web/quickparse.js`, `web/composercontext.js`, `web/taskadd.js`, `web/cardtabs.js`, `web/taskdetails.js`, `web/details.js`, `web/tasklog.js`, `web/taskactions.js`.
+
+## 2026-12-24 — Подзадача вырастает из пункта сама; задача ↔ проект без потерь
+
+**Решение (часть 2 переработки задач).** Новое поле задачи `parent`. Пункт чек-листа остаётся строкой, пока ему хватает галочки; открыли его,
+поручили или поставили день — он становится задачей с тем же номером внутри исходной. Порядок строк и подзадач общий (`items_order`). До трёх уровней.
+Подзадача без даты, моя, видна только внутри своей задачи; с датой или исполнителем — и в своём ящике. Проект из задачи получает её номер, обратное
+превращение открывает ту же задачу. Закрытие с открытыми подзадачами спрашивает. Повтор создаёт подзадачи заново на сервере.
+**Почему.** Два вида шагов («пункт» и «подзадача») заставляют выбирать заранее; «↗» теряло связь с задачей; из проекта не было дороги назад.
+**Отклонено.** Держать подзадачи внутри `items` с исполнителем и датой — поручение, отчёты и ящики пришлось бы писать второй раз.
+**Affected:** `contracts/event.schema.json` (`parent`), `web/family.js`, `web/subtasks.js`, `web/kidsclose.js`, `web/toproject.js`, `web/taskquick.js`, `web/boxes.js`, `web/viewstate.js`,
+`web/projects.js`, `web/feedmodel.js`, `src/tasks/repeat.ts`, `src/store/store.ts`, `src/store/triage.ts`, `web/sharefields.js`; `web/checklist.js` удалён.
