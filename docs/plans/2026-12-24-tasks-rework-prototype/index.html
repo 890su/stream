@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Задачи Stream: макет</title>
+<meta name="claude:search" content="Рабочий макет переработанного менеджера задач на телефоне. Можно открыть задачу, менять поля на месте, вести её по этапам, поручать подзадачи, писать отчёт со строками времени, километров и сумм, превращать задачу в проект и обратно. Все данные вымышлены.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600;700&display=swap">
+<style>
+/* Clickable prototype of the task module rework (docs/plans/2026-12-24-task-module-rework-design.md). Fictional data, nothing is saved. */
+:root{color-scheme:light dark;
+ --bg:light-dark(#dfe7e5,#0e1413);--paper:light-dark(#fbfaf8,#1a1a18);--ink:light-dark(#1c1b18,#ecebe6);--muted:light-dark(#66635c,#a09d95);
+ --line:light-dark(#e4e1da,#2e2e2a);--chip:light-dark(#edeae4,#282826);--accent:light-dark(#185a62,#72c4ca);--fill:light-dark(#185a62,#26838c);
+ --soft:light-dark(#dfecea,#1d2e30);--warn:light-dark(#a1510a,#f0a23a);--bad:light-dark(#b3261e,#f2a09b);--mark:light-dark(#ffe3a8,#5a4414)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.4 "Golos Text",system-ui,sans-serif}
+button,input,select{font:inherit;color:inherit}
+button{border:0;background:none;padding:0;cursor:pointer;text-align:start}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.page{height:100dvh;display:grid;grid-template-rows:auto minmax(0,1fr);max-width:1080px;margin:auto}
+.guide{padding:14px 16px 10px}
+h1{font-size:20px;line-height:1.15;margin:0 0 2px;font-weight:700}
+.guide p{margin:0;color:var(--muted);font-size:14px}
+.tries{display:flex;gap:8px;overflow-x:auto;padding:10px 0 2px;scrollbar-width:none}
+.tries button{flex:none;min-height:40px;padding:0 14px;border-radius:20px;background:var(--paper);font-weight:500}
+.tries button[aria-pressed=true]{background:var(--fill);color:#fff}
+#hint{padding-top:6px;color:var(--ink)}
+@media(max-width:859px){.guide{padding:10px 16px 8px}h1{display:inline;font-size:16px}.guide p:first-of-type{display:inline;font-size:13px;margin-inline-start:6px}.tries{padding-top:8px}#hint{font-size:13px;line-height:1.35}}
+.phone{position:relative;background:var(--paper);display:flex;flex-direction:column;min-height:0;overflow:hidden;border-radius:18px 18px 0 0}
+@media(min-width:860px){
+ .page{grid-template:none;grid-template-columns:minmax(0,1fr) 400px;gap:56px;align-items:center;padding:24px;height:100%}
+ h1{font-size:38px;margin-bottom:10px}.guide p{font-size:16px;max-width:52ch}
+ .tries{flex-direction:column;gap:2px;overflow:visible;padding-top:20px}
+ .tries button{border-radius:10px;background:none;min-height:46px;padding:0 16px}
+ #hint{min-height:120px;padding-top:18px}
+ .phone{height:min(800px,calc(100dvh - 48px));border-radius:30px;box-shadow:0 24px 60px -20px #0006}
+}
+.bar{display:flex;align-items:center;gap:4px;padding:8px 8px 6px;min-height:56px}
+.bar h2{flex:1;margin:0 8px;font-size:20px;font-weight:700}
+.ib{width:44px;height:44px;display:grid;place-items:center;border-radius:50%;color:var(--muted);flex:none}
+.ib:active,.row:active{background:var(--chip)}
+.boxes{display:flex;gap:6px;overflow-x:auto;padding:0 14px 10px;scrollbar-width:none;border-bottom:1px solid var(--line);flex:none}
+.boxes button{flex:none;min-height:36px;padding:0 12px;border-radius:18px;color:var(--muted)}
+.boxes button[aria-pressed=true]{background:var(--chip);color:var(--ink);font-weight:600}
+.boxes small{margin-inline-start:4px;font-size:13px}
+.body{flex:1;overflow-y:auto;overscroll-behavior:contain}
+.row{display:flex;align-items:center;gap:2px;border-bottom:1px solid var(--line);padding-inline:6px 14px;position:relative}
+.row::before{content:"";position:absolute;inset:0 auto 0 0;width:3px;background:var(--p,transparent)}
+.ck{width:44px;height:48px;display:grid;place-items:center;flex:none}
+.ck i{width:20px;height:20px;border:2px solid var(--muted);border-radius:6px;display:grid;place-items:center}
+.ck.on i{background:var(--fill);border-color:var(--fill)}
+.ck.on i::after{content:"";width:9px;height:5px;border:solid #fff;border-width:0 0 2px 2px;transform:rotate(-45deg) translate(1px,-1px)}
+.main{flex:1;padding:10px 4px;min-height:48px;display:block}
+.main b{font-weight:500;display:block}
+.done .main b,.done>b{text-decoration:line-through;color:var(--muted)}
+.sub{display:flex;flex-wrap:wrap;gap:0 10px;font-size:13px;color:var(--muted)}
+.late{color:var(--warn);font-weight:600}
+.stagetag{font-size:13px;color:var(--accent);font-weight:600}
+.av{width:30px;height:30px;border-radius:50%;background:var(--soft);color:var(--accent);display:grid;place-items:center;font-weight:600;font-size:13px;flex:none}
+.av.none{background:none;border:1.5px dashed var(--muted);color:var(--muted)}
+.av svg{width:16px;height:16px}
+.empty{padding:34px 24px;text-align:center;color:var(--muted)}
+.comp{border-top:1px solid var(--line);background:var(--paper);padding:6px 8px 10px;flex:none}
+.comp form{display:flex;align-items:center}
+.comp input{flex:1;height:44px;border:0;background:none;font-size:16px;outline:0;padding:0 6px}
+.send{color:var(--accent)}
+.found{display:flex;flex-wrap:wrap;gap:6px;padding:4px 6px}
+.found button,.found span{min-height:32px;padding:0 10px;border-radius:16px;background:var(--mark);display:flex;align-items:center;gap:6px;font-size:14px;color:var(--ink)}
+.found svg{width:16px;height:16px}
+.found .off{background:none;border:1px dashed var(--muted);text-decoration:line-through;color:var(--muted)}
+.crumb{display:block;padding:0 20px 0 52px;color:var(--accent);font-size:13px;min-height:28px}
+.ttl{display:flex;align-items:flex-start;padding:0 14px 0 4px}
+.ttl input,.ttl textarea{flex:1;border:0;background:none;font:600 19px/1.25 "Golos Text",system-ui,sans-serif;padding:11px 2px;color:inherit;resize:none;field-sizing:content;width:100%;outline-offset:-2px}
+.stages{display:flex;gap:4px;padding:4px 16px 10px;align-items:stretch}
+.stages button{flex:1;font-size:13px;color:var(--muted);padding-top:9px;border-top:4px solid var(--line);line-height:1.2;overflow:hidden;text-overflow:ellipsis;min-height:40px}
+.stages .past{border-color:var(--fill)}.stages .now{border-color:var(--fill);color:var(--ink);font-weight:600;flex:1.4}
+.next{margin:0 16px 12px;min-height:46px;border-radius:12px;background:var(--fill);color:#fff;font-weight:600;display:flex;align-items:center;justify-content:center;gap:8px;width:calc(100% - 32px)}
+.props{display:flex;flex-wrap:wrap;gap:6px;padding:2px 16px 12px}
+.props button{min-height:36px;padding:0 11px;border-radius:18px;background:var(--chip);display:flex;align-items:center;gap:6px;font-size:14px}
+.props svg{width:17px;height:17px;color:var(--muted)}
+.props .add{background:none;border:1px solid var(--line);color:var(--muted);width:44px;justify-content:center;padding:0;order:1}
+.bar .seg button{width:52px;display:grid;place-items:center;min-height:40px}
+.note{margin:0 16px 12px;color:var(--ink)}
+.h{display:flex;align-items:center;justify-content:space-between;padding:12px 16px 4px;border-top:1px solid var(--line);font-weight:600}
+.h span{color:var(--muted);font-weight:400;font-size:14px}
+.step{display:flex;align-items:center;padding-inline:6px 14px}
+.step .main{padding-block:6px;display:flex;flex-direction:column;justify-content:center}
+.step .main b{font-weight:400}
+.addstep{display:flex;padding:0 16px 10px 50px}
+.addstep input{width:100%;height:42px;border:0;border-bottom:1px solid var(--line);background:none;font-size:16px;border-radius:0}
+.seg{display:flex;gap:4px}
+.seg button{min-height:34px;padding:0 10px;border-radius:17px;font-size:14px;color:var(--muted);font-weight:400}
+.seg button[aria-pressed=true]{background:var(--chip);color:var(--ink);font-weight:600}
+.sum{display:grid;grid-template-columns:1.5fr .7fr 1fr 1fr;gap:0 8px;padding:6px 16px 10px}
+.sum div{font-size:13px;color:var(--muted)}.sum b{display:block;font-size:17px;color:var(--ink);font-weight:600}
+.ev{padding:4px 16px;font-size:13px;color:var(--muted)}
+.cm{padding:8px 16px 10px}
+.cm>small{font-size:13px;color:var(--muted)}
+.cm>p{margin:1px 0 0}
+.rows{margin-top:6px;border-radius:10px;background:var(--soft);padding:2px 12px}
+.rows>div{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:12px;padding:7px 0;font-size:14px}
+.rows>div+div{border-top:1px solid var(--line)}
+.rows b{font-weight:600}
+.links{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.links button{min-height:34px;padding:0 11px;border-radius:17px;border:1px solid var(--accent);color:var(--accent);font-size:14px}
+.links .plain{border-color:transparent;padding-inline:4px}
+.bub{max-width:82%;margin:8px 16px;padding:8px 12px;border-radius:14px;background:var(--chip)}
+.bub.me{margin-inline-start:auto;background:var(--soft)}
+.bub small{display:block;font-size:13px;color:var(--muted)}
+.shade{position:absolute;inset:0;background:#0006;z-index:3;border:0;width:100%}
+.sheet{position:absolute;inset:auto 0 0;z-index:4;background:var(--paper);border-radius:20px 20px 0 0;padding:18px 16px 20px;max-height:82%;overflow-y:auto}
+.sheet h3{margin:0 0 4px;font-size:18px}.sheet p{margin:0 0 10px;color:var(--muted);font-size:14px}
+.opt{display:flex;align-items:center;gap:12px;width:100%;min-height:50px;border-bottom:1px solid var(--line)}
+.opt svg{color:var(--muted)}.opt>span{flex:1}.opt small{display:block;color:var(--muted);font-size:13px;line-height:1.3}
+.opt[aria-pressed=true]{color:var(--accent);font-weight:600}
+.form{display:grid;gap:10px;grid-template-columns:repeat(2,minmax(0,1fr))}
+.form label{font-size:13px;color:var(--muted);display:block}.form .w{grid-column:1/-1}
+.form input,.form select{width:100%;height:44px;border:1px solid var(--line);border-radius:10px;background:var(--paper);padding:0 10px;font-size:16px;color:var(--ink);margin-top:2px}
+.two{display:flex;gap:8px;margin-top:14px}
+.btn{flex:1;min-height:46px;border-radius:12px;background:var(--fill);color:#fff;text-align:center;font-weight:600}.btn.sec{background:var(--chip);color:var(--ink)}
+.toast{position:absolute;left:12px;right:12px;bottom:76px;z-index:6;background:#22302f;color:#fff;border-radius:12px;padding:4px 6px 4px 14px;display:flex;align-items:center;justify-content:space-between;min-height:48px;font-size:14px}
+.toast button{color:#9be0e2;font-weight:600;min-height:44px;padding:0 10px}
+.rep{display:grid;grid-template-columns:minmax(0,1fr) 92px 34px 58px;gap:0 6px;padding:10px 16px;border-bottom:1px solid var(--line);width:100%;font-variant-numeric:tabular-nums}
+.rep.hd{color:var(--muted);font-size:13px}.rep>*{text-align:end}.rep>:first-child{text-align:start;font-weight:500}
+.rep.tot{font-weight:700}
+</style>
+</head>
+<body>
+<div class="page">
+ <section class="guide">
+  <h1>Задачи Stream: макет</h1>
+  <p>Данные вымышлены, ничего не сохраняется.</p>
+  <div class="tries" id="tries"></div>
+  <p id="hint" aria-live="polite"></p>
+ </section>
+ <main class="phone" id="phone"></main>
+</div>
+<script>
+{
+const I={back:'<path d="M15 5l-7 7 7 7"/>',more:'<path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3"/>',cal:'<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4M16 3v4"/>',flag:'<path d="M6 21V4h11l-2 4 2 4H6"/>',bell:'<path d="M6 16V11a6 6 0 0112 0v5l2 2H4zM10 21h4"/>',rep:'<path d="M4 11a6 6 0 016-6h9l-3-3M20 13a6 6 0 01-6 6H5l3 3"/>',folder:'<path d="M3 6h6l2 2h10v11H3z"/>',tag:'<path d="M4 4h8l8 8-8 8-8-8z"/><path d="M8 8h.01" stroke-width="3"/>',who:'<circle cx="12" cy="8" r="4"/><path d="M4 21c1-5 4-7 8-7s7 2 8 7"/>',client:'<path d="M4 21V9l8-5 8 5v12zM10 21v-6h4v6"/>',plus:'<path d="M12 5v14M5 12h14"/>',send:'<path d="M5 12h14M13 6l6 6-6 6"/>',chat:'<path d="M4 5h16v11H10l-5 4v-4H4z"/>',time:'<circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/>',chart:'<path d="M5 20V11M12 20V4M19 20v-6"/>',up:'<path d="M12 19V5M6 11l6-6 6 6"/>',into:'<path d="M5 4v9a3 3 0 003 3h11M15 12l4 4-4 4"/>',list:'<path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/>',bin:'<path d="M5 7h14M9 7V4h6v3M7 7l1 13h8l1-13"/>',copy:'<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V4H4v12h4"/>'};
+const ic=n=>`<svg viewBox="0 0 24 24" aria-hidden="true">${I[n]}</svg>`;
+const h=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const $=s=>document.querySelector(s), pad=n=>String(n).padStart(2,'0');
+const iso=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const day=n=>{const d=new Date();d.setDate(d.getDate()+n);return iso(d)};
+const T0=day(0), WD=['вс','пн','вт','ср','чт','пт','сб'];
+const dw=d=>d===T0?'сегодня':d===day(1)?'завтра':d===day(-1)?'вчера':`${WD[new Date(d+'T12:00').getDay()]} ${+d.slice(8)}.${d.slice(5,7)}`;
+const nowT=()=>{const d=new Date();return `${pad(d.getHours())}:${pad(d.getMinutes())}`};
+
+// A kind of task: its stages; `base` is the status every list, board and outside system understands.
+const KINDS={
+ delo:{t:'Дело',s:'Без этапов: сделать и закрыть',st:[]},
+ visit:{t:'Выезд',s:'Согласовать, назначить, выехать, счёт',st:[{t:'Согласовать',base:'К работе',go:'Назначить время',need:'when'},{t:'Назначено',base:'К работе',go:'Я на месте'},{t:'На месте',base:'В работе',go:'Работы закончены',need:'rows'},{t:'Счёт',base:'Жду',go:'Оплачено, закрыть'}]},
+ buy:{t:'Закупка',s:'Подобрать, согласовать, заказать, получить',st:[{t:'Подобрать',base:'К работе',go:'Отправить клиенту'},{t:'Согласовать',base:'Жду',go:'Заказано'},{t:'Заказано',base:'Жду',go:'Получено, закрыть'}]},
+ offer:{t:'Предложение',s:'Уточнить, рассчитать, отправить, решение',st:[{t:'Уточнить',base:'К работе',go:'Считаю'},{t:'Рассчитать',base:'В работе',go:'Отправлено'},{t:'Ждём ответ',base:'Жду',go:'Решение получено'}]}};
+const ROW={time:{t:'Время',u:'мин',f:['Минут','Клиенту, zł']},trip:{t:'Поездка',u:'км',f:['Километров','Клиенту, zł']},gear:{t:'Оборудование',u:'шт',f:['Количество','Клиенту, zł','Мне стоило, zł','Серийный номер']},cost:{t:'Расход',u:'',f:['Мне стоило, zł']},pay:{t:'Оплата',u:'',f:['Получено, zł']}};
+const PEOPLE=['Я','Пётр','Анна'],PR=['Без приоритета','Низкий','Средний','Высокий'],PC=['transparent','#4b8bbf','#d98a1f','#d5463d'];
+let S,undo=null,timer=0,uid=0;
+const mk=o=>({id:'t'+(++uid),title:'',parent:null,done:false,kind:'delo',stage:0,start:null,time:null,due:null,prio:0,project:null,tags:[],who:'Я',client:null,note:'',remind:null,repeat:null,est:0,log:[],...o});
+function seed(){uid=0;
+ const wifi=mk({title:'Ромашка: настроить Wi-Fi в зале',kind:'visit',stage:0,due:day(2),prio:3,project:'p1',client:'Кафе «Ромашка»',tags:['wifi'],note:'Два этажа, старый роутер в подсобке. Пароль сменить после работ.',log:[{k:'e',at:'10:05',t:'Создано из сообщения Анны'},{k:'c',by:'Я',at:'10:20',t:'Созвонился: зал закрыт до 14:00, можно работать спокойно.',rows:[{ty:'time',q:15,p:0,c:0}]}]});
+ const k=['Купить кабель, 40 м','Повесить точку доступа','Настроить гостевую сеть'].map((t,i)=>mk({title:t,parent:wifi.id,project:'p1',done:i===0,who:'Я'}));
+ k[1].who='Пётр';k[1].start=day(1);
+ const t=[wifi,...k,mk({title:'Позвонить Анне насчёт счёта',start:T0,prio:2}),mk({title:'Подобрать роутер для мастерской',kind:'buy',stage:1,start:T0,project:'p1',client:'Мастерская «Болт»',log:[{k:'c',by:'Я',at:'вчера',t:'Сравнил три модели.',rows:[{ty:'time',q:40,p:80,c:0}]}]}),mk({title:'Тексты для главной страницы',start:day(1),project:'p2'}),mk({title:'Разобрать склад'}),mk({title:'Склад «Север»: заменить камеру',done:true,project:'p1',client:'Склад «Север»',log:[{k:'c',by:'Пётр',at:'пн',t:'Камера заменена, проверили запись.',rows:[{ty:'time',q:90,p:180,c:0,by:'Пётр'},{ty:'trip',q:36,p:60,c:25,by:'Пётр'},{ty:'gear',q:1,p:320,c:240,by:'Пётр',sn:'SN 555-0142'}]}]})];
+ S={scr:'list',box:'today',id:null,tab:'task',flt:'all',sheet:null,toast:null,by:'client',tasks:t,main:wifi.id,projects:[{id:'p1',t:'Выезды PL',kind:'visit'},{id:'p2',t:'Сайт мастерской',kind:'delo'}],draft:'',off:[],chat:[{me:0,t:'Здравствуйте! Когда сможете приехать по Wi-Fi?',at:'10:02'},{me:1,t:'Завтра после двух подойдёт?',at:'10:18'},{me:0,t:'Да, завтра в 15:00 ждём',at:'10:24'}]}}
+const by=id=>S.tasks.find(t=>t.id===id), cur=()=>by(S.id), kids=t=>S.tasks.filter(x=>x.parent===t.id);
+const proj=id=>S.projects.find(p=>p.id===id), stage=t=>KINDS[t.kind].st[t.stage];
+const base=t=>t.done?'Готово':stage(t)?.base??'К работе';
+const isLight=t=>t.who==='Я'&&!t.start&&!t.due&&!t.log.length;
+
+// Dates in plain words: start (goes to the calendar), due, reminder, repeat, estimate.
+function readText(s){const out=[],L=' '+s.toLowerCase()+' ',days=['воскресен','понедельник','вторник','сред','четверг','пятниц','суббот'];
+ const dre='(послезавтра|завтра|сегодня|\\d{1,2}\\.\\d{1,2}(?:\\.\\d{4})?|через \\d+ (?:день|дня|дней|недел[юи]|недель)|(?:в |во |ко? )?(?:понедельник|вторник|сред[уые]|четверг|пятниц[уые]|суббот[уые]|воскресень[ея])(?:а|у)?|пн|вт|ср|чт|пт|сб|вс)';
+ const tre='(?: (?:в |к )?(\\d{1,2}(?::\\d{2})?)(?: час(?:а|ов)?)?(?![\\d.]))?';
+ const toDay=w=>{w=w.trim();if(w==='сегодня')return T0;if(w==='завтра')return day(1);if(w==='послезавтра')return day(2);let m=/^через (\d+) (\S+)/.exec(w);if(m)return day(+m[1]*(m[2][0]==='н'?7:1));m=/^(\d{1,2})\.(\d{1,2})(?:\.(\d{4}))?$/.exec(w);if(m){const y=m[3]||new Date().getFullYear();let d=`${y}-${pad(m[2])}-${pad(m[1])}`;if(+m[2]>12||+m[1]>31)return null;if(!m[3]&&d<T0)d=`${+y+1}${d.slice(4)}`;return d}
+  w=w.replace(/^(в|во|к|ко) /,'');let i=days.findIndex(x=>w.startsWith(x));if(i<0)i=WD.indexOf(w);return i<0?null:day((i-new Date().getDay()+7)%7)};
+ const toT=x=>{if(!x)return null;const[a,b]=x.split(':');return +a<24&&+(b||0)<60?`${pad(+a)}:${b||'00'}`:null};
+ const E='(?=[\\s,.!?;])',take=(re,f)=>{const m=re.exec(rest);if(m&&f(m)!==false)rest=rest.replace(m[0],' ')};let rest=L;
+ take(new RegExp(' (?:каждый|каждую|каждое|каждые) (день|понедельник|вторник|среду|четверг|пятницу|субботу|воскресенье|будни)'+E),m=>out.push({k:'repeat',v:'каждый '+m[1],i:'rep',t:m[0].trim()}));
+ take(new RegExp(' напомни(?:ть)?(?: мне)? за (\\d+ )?(минут|минуты|час|часа|часов|день)'+E),m=>out.push({k:'remind',v:`за ${m[1]||''}${m[2]}`,i:'bell',t:`напомнить за ${m[1]||''}${m[2]}`}));
+ take(new RegExp(' напомни(?:ть)?(?: мне)?(?: '+dre+')?'+tre+E),m=>{const t=toT(m[2]),d=m[1]?toDay(m[1]):t&&t<nowT()?day(1):T0;if(!m[1]&&!t)return false;out.push({k:'remind',v:`${dw(d)} ${t||'09:00'}`,i:'bell',t:`напомнить ${dw(d)} ${t||'09:00'}`})});
+ take(new RegExp(' (?:до|срок|не позже|к) '+dre+tre+E),m=>{const d=toDay(m[1]);if(!d)return false;out.push({k:'due',v:d,i:'flag',t:`срок ${dw(d)}${toT(m[2])?' '+toT(m[2]):''}`})});
+ take(new RegExp(' (?:на )?(полтора|\\d+(?:[.,]\\d)?) ?(ч|час|часа|часов|мин|минут|минуты)'+E),m=>{const n=m[1]==='полтора'?1.5:+m[1].replace(',','.');const q=Math.round(n*(m[2][0]==='ч'?60:1));out.push({k:'est',v:q,i:'time',t:`займёт ${dur(q)}`})});
+ if(!/ (от|за|№) \d{1,2}\.\d{1,2}/.test(rest))take(new RegExp(' '+dre+tre+E),m=>{const d=toDay(m[1]);if(!d)return false;const t=toT(m[2]);out.push({k:'start',v:d,time:t,i:'cal',t:t?`в календарь: ${dw(d)} ${t}`:`начать ${dw(d)}`})});
+ if(!out.some(x=>x.k==='start'))take(new RegExp(' в (\\d{1,2}:\\d{2})'+E),m=>{const w=out.find(x=>x.k==='repeat')?.v.split(' ')[1]||'',n=days.findIndex(x=>w.startsWith(x)),t=toT(m[1]),d=n<0?(t<nowT()?day(1):T0):day((n-new Date().getDay()+7)%7);out.push({k:'start',v:d,time:t,i:'cal',t:`в календарь: ${dw(d)} ${t}`})});
+ const left=rest.trim().replace(/\s+/g,' ');let title=s.trim();if(out.length){const words=left.split(' ');title=s.trim().split(/\s+/).filter(w=>{const i=words.indexOf(w.toLowerCase());if(i<0)return false;words.splice(i,1);return true}).join(' ').replace(/[,;\s]+$/,'')}
+ return{out,title:title?title[0].toUpperCase()+title.slice(1):s.trim()}}
+const applyFound=(t,f)=>{if(f.k==='start'){t.start=f.v;if(f.time)t.time=f.time}else if(f.k==='due')t.due=f.v;else if(f.k==='remind')t.remind=f.v;else if(f.k==='repeat')t.repeat=f.v;else t.est=f.v};
+// What was done, in plain words: time, kilometres, money become report rows.
+function readRows(s){const r=[],l=s.toLowerCase();let m=/(полтора|\d+(?:[.,]\d)?) ?(час\S*|ч|мин\S*)(?![а-я])/.exec(l);if(m)r.push({ty:'time',q:Math.round((m[1]==='полтора'?1.5:+m[1].replace(',','.'))*(m[2][0]==='ч'?60:1)),p:0,c:0});m=/(\d+) ?км/.exec(l);if(m)r.push({ty:'trip',q:+m[1],p:0,c:0});m=/(\d+) ?(зл|zł|pln)/.exec(l);if(m)r.push(/потратил|купил|стоил/.test(l)?{ty:'cost',q:0,p:0,c:+m[1]}:{ty:'pay',q:0,p:+m[1],c:0});return r}
+const dur=m=>m<60?`${m} мин`:`${Math.floor(m/60)} ч${m%60?` ${m%60} мин`:''}`;
+const money=n=>`${n} zł`;
+const rowsOf=t=>[...t.log.flatMap(l=>l.rows||[]),...kids(t).flatMap(rowsOf)];
+const sum=rs=>rs.reduce((a,r)=>({m:a.m+(r.ty==='time'?+r.q:0),km:a.km+(r.ty==='trip'?+r.q:0),p:a.p+(r.ty==='pay'?0:+r.p),c:a.c+ +r.c}),{m:0,km:0,p:0,c:0});
+
+const BOX={today:'Сегодня',inbox:'Входящие',next:'Следующие',tomorrow:'Завтра',plan:'Запланировано',wait:'Жду'};
+function boxOf(t){if(t.who!=='Я'||base(t)==='Жду')return'wait';const d=t.start||t.due;if(!d)return t.project||t.prio?'next':'inbox';return d<=T0?'today':d===day(1)?'tomorrow':'plan'}
+const top=()=>S.tasks.filter(t=>!t.done&&!t.gone&&(!t.parent||!isLight(t)));
+const avatar=n=>`<span class="av">${n==='Я'?'Я':h(n[0])}</span>`;
+function row(t){const ks=kids(t),d=t.start||t.due,p=by(t.parent);return `<div class="row${t.done?' done':''}" style="--p:${PC[t.prio]}"><button class="ck${t.done?' on':''}" data-a="done" data-v="${t.id}" aria-label="Готово: ${h(t.title)}"><i></i></button><button class="main" data-a="open" data-v="${t.id}"><b>${h(t.title)}</b><span class="sub">${d?`<span class="${d<T0?'late':''}">${t.start?dw(d):'до '+dw(d)}${t.time?' '+t.time:''}</span>`:''}${stage(t)?`<span class="stagetag">${stage(t).t}</span>`:''}${p?`<span>из «${h(p.title.slice(0,22))}…»</span>`:t.project&&S.scr!=='project'?`<span>${h(proj(t.project)?.t)}</span>`:''}${ks.length?`<span>${ks.filter(k=>k.done).length} из ${ks.length}</span>`:''}</span></button>${t.who!=='Я'?avatar(t.who):''}</div>`}
+
+function listScr(){const c={};top().forEach(t=>c[boxOf(t)]=(c[boxOf(t)]||0)+1);const ts=top().filter(t=>boxOf(t)===S.box);
+ return `<div class="bar"><h2>Задачи</h2><button class="ib" data-a="projects" aria-label="Проекты">${ic('folder')}</button><button class="ib" data-a="report" aria-label="Отчёты">${ic('chart')}</button></div>
+ <div class="boxes">${Object.entries(BOX).map(([k,v])=>`<button data-a="box" data-v="${k}" aria-pressed="${S.box===k}">${v}<small>${c[k]||''}</small></button>`).join('')}</div>
+ <div class="body">${ts.map(row).join('')||'<p class="empty">Здесь пусто. Напишите задачу внизу, дату можно словами.</p>'}</div>${comp('Новая задача','add')}`}
+const comp=(ph,a)=>`<div class="comp"><div class="found" id="found"></div><form data-f="${a}">${a==='say'?`<button type="button" class="ib" data-a="rowmenu" aria-label="Добавить строку отчёта">${ic('plus')}</button>`:''}<input id="msg" autocomplete="off" placeholder="${ph}" aria-label="${ph}" value="${h(S.draft)}"><button class="ib send" aria-label="Отправить">${ic('send')}</button></form></div>`;
+
+function taskScr(){const t=cur(),ks=kids(t),st=KINDS[t.kind].st,p=by(t.parent),P=(i,x,a)=>`<button data-a="${a}">${ic(i)}${x}</button>`,A=(i,x,a)=>`<button class="add" data-a="${a}" aria-label="${x}" title="${x}">${ic(i)}</button>`;
+ const head=`<div class="bar"><button class="ib" data-a="back" aria-label="Назад">${ic('back')}</button><div style="flex:1" class="seg"><button data-a="tab" data-v="task" aria-label="Задача" title="Задача" aria-pressed="${S.tab==='task'}">${ic('list')}</button>${t.client?`<button data-a="tab" data-v="chat" aria-label="Переписка" title="Переписка" aria-pressed="${S.tab==='chat'}">${ic('chat')}</button>`:''}</div><button class="ib" data-a="more" aria-label="Действия с задачей">${ic('more')}</button></div>`;
+ if(S.tab==='chat')return head+`<div class="body">${S.chat.map((m,i)=>{const f=!m.me&&i===S.chat.length-1&&!m.used?readText(m.t).out[0]:null;return `<div class="bub ${m.me?'me':''}">${h(m.t)}<small>${m.me?'Я':'Анна'}, ${m.at}</small>${f?`<div class="links"><button data-a="use" data-v="chat:${i}">${h(f.t)}</button></div>`:''}</div>`}).join('')}</div>${comp('Ответить Анне','reply')}`;
+ const props=[t.start?P('cal',`${dw(t.start)}${t.time?' '+t.time:''}`,'when'):A('cal','Когда','when'),t.due?P('flag','срок '+dw(t.due),'due'):A('flag','Срок','due'),t.who!=='Я'?P('who',h(t.who),'who'):A('who','Поручить','who'),t.remind?P('bell',h(t.remind),'remind'):A('bell','Напомнить','remind'),t.repeat?P('rep',h(t.repeat),'remind'):'',t.est?P('time',dur(t.est),'due'):'',t.prio?`<button data-a="prio"><svg viewBox="0 0 24 24" style="color:${PC[t.prio]}"><circle cx="12" cy="12" r="6" fill="currentColor"/></svg>${PR[t.prio]}</button>`:A('up','Приоритет','prio'),t.project?P('folder',h(proj(t.project)?.t),'project'):A('folder','Проект','project'),t.client?P('client',h(t.client),'noop'):'',...t.tags.map(x=>P('tag',h(x),'noop'))].join('');
+ const s=sum(rowsOf(t)),log=t.log.filter(l=>S.flt==='all'||(S.flt==='rep'?l.rows?.length:l.k==='c'));
+ return head+`<div class="body">${p?`<button class="crumb" data-a="open" data-v="${p.id}">Часть задачи «${h(p.title)}»</button>`:''}
+ <div class="ttl"><button class="ck${t.done?' on':''}" data-a="done" data-v="${t.id}" aria-label="Готово"><i></i></button><textarea id="title" rows="1" aria-label="Название">${h(t.title)}</textarea></div>
+ ${st.length&&!t.done?`<div class="stages">${st.map((x,i)=>`<button data-a="stage" data-v="${i}" class="${i<t.stage?'past':i===t.stage?'now':''}">${x.t}</button>`).join('')}</div><button class="next" data-a="next">${stage(t).go}</button>`:''}
+ <div class="props">${props}</div>${t.note?`<p class="note">${h(t.note)}</p>`:''}
+ <div class="h">Подзадачи<span>${ks.length?`${ks.filter(k=>k.done).length} из ${ks.length}`:''}</span></div>
+ ${ks.map(k=>`<div class="step${k.done?' done':''}"><button class="ck${k.done?' on':''}" data-a="done" data-v="${k.id}" aria-label="Готово: ${h(k.title)}"><i></i></button><button class="main" data-a="open" data-v="${k.id}"><b>${h(k.title)}</b>${k.start||k.due||k.log.length?`<span class="sub">${k.start||k.due?dw(k.start||k.due):''}${k.log.length?` · записей: ${k.log.length}`:''}</span>`:''}</button><button data-a="who" data-v="${k.id}" aria-label="Кому поручить: ${h(k.title)}">${k.who==='Я'?`<span class="av none">${ic('who')}</span>`:avatar(k.who)}</button></div>`).join('')}
+ <form class="addstep" data-f="step"><input id="step" autocomplete="off" placeholder="Добавить подзадачу" aria-label="Добавить подзадачу"></form>
+ <div class="h">Ход работы<div class="seg">${[['all','Всё'],['talk','Записи'],['rep','Отчёт']].map(([k,v])=>`<button data-a="flt" data-v="${k}" aria-pressed="${S.flt===k}">${v}</button>`).join('')}</div></div>
+ ${s.m||s.km||s.p||s.c?`<div class="sum"><div><b>${dur(s.m)}</b>время</div><div><b>${s.km}</b>км</div><div><b>${s.p}</b>клиенту, zł</div><div><b>${s.c}</b>расход, zł</div></div>`:''}
+ ${log.map(l=>{const i=t.log.indexOf(l);if(l.k==='e')return `<div class="ev">${h(l.at)} · ${h(l.t)}</div>`;const f=l.found?.filter(x=>x.k!=='est')||[];return `<div class="cm"><small>${h(l.by)}, ${h(l.at)}</small><p>${h(l.t)}</p>${l.rows?.length?`<div class="rows">${l.rows.map(r=>`<div><span>${ROW[r.ty].t}${r.sn?`, ${h(r.sn)}`:''}</span><b>${r.ty==='time'?dur(r.q):r.q?`${r.q} ${ROW[r.ty].u}`:''}</b><span>${r.p?money(r.p):r.c?'−'+money(r.c):''}</span></div>`).join('')}</div>`:''}${l.auto?`<div class="links"><button class="plain" data-a="unrow" data-v="${i}">Убрать строки</button></div>`:''}${f.length?`<div class="links">${f.map((x,j)=>`<button data-a="use" data-v="${i}:${j}">${h(x.t)}</button>`).join('')}${f.some(x=>x.k==='start')?`<button data-a="use" data-v="${i}:due">это срок</button>`:''}</div>`:''}</div>`}).join('')||'<p class="empty">Пишите, что сделано. Время, километры и суммы станут строками отчёта.</p>'}<div style="height:14px"></div></div>${comp('Что сделано, что важно','say')}`}
+
+function projScr(){const p=proj(S.id),ts=S.tasks.filter(t=>t.project===p.id&&!t.parent&&!t.gone);
+ return `<div class="bar"><button class="ib" data-a="back" aria-label="Назад">${ic('back')}</button><h2>${h(p.t)}</h2><button class="ib" data-a="pmore" aria-label="Действия с проектом">${ic('more')}</button></div><div class="body"><div class="props"><button data-a="noop">${ic('list')}Новые задачи: ${KINDS[p.kind].t}</button>${p.from?`<button data-a="fold">${ic('into')}Свернуть в задачу</button>`:''}</div>${ts.map(row).join('')||'<p class="empty">Задач пока нет.</p>'}</div>${comp('Новая задача в проекте','add')}`}
+function repScr(){const g={};S.tasks.forEach(t=>t.log.forEach(l=>(l.rows||[]).forEach(r=>{const root=by(t.parent)||t,k=S.by==='client'?root.client||'Без клиента':S.by==='who'?r.by||l.by||'Я':ROW[r.ty].t;(g[k]??=[]).push(r)})));const all=Object.values(g).flat(),L=(n,rs,c='')=>{const s=sum(rs);return `<div class="rep ${c}"><span>${h(n)}</span><span>${s.m?dur(s.m):'—'}</span><span>${s.km||'—'}</span><span>${s.p-s.c||'—'}</span></div>`};
+ return `<div class="bar"><button class="ib" data-a="back" aria-label="Назад">${ic('back')}</button><h2>Отчёты</h2></div><div class="boxes">${[['client','По клиентам'],['who','По людям'],['type','По видам строк']].map(([k,v])=>`<button data-a="by" data-v="${k}" aria-pressed="${S.by===k}">${v}</button>`).join('')}</div><div class="body"><div class="rep hd"><span>За этот месяц</span><span>Время</span><span>Км</span><span>Итог, zł</span></div>${Object.entries(g).map(([k,v])=>L(k,v)).join('')}${L('Всего',all,'tot')}<p class="empty">Итог: сумма клиенту минус мои расходы. Строки берутся из отчётов в задачах.</p></div>`}
+
+const opt=(a,v,i,t,s,on)=>`<button class="opt" data-a="${a}" data-v="${v}" ${on===undefined?'':`aria-pressed="${on}"`}>${i?ic(i):''}<span>${t}${s?`<small>${s}</small>`:''}</span></button>`;
+function sheet(){const q=S.sheet;if(!q)return'';const t=by(q.id)||cur();let b='';
+ if(q.n==='when'||q.n==='due'){const f=q.n;b=`<h3>${f==='due'?'Срок':'Когда начать'}</h3>${q.why?`<p>${q.why}</p>`:'<p>'+(f==='due'?'К какому дню должно быть готово':'С часом задача встаёт в календарь')+'</p>'}${[[0,'Сегодня'],[1,'Завтра'],[2,'Послезавтра'],[7,'Через неделю']].map(([n,w])=>opt('setday',f+':'+day(n),'cal',w,dw(day(n)),t[f==='due'?'due':'start']===day(n))).join('')}<div class="form" style="margin-top:12px"><label>Дата<input type="date" id="fd" value="${t[f==='due'?'due':'start']||''}"></label>${f==='when'?`<label>Час<input type="time" id="ft" value="${t.time||''}"></label>`:''}</div><div class="two"><button class="btn sec" data-a="setday" data-v="${f}:">Убрать</button><button class="btn" data-a="dayform" data-v="${f}">Готово</button></div>`}
+ if(q.n==='who')b=`<h3>Кому поручить</h3><p>${h(t.title)}</p>${PEOPLE.map(p=>opt('setwho',p,'who',p==='Я'?'Делаю сам':p,p==='Я'?'':'Увидит только эту часть, без переписки и сумм',t.who===p)).join('')}`;
+ if(q.n==='prio')b=`<h3>Приоритет</h3>${PR.map((p,i)=>opt('setprio',i,'',p,'',t.prio===i)).join('')}`;
+ if(q.n==='project')b=`<h3>Проект</h3>${S.projects.map(p=>opt('setproj',p.id,'folder',h(p.t),'',t.project===p.id)).join('')}${opt('setproj','','folder','Без проекта','',!t.project)}`;
+ if(q.n==='remind')b=`<h3>Напомнить</h3>${['за 15 минут','за час','сегодня 18:00','завтра 09:00'].map(x=>opt('setrem',x,'bell',x,'',t.remind===x)).join('')}`;
+ if(q.n==='kind')b=`<h3>Вид задачи</h3><p>Задаёт этапы и что записать в отчёт. Проект подставляет свой вид сам.</p>${Object.entries(KINDS).map(([k,v])=>opt('setkind',k,'',v.t,v.s,t.kind===k)).join('')}`;
+ if(q.n==='more')b=`<h3>${h(t.title)}</h3>${opt('kind','','list','Вид: '+KINDS[t.kind].t,KINDS[t.kind].s)}${t.parent?opt('out','','up','Сделать отдельной задачей','Записи, отчёт и люди остаются с ней'):opt('nest','','into','Вложить в другую задачу','Станет подзадачей, ничего не потеряется')}${t.parent?'':opt('toproj','','folder','Превратить в проект','Подзадачи станут задачами проекта')}${opt('noop','','copy','Дублировать')}${opt('drop','','bin','В корзину')}`;
+ if(q.n==='nest')b=`<h3>Вложить в задачу</h3>${S.tasks.filter(x=>!x.parent&&!x.done&&!x.gone&&x.id!==t.id).map(x=>opt('setparent',x.id,'into',h(x.title))).join('')}`;
+ if(q.n==='projects')b=`<h3>Проекты</h3>${S.projects.map(p=>opt('openproj',p.id,'folder',h(p.t),`Задач: ${S.tasks.filter(x=>x.project===p.id&&!x.parent&&!x.gone&&!x.done).length}`)).join('')}`;
+ if(q.n==='pmore'){const p=proj(S.id);b=`<h3>${h(p.t)}</h3>${opt('fold','','into','Свернуть в задачу','Задачи проекта станут подзадачами')}`}
+ if(q.n==='rows')b=`<h3>Строка отчёта</h3><p>${q.why||'Можно и словами: «полтора часа, 36 км»'}</p>${Object.entries(ROW).map(([k,v])=>opt('rowform',k,k==='time'?'time':k==='trip'?'send':'plus',v.t,v.f.join(', '))).join('')}${q.go?`<div class="two"><button class="btn sec" data-a="skip">Перейти без отчёта</button></div>`:''}`;
+ if(q.n==='rowform')b=`<h3>${ROW[q.ty].t}</h3><form data-f="row"><div class="form">${ROW[q.ty].f.map((f,i)=>`<label>${f}<input name="f${i}" id="rf${i}" ${/ном/.test(f)?'':'inputmode="decimal"'}></label>`).join('')}<label class="w">Что сделано<input name="tx" id="rft"></label></div><div class="two"><button class="btn">Записать</button></div></form>`;
+ return `<button class="shade" data-a="close" aria-label="Закрыть"></button><div class="sheet" role="dialog" aria-modal="true">${b}</div>`}
+
+function draw(keep){const y=keep===false?0:$('.body')?.scrollTop||0,x=$('.boxes')?.scrollLeft||0;$('#phone').innerHTML=({list:listScr,task:taskScr,project:projScr,report:repScr}[S.scr])()+sheet()+(S.toast?`<div class="toast" role="status"><span>${h(S.toast)}</span>${undo?'<button data-a="undo">Вернуть</button>':''}</div>`:'');$('.body').scrollTop=y;if($('.boxes'))$('.boxes').scrollLeft=x;found()}
+function found(){const n=$('#found'),i=$('#msg');if(!n||!i)return;const f=i.closest('form').dataset.f;if(f==='reply'){n.innerHTML='';return}
+ if(f==='add')n.innerHTML=readText(i.value).out.map(x=>`<button type="button" class="${S.off.includes(x.k)?'off':''}" data-a="toggle" data-v="${x.k}">${ic(x.i)}${h(x.t)}</button>`).join('');
+ else n.innerHTML=readRows(i.value).map(r=>`<span>${ic(r.ty==='time'?'time':'chart')}${ROW[r.ty].t}: ${r.ty==='time'?dur(r.q):r.ty==='trip'?r.q+' км':money(r.p||r.c)}</span>`).join('')}
+const save=()=>{undo=JSON.stringify({...S,sheet:null,toast:null})};
+const say=m=>{S.toast=m;clearTimeout(timer);timer=setTimeout(()=>{S.toast=null;$('.toast')?.remove()},5000)};
+const ev=(t,m)=>t.log.push({k:'e',at:nowT(),t:m});
+const goto=(scr,id)=>{S.scr=scr;S.id=id;S.tab='task';S.sheet=null;S.draft='';S.off=[]};
+function advance(t){const st=KINDS[t.kind].st;if(t.stage<st.length-1){t.stage++;ev(t,`Этап: ${stage(t).t}`);say(`Этап: ${stage(t).t}`)}else{t.done=true;ev(t,'Готово');say('Задача закрыта')}}
+
+const act={
+ open:v=>{goto('task',v);draw(false)},box:v=>{S.box=v;draw(false)},tab:v=>{S.tab=v;S.draft='';draw(false)},flt:v=>{S.flt=v;draw()},by:v=>{S.by=v;draw(false)},
+ back:()=>{const t=S.scr==='task'&&cur(),p=t&&t.parent;p?goto('task',p):goto('list',null);draw(false)},close:()=>{S.sheet=null;draw()},noop:()=>{S.sheet=null;say('В макете не работает');undo=null;draw()},
+ done:v=>{save();const t=by(v);t.done=!t.done;const p=by(t.parent);if(p)ev(p,`${t.done?'Сделано':'Снова открыто'}: ${t.title}`);say(t.done?'Готово':'Снова в работе');draw()},
+ when:()=>{S.sheet={n:'when'};draw()},due:()=>{S.sheet={n:'due'};draw()},prio:()=>{S.sheet={n:'prio'};draw()},project:()=>{S.sheet={n:'project'};draw()},remind:()=>{S.sheet={n:'remind'};draw()},more:()=>{S.sheet={n:'more'};draw()},kind:()=>{S.sheet={n:'kind'};draw()},nest:()=>{S.sheet={n:'nest'};draw()},projects:()=>{S.sheet={n:'projects'};draw()},pmore:()=>{S.sheet={n:'pmore'};draw()},rowmenu:()=>{S.draft=$('#msg').value;S.sheet={n:'rows'};draw()},rowform:v=>{S.sheet={...S.sheet,n:'rowform',ty:v};draw();$('#rf0').focus()},
+ who:v=>{S.sheet={n:'who',id:v||S.id};draw()},
+ setday:v=>{save();const[f,d]=v.split(':'),t=cur(),go=S.sheet.go;t[f==='due'?'due':'start']=d||null;if(f==='when'&&!d)t.time=null;S.sheet=null;say(d?`${f==='due'?'Срок':'Начало'}: ${dw(d)}`:'Дата убрана');if(go&&d)advance(t);draw()},
+ dayform:f=>{const d=$('#fd').value,tm=$('#ft')?.value;const t=cur();save();const go=S.sheet.go;t[f==='due'?'due':'start']=d||null;if(f==='when')t.time=d&&tm||null;S.sheet=null;say(d?(t.time&&f==='when'?`В календаре: ${dw(d)} ${t.time}`:`${f==='due'?'Срок':'Начало'}: ${dw(d)}`):'Дата убрана');if(go&&d)advance(t);draw()},
+ setwho:v=>{save();const t=by(S.sheet.id)||cur();t.who=v;S.sheet=null;const p=by(t.parent)||t;ev(p,v==='Я'?`Делаю сам: ${t.title}`:`Поручено, ${v}: ${t.title}`);say(v==='Я'?'Делаю сам':`Поручено: ${v}`);draw()},
+ setprio:v=>{save();cur().prio=+v;S.sheet=null;say(PR[v]);draw()},setproj:v=>{save();cur().project=v||null;S.sheet=null;say(v?`Проект: ${proj(v).t}`:'Без проекта');draw()},setrem:v=>{save();cur().remind=v;S.sheet=null;say(`Напомню ${v}`);draw()},
+ setkind:v=>{save();const t=cur();t.kind=v;t.stage=0;S.sheet=null;ev(t,`Вид: ${KINDS[v].t}`);say(`Вид: ${KINDS[v].t}`);draw()},
+ stage:v=>{const t=cur();if(+v===t.stage)return;save();t.stage=+v;ev(t,`Этап: ${stage(t).t}`);say(`Этап: ${stage(t).t}`);draw()},
+ next:()=>{const t=cur(),n=stage(t).need;if(n==='when'&&!(t.start&&t.time)){S.sheet={n:'when',go:1,why:'Этому этапу нужны день и час, задача встанет в календарь'};return draw()}if(n==='rows'&&!sum(rowsOf(t)).p){S.sheet={n:'rows',go:1,why:'Перед счётом запишите, что сделано и сколько с клиента'};return draw()}save();advance(t);draw()},
+ skip:()=>{save();S.sheet=null;advance(cur());draw()},
+ out:()=>{save();const t=cur();t.parent=null;ev(t,'Стала отдельной задачей');S.sheet=null;say('Отдельная задача');draw()},
+ setparent:v=>{save();const t=cur();t.parent=v;t.project=by(v).project;ev(by(v),`Вложена задача: ${t.title}`);say('Теперь это подзадача');goto('task',v);draw(false)},
+ toproj:()=>{save();const t=cur();S.projects.push({id:t.id,t:t.title,kind:t.kind,from:1});kids(t).forEach(k=>{k.parent=null;k.project=t.id;k.was=1});t.gone=true;goto('project',t.id);say('Теперь это проект');draw(false)},
+ fold:()=>{save();const p=proj(S.id);let t=by(p.id);if(!t){t=mk({id:p.id,title:p.t,kind:'delo'});S.tasks.push(t)}t.gone=false;t.title=p.t;S.tasks.filter(x=>x.project===p.id&&x!==t&&!x.parent).forEach(x=>{x.parent=t.id;x.project=t.project});S.projects=S.projects.filter(x=>x!==p);goto('task',t.id);say('Проект свёрнут в задачу');draw(false)},
+ drop:()=>{save();const t=cur();t.gone=true;t.done=true;t.parent=null;goto('list',null);say('В корзине');draw(false)},
+ openproj:v=>{goto('project',v);draw(false)},report:()=>{goto('report',null);draw(false)},
+ toggle:v=>{S.off=S.off.includes(v)?S.off.filter(x=>x!==v):[...S.off,v];found();$('#msg').focus()},
+ unrow:v=>{save();const l=cur().log[+v];l.rows=[];l.auto=false;say('Строки убраны, запись осталась');draw()},
+ use:v=>{const t=cur(),[i,j]=v.split(':');let f;save();if(i==='chat'){const m=S.chat[+j];f=readText(m.t).out[0];m.used=1;S.tab='task'}else{const l=t.log[+i];f=j==='due'?{...l.found.find(x=>x.k==='start'),k:'due'}:l.found[+j];l.found=[]}applyFound(t,f);say(f.k==='due'?`Срок: ${dw(f.v)}`:f.k==='remind'?`Напомню ${f.v}`:f.time?`В календаре: ${dw(f.v)} ${f.time}`:f.k==='repeat'?f.v:`Начало: ${dw(f.v)}`);draw()},
+ undo:()=>{if(undo){S={...JSON.parse(undo),toast:null};undo=null;draw()}}};
+$('#phone').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b){if($('#msg')&&b.dataset.a!=='toggle')S.draft=$('#msg').value;act[b.dataset.a](b.dataset.v)}});
+$('#phone').addEventListener('input',e=>{if(e.target.id==='msg')found()});
+$('#phone').addEventListener('change',e=>{if(e.target.id==='title'){save();cur().title=e.target.value.trim()||cur().title;say('Название изменено');draw()}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&S.sheet){S.sheet=null;draw()}});
+$('#phone').addEventListener('submit',e=>{e.preventDefault();const f=e.target.dataset.f,i=e.target.querySelector('input'),v=i.value.trim();
+ if(f==='row'){const d=new FormData(e.target),n=k=>+String(d.get(k)||0).replace(',','.')||0,ty=S.sheet.ty,go=S.sheet.go,r=ty==='cost'?{ty,q:0,p:0,c:n('f0')}:ty==='pay'?{ty,q:0,p:n('f0'),c:0}:{ty,q:n('f0'),p:n('f1'),c:n('f2'),sn:d.get('f3')||''};save();const t=cur();t.log.push({k:'c',by:'Я',at:nowT(),t:d.get('tx')||ROW[ty].t,rows:[r]});S.sheet=null;S.draft='';say('Записано');if(go)advance(t);draw();$('.body').scrollTop=9e9;return}
+ if(!v)return;save();S.draft='';
+ if(f==='step'){cur()&&S.tasks.push(mk({title:v,parent:S.id,project:cur().project}));undo=null;draw();$('#step').focus();return}
+ if(f==='reply'){S.chat.push({me:1,t:v,at:nowT()});draw();$('.body').scrollTop=9e9;return}
+ if(f==='add'){const r=readText(v),t=mk({title:S.off.length?v:r.title});r.out.filter(x=>!S.off.includes(x.k)).forEach(x=>applyFound(t,x));if(S.scr==='project'){t.project=S.id;t.kind=proj(S.id).kind}S.tasks.push(t);S.off=[];if(S.scr==='list')S.box=boxOf(t);say(t.time?`В календаре: ${dw(t.start)} ${t.time}`:S.scr==='list'?`Добавлено: ${BOX[boxOf(t)]}`:'Добавлено')}
+ if(f==='say'){const rows=readRows(v),t=cur();t.log.push({k:'c',by:'Я',at:nowT(),t:v,rows,auto:rows.length>0,found:readText(v).out});S.toast=null}
+ draw();if(f==='say')$('.body').scrollTop=9e9;else $('#msg')?.focus()});
+
+const TRY=[
+ ['Дата словами','Напишите внизу задачу с датой или нажмите «Отправить» на примере. Найденное подсвечено, нажатие на плашку отменяет её. С часом задача встаёт в календарь.',()=>{S.draft='Позвонить в мастерскую завтра в 15:00, напомни за час'}],
+ ['Карточка','Всё на одном экране. Нажмите на любую плашку: дата, приоритет или проект меняются сразу, без «Изменить» и «Сохранить». Пустые поля стоят значками.',()=>goto('task',S.main)],
+ ['Этапы','У вида «Выезд» свои этапы. Большая кнопка ведёт к следующему и спрашивает только то, без чего этап не имеет смысла.',()=>goto('task',S.main)],
+ ['Подзадача человеку','Нажмите кружок справа от подзадачи и выберите человека. Нажмите на саму подзадачу: у неё такая же карточка, свои записи и отчёт.',()=>goto('task',S.main),()=>{$('.h').scrollIntoView()}],
+ ['Отчёт словами','Отправьте пример. Время и километры станут строками отчёта, итоги пересчитаются. Точные строки добавляет «+».',()=>{goto('task',S.main);S.draft='Повесил точку, полтора часа, 36 км. Завтра в 10:00 проверить кассу'},()=>{$('.body').scrollTop=9e9}],
+ ['В проект и обратно','Меню «⋯» превращает задачу в проект. В проекте кнопка «Свернуть в задачу» возвращает всё назад.',()=>{goto('task',S.main);S.sheet={n:'more'}}],
+ ['Общие отчёты','Строки из всех задач складываются по клиентам, людям и видам.',()=>goto('report',null)]];
+const tries=$('#tries');let on=0;
+const run=i=>{on=i;seed();undo=null;TRY[i][2]();draw(false);TRY[i][3]?.();$('#hint').textContent=TRY[i][1];[...tries.children].forEach((b,n)=>b.setAttribute('aria-pressed',n===i))};
+tries.innerHTML=TRY.map((t,i)=>`<button data-i="${i}" id="try${i}">${t[0]}</button>`).join('');
+tries.onclick=e=>{const b=e.target.closest('button');if(b){run(+b.dataset.i);b.scrollIntoView({block:'nearest',inline:'center'})}};
+run(1);
+}
+</script>
+</body>
+</html>
