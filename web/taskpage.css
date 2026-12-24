@@ -121,10 +121,9 @@ button.rp-row:hover { background: var(--press); }
 
 /* The stages of a task's kind (stagebar.js) and the window of the kinds (kindsheet.js). */
 .stage-box { display: grid; gap: 10px; }
-.stage-row { display: flex; gap: 4px; margin: 0; padding: 0; list-style: none; }
-.stage-row li { flex: 1 1 0; min-width: 0; }
-.stage-row .now { flex-grow: 1.35; }
-.stage-step { width: 100%; min-height: 44px; padding: 8px 2px 0; border-top: 4px solid var(--line); color: var(--muted); font-size: var(--fs-sm); line-height: 1.2; text-align: left; overflow-wrap: anywhere; hyphens: auto; }
+.stage-row { display: flex; gap: 4px; margin: 0; padding: 0; list-style: none; overflow-x: auto; scrollbar-width: none; }
+.stage-row li { flex: 1 0 auto; }
+.stage-step { width: 100%; min-height: 44px; padding: 8px 2px 0; border-top: 4px solid var(--line); color: var(--muted); font-size: var(--fs-sm); line-height: 1.2; text-align: left; white-space: nowrap; }
 .stage-row .past .stage-step, .stage-row .now .stage-step { border-color: var(--accent-strong); }
 .stage-row .now .stage-step { color: var(--bar-text); font-weight: 600; }
 .stage-next { min-height: 48px; border-radius: 12px; background: var(--accent-strong); color: #fff; font-weight: 600; }
@@ -135,3 +134,12 @@ button.rp-row:hover { background: var(--press); }
 .kind-stage-top .details-input { flex: 1; min-width: 0; min-height: 40px; padding: 0 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--field); color: inherit; }
 .kind-stage-top .icon-button { width: 36px; height: 40px; }
 .kind-stage-more { display: grid; gap: 8px; padding: 8px 0 6px 12px; }
+
+/* The boxes over a task list on a phone (boxrow.js). */
+.box-row-top { position: sticky; top: 0; z-index: 3; display: flex; gap: 4px; margin: 0 -8px 4px; padding: 6px 8px; overflow-x: auto; scrollbar-width: none; background: var(--chat); }
+.box-tab { flex: none; display: inline-flex; align-items: center; gap: 5px; min-height: 40px; padding: 0 12px; border-radius: 20px; color: var(--muted); font-size: var(--fs-md); white-space: nowrap; }
+.box-tab small { font-size: var(--fs-xs); font-variant-numeric: tabular-nums; }
+.box-tab.on { background: var(--chip); color: var(--bar-text); font-weight: 600; }
+.box-tab.mark { width: 44px; justify-content: center; padding: 0; }
+.box-tab.mark .ui-icon { width: 20px; height: 20px; }
+@media (min-width: 1100px) { .box-row-top { display: none; } }

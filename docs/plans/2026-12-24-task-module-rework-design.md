@@ -1,7 +1,8 @@
 <!-- Proposal: rework of the task module — one task page, steps that grow, kinds with stages, analytics, conversions, dates from text, outside sync. Awaits the owner's approval. -->
 # Переработка модуля задач — предложение
 
-Статус: **предложение, ждёт согласия владельца** (2026-12-24). Код не менялся.
+Статус: **согласовано владельцем 2026-12-24, части 1–5 сделаны в тот же день** (`PLAN.md` → Done).
+Не вошло: перетаскивание задачи на задачу (есть «Вложить»), связь «похожа на», общий вход для внешних модулей — ждёт выбора следующей системы.
 Макет, который можно нажимать: [2026-12-24-tasks-rework-prototype/index.html](2026-12-24-tasks-rework-prototype/index.html) (данные вымышлены).
 
 ## 1. Зачем

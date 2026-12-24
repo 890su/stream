@@ -11,7 +11,8 @@ import { OrdersWorker } from '../src/orders/orders.ts';
 import { orderTaskId, worksForTable } from '../src/orders/sync.ts';
 import type { Order } from '../src/orders/client.ts';
 import { foldTasks, type Task } from '../src/tasks/fold.ts';
-import { ordersConfig, worksConfig } from '../src/config.ts';
+import { kindsConfig, ordersConfig, worksConfig } from '../src/config.ts';
+import { isClosed, stageTo, stateOf } from '../src/exchange/states.ts';
 
 const SECRET = 'k'.repeat(40);
 const ME = { id: '1', name: 'Владелец' };
@@ -182,6 +183,43 @@ test('the sums for the table: the agreement first, one currency, the costs only 
     work('b', { type: type('parts'), text: 'Кабель', price: 30, cost: 12, currency: 'PLN', act: true }), work('c', { type: type('deal'), price: 80, currency: 'BYN' }), work('d', { type: type('payment'), price: 50, currency: 'BYN' })] } as unknown as Task;
   assert.deepEqual(worksForTable(task, { currency: 'BYN', costs: true, connector: 'orders_by' }), { text: 'Настройка — 90 мин — 100 BYN\nКабель — 30 PLN', price: 80, cost: 10 });
   assert.equal(worksForTable({ works: task.works!.slice(0, 1) } as Task, { currency: 'BYN', costs: true, connector: 'orders_by' }), null);
+});
+
+test('the states of the bot are a table: every one it has is named, an unknown one closes nothing; a stage only moves forward', () => {
+  const { states } = ordersConfig.connectors.orders_by!;
+  assert.deepEqual(['open', 'accepted', 'paused', 'done', 'cancelled', 'deleted'].map((state) => stateOf(states, state).status), ['todo', 'todo', 'todo', 'done', 'cancelled', 'cancelled']);
+  assert.equal(stateOf(states, 'archived').status, 'todo');
+  assert.equal(isClosed(states, 'archived'), false);
+  const visit = kindsConfig.kinds.find((kind) => kind.key === 'visit')!;
+  assert.equal(stageTo(states, 'accepted', visit, 'agree')!.id, 'planned');
+  assert.equal(stageTo(states, 'accepted', visit, null)!.id, 'planned');
+  assert.equal(stageTo(states, 'accepted', visit, 'onsite'), null, 'the owner is further already');
+  assert.equal(stageTo(states, 'paused', visit, 'agree'), null);
+  assert.equal(stageTo(states, 'accepted', { stages: visit.stages }, 'agree'), null, 'a kind of the owner without a key');
+  assert.equal(stageTo(states, 'accepted', { key: 'visit', stages: [] }, null), null);
+});
+
+test('in a project of visits an accepted order moves the task to «Назначено»; the works of its parts go to the same row', async () => {
+  const s = setup();
+  try {
+    const visit = kindsConfig.kinds.find((kind) => kind.key === 'visit')!;
+    s.write('project_change', { type: 'project', id: s.project }, { project: { op: 'update', task_kind: visit.id } });
+    s.bot.orders = [order(8)]; await s.worker.poll();
+    assert.deepEqual([s.task(8).stage, s.task(8).status], ['agree', 'todo']);
+    s.bot.orders = [order(8, { status: 'accepted', executor: person(9, 'Иван') })]; await s.worker.poll();
+    assert.deepEqual([s.task(8).stage, s.task(8).status], ['planned', 'todo']);
+    s.change(s.task(8).id, { op: 'update', stage: 'onsite', status: 'doing' });
+    s.bot.orders = [order(8, { status: 'paused', executor: person(9, 'Иван') })]; await s.worker.poll();
+    s.bot.orders = [order(8, { status: 'accepted', executor: person(9, 'Иван') })]; await s.worker.poll();
+    assert.deepEqual([s.task(8).stage, s.task(8).status], ['onsite', 'doing'], 'what the owner set here is not taken back');
+    const part = randomUUID(); const inner = randomUUID(); const own = randomUUID();
+    const line = (id: string, text: string) => [{ id, at: '2026-12-24T10:00:00Z', type: null, text, qty: 1, unit: 'шт' }];
+    s.change(part, { op: 'create', title: 'Кабель', parent: s.task(8).id, works_set: line('p', 'Кабель') });
+    s.change(inner, { op: 'create', title: 'Разъёмы', parent: part, works_set: line('i', 'Разъёмы') });
+    s.change(own, { op: 'create', title: 'Чужое', works_set: line('x', 'Чужое') });
+    await s.worker.poll();
+    assert.deepEqual(s.bot.works.at(-1), [8, { text: 'Кабель — 1 шт\nРазъёмы — 1 шт', price: null, cost: null }]);
+  } finally { s.cleanup(); }
 });
 
 test('POST /api/orders/send: the owner only, a task of a linked project only', async () => {

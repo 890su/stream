@@ -21,6 +21,8 @@ CREATE INDEX IF NOT EXISTS events_received ON events(received_at);
 -- forward's origin, by a letter's Message-ID, by a Viber chat. Expression indexes: a query must use the same expression.
 CREATE INDEX IF NOT EXISTS events_kind ON events(kind, ts);
 CREATE INDEX IF NOT EXISTS events_ref ON events(json_extract(payload, '$.ref.id')) WHERE json_extract(payload, '$.ref.id') IS NOT NULL;
+-- The parts of a task (2026-12-24): asked by the order bot's poll and by a closing repeat.
+CREATE INDEX IF NOT EXISTS events_parent ON events(json_extract(payload, '$.data.task.parent')) WHERE json_extract(payload, '$.data.task.parent') IS NOT NULL;
 CREATE INDEX IF NOT EXISTS events_telegram_chat ON events(json_extract(payload, '$.data.telegram.account'), json_extract(payload, '$.data.telegram.chat_id')) WHERE source = 'telegram';
 CREATE INDEX IF NOT EXISTS events_telegram_from ON events(json_extract(payload, '$.data.telegram.from_id'), json_extract(payload, '$.data.telegram.sent_at')) WHERE source = 'telegram';
 CREATE INDEX IF NOT EXISTS events_email_message ON events(json_extract(payload, '$.data.email.message_id')) WHERE source = 'email';

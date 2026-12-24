@@ -28,6 +28,7 @@ export function checkTask(event: JournalEvent): void {
   if (ref?.type !== 'task' || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(ref.id)) throw new HttpError(400, 'task_change ссылается на задачу: payload.ref {type: task, id}');
   if (task.op === 'create' && !task.title?.trim()) throw new HttpError(400, 'У новой задачи нет названия');
   if ((task as { repeat_of?: string }).repeat_of === ref.id) throw new HttpError(400, 'Задача не может быть повтором самой себя');
+  if ((task as { after?: string }).after === ref.id) throw new HttpError(400, 'Задача не может ждать саму себя');
   if ((task as { parent?: string }).parent === ref.id) throw new HttpError(400, 'Задача не может быть частью самой себя');
   const report = (task as { report?: Record<string, unknown> }).report;
   if (report !== undefined) checkReport(report);

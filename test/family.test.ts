@@ -8,7 +8,7 @@ import { validateEvent } from '../src/contracts/validate.ts';
 // @ts-expect-error Browser modules are deliberately buildless JavaScript.
 import { foldTasks } from '../web/taskfold.js';
 // @ts-expect-error Browser modules are deliberately buildless JavaScript.
-import { markFamily, stepsOf, growPlan, nestChange, outChange, canNestInto, canHaveSteps, openKids, familyWorks } from '../web/family.js';
+import { markFamily, stepsOf, growPlan, nestChange, outChange, canNestInto, canHaveSteps, openKids, familyWorks, waitsFor } from '../web/family.js';
 // @ts-expect-error Browser modules are deliberately buildless JavaScript.
 import { projectPlan, taskPlan, makeProject, makeTask } from '../web/toproject.js';
 // @ts-expect-error Browser modules are deliberately buildless JavaScript.
@@ -98,6 +98,21 @@ test('into another task and out; no loops, no more than three levels, not into a
   j.change(b, { op: 'update', parent: c });
   assert.deepEqual([j.task(b).parentTask, j.task(c).parentTask], [null, null]);
   assert.throws(() => validateEvent(event({ kind: 'task_change', payload: { ref: { type: 'task', id: a }, data: { task: { op: 'update', parent: 'x' } } } })));
+});
+
+test('a task that waits for another stands in «Жду» while that one is open; a circle waits for nobody', () => {
+  const j = journal();
+  const first = j.change(uuid(), make('Согласовать'));
+  const next = j.change(uuid(), make('Поставить', { after: first, start: { date: '2026-12-24', time: null } }));
+  assert.equal(boxOf(j.task(next), now), 'waiting');
+  assert.equal(j.task(next).afterTask.title, 'Согласовать');
+  const byId = new Map<string, any>(j.tasks().map((task: any) => [task.id, task]));
+  assert.equal(waitsFor(byId.get(next), first, byId), true);
+  assert.equal(waitsFor(byId.get(first), next, byId), false);
+  j.change(first, { op: 'update', status: 'done' });
+  assert.equal(boxOf(j.task(next), now), 'today', 'its turn has come by itself');
+  j.change(first, { op: 'update', status: 'todo', after: next }); // on another device at the same time
+  assert.deepEqual([j.task(first).afterTask, j.task(next).afterTask], [null, null]);
 });
 
 test('open parts at any depth and the report lines of the whole family', () => {

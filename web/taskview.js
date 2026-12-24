@@ -96,6 +96,7 @@ export function taskViewNodes(ctx) {
     }
     return nodes;
   }
+  if (ctx.boxRow) nodes.push(ctx.boxRow);
   const inView = applyView(tasks, view, data);
   // A goal's page above its tasks: progress, projects, «Изменить» (goalview.js).
   if (ctx.goal) nodes.push(goalHead(ctx.goal, goalPage(ctx.goal, data.projects, ctx.tasks), ctx.goalActions));

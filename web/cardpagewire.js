@@ -58,7 +58,7 @@ export function setupCardPage(deps) {
     const recheck = deps.recheck(task);
     popMenu(anchor, taskMenuItems(task, {
       accept: () => act(task, { status: 'todo' }, `Принята: «${task.title}»`),
-      resume: () => act(task, { status: 'todo', waiting_for: null }, `Снова в работе: «${task.title}»`),
+      resume: () => act(task, { ...(task.status === 'waiting' ? { status: 'todo', waiting_for: null } : {}), ...(task.after ? { after: null } : {}) }, `Снова в работе: «${task.title}»`),
       reopen: () => act(task, changeFor('reopen', task), `Снова в работе: «${task.title}»`),
       wait: () => onField(task, 'wait'),
       kind: () => onField(task, 'kind'),

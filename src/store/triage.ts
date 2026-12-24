@@ -58,6 +58,11 @@ export class TriageStore {
     return (this.#db.prepare(`SELECT * FROM events WHERE kind = 'project_change' ORDER BY ts, received_at`).all() as unknown as Row[]).map(fromRow);
   }
 
+  // The changes of the kinds of tasks (CONCEPT.md §2.17).
+  kindEvents(): JournalEvent[] {
+    return (this.#db.prepare(`SELECT * FROM events WHERE kind = 'task_kind_change' ORDER BY ts, received_at`).all() as unknown as Row[]).map(fromRow);
+  }
+
   taskEvents(id?: string): JournalEvent[] {
     const where = id ? " AND json_extract(payload, '$.ref.id') = ?" : '';
     // One task's changes: by its reference (events_ref); `+kind` keeps the planner off the wider kind index.
@@ -65,9 +70,9 @@ export class TriageStore {
     return ((id ? statement.all(id) : statement.all()) as unknown as Row[]).map(fromRow);
   }
 
-  // The changes of every task that ever was a part of `parent` (2026-12-24), by task. Asked only when a repeating task closes.
+  // The changes of every task that ever was a part of `parent` (2026-12-24), by task: by its own index (events_parent).
   partsOf(parent: string): JournalEvent[][] {
-    const rows = this.#db.prepare("SELECT DISTINCT json_extract(payload, '$.ref.id') AS id FROM events WHERE kind = 'task_change' AND json_extract(payload, '$.data.task.parent') = ?").all(parent) as { id: string }[];
+    const rows = this.#db.prepare("SELECT DISTINCT json_extract(payload, '$.ref.id') AS id FROM events WHERE +kind = 'task_change' AND json_extract(payload, '$.data.task.parent') = ?").all(parent) as { id: string }[];
     return rows.map(({ id }) => this.taskEvents(id));
   }
 

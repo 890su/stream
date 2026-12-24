@@ -118,6 +118,7 @@ the device (`web/projection.js`, `web/taskfold.js`, `web/conversations.js`) — 
 | `draft.ts` | registry-controlled text transformations with validated style/language options, plus ✨ «Подсказать ответ» and «Перевести»: the conversation's latest messages (up to 30) and what is typed to the AI, the text back; spend and AI log, nothing in the journal (`draftAssist`, `draftMessages`, `DRAFT_PROCESSOR`) |
 | `reportread.ts` | «✨ Разобрать» in the closing report (`report-ai-v1`): the fields the AI fills (`readableFields`), the schema of strings (`reportSchema`), `REPORT_INSTRUCTIONS`, `restoreValues`, `readReport` (budget, usage, AI log; nothing written to the journal) |
 | `workread.ts` | a phrase of the work log → typed lines (`works-ai-v1`, `POST /api/tasks/works/read`); writes nothing itself |
+| `src/exchange/states.ts` | pure: the states of another system in ours by its registry table — status, closed, stage forward (`stateOf`, `isClosed`, `stageTo`) |
 | `src/orders/` | the link with an order bot (§2.15): `client.ts` — its `/stream/*` entry, `sync.ts` — pure: an order → the task's change, works → the sheet, `orders.ts` — `OrdersWorker` (poll, take, send); routes in `src/server/orders.ts`, connectors in `registry/orders.json` |
 | `src/people/` | the tasks app's people (§2.16): `access.ts` — invitations, device codes, tokens (hashes in `access.db`), `spaces.ts` — a journal and a live feed per person, `export.ts` and `zip.ts` — «Скачать мои данные» | `AccessStore`, `Spaces`, `exportOf` |
 | `src/server/people/` | the tasks app's own server and port (§2.16), without the owner's routes: `app.ts` — the router, `guard.ts` — what a person may write, `me.ts` — name, devices, export, deletion | `createPeopleApp`, `guardEvent` |
@@ -194,6 +195,7 @@ the device (`web/projection.js`, `web/taskfold.js`, `web/conversations.js`) — 
 | `reports.js` / `reportsview.js` | «Отчёты»: pure — the lines of all tasks of a period by client, project, person or type, CSV (`reportEntries`, `report`, `csvOf`, `periodDays`); the window (`openReports`) |
 | `kinds.js` | pure: kinds of tasks and their stages (`foldKinds`, `kindOf`, `markKinds`, `stageChange`, `missingFor`, `kindDraftChange`); the first ones — `registry/kinds.json` |
 | `stagebar.js` / `kindsheet.js` | the stages on a task's page with the button to the next one; the windows of the kinds |
+| `boxrow.js` | the boxes in one row over a task list on a phone, with counts; projects and «Отчёты» at its end (`boxRow`) |
 | `family.js` | pure: a task and its subtasks — `markFamily` (kids, parent, depth, `nested`), lines and tasks in one order (`stepsOf`), a line grown into a task (`growPlan`), into another task and out, open parts, report lines of the family |
 | `subtasks.js` / `kidsclose.js` | the subtasks on a task's page: ☐, words, who, ⠿ order, add (`subtasksBlock`); closing a task with open parts asks (`askKids`) |
 | `taskbar.js` | one action bar for a task: ✓ Готово · ▶ В работу · 🕒 Когда · 👤 Поручить · 💬 Ответить · ⋯ Ещё with a second level (`barActions`, `moreActions`, `actionBar`, `personForm`) |

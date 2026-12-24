@@ -67,6 +67,8 @@ test('the triage: corrections and changes of one record, the folds by kind', () 
   indexed(plan(), 'events_ref');
   triage.taskEvents('0b1c2d3e-0000-4000-8000-000000000000');
   indexed(plan(), 'events_ref');
+  triage.partsOf('0b1c2d3e-0000-4000-8000-000000000000');
+  indexed(plan(), 'events_parent');
   triage.projectEvents();
   indexed(plan(), 'events_kind');
 });

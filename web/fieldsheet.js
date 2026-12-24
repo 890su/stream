@@ -6,7 +6,7 @@ import { startPanel, duePanel } from './editorwhen.js';
 import { repeatPanel, reminderRow } from './editorrepeat.js';
 import { matches } from './editorrows.js';
 import { fieldTitle, minutesWords } from './cardfields.js';
-import { PRIORITIES, PRIORITY_MEANINGS } from './taskfold.js';
+import { PRIORITIES, PRIORITY_MEANINGS, isOpen as isOpenTask } from './taskfold.js';
 import { changeFor } from './taskactions.js';
 import { giving, takeBackChange, watchersOf } from './given.js';
 import { personParty } from './parties.js';
@@ -15,7 +15,7 @@ import { boxOf, boxTitle, localDay, planDay } from './boxes.js';
 import { contextList } from './contexts.js';
 import { counterpartyLine } from './counterpartyline.js';
 import { activeKinds, kindChange } from './kinds.js';
-import { canNestInto, nestChange } from './family.js';
+import { canNestInto, nestChange, waitsFor } from './family.js';
 import { icon } from './icons.js';
 
 const element = (tag, className, text) => { const node = document.createElement(tag); if (className) node.className = className; if (text !== undefined) node.textContent = text; return node; };
@@ -144,8 +144,12 @@ const BODIES = {
   nest: (task, { act, deps }) => [pickList({ placeholder: 'Найти задачу', options: () => deps.tasks().filter((item) => canNestInto(task, item)).sort((a, b) => Number(b.project === task.project) - Number(a.project === task.project) || String(b.updatedAt).localeCompare(String(a.updatedAt)))
     .map((item) => ({ id: item.id, title: item.title, sub: item.projectTitle ?? item.counterpartyTitle ?? '' })),
     onPick: (item) => act(nestChange(deps.tasks().find((each) => each.id === item.id)), `Подзадача в «${item.title}»`) })],
-  wait: (task, { act, deps }) => [pickList({ placeholder: 'Кого ждём: имя или телефон', options: () => deps.assignOptions().map((item) => ({ id: item.party, title: item.title, sub: item.sub })),
-    onPick: (item) => act(changeFor('wait', task, item.id), `Ждём: ${item.title}`), onCreate: (text) => { const party = personParty(text); if (party) act(changeFor('wait', task, party), `Ждём: ${text}`); }, createLabel: (text) => `Ждать: ${text}` })],
+  wait: (task, { act, deps }) => [element('p', 'picker-section', 'Человека'), pickList({ placeholder: 'Кого ждём: имя или телефон', options: () => deps.assignOptions().map((item) => ({ id: item.party, title: item.title, sub: item.sub })),
+    onPick: (item) => act(changeFor('wait', task, item.id), `Ждём: ${item.title}`), onCreate: (text) => { const party = personParty(text); if (party) act(changeFor('wait', task, party), `Ждём: ${text}`); }, createLabel: (text) => `Ждать: ${text}` }),
+    element('p', 'picker-section', 'Пока не закрыта задача'), pickList({ placeholder: 'Найти задачу', options: () => { const all = deps.tasks(); const byId = new Map(all.map((item) => [item.id, item]));
+      return all.filter((item) => item.id !== task.id && isOpenTask(item) && !item.filed && !waitsFor(item, task.id, byId)).sort((a, b) => Number(b.project === task.project) - Number(a.project === task.project) || String(b.updatedAt).localeCompare(String(a.updatedAt))).slice(0, 200)
+        .map((item) => ({ id: item.id, title: item.title, sub: item.projectTitle ?? '', on: item.id === task.after })); },
+    onPick: (item) => act({ after: item.id }, `После «${item.title}»`) })],
 };
 
 // Opens a field of `task()` — read again on every draw. deps: { act(task, change, message), projects(), contexts(), knownTags(), assignOptions(),

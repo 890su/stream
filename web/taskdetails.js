@@ -236,6 +236,7 @@ export function taskDetails(original, ctx) {
     if (task.parentTask) top.push(button('link-button task-parent', `↳ ${task.parentTask.title}`, () => ctx.onTask?.(task.parentTask.id), `Часть задачи «${task.parentTask.title}»: открыть`));
     const shared = sharedBlock(task, { save, notify, give: false }); // «Поручить» is the field «Исполнитель»
     if (shared) top.push(shared);
+    if (task.afterTask) top.push(button('link-button task-parent', `После «${task.afterTask.title}»`, () => ctx.onTask?.(task.afterTask.id), `Ждёт задачу «${task.afterTask.title}»: открыть`));
     const stages = stageBar(task, { onStage: ctx.onStage, onFinish: onDone });
     if (stages) top.push(stages);
     if (task.status === 'inbox' && !task.given && !closed) {

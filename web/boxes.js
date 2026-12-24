@@ -47,7 +47,7 @@ export function boxOf(task, now = new Date()) {
   if (task.status === 'review' && task.share && task.roles?.controller === 'me') return 'today';
   // Shown to the one who checks it (a task given to me, CONCEPT.md §2.16): now it is their turn.
   const checked = task.status === 'review' && Boolean(task.given);
-  if (task.status === 'waiting' || checked || delegated(task)) return 'waiting';
+  if (task.status === 'waiting' || checked || delegated(task) || task.afterTask) return 'waiting'; // afterTask — another task goes first (family.js)
   if (task.someday || task.idea) return 'someday';
   const today = localDay(now);
   if (task.status === 'doing') return 'today';

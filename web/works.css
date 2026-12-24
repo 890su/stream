@@ -29,7 +29,7 @@
 .works-cost::before { content: "мне "; }
 .works-note { color: var(--warn); font-size: var(--fs-sm); }
 .works-read { margin: 0 4px 8px; }
-@container (min-width: 620px) {
+@container (min-width: 800px) {
   .works-head, .works-line { display: grid; grid-template-columns: 7.2em 8.4em minmax(9em, 1fr) 8.6em 7em 7em 3.6em; grid-template-areas: "when type what qty cost price act"; gap: 2px 12px; align-items: baseline; }
   .works-head { padding: 0 4px 6px; border-bottom: 1px solid var(--line); }
   .works-head .works-cell:nth-child(5), .works-head .works-cell:nth-child(6) { text-align: right; }

@@ -1,7 +1,15 @@
 {
-  "_comment": "Order bots a project can be handled by (CONCEPT.md §2.15, owner 2026-12-14). id — the connector (its switch on «Система»); the secret is entered there or kept in secrets.json, never here. executor — who a free order waits for; poll_s — how often the bot is asked; days — how far back it tells of closed orders.",
+  "_comment": "Order bots a project can be handled by (CONCEPT.md §2.15, owner 2026-12-14). id — the connector (its switch on «Система»); the secret is entered there or kept in secrets.json, never here. executor — who a free order waits for; poll_s — how often the bot is asked; days — how far back it tells of closed orders; states — its states in ours (src/exchange/states.ts): the common status, the stage by the key of a kind (registry/kinds.json), what the report says.",
   "version": 1,
   "connectors": {
-    "orders_by": { "title": "Бот заявок 890.by", "url": "https://orders890.sekond.pl", "secret": "STREAM_ORDERS_BY_SECRET", "executor": "Группа заявок", "me_account": "by", "currency": "BYN", "poll_s": 20, "days": 14, "timeout_s": 45 }
+    "orders_by": { "title": "Бот заявок 890.by", "url": "https://orders890.sekond.pl", "secret": "STREAM_ORDERS_BY_SECRET", "executor": "Группа заявок", "me_account": "by", "currency": "BYN", "poll_s": 20, "days": 14, "timeout_s": 45,
+      "states": {
+        "open": { "status": "todo", "stage": { "visit": "agree" } },
+        "accepted": { "status": "todo", "stage": { "visit": "planned" } },
+        "paused": { "status": "todo" },
+        "done": { "status": "done" },
+        "cancelled": { "status": "cancelled" },
+        "deleted": { "status": "cancelled", "result": "Заявка удалена в боте" }
+      } }
   }
 }

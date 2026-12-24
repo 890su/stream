@@ -1,5 +1,6 @@
 // Registry files loaded once at start: capture limits, tag dictionary, Telegram and WhatsApp accounts, task triage settings.
 import { readFileSync } from 'node:fs';
+import type { StateTable } from './exchange/states.ts';
 
 export const composerConfig = JSON.parse(readFileSync(new URL('../registry/composer.json', import.meta.url), 'utf8')) as {
   ai: { max_chars: number; max_tokens: number; instructions: string; styles: { id: string; title: string; instruction: string }[]; languages: { id: string; title: string }[] };
@@ -107,7 +108,7 @@ export type KindStage = { id: string; title: string; base: 'todo' | 'doing' | 'w
 export const kindsConfig = JSON.parse(readFileSync(new URL('../registry/kinds.json', import.meta.url), 'utf8')) as { version: number; kinds: { id: string; key: string; title: string; status: string; pos: number; stages: KindStage[] }[] };
 
 // Order bots a project can be handled by (CONCEPT.md §2.15).
-export type OrderConnector = { title: string; url: string; secret: string; executor: string; me_account: string; currency: string; poll_s: number; days: number; timeout_s: number };
+export type OrderConnector = { title: string; url: string; secret: string; executor: string; me_account: string; currency: string; poll_s: number; days: number; timeout_s: number; states: StateTable };
 export const ordersConfig = JSON.parse(readFileSync(new URL('../registry/orders.json', import.meta.url), 'utf8')) as { version: number; connectors: Record<string, OrderConnector> };
 
 // E-mail as a channel (CONCEPT.md §8.5): the oldest letter read at the first connection, how often «Отправленные» are

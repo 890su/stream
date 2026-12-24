@@ -591,6 +591,9 @@ part alone. **Turning:** a part is taken out («Сделать отдельно�
 sections become tags, the project is archived, a project with projects inside refuses). Ids, people, days, records and reports survive every turn. The
 next time of a repeating task gets its parts again with their people, days moved along.
 
+**A task after another (2026-12-24).** «Жду…» names a person or a task (`after`). While that task is open this one stands in «Жду» («после: …»), whatever its
+day; when it closes, the turn comes by itself. Two that wait for each other wait for nobody.
+
 **Filed outcomes stay tasks** with `filed`: they do not affect conversation state and are excluded from default
 filters, processes and mirrors.
 
@@ -1036,6 +1039,11 @@ bot (`it890-orders`): Telegram group, accepting, the timer and the Google sheet 
   task, one number `Б-N`. Someone else's order is in the project, not in my boxes, until I accept it.
 - **Works** written in Stream go to the same row of the bot's sheet, into columns of their own («Работы», «Сумма работ»;
   «Затраты работ» only when the project says so). The manual columns are never touched.
+- **States are a table, not code (2026-12-24).** What each state there means here stands in the connector's registry (`states`, read by
+  `src/exchange/states.ts`): the common status, the stage by the key of a kind (§2.17), what the report says. A state nobody named closes nothing. In a
+  project of visits «Б-12 accepted» moves the task to «Назначено»; a stage only goes forward, what the owner set here is not taken back. The next system —
+  a CRM, Planfix — is a new table and a connector, the tasks and their stages stay as they are.
+- **The works of the task's parts** (§2.8) go to the same row of the sheet; a part that is an order itself has its own.
 - **Stream does not accept, close or time an order.** Closing a task here leaves its order as it is — that is for the
   partners' app. The bot without the key knows nothing of Stream and works as before.
 
@@ -1318,6 +1326,8 @@ the AI (`web/textdates.js`): a day with an hour is a start and so a place in the
 chips over the input; a tap switches one off and its words stay in the title. In a **record, a person's message or the description** a chip only
 offers: a date there is often about something else; × puts it away. «Завтра» counts from when it was written. An invoice «от 12.12», a sum, a
 version, a passed day are no dates. A task's words decide where it goes, whatever list is open.
+**The boxes on a phone (2026-12-24)** stand in one row over a task list with their counts, at its end the projects (the left panel) and «Отчёты»; the wide
+screen keeps them in the left panel.
 What follows (2026-12-06) is the earlier layout.
 **The task page's tabs, 2026-12-06** (owner: «чат — сообщения по задаче, заметки — комментарии, лог — технические
 сведения»): the right panel's task page (and the phone's «Задача» tab) has three tabs. **Задача** — the page as before,

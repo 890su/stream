@@ -12,7 +12,11 @@ import { foldProjects, type Project } from '../tasks/projects.ts';
 import { nameId } from '../ids.ts';
 import type { OrderConnector } from '../config.ts';
 import { orderClient, type Order, type OrderClient, type OrderFetch } from './client.ts';
-import { orderChange, orderClosed, orderTaskId, worksForTable, type SyncContext } from './sync.ts';
+import { orderChange, orderTaskId, worksForTable, type SyncContext } from './sync.ts';
+import { isClosed } from '../exchange/states.ts';
+import { kindsConfig } from '../config.ts';
+// @ts-expect-error The same buildless module runs on both sides.
+import { foldKinds, kindOf } from '../../web/kinds.js';
 
 export interface OrdersDeps { store: JournalStore; live: LiveFeed; secret: () => string | undefined; isOn: () => boolean; me: () => { id: string; name: string }; fetch?: OrderFetch }
 export interface SendInput { task: string; title: string; text: string; urgent: boolean; field: boolean }
@@ -52,7 +56,9 @@ export class OrdersWorker {
   #context(project: string): SyncContext {
     const { store, me } = this.#deps;
     const known = JSON.stringify(store.triage.contactEvents().map((event) => event.payload.data));
-    return { connector: this.#id, project, executor: this.#config.executor, party: ({ id, name }) => {
+    const kinds = foldKinds(store.triage.kindEvents(), kindsConfig.kinds);
+    const projects = foldProjects(store.triage.projectEvents());
+    return { connector: this.#id, project, executor: this.#config.executor, states: this.#config.states, kind: (task) => kindOf(task ?? { project }, kinds, projects), party: ({ id, name }) => {
       if (id !== null && String(id) === me().id) return 'me';
       if (id !== null && known.includes(`"tg:${id}"`)) return `tg:${id}`;
       return `name:${name.replace(/\s+/g, ' ').trim().slice(0, 100) || (id === null ? this.#config.title : String(id))}`;
@@ -94,7 +100,7 @@ export class OrdersWorker {
     const taskId = orderTaskId(this.#id, order);
     const task = this.#task(taskId);
     const home = projects.find((project) => project.handler!.take);
-    const history = orderClosed(order.status) && (!home?.handler_since || !order.closed_at || Date.parse(order.closed_at) < Date.parse(home.handler_since));
+    const history = isClosed(this.#config.states, order.status) && (!home?.handler_since || !order.closed_at || Date.parse(order.closed_at) < Date.parse(home.handler_since));
     // A new order becomes a task in the project that takes them; what was closed before the link was made stays history.
     if (task ? !task.remote || task.remote.connector === this.#id : home && order.source !== 'stream' && !history) {
       const change = orderChange(order, task, this.#context(home?.id ?? ''));
@@ -103,12 +109,20 @@ export class OrdersWorker {
     this.#seen.set(order.id, raw);
   }
 
+  // The works of the task and of its parts (2026-12-24): a part done by someone is the same order; one that is an order itself has its own row.
+  #family(task: Task, seen = new Set<string>()): Task['works'] {
+    if (seen.has(task.id)) return [];
+    seen.add(task.id);
+    const parts = this.#deps.store.triage.partsOf(task.id).map((events) => foldTasks(events)[0]).filter((part): part is Task => Boolean(part) && part!.parent === task.id && !part!.remote);
+    return [...(task.works ?? []), ...parts.flatMap((part) => this.#family(part, seen) ?? [])];
+  }
+
   async #works(order: Order, projects: Project[], client: OrderClient): Promise<void> {
     if (order.status === 'deleted') return;
     const task = this.#task(orderTaskId(this.#id, order));
     const handler = task?.remote && projects.find((project) => project.id === task.project)?.handler;
     if (!task || !handler || !handler.works) return;
-    const works = worksForTable(task, { currency: this.#config.currency, costs: handler.costs, connector: this.#id });
+    const works = worksForTable({ ...task, works: this.#family(task) }, { currency: this.#config.currency, costs: handler.costs, connector: this.#id });
     if (!works && !this.#sent.has(order.id)) return;
     const body = works ?? { text: '', price: null, cost: null };
     const raw = JSON.stringify(body);

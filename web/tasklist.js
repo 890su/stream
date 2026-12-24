@@ -42,6 +42,7 @@ export function dueLabel(task, now = new Date()) {
 export function rowParts(task, views, { showAssignee = false, showProject = true } = {}) {
   const parts = [];
   if (task.parentTask) parts.push(`↳ ${task.parentTask.title}`); // a part of another task (family.js)
+  if (task.afterTask) parts.push(`после: ${task.afterTask.title}`);
   if (task.contextTitle) parts.push(`@${task.contextTitle}`);
   // With whom the matter is (contacts design §6) says more than the project; the project shows without it.
   if (task.counterpartyTitle) parts.push(`◆ ${task.counterpartyTitle}`);

@@ -4,14 +4,14 @@
 import { nameId } from '../ids.ts';
 import { worksConfig } from '../config.ts';
 import { isOpen, type Remote, type Task, type WorkLine } from '../tasks/fold.ts';
+import { isClosed, stageTo, stateOf, type StagedKind, type StateTable } from '../exchange/states.ts';
 import type { Order, OrderWorks } from './client.ts';
 
-const CLOSED = ['done', 'cancelled', 'deleted'];
-export const orderClosed = (status: string): boolean => CLOSED.includes(status);
 export const orderTaskId = (connector: string, order: Order): string =>
   (order.source === 'stream' && order.key && /^[0-9a-f-]{36}$/.test(order.key) ? order.key : nameId(`order|${connector}|${order.id}`));
 
-export interface SyncContext { connector: string; project: string; executor: string; party: (person: { id: number | null; name: string }) => string }
+// `states` — the connector's states in ours; `kind` — the kind the task is of here (its own or its project's).
+export interface SyncContext { connector: string; project: string; executor: string; states: StateTable; kind?: (task: Task | null) => StagedKind | null; party: (person: { id: number | null; name: string }) => string }
 const hash = (value: unknown): string => nameId(JSON.stringify(value)).slice(0, 8);
 const line = (text: string, max: number): string => { const flat = text.replace(/\s+/g, ' ').trim(); return flat.length > max ? `${flat.slice(0, max - 1).trimEnd()}…` : flat; };
 
@@ -46,7 +46,10 @@ export function orderChange(order: Order, task: Task | null, ctx: SyncContext): 
   const mine = author === 'me' || order.source === 'stream';
   const executors = [order.executor ? ctx.party(order.executor) : `name:${ctx.executor}`];
   const controller = mine && !executors.includes('me') ? 'me' : null;
-  const result = (order.result || (order.status === 'deleted' ? 'Заявка удалена в боте' : '')).slice(0, 500);
+  const state = stateOf(ctx.states, order.status);
+  const closed = isClosed(ctx.states, order.status);
+  const stage = closed ? null : stageTo(ctx.states, order.status, ctx.kind?.(task) ?? null, task?.stage);
+  const result = (order.result || state.result || '').slice(0, 500);
   const minutes = order.episodes.filter((item) => item.status !== 'refused').reduce((sum, item) => sum + (item.actual_min ?? 0), 0);
   const report = { ...(task?.report ?? {}), ...(result ? { note: result } : {}), ...(minutes ? { duration_min: minutes } : {}), missing: [] };
 
@@ -55,17 +58,17 @@ export function orderChange(order: Order, task: Task | null, ctx: SyncContext): 
     const contact = order.contact.phone && /^\+\d{6,15}$/.test(order.contact.phone) ? [`tel:${order.contact.phone}`] : [];
     return { op: 'create', title: titleOf(order), project: ctx.project, remote, ...(noteOf(order) && noteOf(order) !== titleOf(order) ? { note: noteOf(order) } : {}),
       roles: { author: order.author.name || order.author.id ? author : null, responsible: executors.includes('me') ? 'me' : null, executors, controller, ...(contact.length ? { members: contact } : {}) },
-      status: order.status === 'done' ? 'done' : order.status === 'cancelled' ? 'cancelled' : 'todo',
-      ...(orderClosed(order.status) ? { report } : {}), ...(lines.length ? { works_set: lines } : {}) };
+      status: state.status, ...(stage ? { stage: stage.id } : {}),
+      ...(closed ? { report } : {}), ...(lines.length ? { works_set: lines } : {}) };
   }
   const change: Record<string, unknown> = { op: 'update', remote };
   if (before && before.title !== remote.title && task.title === before.title) change.title = remote.title;
   if (before && before.text !== remote.text && hash(task.note ?? '') === before.text) change.note = noteOf(order);
   if (!before || before.executor_id !== remote.executor_id) change.roles = { executors, controller, ...(executors.includes('me') ? { responsible: 'me' } : {}) };
-  const closed = orderClosed(order.status);
-  const was = before ? orderClosed(before.status) : false;
-  if (closed && !was && isOpen(task)) { change.status = order.status === 'done' ? 'done' : 'cancelled'; change.report = report; }
-  else if (closed && task.status === 'done' && order.status === 'done' && before?.works !== remote.works) change.report = report; // the report edited in the bot
+  const was = before ? isClosed(ctx.states, before.status) : false;
+  if (stage && before?.status !== order.status && isOpen(task)) { change.stage = stage.id; if (task.status !== stage.base) change.status = stage.base; }
+  if (closed && !was && isOpen(task)) { change.status = state.status; change.report = report; }
+  else if (closed && task.status === 'done' && state.status === 'done' && before?.works !== remote.works) change.report = report; // the report edited in the bot
   if (!closed && was && !isOpen(task)) change.status = 'todo'; // back in work: a warranty case
   if (before?.works !== remote.works && (lines.length || before)) {
     if (lines.length) change.works_set = lines;

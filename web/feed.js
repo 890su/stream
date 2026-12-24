@@ -20,6 +20,9 @@ import { listView, listIdOf } from './listviews.js';
 import { aiDecisionsList } from './archivesheet.js';
 import { pulseBlocks, pulseCount, PULSE_DEFAULTS } from './pulse.js';
 import { dashboardNodes } from './dashboard.js';
+import { boxRow } from './boxrow.js';
+import { isWide } from './layout.js';
+import { boxShortcuts } from './viewpanel.js';
 import { createQueueHome } from './queuehome.js';
 import { viewStore } from './viewstore.js';
 import { holdRender } from './holdrender.js';
@@ -42,7 +45,7 @@ const OLD_MODES = { cases: 'conversations', messages: 'feed' }; // views saved b
 const DEFAULT_CONVERSATIONS = { queue: { since: '2026-11-13T00:00:00Z', snooze: { minutes: [15, 60, 180], noon: { hour: 12, until_hour: 11 }, evening: { hour: 18, until_hour: 17 },
   tomorrow_day: { hour: 13, from_hour: 17 }, morning: { hour: 9 } } } };
 
-export function setupFeed({ notify, onQueue, limits, recipients = () => [], onRender = () => {}, onOpenTask = () => {}, onOpenConversation = () => {}, taskCard = () => null, quick = null, convQuick = null, onMoreLists = () => {}, projectActions = null, goalActions = null, filterActions = null, noteActions = null, onOpenNotes = () => {}, onEdit = null, onReview = null, onMorning = null, onWeek = null, calendar = () => null, calendarScreen = () => null, onViewChange = null, onAddTask = null, onClosed = null }) {
+export function setupFeed({ notify, onQueue, limits, recipients = () => [], onRender = () => {}, onOpenTask = () => {}, onOpenConversation = () => {}, taskCard = () => null, quick = null, convQuick = null, onReports = null, onMoreLists = () => {}, projectActions = null, goalActions = null, filterActions = null, noteActions = null, onOpenNotes = () => {}, onEdit = null, onReview = null, onMorning = null, onWeek = null, calendar = () => null, calendarScreen = () => null, onViewChange = null, onAddTask = null, onClosed = null }) {
   const scroller = document.querySelector('#messages');
   const list = document.querySelector('#feed-list');
   const historyState = document.querySelector('#history-state');
@@ -251,7 +254,8 @@ export function setupFeed({ notify, onQueue, limits, recipients = () => [], onRe
       const calendarNode = shown.view === 'calendar' ? screen?.nodeFor(viewStore.get(), taskList) ?? null : null;
       // Its head is read live (listHead): a swipe moves the calendar without redrawing the feed.
       if (calendarNode) { children.push(calendarNode); taskHead = { live: () => screen.head() }; }
-      else children.push(...taskViewNodes({ listView: shown, onView: (view, columns) => setListView(columns ? { view, columns } : { view }), onBoardView: (fields) => setListView(fields), current: () => taskList.find((task) => task.status === 'doing' && task.roles?.executors?.includes('me')) ?? null,
+      else children.push(...taskViewNodes({ listView: shown, boxRow: isWide() ? null : boxRow(boxShortcuts(taskList.filter(taskMatches()), { now, projects: projectList, people: peopleList }), viewStore.get().box,
+          { onPick: (box) => { viewStore.replace(box.view); void render({ top: true }); }, onProjects: onMoreLists, onReports }), onView: (view, columns) => setListView(columns ? { view, columns } : { view }), onBoardView: (fields) => setListView(fields), current: () => taskList.find((task) => task.status === 'doing' && task.roles?.executors?.includes('me')) ?? null,
         onClosed: (task) => onClosed?.(task), redraw: () => render({ quiet: true }), onAddTask, calendarAction: shown.views.includes('calendar') ? screen?.listAction(viewStore.get().box) ?? null : null, onHead: (head) => { taskHead = head; }, tasks: taskList, viewsOf, now, filters: taskFilters, filter: taskFilter(), matches: taskMatches(), grouping: shown.group ?? 'due', onGroup: setGrouping, sort: shown.order ?? 'manual', onSort: setSort, userFilters: filtersAll, filterActions, taskTags, onTaskTag: toggleTaskTag, onClearTaskTags: clearTaskTags,
         onPick: (id) => setTaskFilter(id), onBox: (box) => { viewStore.replace({ when: 'all', whose: 'all', where: {}, box }); void render({ top: true }); }, onInbox: () => { viewStore.replace({ when: 'all', whose: 'all', where: {}, box: 'inbox' }); void render({ top: true }); }, onMore: onMoreLists, onOpen: onOpenTask, quick, showDone, notify,
         isOpenSection: (key) => openSections.has(key), toggle: (key, open) => toggleGroup(key, open, () => { if (open) openSections.delete(key); else openSections.add(key); }),

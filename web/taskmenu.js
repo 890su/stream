@@ -16,7 +16,7 @@ export function taskMenuItems(task, run = {}) {
   }
   return [
     ...(task.status === 'inbox' ? item('accept', 'check', 'Принять') : []),
-    ...(task.status === 'waiting' ? item('resume', 'undo', 'Больше не жду') : item('wait', 'hourglass', 'Жду…', 'от кого зависит')),
+    ...(task.status === 'waiting' || task.afterTask ? item('resume', 'undo', 'Больше не жду') : item('wait', 'hourglass', 'Жду…', 'человека или другую задачу')),
     ...(mine ? item('kind', 'sort', `Вид: ${task.kindNow?.title ?? 'Дело'}…`, 'этапы и что записать') : []),
     ...item('move', 'next', 'Переместить…', 'ящик, проект, цель'),
     ...item('out', 'up', 'Сделать отдельной задачей', 'записи, отчёт и люди остаются с ней'),

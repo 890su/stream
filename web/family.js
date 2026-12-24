@@ -9,11 +9,23 @@ export const MAX_DEPTH = 3; // a task, its subtasks, theirs; deeper is a project
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const counted = (task) => !task.filed && !task.trashed && task.status !== 'cancelled';
 
+// Whether `task` waits, through any number of others, for the task `id`.
+export function waitsFor(task, id, byId) {
+  const seen = new Set();
+  for (let at = task; at && !seen.has(at.id); at = at.after ? byId.get(at.after) : null) { if (at.id === id) return true; seen.add(at.id); }
+  return false;
+}
+
 // Marks tasks with their family, in place: `kids` (not cancelled, in order of making), `parentTask` {id, title}, `nested` — an undated step
 // of mine that stands only inside its open parent (boxes.js), `depth` from 1. A parent that is gone, closed or a loop is no parent here.
 export function markFamily(tasks) {
   const byId = new Map(tasks.map((task) => [task.id, task]));
-  for (const task of tasks) { task.kids = []; task.parentTask = null; task.nested = false; task.depth = 1; }
+  for (const task of tasks) { task.kids = []; task.parentTask = null; task.nested = false; task.depth = 1; task.afterTask = null; }
+  // What a task waits for (`after`): only while that one is open; two that wait for each other wait for nobody.
+  for (const task of tasks) {
+    const first = task.after ? byId.get(task.after) : null;
+    if (first && isOpen(first) && !first.filed && !waitsFor(first, task.id, byId)) task.afterTask = { id: first.id, title: first.title };
+  }
   for (const task of tasks) {
     const parent = task.parent ? byId.get(task.parent) : null;
     if (!parent || parent === task) continue;
