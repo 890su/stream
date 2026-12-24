@@ -1,0 +1,23 @@
+{
+  "_comment": "Kinds of tasks every owner starts with (CONCEPT.md §2.17, owner 2026-12-24). Fixed ids: a rename, other stages or an archive are a task_kind_change on the same id. A stage: base — the status every list, board and outside system understands; next — the words of the button that leaves it; need — what it makes no sense without (start — a day and an hour, rows — report lines); steps — subtasks added on entering; remind_min — a reminder so long before the start. An archived kind is an example the owner may take. The stages of «Выезд» are a draft: the owner corrects them in the app.",
+  "version": 1,
+  "kinds": [
+    { "id": "6f0f1d3e-5a55-5c0b-9d3f-2b1a7c9e0001", "key": "plain", "title": "Дело", "status": "active", "pos": 0, "stages": [] },
+    { "id": "6f0f1d3e-5a55-5c0b-9d3f-2b1a7c9e0002", "key": "visit", "title": "Выезд", "status": "active", "pos": 1, "stages": [
+      { "id": "agree", "title": "Согласовать", "base": "todo", "next": "Назначить время" },
+      { "id": "planned", "title": "Назначено", "base": "todo", "need": "start", "remind_min": 60, "next": "Я на месте" },
+      { "id": "onsite", "title": "На месте", "base": "doing", "next": "Работы закончены" },
+      { "id": "bill", "title": "Счёт", "base": "waiting", "need": "rows", "next": "Оплачено" }
+    ] },
+    { "id": "6f0f1d3e-5a55-5c0b-9d3f-2b1a7c9e0003", "key": "purchase", "title": "Закупка", "status": "archived", "pos": 2, "stages": [
+      { "id": "pick", "title": "Подобрать", "base": "todo", "next": "Отправить клиенту" },
+      { "id": "approve", "title": "Согласовать", "base": "waiting", "next": "Заказано" },
+      { "id": "ordered", "title": "Заказано", "base": "waiting", "next": "Получено" }
+    ] },
+    { "id": "6f0f1d3e-5a55-5c0b-9d3f-2b1a7c9e0004", "key": "offer", "title": "Предложение", "status": "archived", "pos": 3, "stages": [
+      { "id": "clarify", "title": "Уточнить", "base": "todo", "next": "Считаю" },
+      { "id": "estimate", "title": "Рассчитать", "base": "doing", "next": "Отправлено" },
+      { "id": "answer", "title": "Ждём ответ", "base": "waiting", "next": "Решение получено" }
+    ] }
+  ]
+}

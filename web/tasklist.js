@@ -50,7 +50,8 @@ export function rowParts(task, views, { showAssignee = false, showProject = true
   if (!task.counterparty && task.counterparty_options?.length) parts.push('кто?');
   const share = sharePart(task); // who gave it to me, or who has it and their answer (CONCEPT.md §2.16)
   if (share) parts.push(share);
-  if (task.status !== 'todo' && !(task.given && task.status === 'inbox')) parts.push(STATUSES[task.status] ?? task.status);
+  if (task.stageNow) parts.push(task.stageNow.title); // the stage of its kind says more than the status (kinds.js)
+  else if (task.status !== 'todo' && !(task.given && task.status === 'inbox')) parts.push(STATUSES[task.status] ?? task.status);
   if (task.proposed === 'done') parts.push('готово?');
   const progress = itemsProgress(task);
   if (progress) parts.push(`☑ ${progress}`);

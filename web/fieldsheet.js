@@ -14,6 +14,7 @@ import { parseMinutes } from './donecard.js';
 import { boxOf, boxTitle, localDay, planDay } from './boxes.js';
 import { contextList } from './contexts.js';
 import { counterpartyLine } from './counterpartyline.js';
+import { activeKinds, kindChange } from './kinds.js';
 import { canNestInto, nestChange } from './family.js';
 import { icon } from './icons.js';
 
@@ -54,7 +55,7 @@ function pickList({ options, placeholder, onPick, onCreate = null, createLabel =
 
 // Each field: (task, api) → nodes. api: { deps, act(change, message), close(), redraw(), now }.
 const BODIES = {
-  start: (task, { act, now }) => [startPanel(task, { now, onPick: (change) => { const box = boxOf({ ...task, ...change }, now); act(change, box ? boxTitle(box) : 'Когда'); } })],
+  start: (task, { act, now, wanted }) => [startPanel(task, { now, wanted, onPick: (change) => { const box = boxOf({ ...task, ...change }, now); act(change, box ? boxTitle(box) : 'Когда'); } })],
   due: (task, { act, now }) => [duePanel(task.due ?? null, { now, onPick: (due) => act({ due }, due ? 'Срок поставлен' : 'Без срока') })],
   priority: (task, { act }) => [...PRIORITIES.keys()].reverse().map((level) => row({ title: PRIORITIES[level], sub: PRIORITY_MEANINGS[level] ?? '', mark: 'up', on: (task.priority ?? 0) === level, className: `level-${level}` },
     () => act({ priority: level }, `Приоритет: ${PRIORITIES[level].toLowerCase()}`))),
@@ -134,6 +135,12 @@ const BODIES = {
   people: (task, { deps }) => [deps.peopleBlock(task)],
   client: (task, { act, deps }) => [counterpartyLine(task, { ...deps.directory(), picking: Boolean(task.counterparty), save: ({ op: _op, ...change }) => act(change, 'Контрагент выбран', { stay: true }) }),
     ...(task.counterparty ? [row({ title: 'Открыть карточку', mark: 'home' }, () => deps.openClient(task.counterparty)), row({ title: 'Убрать контрагента', mark: 'cross' }, () => act({ counterparty: null }, 'Без контрагента'))] : [])],
+  kind: (task, { act, deps, close }) => {
+    const byProject = !task.kind_id && deps.projects().find((item) => item.id === task.project)?.task_kind;
+    return [...activeKinds(deps.kinds()).map((kind) => row({ title: kind.title, sub: `${kind.stages.map((stage) => stage.title).join(' → ') || 'без этапов'}${byProject === kind.id ? ' · так в проекте' : ''}`, on: (task.kindNow?.id ?? null) === kind.id || (!task.kindNow && kind.key === 'plain') },
+      () => act(kindChange(task, kind), `Вид: ${kind.title}`))), row({ title: 'Настроить виды и этапы…', mark: 'gear' }, () => { close(); deps.openKinds(); })];
+  },
+  rows: (task, { deps, close }) => [row({ title: 'Записать словами', sub: '«полтора часа, 36 км, договорились на 350 zł»', mark: 'edit' }, () => { close(); deps.writeRecord(); }), row({ title: 'Строка отчёта', sub: 'вид, количество, суммы', mark: 'plus' }, () => { close(); deps.newLine(task); })],
   nest: (task, { act, deps }) => [pickList({ placeholder: 'Найти задачу', options: () => deps.tasks().filter((item) => canNestInto(task, item)).sort((a, b) => Number(b.project === task.project) - Number(a.project === task.project) || String(b.updatedAt).localeCompare(String(a.updatedAt)))
     .map((item) => ({ id: item.id, title: item.title, sub: item.projectTitle ?? item.counterpartyTitle ?? '' })),
     onPick: (item) => act(nestChange(deps.tasks().find((each) => each.id === item.id)), `Подзадача в «${item.title}»`) })],
@@ -143,18 +150,20 @@ const BODIES = {
 
 // Opens a field of `task()` — read again on every draw. deps: { act(task, change, message), projects(), contexts(), knownTags(), assignOptions(),
 // durations, newContext, newProject, directory(), openClient(id), peopleBlock(task), pushHint, notify, ai }. → { redraw } or null.
-export function openFieldSheet(key, task, deps) {
+// `lead` — why it is asked, `skip` — { label, run } to go on without it.
+export function openFieldSheet(key, task, deps, { lead = '', skip = null } = {}) {
   if (!BODIES[key] || !task()) return null;
-  const title = { wait: 'Кого ждём', nest: 'Вложить в задачу' }[key] ?? fieldTitle(key);
+  const title = { wait: 'Кого ждём', nest: 'Вложить в задачу', rows: 'Что записать в отчёт' }[key] ?? fieldTitle(key);
   const { sheet, close, isOpen } = openLayer('field-sheet', title, 'div');
   const head = element('p', 'field-sheet-title', title);
   const body = element('div', 'field-sheet-body');
-  sheet.append(head, body);
+  sheet.append(head, ...(lead ? [element('p', 'details-meta field-sheet-lead', lead)] : []), body);
+  if (skip) { const go = element('button', 'link-button field-sheet-skip', skip.label); go.type = 'button'; go.onclick = () => { close(); skip.run(); }; sheet.append(go); }
   const draw = () => {
     const now = task();
     if (!isOpen()) return;
     if (!now) { close(); return; }
-    const api = { deps, now: new Date(), close, redraw: draw,
+    const api = { deps, wanted: Boolean(lead), now: new Date(), close, redraw: draw,
       act: (change, message, { stay = false } = {}) => { if (!stay) close(); deps.act(now, change, message); } };
     body.replaceChildren(...BODIES[key](now, api));
   };

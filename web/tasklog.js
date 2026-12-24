@@ -73,6 +73,7 @@ function messageLines(change, viewOf) {
 // работы» of the page (processpane.js), where the records and the report lines stand by themselves: they are left out, a ticked item
 // says its words.
 export function taskLog(task, { nameOf = (party) => party, viewOf = () => null, feed = false } = {}) {
+  const stageName = (id) => task.kindNow?.stages?.find((stage) => stage.id === id)?.title ?? null;
   const items = new Map();
   const roles = {};
   let since = null;
@@ -94,7 +95,8 @@ export function taskLog(task, { nameOf = (party) => party, viewOf = () => null, 
       if (change.note) parts.push('с описанием');
     } else {
       if (change.title) parts.push(`название: ${change.title}`);
-      if (change.status) {
+      if (feed && change.stage && stageName(change.stage)) parts.push(`этап: ${stageName(change.stage)}`);
+      if (change.status && !(feed && change.stage && stageName(change.stage))) {
         let text = change.status === 'doing' ? '⚡ в работе' : change.status === 'todo' && change.resume_note ? '⏸ пауза' : STATUSES[change.status] ?? change.status;
         if (change.status !== 'doing' && since !== null) text += ` · в работе ${Math.max(1, Math.round((Date.parse(ts) - since) / 60_000))} мин`;
         parts.push(text);
@@ -110,7 +112,7 @@ export function taskLog(task, { nameOf = (party) => party, viewOf = () => null, 
     if (change.report) { const result = resultOf({ report: change.report }); parts.push(result ? `${change.status === 'cancelled' ? 'причина' : 'результат'}: ${result}` : 'отчёт'); }
     if (feed) for (const item of change.items_set ?? []) if (item.done !== undefined) parts.push(`${item.done ? '✓' : 'снова открыто:'} ${short(items.get(item.id) ?? 'пункт')}`);
     if (feed && change.op !== 'create' && change.items_add?.length) parts.push(`+ ${short(change.items_add.map((item) => item.text).join(', '), 80)}`);
-    const rest = Object.fromEntries(Object.entries(change).filter(([key]) => !OWN.has(key) && !(feed && FEED_OWN.has(key)) && !(change.op === 'create' && key === 'note')));
+    const rest = Object.fromEntries(Object.entries(change).filter(([key]) => !OWN.has(key) && !(feed && FEED_OWN.has(key)) && !(feed && key === 'stage' && (!change.stage || stageName(change.stage))) && !(change.op === 'create' && key === 'note')));
     if (Object.keys(rest).length) { const text = describeChange(rest); if (text !== 'изменена') parts.push(text); }
     if (change.roles) for (const role of ROLE_KEYS) if (change.roles[role] !== undefined) roles[role] = change.roles[role];
     if (!parts.length && feed) continue;

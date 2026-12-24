@@ -73,6 +73,7 @@ export function setupFeed({ notify, onQueue, limits, recipients = () => [], onRe
   let reviewsAll = new Map(); // the evening reviews by day (dayreview.js)
   let partsAll = new Map(); // every review by part|day (reviews.js): the morning planning and the weekly review
   let filtersAll = []; // the owner's own filters (userfilters.js)
+  let kindsAll = []; // the kinds of tasks (kinds.js)
   let workTypesAll = []; // the types of work lines (works.js)
   let contextsAll = []; // contexts: the defaults of registry/contexts.json and the owner's own (contexts.js)
   // The project open in Задачи: the view's project when it shows all open tasks (viewstate.js, viewpanel.js).
@@ -141,7 +142,7 @@ export function setupFeed({ notify, onQueue, limits, recipients = () => [], onRe
     const model = modelCache.get(journal.events, journal.generation, queued, limits, await sharedNow());
     const { pending, projected, tasksById, aiOff, allChains } = model;
     taskList = model.tasks; projectList = model.projects; counterpartyList = model.counterparties;
-    contextsAll = model.contexts; workTypesAll = model.workTypes; goalsAll = model.goals; reviewsAll = model.reviews; partsAll = model.parts; filtersAll = model.filters; listViewsAll = model.listViews;
+    contextsAll = model.contexts; workTypesAll = model.workTypes; kindsAll = model.kinds; goalsAll = model.goals; reviewsAll = model.reviews; partsAll = model.parts; filtersAll = model.filters; listViewsAll = model.listViews;
     proposalList = model.proposals; asked = model.asked; rechecks = model.rechecks; views = model.views; viewList = projected; convKeys = model.convKeys;
     const proposals = model.proposals;
     const now = new Date();
@@ -408,7 +409,7 @@ export function setupFeed({ notify, onQueue, limits, recipients = () => [], onRe
     needsRefresh, openConversation, noteMode: () => noteMode, setNoteMode, chatList: () => convCache.threads?.list ?? [], chatByKey: (key) => convCache.threads?.byKey.get(key) ?? null, conversation: () => current, queueConfig, conversationKey: () => conversationKey, conversations: () => convList,
     questions: () => asked, proposals: () => proposalList, rechecks: (taskId) => rechecks.get(taskId) ?? [], waitingCount: () => waitingCount(convCache.threads?.list ?? []) + (dueReminders(viewList) ? 1 : 0),
     setSourceFilter, sourceFilter: () => sourceFilter, tasks: () => taskList,
-    projects: () => projectList, project: currentProject, setProject, people: () => peopleList, counterparties: () => counterpartyList, contexts: () => contextsAll, workTypes: () => workTypesAll, goals: () => goalsAll, filters: () => filtersAll, goal: currentGoal, knownTags: () => [...new Set(taskList.flatMap((task) => task.tags ?? []))].sort((a, b) => a.localeCompare(b, 'ru')),
+    projects: () => projectList, project: currentProject, setProject, people: () => peopleList, counterparties: () => counterpartyList, contexts: () => contextsAll, workTypes: () => workTypesAll, kinds: () => kindsAll, goals: () => goalsAll, filters: () => filtersAll, goal: currentGoal, knownTags: () => [...new Set(taskList.flatMap((task) => task.tags ?? []))].sort((a, b) => a.localeCompare(b, 'ru')),
     setShowDone, showDone: () => showDone,
     showArchive: () => showArchive, nextLinked: (id) => visibleList.find((view) => view.continues === id),
     view: (id) => views.get(id), views: () => viewList,

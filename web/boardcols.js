@@ -32,28 +32,45 @@ export function boardColumns(project, tasks, { columns = 'sections', now = new D
   const since = now.getTime() - doneDays * DAY_MS;
   const done = live.filter((task) => task.status === 'done' && Date.parse(task.doneAt ?? task.updatedAt ?? 0) >= since)
     .sort((a, b) => String(b.doneAt ?? '').localeCompare(String(a.doneAt ?? '')));
-  const body = columns === 'status'
+  const body = columns === 'stage' ? stageColumns(project, open) : columns === 'status'
     ? STATUS_COLUMNS.map(({ id, title }) => ({ id: `col:status:${id}`, title, kind: 'status', key: id, tasks: open.filter((task) => statusColumn(task) === id) }))
     : projectSections(project, open).map((section) => ({ id: `col:section:${section.id}`, title: section.title || 'Задачи', kind: 'section', key: section.id, tasks: section.tasks }));
   return [...body, { id: 'col:done', title: 'Готово', kind: 'done', key: 'done', tasks: done }];
+}
+
+// By the stages of the project's kind (kinds.js), or of the first kind with stages among its tasks; the rest stand in «Без этапов».
+const boardKind = (project, tasks) => (project.kindNow?.stages?.length ? project.kindNow : tasks.map((task) => task.kindNow).find((kind) => kind?.stages?.length) ?? null);
+function stageColumns(project, open) {
+  const kind = boardKind(project, open);
+  const own = (task) => kind && task.kindNow?.id === kind.id;
+  const loose = open.filter((task) => !own(task));
+  return [...(loose.length || !kind ? [{ id: 'col:stage:loose', title: 'Без этапов', kind: 'stage', key: 'loose', tasks: loose }] : []),
+    ...(kind?.stages ?? []).map((stage) => ({ id: `col:stage:${stage.id}`, title: stage.title, kind: 'stage', key: stage.id, tasks: open.filter((task) => own(task) && task.stageNow?.id === stage.id) }))];
 }
 
 // The column a task stands in.
 export function columnOf(task, project, columns = 'sections', now = new Date()) {
   if (isClosed(task)) return 'col:done';
   if (FIELD_COLUMNS.has(columns)) return `col:${columns}:${keyOf(task, columns, now)}`;
+  if (columns === 'stage') return `col:stage:${task.kindNow?.stages?.length ? task.stageNow?.id ?? 'loose' : 'loose'}`;
   if (columns === 'status') return `col:status:${statusColumn(task)}`;
   const known = project.sections.some((section) => section.id === task.section);
   return `col:section:${known ? task.section : 'loose'}`;
 }
 
 // What moving `task` into column `id` does: { change } — a plain change; { done: true } — the same as «Готово» (with the
-// report); { start: true } — ⚡ (the one in work before pauses); { error } — not allowed; null — nothing to do.
+// report); { stage } — a stage of its kind; { start: true } — ⚡ (the one in work before pauses); { error } — not allowed; null — nothing to do.
 export function columnMove(task, id, project, columns = 'sections', now = new Date()) {
   const from = columnOf(task, project, columns, now);
   if (from === id) return null;
   if (id === 'col:done') return { done: true };
   const reopen = isClosed(task) ? { status: 'todo' } : {};
+  if (columns === 'stage') {
+    const stage = task.kindNow?.stages?.find((item) => item.id === id.slice(10));
+    if (!stage) return { error: 'Вид задачи меняется в её ⋯' };
+    if (givenAway(task) && stage.base === 'doing') return { error: 'Это ставит исполнитель' };
+    return { stage };
+  }
   if (FIELD_COLUMNS.has(columns)) {
     const step = fieldMove(task, columns, id.slice(columns.length + 5), now);
     if (step?.change) return { change: { ...reopen, ...step.change } };

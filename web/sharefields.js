@@ -15,7 +15,7 @@ export const SHARE_FIELDS = {
   ...fields('start someday someday_year order priority context goal plan remind_at reminders estimate_min tags_add tags_remove project section parent add remove keep resume_note waiting_for', 'no', 'own'),
   // The keeper's affairs.
   ...fields('trashed repeat counterparty template remote', 'no', 'no'),
-  ...fields('op assignee person confidence processor reason proposal repeat_of kind offer draft unconfirmed proposed project_options alternatives counterparty_options counterparty_hint muted promise filed', 'no', 'drop'),
+  ...fields('op assignee person confidence processor reason proposal repeat_of kind offer draft unconfirmed proposed project_options alternatives counterparty_options counterparty_hint muted promise filed kind_id stage', 'no', 'drop'),
 };
 // What the person may set the shared status to; the rest is the keeper's (cancelled) or a place in one's own lists.
 export const PERSON_STATUSES = ['todo', 'doing', 'waiting', 'review', 'done'];

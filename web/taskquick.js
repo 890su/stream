@@ -7,7 +7,8 @@ import { reportKeys } from './donecard.js';
 import { makeTaskChange } from './shared.js';
 import { reduced } from './motion.js';
 import { swipe, hold } from './swipe.js';
-import { startWork, pauseWork } from './focus.js';
+import { startWork, pauseWork, isMineToDo } from './focus.js';
+import { stageChange } from './kinds.js';
 import { dragHandle, dragByMark, dragByHold } from './taskdrag.js';
 import { boltButton } from './cardparts.js';
 import { askRepeatMove, dateMove, onceChange, settledMove } from './repeatmove.js';
@@ -144,8 +145,16 @@ export function createTaskQuick({ queue, notify, config, onHold = null, current 
   const start = (task, current) => actAll(startWork(task, current), byIdOf(task, current), `В работе: «${task.title}»`);
   const pause = (task) => actAll([pauseWork(task)], byIdOf(task), `На паузе: «${task.title}»`);
 
+  // A stage of the task's kind (kinds.js): its status goes with it; one that is work in progress takes ⚡ and pauses the task in work before.
+  // `extra` — what the stage was missing, chosen a moment ago.
+  function stage(task, to, now = null, extra = {}) {
+    const change = { ...extra, ...stageChange({ ...task, ...extra }, to) };
+    const takes = change.status === 'doing' && isMineToDo(task) && now && now.id !== task.id;
+    return actAll([...(takes ? [pauseWork(now)] : []), { id: task.id, change: { op: 'update', ...change } }], byIdOf(task, now), `${to.title}: «${task.title}»`);
+  }
+
   // A list or view change closes an open «Когда?» row (it would come back later out of context).
   const reset = () => { whenFor = null; };
 
-  return { decorate, done, act, reset, start, pause, many: actAll };
+  return { decorate, stage, done, act, reset, start, pause, many: actAll };
 }

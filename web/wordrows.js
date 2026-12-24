@@ -19,7 +19,7 @@ const PAID = /(?:получил|взял|оплатил|заплатил|пер�
 const AGREED = /(?:договор|сошлись|за работу|цена|сторговал)/iu;
 
 // The words a measure leaves behind: «ещё», «получил», a preposition at the end say nothing without their number.
-const EMPTY = /^(?:(?:и|ещё|еще|ушло|заняло|получил[аи]?|потратил[аи]?|взял[аи]?|всего|итого|около|примерно|за|на|это|в|дорога|ехать|проехал[аи]?)\s*)+$/iu;
+const EMPTY = /^(?:(?:и|ещё|еще|ушло|заняло|получил[аи]?|потратил[аи]?|взял[аи]?|договорил\p{L}*|всего|итого|около|примерно|за|на|это|в|дорога|ехать|проехал[аи]?)\s*)+$/iu;
 const tidy = (text) => text.split(/(?<=[,.;!?])\s+/u).filter((part) => !EMPTY.test(part.replace(/[,.;!?]+$/u, '').trim())).map((part) => part.replace(/\s+(?:за|на|по|в|около|и)(?=[,.;!?]?$)/iu, '')).join(' ').replace(/[\s,;–—-]+$/u, '').trim();
 
 // → { rows: [{ kind: 'work' | 'trip' | 'expense' | 'payment' | 'deal', qty?, unit?, cost?, price?, currency? }], rest, sure }; `rest` — the words without the measures.

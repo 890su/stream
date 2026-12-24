@@ -107,7 +107,7 @@ export function project(events, pendingIds = new Set()) {
       continue;
     }
     // Folded separately (taskfold.js, projects.js, contacts.js).
-    if (['task_change', 'project_change', 'contact_change', 'counterparty_change', 'context_change', 'work_type_change', 'goal_change', 'filter_change', 'view_change', 'day_review'].includes(event.kind)) continue;
+    if (['task_change', 'project_change', 'contact_change', 'counterparty_change', 'context_change', 'work_type_change', 'task_kind_change', 'goal_change', 'filter_change', 'view_change', 'day_review'].includes(event.kind)) continue;
     // Not a message: read over delivered, the first time each came (receipts.js).
     if (event.kind === 'receipt') {
       const state = event.payload?.data?.receipt?.state;

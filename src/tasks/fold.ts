@@ -18,6 +18,7 @@ export interface Task {
   id: string; title: string; status: string; assignee: string; person?: string; template?: string; due?: string | null;
   roles: Roles; waiting_for?: unknown; plan?: { start: string; duration_min: number } | null; remind_at?: string | null; promise?: unknown; filed: boolean;
   messages: string[]; confidence?: number; processor?: string; proposed?: string | null; created_by: string; created_at: string; updated_at: string;
+  kind_id?: string | null; stage?: string | null; // its kind and stage (2026-12-24)
   parent?: string | null; // the task it is a part of (2026-12-24)
   project?: string | null; section?: string | null; project_options?: string[]; // CONCEPT.md §2.11
   resume_note?: string; // where the owner stopped (task manager spec 5.4)
@@ -131,7 +132,7 @@ export function foldTasks(events: JournalEvent[], { filedTemplates = [] as strin
       task = { id, title: change.title, status: 'todo', assignee: 'me', roles: emptyRoles(), filed: false, messages: [], items: [], owner_titled: false, created_by: event.author, created_at: event.ts, updated_at: event.ts };
       tasks.set(id, task);
     }
-    for (const key of ['title', 'status', 'assignee', 'person', 'template', 'due', 'confidence', 'processor', 'proposed', 'waiting_for', 'plan', 'remind_at', 'promise', 'project', 'section', 'parent', 'project_options', 'resume_note', 'report', 'counterparty', 'counterparty_options', 'counterparty_hint', 'muted', 'repeat', 'repeat_of', 'reminders', 'note', 'draft', 'start', 'someday', 'order', 'estimate_min', 'priority', 'context', 'goal', 'trashed', 'remote', 'someday_year'] as const) {
+    for (const key of ['title', 'status', 'assignee', 'person', 'template', 'due', 'confidence', 'processor', 'proposed', 'waiting_for', 'plan', 'remind_at', 'promise', 'project', 'section', 'parent', 'kind_id', 'stage', 'project_options', 'resume_note', 'report', 'counterparty', 'counterparty_options', 'counterparty_hint', 'muted', 'repeat', 'repeat_of', 'reminders', 'note', 'draft', 'start', 'someday', 'order', 'estimate_min', 'priority', 'context', 'goal', 'trashed', 'remote', 'someday_year'] as const) {
       if (change[key] !== undefined) (task as any)[key] = change[key];
     }
     if (change.filed !== undefined) { task.filed = change.filed; filedGiven.add(id); }

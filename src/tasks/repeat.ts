@@ -34,6 +34,7 @@ export function nextOccurrence(task: Task, closedAt: Date, zone = DEFAULT_ZONE, 
     ...(task.counterparty ? { counterparty: task.counterparty } : {}),
     ...(task.note ? { note: task.note } : {}),
     ...(task.muted?.length ? { muted: task.muted } : {}),
+    ...(task.kind_id ? { kind_id: task.kind_id } : {}), // the next time begins at the first stage
     ...(task.priority ? { priority: task.priority } : {}),
     ...(task.context ? { context: task.context } : {}),
     ...(task.goal ? { goal: task.goal } : {}),

@@ -105,7 +105,7 @@ export function foldTasks(events, { filedTemplates = [], given = [] } = {}) {
       task = { id, title: change.title, status: 'todo', assignee: 'me', roles: emptyRoles(), filed: false, messages: [], items: [], ownerTitled: false, history: [], createdBy: event.author, createdAt: event.ts, updatedAt: event.ts };
       tasks.set(id, task);
     }
-    for (const key of ['title', 'status', 'assignee', 'person', 'template', 'due', 'confidence', 'processor', 'note', 'proposed', 'report', 'plan', 'promise', 'project', 'section', 'parent', 'project_options', 'counterparty', 'counterparty_options', 'counterparty_hint', 'muted', 'repeat', 'repeat_of', 'reminders', 'draft', 'start', 'someday', 'order', 'estimate_min', 'priority', 'context', 'goal', 'trashed', 'remote', 'someday_year']) {
+    for (const key of ['title', 'status', 'assignee', 'person', 'template', 'due', 'confidence', 'processor', 'note', 'proposed', 'report', 'plan', 'promise', 'project', 'section', 'parent', 'kind_id', 'stage', 'project_options', 'counterparty', 'counterparty_options', 'counterparty_hint', 'muted', 'repeat', 'repeat_of', 'reminders', 'draft', 'start', 'someday', 'order', 'estimate_min', 'priority', 'context', 'goal', 'trashed', 'remote', 'someday_year']) {
       if (change[key] !== undefined) task[key] = change[key];
     }
     if (change.waiting_for !== undefined) task.waitingFor = change.waiting_for;
@@ -182,6 +182,8 @@ export function describeChange(change) {
   if (change.someday !== undefined) parts.push(change.someday ? 'когда-нибудь' : 'не «когда-нибудь»');
   if (change.reminders !== undefined) parts.push(change.reminders?.length ? `напоминания: ${change.reminders.length}` : 'без напоминаний');
   if (change.repeat !== undefined) parts.push(change.repeat ? 'повтор настроен' : 'повтор отключён');
+  if (change.kind_id !== undefined) parts.push('вид изменён');
+  if (change.stage) parts.push('этап изменён');
   if (change.parent !== undefined) parts.push(change.parent ? 'стала подзадачей' : 'стала отдельной задачей');
   if (change.project !== undefined) parts.push(change.project ? 'проект изменён' : 'без проекта');
   if (change.note !== undefined) parts.push('описание изменено');

@@ -3,7 +3,7 @@
 import { HttpError } from '../errors.ts';
 import type { JournalEvent } from '../../contracts/validate.ts';
 
-const KINDS = new Set(['text', 'voice', 'photo', 'file', 'link', 'correction', 'task_change', 'project_change', 'goal_change', 'context_change', 'filter_change', 'view_change', 'work_type_change', 'contact_change', 'counterparty_change', 'day_review']);
+const KINDS = new Set(['text', 'voice', 'photo', 'file', 'link', 'correction', 'task_change', 'project_change', 'goal_change', 'context_change', 'filter_change', 'view_change', 'work_type_change', 'task_kind_change', 'contact_change', 'counterparty_change', 'day_review']);
 const SOURCES = new Set(['app', 'share']);
 const CHANNEL_DATA = ['outbound', 'telegram', 'viber', 'whatsapp', 'email', 'call', 'sms', 'triage', 'action', 'receipt', 'system', 'question', 'option'];
 const CHANNEL_CORRECTIONS = new Set(['remote_delete', 'untrack', 'track', 'answer_question', 'reject_proposal']);

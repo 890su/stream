@@ -13,6 +13,7 @@ import { foldContexts, markContexts } from './contexts.js';
 import { foldWorkTypes } from './works.js';
 import { foldProjects, markNext } from './projects.js';
 import { markFamily } from './family.js';
+import { foldKinds, markKinds } from './kinds.js';
 import { foldGoals, markGoals } from './goals.js';
 import { foldFilters } from './userfilters.js';
 import { foldViews } from './listviews.js';
@@ -64,6 +65,8 @@ export function buildModel(events, queued, limits = {}, shared = null) {
   const workTypes = foldWorkTypes(all, limits.works?.types ?? []);
   markFamily(tasks); // subtasks with their tasks, before the boxes and the lists read them
   markNext(tasks, projects); // next actions of projects for «Сегодня»; project titles for rows
+  const kinds = foldKinds(all, limits.kinds ?? []);
+  markKinds(tasks, kinds, projects); // the stage each task is on
   const goals = foldGoals(all);
   markGoals(tasks, goals, projects);
   const byMessage = tasksByMessage(tasks);
@@ -76,7 +79,7 @@ export function buildModel(events, queued, limits = {}, shared = null) {
   }
   const live = projected.filter((view) => !view.deleted);
   return {
-    pending, projected, aiOff, tasks, tasksById, projects, people, counterparties, contexts, workTypes, goals,
+    pending, projected, aiOff, tasks, tasksById, projects, people, counterparties, contexts, workTypes, kinds, goals,
     reviews: foldReviews(all), parts: foldAllReviews(all), filters: foldFilters(all), listViews: foldViews(all), proposals,
     asked: aiOff ? new Map() : aiQuestionsByMessage(all), // the AI's questions (v21 `ask`) hold their conversations in the queue
     rechecks: recheckProposals(all),

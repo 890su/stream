@@ -15,6 +15,9 @@ export function checkTask(event: JournalEvent): void {
   checkDirectory(event, 'filter_change', 'filter', 'filter', 'title', 'У нового фильтра нет названия');
   checkDirectory(event, 'context_change', 'context', 'context', 'title', 'У нового контекста нет названия');
   checkDirectory(event, 'work_type_change', 'work_type', 'work_type', 'title', 'У нового вида работ нет названия');
+  checkDirectory(event, 'task_kind_change', 'task_kind', 'task_kind', 'title', 'У нового вида задач нет названия');
+  const stages = (event.payload.data?.task_kind as { stages?: { id: string }[] } | undefined)?.stages;
+  if (stages && new Set(stages.map((stage) => stage.id)).size !== stages.length) throw new HttpError(400, 'Этапы вида повторяются');
   checkWorks(event);
   checkView(event);
   const task = event.payload.data?.task as { op: string; title?: string } | undefined;

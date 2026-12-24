@@ -12,7 +12,7 @@ export const LIST_VIEWS = {
   'box:someday': ['years', 'goals', 'list'],
 };
 export const VIEW_TITLES = { list: 'Список', calendar: 'Календарь', matrix: 'Матрица', agenda: 'Лента', years: 'По годам', goals: 'По целям', board: 'Канбан' };
-export const COLUMNS = ['sections', 'status', 'people', 'priority', 'due'];
+export const COLUMNS = ['sections', 'status', 'stage', 'people', 'priority', 'due'];
 export const LANES = ['none', 'people', 'party', 'priority'];
 export const FIELDS = ['tags', 'due', 'state', 'items', 'comments', 'party', 'doer'];
 

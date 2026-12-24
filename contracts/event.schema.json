@@ -61,6 +61,7 @@
         "counterparty_change",
         "context_change",
         "work_type_change",
+        "task_kind_change",
         "goal_change",
         "filter_change",
         "view_change",
@@ -125,6 +126,7 @@
                 "goal",
                 "filter",
                 "work_type",
+                "task_kind",
                 "view",
                 "action",
                 "question"
@@ -719,6 +721,7 @@
                 "due": { "type": ["string", "null"], "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
                 "someday": { "type": "boolean", "description": "Someday / maybe: an inactive project with no start." },
                 "context": { "type": ["string", "null"], "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$", "description": "The context new tasks of the project get by default." },
+                "task_kind": { "type": ["string", "null"], "description": "The kind the project's tasks are by default (CONCEPT.md 2.17).", "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$" },
                 "handler": {
                   "type": ["object", "null"],
                   "description": "Where the project's tasks go (CONCEPT.md 2.15, 2026-12-14): an order bot of registry/orders.json. take - its orders become tasks here; works - the work log goes to its table, costs - with what the works cost the owner.",
@@ -905,7 +908,7 @@
                 "view": { "enum": ["list", "calendar", "matrix", "agenda", "years", "goals", "board"] },
                 "group": { "type": ["string", "null"], "maxLength": 20, "description": "The grouping (web/tasklist.js GROUPINGS); null - the list's own." },
                 "order": { "type": ["string", "null"], "maxLength": 20, "description": "The order inside a group (web/grouping.js SORTS); null - the manual order." },
-                "columns": { "enum": ["sections", "status", "people", "priority", "due"], "description": "A board's columns: the project's sections, statuses, or a field (web/boardgroups.js)." },
+                "columns": { "enum": ["sections", "status", "stage", "people", "priority", "due"], "description": "A board's columns: the project's sections, statuses, or a field (web/boardgroups.js)." },
                 "lanes": { "enum": ["none", "people", "party", "priority"], "description": "A board's lanes (rows across its columns)." },
                 "fields": { "type": "array", "maxItems": 7, "uniqueItems": true, "items": { "enum": ["tags", "due", "state", "items", "comments", "party", "doer"] }, "description": "What a board's card shows." },
                 "done_days": { "enum": [7, 30], "description": "How many days back a board's «Готово» goes." },
@@ -923,6 +926,36 @@
                 "title": { "type": "string", "pattern": "^\\S[^\\n]{0,39}$" },
                 "pos": { "type": "number" },
                 "status": { "enum": ["active", "archived"] }
+              }
+            },
+            "task_kind": {
+              "type": "object",
+              "description": "On kind: task_kind_change (payload.ref -> {type: task_kind, id}). A kind of tasks with its stages (CONCEPT.md 2.17, 2026-12-24): the first ones come from registry/kinds.json. base - the common status a stage stands on; next - the words of the button that leaves it; need - what it makes no sense without; steps - subtasks added on entering; remind_min - a reminder before the start.",
+              "required": ["op"],
+              "additionalProperties": false,
+              "properties": {
+                "op": { "enum": ["create", "update"] },
+                "title": { "type": "string", "pattern": "^\\S[^\\n]{0,39}$" },
+                "status": { "enum": ["active", "archived"] },
+                "pos": { "type": "number" },
+                "stages": {
+                  "type": "array",
+                  "maxItems": 12,
+                  "items": {
+                    "type": "object",
+                    "required": ["id", "title", "base"],
+                    "additionalProperties": false,
+                    "properties": {
+                      "id": { "type": "string", "pattern": "^[a-z][a-z0-9_]{0,39}$" },
+                      "title": { "type": "string", "pattern": "^\\S[^\\n]{0,39}$" },
+                      "base": { "enum": ["todo", "doing", "waiting", "review"] },
+                      "next": { "type": "string", "pattern": "^\\S[^\\n]{0,39}$" },
+                      "need": { "enum": ["start", "rows"] },
+                      "remind_min": { "type": "integer", "minimum": 0, "maximum": 43200 },
+                      "steps": { "type": "array", "maxItems": 20, "items": { "type": "string", "pattern": "^\\S[^\\n]{0,199}$" } }
+                    }
+                  }
+                }
               }
             },
             "work_type": {
@@ -1082,6 +1115,8 @@
                 },
                 "project": { "type": ["string", "null"], "description": "The one project the task lives in (CONCEPT.md 2.11); null - Входящие.", "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$" },
                 "section": { "type": ["string", "null"], "pattern": "^[0-9a-z-]{1,64}$" },
+                "kind_id": { "type": ["string", "null"], "description": "The kind of the task (CONCEPT.md 2.17); null - as its project says.", "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$" },
+                "stage": { "type": ["string", "null"], "description": "The stage of its kind the task is on; null - the first.", "pattern": "^[a-z][a-z0-9_]{0,39}$" },
                 "parent": { "type": ["string", "null"], "description": "The task this one is a part of (CONCEPT.md 2.8, 2026-12-24); null - a task of its own.", "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$" },
                 "project_options": {
                   "type": "array",

@@ -5,6 +5,7 @@
 // the report; a move into another lane changes the lane's field too. «+ Задача» adds in a row (Enter keeps the field
 // open, it survives the redraw a new task brings) with the column's and lane's values. A phone pages the columns and
 // has their tabs on top.
+import { stageChange } from './kinds.js';
 import { boardColumns, columnMove, columnOf, sectionsAfter, STARTER_COLUMNS } from './boardcols.js';
 import { lanesOf, keyOf, fieldMove, cellId, splitCell } from './boardgroups.js';
 import { boardCard } from './boardcard.js';
@@ -94,6 +95,7 @@ export function boardNodes(ctx) {
     const across = lane !== null && lanes !== 'none' && id !== 'col:done' ? fieldMove(task, lanes, lane, now) : null;
     if (across?.error) { notify(across.error); return; }
     if (step?.done) { quick?.done(task); ctx.onClosed?.(task); return; }
+    if (step?.stage) { quick?.stage(task, step.stage, ctx.current?.(), across?.change ?? {}); return; }
     if (step?.start) { // ⚡ keeps its rule (the task in work before pauses); the lane's field goes first
       if (across) quick?.many([{ id: task.id, change: { op: 'update', ...across.change } }], byId, `«${task.title}» — ${laneList.find((item) => item.key === lane)?.title ?? ''}`);
       quick?.start(task, ctx.current?.());
@@ -117,7 +119,8 @@ export function boardNodes(ctx) {
     let kept = 0;
     for (const task of column.tasks) {
       const step = columnMove(task, id, project, columns, now);
-      if (step?.change) parts.push({ id: task.id, change: { op: 'update', ...step.change } });
+      if (step?.stage && step.stage.base !== 'doing') parts.push({ id: task.id, change: { op: 'update', ...stageChange(task, step.stage) } });
+      else if (step?.change) parts.push({ id: task.id, change: { op: 'update', ...step.change } });
       else if (step) kept += 1;
     }
     if (parts.length) quick?.many(parts, byId, `${parts.length} → «${target?.title ?? ''}»${kept ? `, ${kept} остались` : ''}`);
@@ -135,7 +138,7 @@ export function boardNodes(ctx) {
   };
 
   // A new task takes the column's value (a section, who does it, a priority, a due) and the lane's.
-  const addsTo = (column) => Boolean(actions?.addTask) && (column.kind === 'section' || column.id === 'col:status:todo' || (FIELD_KINDS.has(column.kind) && column.key !== 'overdue'));
+  const addsTo = (column) => Boolean(actions?.addTask) && (column.kind === 'section' || column.id === 'col:status:todo' || (column.kind === 'stage' && project.kindNow?.stages?.[0]?.id === column.key) || (FIELD_KINDS.has(column.kind) && column.key !== 'overdue'));
   const valuesOf = (column, laneKey) => {
     const blank = { roles: { executors: ['me'] }, priority: 0 };
     const own = FIELD_KINDS.has(column.kind) ? fieldMove(blank, column.kind, column.key, now)?.change ?? {} : {};

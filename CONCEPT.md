@@ -1071,6 +1071,25 @@ screens and the five stages: `docs/plans/2026-12-14-tasks-app-design.md`.
 - **Privacy.** The owner does not see personal tasks in Stream; the app says plainly that the data lie on the owner's server. A person
   downloads or deletes their data by themselves, even after the access is closed.
 
+### 2.17 Kinds of tasks and their stages (2026-12-24)
+
+Owner: «вообще думаю у задач должен быть свой бизнес-процесс. разделять это или по виду задачи или по проекту». **The process belongs to the kind of
+a task; a project says which kind its tasks are by default.** One project holds visits and purchases, and a visit happens in many projects, so a process
+tied to the project alone would be copied from one to another.
+
+- **A kind is data:** a title and stages. The first ones are in `registry/kinds.json` («Дело» without stages, «Выезд»; «Закупка» and «Предложение» as
+  examples to take); `task_kind_change` renames, changes and makes them, ⋯ → «Вид…» → «Настроить виды и этапы». A new kind — when the
+  matter was met three times (rule 5).
+- **A stage** stands on one of the common statuses (`base`: к работе, в работе, жду, на проверке), so the boxes, boards, repeats, reports and outside systems work
+  with any kind and know nothing of its stages. It may have the words of the button that leaves it, what it makes no sense without (a day with an hour;
+  report lines), subtasks it brings and a reminder before the start.
+- **On the page** the stages stand under the title with one big button to the next one. A stage asks only for what it lacks, and that can be skipped. Any
+  stage can be chosen, forward or back; the last button closes the task. ☐ closes at any stage. A stage that is work in progress takes ⚡.
+- **Which kind:** the task's own (`kind_id`), else its project's (`task_kind`), read at once for the tasks already there; a subtask and a task given to me have none
+  unless said. `stage` is kept in the task; one its kind no longer has reads as the first. The next time of a repeating task begins at the first stage.
+- **Lists** say the stage in place of the status; a board has «Вид» → «Этапы».
+- Nothing is sent to a client by a stage. A person a task is given to sees its status, not my stages.
+
 ## 3. Pipeline
 
 A message is saved first and processed after: if AI is down or wrong, nothing is lost.

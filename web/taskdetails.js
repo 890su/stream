@@ -2,6 +2,7 @@
 // the description, the subtasks, «Ход работы» (processpane.js) — and, when the task has people, the conversation with one of them
 // (a chat is linked by its contact in a role — «Связать»). The input writes where the owner looks: into the task, or to the person.
 import { subtasksBlock } from './subtasks.js';
+import { stageBar } from './stagebar.js';
 import { personOf } from './contacts.js';
 import { contactLinks } from './taskcard.js';
 import { taskParties, participantsBlock } from './participants.js';
@@ -182,7 +183,7 @@ export function taskDetails(original, ctx) {
   const mark = button(`task-check icon-button card-done${closed ? ' checked' : ''}`, '', onDone, closed ? 'Вернуть в работу' : task.status === 'review' ? 'Проверил' : 'Готово');
   mark.title = mark.getAttribute('aria-label');
   mark.append(element('span', 'task-check-ring'));
-  const state2 = [task.status !== 'todo' && !(task.given && task.status === 'inbox') ? STATUSES[task.status] : '', task.resumeNote && task.resumeNote !== 'в работе' ? `дальше: ${task.resumeNote}` : ''].filter(Boolean);
+  const state2 = [task.status !== 'todo' && !task.stageNow && !(task.given && task.status === 'inbox') ? STATUSES[task.status] : '', task.resumeNote && task.resumeNote !== 'в работе' ? `дальше: ${task.resumeNote}` : ''].filter(Boolean);
   const titleCell = element('div', 'card-title-cell');
   titleCell.append(titleBlock(task, save));
   if (state2.length) titleCell.append(element('p', 'card-headline', state2.join(' · ')));
@@ -235,6 +236,8 @@ export function taskDetails(original, ctx) {
     if (task.parentTask) top.push(button('link-button task-parent', `↳ ${task.parentTask.title}`, () => ctx.onTask?.(task.parentTask.id), `Часть задачи «${task.parentTask.title}»: открыть`));
     const shared = sharedBlock(task, { save, notify, give: false }); // «Поручить» is the field «Исполнитель»
     if (shared) top.push(shared);
+    const stages = stageBar(task, { onStage: ctx.onStage, onFinish: onDone });
+    if (stages) top.push(stages);
     if (task.status === 'inbox' && !task.given && !closed) {
       const accept = button('chip suggest page-accept', 'Принять', () => ctx.act?.(task, { status: 'todo' }, `Принята: «${task.title}»`));
       top.push(accept);

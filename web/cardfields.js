@@ -22,7 +22,7 @@ export function dayWord(day, now) {
 }
 const clock = (at) => `${pad(at.getHours())}:${pad(at.getMinutes())}`;
 export const minutesWords = (min) => (min < 60 ? `${min} мин` : `${Math.floor(min / 60)} ч${min % 60 ? ` ${min % 60} мин` : ''}`);
-const TITLES = { start: 'Когда', due: 'Срок', who: 'Исполнитель', people: 'Участники и роли', remind: 'Напоминания', repeat: 'Повтор', estimate: 'Оценка', priority: 'Приоритет', project: 'Проект', context: 'Контекст', tags: 'Метки', client: 'Контрагент', note: 'Описание' };
+const TITLES = { start: 'Когда', due: 'Срок', who: 'Исполнитель', people: 'Участники и роли', remind: 'Напоминания', repeat: 'Повтор', estimate: 'Оценка', priority: 'Приоритет', project: 'Проект', kind: 'Вид задачи', context: 'Контекст', tags: 'Метки', client: 'Контрагент', note: 'Описание' };
 export const fieldTitle = (key) => TITLES[key];
 
 // → [{ key, icon, title, text, late, empty, fixed }], what is set first. ctx: { now, projectTitle, sectionTitle, contextTitle, clientTitle,
@@ -57,6 +57,7 @@ export function fieldChips(task, { now = new Date(), projectTitle = null, sectio
   put('estimate', 'clock', [task.estimate_min ? minutesWords(task.estimate_min) : '', worked ? `в работе ${minutesWords(worked)}` : ''].filter(Boolean).join(' · '));
   put('priority', 'up', task.priority ? PRIORITIES[task.priority] : '', { level: task.priority ?? 0 });
   put('project', 'folder', projectTitle ? `${projectTitle}${sectionTitle ? ` · ${sectionTitle}` : ''}` : !task.project && task.project_options?.length ? 'Проект?' : '');
+  if (!given && task.kindNow?.stages?.length) put('kind', 'sort', task.kindNow.title);
   put('context', 'pin', contextTitle ? `@${contextTitle}` : '');
   put('tags', 'tag', (task.tags ?? []).join(', '));
   if (!given) put('client', 'home', clientTitle ?? ((task.counterparty_options?.length || task.counterparty_hint) ? 'Контрагент?' : ''));

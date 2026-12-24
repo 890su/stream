@@ -87,6 +87,12 @@ export function makeWorkTypeChange(typeId, workType) {
     payload: { ref: { type: 'work_type', id: typeId }, data: { work_type: workType } } }, files: [] };
 }
 
+// A change of a kind of tasks (kinds.js): create, rename, its stages, archive.
+export function makeTaskKindChange(kindId, kind) {
+  return { event: { id: crypto.randomUUID(), schema_version: 1, source: 'app', author: 'me', ts: new Date().toISOString(), kind: 'task_kind_change',
+    payload: { ref: { type: 'task_kind', id: kindId }, data: { task_kind: kind } } }, files: [] };
+}
+
 // A goal change by the owner (CONCEPT.md §2.12): create (a title), rename, describe, a due day, done, archive.
 // The evening review of a day (dayreview.js): the newest of a day wins, so every save is a new event.
 export function makeDayReview(review) {

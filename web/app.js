@@ -8,6 +8,7 @@ import { makeTask } from './toproject.js';
 import { readRows, rowWords } from './wordrows.js';
 import { openReports } from './reportsview.js';
 import { partyName } from './parties.js';
+import { activeKinds } from './kinds.js';
 import { quickFound } from './quickparse.js';
 import { foundWords } from './textdates.js';
 // Stream PWA entry point: wires the centre (the conversation queue, a conversation, the dashboard, a list of Задачи,
@@ -415,7 +416,7 @@ async function main() {
           notify(`Проект свёрнут в задачу «${project.title}»${made.plan.sections.length ? ', разделы стали метками' : ''}`, { label: 'Вернуть', run: () => made.undo().catch((error) => notify(error.message)) });
         } catch (error) { notify(error.message); }
       },
-      bots: () => config.order_bots ?? [], goals: () => goalList(feedRef.goals()), contexts: () => contextList(feedRef.contexts()),
+      bots: () => config.order_bots ?? [], kinds: () => activeKinds(feedRef.kinds()).filter((kind) => kind.stages.length), goals: () => goalList(feedRef.goals()), contexts: () => contextList(feedRef.contexts()),
       addTask: (title, section, extra = {}) => { const project = feedRef.project(); if (project) composerRef.queue(makeTaskChange(crypto.randomUUID(), { op: 'create', title, roles: { author: 'me', responsible: 'me', executors: ['me'] }, status: 'todo', project: project.id, section, ...(project.context ? { context: project.context } : {}), ...extra })).catch((error) => notify(error.message)); },
       leave: () => { feedRef.setProject(null); drawer?.render(); },
     },

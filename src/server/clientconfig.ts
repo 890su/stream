@@ -1,6 +1,6 @@
 // What the client learns at start (/capture-config.json): limits and dictionaries from `registry/`. The same for Stream and for the
 // tasks app (CONCEPT.md §2.16); what belongs to the owner — accounts, bots, how channels look — goes only to Stream.
-import { captureConfig, composerConfig, contextsConfig, conversationsConfig, filtersConfig, ordersConfig, peopleConfig, pulseConfig, tagConfig, tasksConfig, telegramConfig, worksConfig } from '../config.ts';
+import { captureConfig, composerConfig, contextsConfig, conversationsConfig, filtersConfig, kindsConfig, ordersConfig, peopleConfig, pulseConfig, tagConfig, tasksConfig, telegramConfig, worksConfig } from '../config.ts';
 import type { OwnerSettings } from '../ownersettings.ts';
 
 const tasks = () => ({ filed_templates: tasksConfig.templates.filter((template) => template.filed).map((template) => template.name),
@@ -9,6 +9,7 @@ const tasks = () => ({ filed_templates: tasksConfig.templates.filter((template) 
 
 const common = (archiveReadDays: number) => ({ ...captureConfig, composer: composerConfig, contexts: contextsConfig.defaults,
   works: { types: worksConfig.types, units: worksConfig.units, billable_step_min: worksConfig.billable_step_min, measure_hint: worksConfig.measure_hint },
+  kinds: kindsConfig.kinds,
   tagging: tagConfig, conversations: { ...conversationsConfig, queue: { ...conversationsConfig.queue, archive_read_days: archiveReadDays } }, filters: filtersConfig.filters, pulse: pulseConfig, tasks: tasks() });
 
 export function ownerClientConfig({ settings, aiTriage }: { settings?: OwnerSettings; aiTriage: boolean }): Record<string, unknown> {

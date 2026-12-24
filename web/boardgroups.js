@@ -5,7 +5,7 @@ import { partyName } from './parties.js';
 import { dueDay, isOpen } from './taskfold.js';
 import { localDay } from './boxes.js';
 
-export const COLUMN_BYS = { sections: 'Разделы проекта', status: 'Статусы', people: 'Исполнители', priority: 'Приоритет', due: 'Срок' };
+export const COLUMN_BYS = { sections: 'Разделы проекта', status: 'Статусы', stage: 'Этапы', people: 'Исполнители', priority: 'Приоритет', due: 'Срок' };
 export const LANE_BYS = { none: 'Без дорожек', people: 'Исполнители', party: 'Контрагенты', priority: 'Приоритет' };
 // The marks a card may show (boardcard.js), all by default.
 export const CARD_FIELDS = { tags: 'Метки', due: 'Срок', state: 'Состояние', items: 'Пункты', comments: 'Комментарии', party: 'С кем', doer: 'Исполнитель' };

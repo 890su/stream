@@ -102,6 +102,10 @@ export const worksConfig = JSON.parse(readFileSync(new URL('../registry/works.js
   version: number; billable_step_min: number; measure_hint: string; units: string[]; ai: { processor: string; max_tokens: number; max_chars: number; max_lines: number }; types: WorkType[];
 };
 
+// Kinds of tasks and their stages (CONCEPT.md §2.17).
+export type KindStage = { id: string; title: string; base: 'todo' | 'doing' | 'waiting' | 'review'; next?: string; need?: 'start' | 'rows'; remind_min?: number; steps?: string[] };
+export const kindsConfig = JSON.parse(readFileSync(new URL('../registry/kinds.json', import.meta.url), 'utf8')) as { version: number; kinds: { id: string; key: string; title: string; status: string; pos: number; stages: KindStage[] }[] };
+
 // Order bots a project can be handled by (CONCEPT.md §2.15).
 export type OrderConnector = { title: string; url: string; secret: string; executor: string; me_account: string; currency: string; poll_s: number; days: number; timeout_s: number };
 export const ordersConfig = JSON.parse(readFileSync(new URL('../registry/orders.json', import.meta.url), 'utf8')) as { version: number; connectors: Record<string, OrderConnector> };

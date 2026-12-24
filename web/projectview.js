@@ -130,6 +130,7 @@ function beginBlock(project, actions) {
   return [goals.length || project.goal ? pick('Цель', goals, project.goal, 'goal', 'Без цели') : null,
     dateField('Начало проекта', project.start, (start) => actions.saveProject({ start, ...(start ? { someday: false } : {}) })), someday,
     dateField('Срок проекта', project.due, (due) => actions.saveProject({ due })),
+    actions.kinds ? pick('Вид задач проекта', actions.kinds(), project.task_kind, 'task_kind', 'Обычные дела') : null,
     contexts.length ? pick('Контекст новых задач', contexts, project.context, 'context', 'Без контекста') : null].filter(Boolean);
 }
 

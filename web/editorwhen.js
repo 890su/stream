@@ -42,11 +42,11 @@ function button(className, text, onClick) {
 }
 
 // The time box under a calendar: a checkbox that switches it on and the time.
-function timeBox(value) {
+function timeBox(value, wanted = false) {
   const row = element('div', 'te-time');
-  const on = Object.assign(document.createElement('input'), { type: 'checkbox', checked: Boolean(value) });
+  const on = Object.assign(document.createElement('input'), { type: 'checkbox', checked: Boolean(value) || wanted });
   on.setAttribute('aria-label', 'Со временем');
-  const time = Object.assign(document.createElement('input'), { type: 'time', className: 'te-time-input', value: value ?? '08:00', disabled: !value });
+  const time = Object.assign(document.createElement('input'), { type: 'time', className: 'te-time-input', value: value ?? '09:00', disabled: !value && !wanted });
   time.setAttribute('aria-label', 'Время');
   on.onchange = () => { time.disabled = !on.checked; };
   row.append(on, time);
@@ -54,14 +54,15 @@ function timeBox(value) {
 }
 
 // «Начало»: `task` is the draft's view of the task (start, someday, status); `onPick(change)` gets the boxes.js change.
-export function startPanel(task, { now, onPick }) {
+// `wanted` — an hour is asked for (a stage that needs it, kinds.js): the time box is on.
+export function startPanel(task, { now, onPick, wanted = false }) {
   const today = localDay(now);
   const panel = element('div', 'te-panel te-start-panel');
   const list = element('div', 'te-boxes');
   const current = boxOf(task, now);
   let day = task.start?.date ?? null;
   const calendar = miniCalendar({ value: day, today, onPick: (next) => { day = next; } });
-  const time = timeBox(task.start?.time ?? null);
+  const time = timeBox(task.start?.time ?? null, wanted);
   for (const id of ORDER) {
     const item = BOXES.find((entry) => entry.id === id);
     list.append(button(`te-box${current === id ? ' on' : ''}`, item.title, () => {

@@ -65,6 +65,7 @@ export function undoOf(task, change) {
     }
     if (key === 'resume_note') { undo.resume_note = task.resumeNote ?? ''; continue; } // a string: '' clears
     if (key === 'someday') { undo.someday = Boolean(task.someday); continue; } // a boolean, never null
+    if (key === 'items_add') { undo.items_remove = value.map((item) => item.id); continue; }
     if (key === 'tags_add') { const fresh = value.filter((tag) => !(task.tags ?? []).includes(tag)); if (fresh.length) undo.tags_remove = fresh; continue; }
     if (key === 'tags_remove') { const had = value.filter((tag) => (task.tags ?? []).includes(tag)); if (had.length) undo.tags_add = had; continue; }
     if (['project_options', 'counterparty_options', 'reminders'].includes(key)) { undo[key] = task[key] ?? []; continue; } // a list, never null
