@@ -12,7 +12,7 @@ import { cardTabs, boltButton } from './cardparts.js';
 import { CARD_TABS, cardTabKeys, tabOfFold } from './cardtabs.js';
 import { fieldChips, fieldRow } from './cardfields.js';
 import { processPane } from './processpane.js';
-import { taskPage } from './taskpage.js';
+import { taskPage, noteBlock } from './taskpage.js';
 import { offerRow } from './foundrow.js';
 import { recheckList } from './recheck.js';
 import { has } from './features.js';
@@ -58,13 +58,21 @@ function iconButton(name, className, label, onClick) {
 function titleBlock(task, save) {
   if (task.given) return element('span', 'details-title', task.title); // its keeper names it (CONCEPT.md §2.16)
   const title = button('details-title', task.title, () => {
+    // The whole title, up to four lines and then a scroll (owner, 2026-12-24); Enter saves, Escape leaves it as it was.
     const form = element('form', 'details-rename');
-    const input = Object.assign(document.createElement('input'), { value: task.title, maxLength: 200, enterKeyHint: 'done' });
+    const input = Object.assign(document.createElement('textarea'), { value: task.title, maxLength: 200, enterKeyHint: 'done', rows: 1 });
     input.setAttribute('aria-label', 'Название задачи');
+    const fit = () => { input.style.height = 'auto'; input.style.height = `${input.scrollHeight + 2}px`; };
+    input.addEventListener('input', fit);
+    input.addEventListener('keydown', (event) => {
+      if (event.key === 'Enter' && !event.isComposing) { event.preventDefault(); form.requestSubmit(); }
+      if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); form.replaceWith(titleBlock(task, save)); }
+    });
+    queueMicrotask(fit);
     form.append(input, button('link-button', 'Готово', () => form.requestSubmit()));
     form.onsubmit = (event) => {
       event.preventDefault();
-      const next = input.value.trim();
+      const next = input.value.replace(/\s*\n\s*/g, ' ').trim();
       if (next && next !== task.title) save({ op: 'update', title: next });
       form.replaceWith(titleBlock({ ...task, title: next || task.title }, save));
     };
@@ -193,6 +201,9 @@ export function taskDetails(original, ctx) {
     tools.append(iconButton('more', 'card-menu', 'Действия с задачей', (event) => ctx.onMenu?.(event.currentTarget)));
     titleRow.append(tools);
     head.append(titleRow);
+    // The description in small words under the title (owner, 2026-12-24, docs/plans/2026-12-24-desktop-task-prototype).
+    const note = noteBlock(task, { save, onDate: closed ? null : ctx.onDate ?? null, redraw, hint: true });
+    if (note) { note.classList.add('task-note-head'); head.append(note); }
   }
   if (!paged) {
     if (card) head.append(card);
@@ -261,7 +272,7 @@ export function taskDetails(original, ctx) {
     const result = resultLine(task);
     if (result) rest.push(result);
     return taskPage(task, { top, fields: fieldRow(chips, (key) => ctx.onField?.(key), task.id), contacts: contacts(), subtasks: subtasksBlock(task, { save, nameOf, now, onStep: ctx.onStep, onStepWho: ctx.onStepWho, onStepDone: ctx.onStepDone }), rest,
-      feed: feedInCentre ? null : processPane(task, { ...panes, form: paged }), save, onDate: panes.onDate, redraw });
+      feed: feedInCentre ? null : processPane(task, { ...panes, form: paged }), save, onDate: panes.onDate, redraw, note: part !== 'side' });
   };
   const keys = cardTabKeys({ part, talk: talkable });
   const open = tabOfFold(fold, keys) ?? 'page';

@@ -11,7 +11,7 @@ let writing = null; // the task whose description is being written: a redraw bri
 const noteTime = (task) => (task.history ?? []).findLast(({ change }) => change?.note !== undefined)?.ts ?? task.createdAt ?? new Date().toISOString();
 
 export const writeNote = (taskId) => { writing = taskId; };
-function noteBlock(task, { save, onDate, redraw }) {
+export function noteBlock(task, { save, onDate, redraw, hint = false }) {
   if (writing === task.id && !task.given) {
     const form = element('form', 'task-note-form');
     const input = Object.assign(element('textarea', 'details-input'), { value: task.note ?? '', rows: 4, maxLength: 1000, placeholder: 'Описание' });
@@ -32,7 +32,15 @@ function noteBlock(task, { save, onDate, redraw }) {
     queueMicrotask(() => { input.focus(); input.setSelectionRange(input.value.length, input.value.length); });
     return form;
   }
-  if (!task.note) return null;
+  if (!task.note) {
+    // Under the title on a computer (owner, 2026-12-24): an empty description says where it is written.
+    if (!hint || task.given) return null;
+    const empty = Object.assign(element('button', 'task-note-text task-note-empty', 'Описание — подробности, которые не подзадачи'), { type: 'button' });
+    empty.onclick = () => { writing = task.id; redraw(); };
+    const box = element('div', 'task-note');
+    box.append(empty);
+    return box;
+  }
   const box = element('div', 'task-note');
   const text = element(task.given ? 'p' : 'button', 'task-note-text', task.note);
   if (!task.given) { text.type = 'button'; text.title = 'Изменить описание'; text.onclick = () => { if (String(getSelection()) === '') { writing = task.id; redraw(); } }; }
@@ -45,8 +53,8 @@ function noteBlock(task, { save, onDate, redraw }) {
 
 // → the page node. `top` — what waits for me (an order, a question, «Принять»), `fields` — the chips, `subtasks`, `contacts`, `rest` —
 // nodes or null; `feed` — «Ход работы».
-export function taskPage(task, { top = [], fields, contacts = null, subtasks = null, rest = [], feed = null, save, onDate, redraw }) {
+export function taskPage(task, { top = [], fields, contacts = null, subtasks = null, rest = [], feed = null, save, onDate, redraw, note = true }) {
   const page = element('div', 'task-page');
-  page.append(...[...top, fields, contacts, noteBlock(task, { save, onDate, redraw }), subtasks, ...rest, feed].filter(Boolean));
+  page.append(...[...top, fields, contacts, note ? noteBlock(task, { save, onDate, redraw }) : null, subtasks, ...rest, feed].filter(Boolean));
   return page;
 }

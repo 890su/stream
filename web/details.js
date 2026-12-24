@@ -362,6 +362,7 @@ export function setupDetails({ feed, composer, notify, doneCards, config, quick,
     closeButton.setAttribute('aria-label', current && isWide() ? 'Назад' : sideId && !taskId && isWide() ? 'Закрыть задачу' : 'Закрыть панель');
     if (!current) { drawBase(); return; }
     base = null; // the base is drawn again, from its top, once the card goes
+    clearHeadTools();
     const scroll = body.scrollTop;
     const typing = Boolean(document.activeElement?.closest?.('.checklist-add')); // adding items one after another
     if (current.kind === 'person' || current.kind === 'counterparty') {
@@ -392,6 +393,20 @@ export function setupDetails({ feed, composer, notify, doneCards, config, quick,
   }
 
   // The base: what the centre has chosen (contextpanel.js). A note being edited is not drawn again.
+  // A task beside the list (owner, 2026-12-24): ⚡ and ⋯ stand in the panel's head between «Задача» and ×, the checkbox and
+  // the title have the row under it to themselves.
+  function clearHeadTools() { for (const node of closeButton.parentElement.querySelectorAll(':scope > .head-tool')) node.remove(); }
+  function headTools() {
+    clearHeadTools();
+    const row = body.querySelector('.card-page-panel .card-title-row');
+    if (!row) return;
+    for (const node of [row.querySelector(':scope > .card-now'), row.querySelector('.card-page-tools .card-menu')].filter(Boolean)) {
+      node.classList.add('head-tool');
+      closeButton.before(node);
+    }
+    row.querySelector('.card-page-tools')?.remove();
+  }
+
   function drawBase() {
     const { mode, conversation } = context();
     if (mode !== 'notes') noteId = null;
@@ -412,6 +427,7 @@ export function setupDetails({ feed, composer, notify, doneCards, config, quick,
     }
     const scroll = same ? body.scrollTop : 0;
     base = next;
+    clearHeadTools();
     if (next.kind === 'planner') {
       body.replaceChildren(dayPlan({ tasks: feed.tasks(), events: calendar.events(), calendars: calendar.titles(), onOpenTask: (id) => openTask(id), redraw: draw,
         canWrite: calendar.canWrite, onEvent: calendar.edit, onAddEvent: has('google') ? calendar.add : null }));
@@ -420,6 +436,7 @@ export function setupDetails({ feed, composer, notify, doneCards, config, quick,
       const side = !taskId;
       const task = feed.task(taskId ?? sideId);
       body.replaceChildren(...(task ? [taskDetails(task, { ...cardCtx(task), ...(side ? sideCtx(task) : {}), part: side ? 'side' : 'page', redraw: () => draw() }).node] : []));
+      if (side) headTools(); // ⚡ ⋯ beside «Задача» and ×
     } else if (next.kind === 'conversation') {
       const chatCtx = { people: feed.people(), counterparties: feed.counterparties(), conversations: feed.conversations(), tasks: feed.tasks(),
         queueConfig: feed.queueConfig(), quick: chat.quick?.(), onPerson: () => chat.person?.(), openCounterparty, openTask,
