@@ -1333,7 +1333,7 @@ list («Жду» — waiting, «Запланировано» — its first day, 
 **A task beside the list on a computer (owner, 2026-12-24, `docs/plans/2026-12-24-desktop-task-prototype`).** The right panel's head is
 «Задача», ⚡, ⋯ and ×; under it ☐ and the title in one line — a tap shows the whole title in a field up to four lines high (Enter saves,
 Escape leaves it) — and the description in small words: details that are not subtasks. An empty one shows where it is written.
-On a phone the description stays after the fields.
+On a phone too (owner, same day): the description stands first on the task's page, right under the title of the screen's head.
 **«Переписка» like a chat (owner, 2026-12-24).** A tap on the chosen tile switches it off: the chat stays in view and the input
 writes a note into it — in that chat's feed and in the task's «Ход работы» both. Unfolded, the tiles fill the field side by side;
 a tile not chosen has × at its right: out of the task, with «Вернуть».

@@ -498,3 +498,5 @@ button.day-plan-event { text-align: left; width: 100%; }
 .task-note-text.task-note-empty { opacity: .75; }
 .task-note-head .task-note-form { margin-top: 2px; }
 .task-note-head .task-note-form textarea { min-height: 64px; font-size: var(--fs-sm); }
+#task-screen .task-note-head { margin: -20px 0 0 38px; } /* right under the title of the screen's head, its words under the title's */
+#task-screen .task-screen-head:has(+ .task-screen-body .task-note-head) { border-bottom: 0; }

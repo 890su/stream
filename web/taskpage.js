@@ -52,9 +52,11 @@ export function noteBlock(task, { save, onDate, redraw, hint = false }) {
 }
 
 // → the page node. `top` — what waits for me (an order, a question, «Принять»), `fields` — the chips, `subtasks`, `contacts`, `rest` —
-// nodes or null; `feed` — «Ход работы».
+// nodes or null; `feed` — «Ход работы»; `note` — the description: 'top' — first, right under the title (owner, 2026-12-24), false — drawn elsewhere.
 export function taskPage(task, { top = [], fields, contacts = null, subtasks = null, rest = [], feed = null, save, onDate, redraw, note = true }) {
   const page = element('div', 'task-page');
-  page.append(...[...top, fields, contacts, note ? noteBlock(task, { save, onDate, redraw }) : null, subtasks, ...rest, feed].filter(Boolean));
+  const described = note === 'top' ? noteBlock(task, { save, onDate, redraw, hint: true }) : note ? noteBlock(task, { save, onDate, redraw }) : null;
+  if (note === 'top') described?.classList.add('task-note-head');
+  page.append(...[note === 'top' ? described : null, ...top, fields, contacts, note === 'top' ? null : described, subtasks, ...rest, feed].filter(Boolean));
   return page;
 }

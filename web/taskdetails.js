@@ -272,7 +272,7 @@ export function taskDetails(original, ctx) {
     const result = resultLine(task);
     if (result) rest.push(result);
     return taskPage(task, { top, fields: fieldRow(chips, (key) => ctx.onField?.(key), task.id), contacts: contacts(), subtasks: subtasksBlock(task, { save, nameOf, now, onStep: ctx.onStep, onStepWho: ctx.onStepWho, onStepDone: ctx.onStepDone }), rest,
-      feed: feedInCentre ? null : processPane(task, { ...panes, form: paged }), save, onDate: panes.onDate, redraw, note: part !== 'side' });
+      feed: feedInCentre ? null : processPane(task, { ...panes, form: paged }), save, onDate: panes.onDate, redraw, note: part === 'side' ? false : 'top' });
   };
   const keys = cardTabKeys({ part, talk: talkable });
   const open = tabOfFold(fold, keys) ?? 'page';
