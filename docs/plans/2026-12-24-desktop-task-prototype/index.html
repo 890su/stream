@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Задачи Stream: макет для компьютера</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+/* Clickable prototype of a task on a computer (owner, 2026-12-24): the right panel's head «Задача ⚡ ⋯ ×», the checkbox and the
+   title in a row of their own that unfolds to four lines, a small description. Fictional data, nothing is saved. */
+:root{color-scheme:light dark;
+ --bg:light-dark(#efeeea,#121211);--paper:light-dark(#fbfaf8,#1a1a18);--panel:light-dark(#f6f5f1,#1e1e1c);--ink:light-dark(#1c1b18,#ecebe6);
+ --muted:light-dark(#66635c,#a09d95);--line:light-dark(#e4e1da,#2e2e2a);--chip:light-dark(#edeae4,#282826);--accent:light-dark(#185a62,#72c4ca);
+ --fill:light-dark(#185a62,#26838c);--soft:light-dark(#dfecea,#1d2e30);--warn:light-dark(#a1510a,#f0a23a);--bolt:light-dark(#c98a00,#f2c14e);
+ --guide:light-dark(#dfe7e5,#0e1413)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.4 system-ui,"Segoe UI",sans-serif;display:flex;flex-direction:column}
+button,input,textarea{font:inherit;color:inherit}
+button{border:0;background:none;padding:0;cursor:pointer;text-align:start}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+
+/* The guide over the mock-up: what to try, the variants of the description. */
+.guide{flex:none;display:flex;flex-wrap:wrap;align-items:center;gap:8px 18px;padding:10px 18px;background:var(--guide);border-bottom:1px solid var(--line)}
+.guide h1{margin:0;font-size:16px}
+.guide p{margin:0;color:var(--muted);font-size:13px;flex:1 1 320px}
+.switch{display:flex;gap:4px;flex-wrap:wrap}
+.switch button{min-height:32px;padding:0 12px;border-radius:16px;background:var(--paper);font-size:13px}
+.switch button[aria-pressed=true]{background:var(--fill);color:#fff}
+
+.app{flex:1;min-height:0;display:grid;grid-template-columns:260px minmax(0,1fr) 420px}
+.app.closed{grid-template-columns:260px minmax(0,1fr) 0}
+.ib{width:34px;height:34px;display:grid;place-items:center;border-radius:8px;color:var(--muted);flex:none}
+.ib:hover{background:var(--chip);color:var(--ink)}
+
+/* Left: the lists. */
+.left{background:var(--panel);border-right:1px solid var(--line);padding:10px 8px;overflow-y:auto}
+.left .cap{margin:14px 10px 4px;color:var(--muted);font-size:12px}
+.left button{display:flex;align-items:center;gap:10px;width:100%;min-height:34px;padding:0 10px;border-radius:8px;color:var(--ink)}
+.left button span:last-child{margin-left:auto;color:var(--muted);font-size:12px}
+.left button[aria-current=true]{background:var(--chip);font-weight:600}
+
+/* Centre: the list. */
+.centre{display:flex;flex-direction:column;min-height:0;background:var(--paper)}
+.ctop{display:flex;align-items:center;gap:8px;padding:10px 18px;border-bottom:1px solid var(--line)}
+.ctop h2{margin:0;font-size:18px}
+.ctop small{background:var(--chip);border-radius:10px;padding:0 7px;font-size:12px}
+.list{flex:1;overflow-y:auto;padding:4px 18px}
+.row{display:flex;align-items:center;gap:10px;min-height:52px;border-bottom:1px solid var(--line);padding:6px 8px;border-radius:8px}
+.row:hover{background:var(--chip)}
+.row.on{background:var(--soft)}
+.ck{width:20px;height:20px;border:2px solid var(--muted);border-radius:6px;flex:none;display:grid;place-items:center}
+.ck.on{background:var(--fill);border-color:var(--fill)}
+.ck.on::after{content:"";width:9px;height:5px;border:solid #fff;border-width:0 0 2px 2px;transform:rotate(-45deg) translate(1px,-1px)}
+.rt{flex:1}
+.rt b{display:block;font-weight:500}
+.rt i{font-style:normal;color:var(--muted);font-size:12px}
+.doer{width:28px;height:28px;border-radius:50%;background:var(--soft);color:var(--accent);display:grid;place-items:center;font-size:11px;font-weight:600;flex:none}
+.input{display:flex;align-items:center;gap:8px;margin:8px 18px 12px;padding:8px 12px;border:1px solid var(--line);border-radius:12px;color:var(--muted)}
+
+/* Right: the task. */
+.right{background:var(--paper);border-left:1px solid var(--line);display:flex;flex-direction:column;min-height:0;overflow:hidden}
+.app.closed .right{display:none}
+.rhead{display:flex;align-items:center;gap:2px;padding:8px 8px 4px 18px}
+.rhead h3{flex:1;margin:0;font-size:14px;font-weight:600;color:var(--muted)}
+.bolt[aria-pressed=true]{color:var(--bolt)}
+.page{flex:1;overflow-y:auto;padding:0 18px 18px}
+.trow{display:flex;align-items:flex-start;gap:10px;padding:6px 0 2px}
+.trow .ck{margin-top:4px}
+.title{flex:1;font-size:18px;font-weight:600;line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:text;border-radius:6px;padding:0 4px;margin:0 -4px}
+.title:hover{background:var(--chip)}
+textarea.title{display:block;width:100%;white-space:normal;resize:none;border:0;outline:2px solid var(--accent);background:var(--paper);max-height:calc(1.35em * 4 + 4px);overflow-y:auto;text-overflow:clip}
+.desc{display:block;width:100%;margin:2px 0 0 30px;width:calc(100% - 30px);font-size:13px;line-height:1.45;color:var(--muted);white-space:pre-wrap;border-radius:6px;padding:2px 4px}
+.desc:hover{background:var(--chip)}
+.desc.empty{opacity:.7}
+textarea.desc{border:0;outline:2px solid var(--accent);resize:none;background:var(--paper);color:var(--ink);min-height:3.2em}
+.desc.over{margin:12px 0 0;width:100%}
+.stages{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin:14px 0 6px}
+.stages i{height:4px;border-radius:2px;background:var(--line)}
+.stages i.on{background:var(--fill)}
+.snames{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;font-size:12px;color:var(--muted)}
+.snames b{color:var(--ink)}
+.next{display:block;width:100%;margin:12px 0;min-height:42px;border-radius:12px;background:var(--fill);color:#fff;font-weight:600;text-align:center}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{display:inline-flex;align-items:center;gap:6px;min-height:32px;padding:0 12px;border-radius:16px;background:var(--chip);font-size:13px}
+.chip.icon{width:32px;padding:0;justify-content:center;background:none;box-shadow:inset 0 0 0 1px var(--line);color:var(--muted)}
+.sec{display:flex;align-items:center;justify-content:space-between;margin:18px 0 6px;font-weight:600}
+.sec small{color:var(--muted);font-weight:400}
+.sub{display:flex;align-items:center;gap:10px;min-height:38px}
+.sub span:not(.ck):not(.doer){flex:1}
+.sub.done span:not(.ck){text-decoration:line-through;color:var(--muted)}
+.add{color:var(--muted);padding:6px 0 0 30px}
+.people{display:flex;flex-wrap:wrap;gap:6px}
+.rec{margin:10px 0}
+.rec small{color:var(--muted);font-size:12px}
+.rec p{margin:2px 0 4px}
+.lines{background:var(--soft);border-radius:10px;padding:6px 12px;display:flex;justify-content:space-between;font-size:13px}
+.totals{display:flex;gap:24px;margin:4px 0 8px}
+.totals b{font-size:16px;display:block}.totals small{color:var(--muted);font-size:12px}
+.rinput{display:flex;align-items:center;gap:8px;margin:0 12px 12px;padding:8px 12px;border:1px solid var(--line);border-radius:12px;color:var(--muted)}
+.menu{position:absolute;right:46px;top:44px;z-index:5;background:var(--paper);border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 32px -12px #0005;padding:6px;min-width:220px}
+.menu button{display:block;width:100%;padding:8px 12px;border-radius:8px}
+.menu button:hover{background:var(--chip)}
+.menu .bad{color:#b3261e}
+.right{position:relative}
+.empty-right{display:grid;place-items:center;color:var(--muted)}
+</style>
+</head>
+<body>
+<div class="guide">
+  <h1>Задача на компьютере — макет</h1>
+  <p>Шапка панели: «Задача», ⚡, ⋯, ×. Ниже ☐ и название во всю строку; нажмите на название — оно раскроется до четырёх строк. Описание — мелким шрифтом. Данные вымышленные.</p>
+  <div class="switch" role="group" aria-label="Где описание">
+    <button type="button" data-desc="title" aria-pressed="true">Описание под названием</button>
+    <button type="button" data-desc="over">Описание над подзадачами</button>
+    <button type="button" data-desc="none">Без описания — в комментарии</button>
+  </div>
+  <div class="switch" role="group" aria-label="Тема">
+    <button type="button" data-theme="light" aria-pressed="true">Светлая</button>
+    <button type="button" data-theme="dark">Тёмная</button>
+  </div>
+</div>
+
+<div class="app" id="app">
+  <nav class="left" aria-label="Списки">
+    <button type="button"><svg viewBox="0 0 24 24"><path d="M13 3 4 14h7l-1 7 9-11h-7l1-7Z"/></svg><span>Сейчас</span><span>3</span></button>
+    <p class="cap">Собрать</p>
+    <button type="button"><svg viewBox="0 0 24 24"><path d="M4 13h4l2 3h4l2-3h4M5 5h14l1 8v6H4v-6Z"/></svg><span>Входящие</span><span>1</span></button>
+    <p class="cap">Фокус</p>
+    <button type="button"><svg viewBox="0 0 24 24"><path d="m12 4 2.5 5 5.5.8-4 3.9.9 5.5-4.9-2.6-4.9 2.6.9-5.5-4-3.9 5.5-.8Z"/></svg><span>Сегодня</span><span>2</span></button>
+    <button type="button"><svg viewBox="0 0 24 24"><path d="M5 12h12M13 6l6 6-6 6"/></svg><span>Следующие</span><span>4</span></button>
+    <button type="button"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></svg><span>Запланировано</span><span>2</span></button>
+    <button type="button" aria-current="true"><svg viewBox="0 0 24 24"><path d="M7 3h10M7 21h10M8 3c0 5 8 5 8 9s-8 4-8 9M16 3c0 5-8 5-8 9"/></svg><span>Жду</span><span>3</span></button>
+    <p class="cap">Проекты</p>
+    <button type="button"><span>Выезды PL</span><span>6</span></button>
+    <button type="button"><span>Сайт мастерской</span><span>2</span></button>
+  </nav>
+
+  <main class="centre">
+    <div class="ctop"><h2>Жду</h2><small>3</small></div>
+    <div class="list" id="list">
+      <button type="button" class="row on" data-open><span class="ck"></span><span class="rt"><b>Ромашка: настроить Wi-Fi в зале и гостевую сеть для посетителей, проверить покрытие на втором этаже</b><i>сб 26.12 · Выезды PL · ☑ 1/3</i></span><span class="doer">П</span></button>
+      <button type="button" class="row" data-open><span class="ck"></span><span class="rt"><b>Север: проверить камеру</b><i>после: Болт · Выезды PL</i></span></button>
+      <button type="button" class="row" data-open><span class="ck"></span><span class="rt"><b>Купить кабель</b><i>◆ Кафе «Ромашка» · ☑ 0/2</i></span><span class="doer">П</span></button>
+    </div>
+    <div class="input"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg><span>Подзадача, работа или заметка</span></div>
+  </main>
+
+  <aside class="right" id="right" aria-label="Задача">
+    <div class="rhead">
+      <h3>Задача</h3>
+      <button type="button" class="ib bolt" id="bolt" aria-pressed="false" title="В работу сейчас"><svg viewBox="0 0 24 24"><path d="M13 3 4 14h7l-1 7 9-11h-7l1-7Z"/></svg></button>
+      <button type="button" class="ib" id="more" title="Ещё действия"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg></button>
+      <button type="button" class="ib" id="close" title="Закрыть панель"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+    </div>
+    <div class="menu" id="menu" hidden>
+      <button type="button">Принять</button><button type="button">Жду…</button><button type="button">Переместить</button>
+      <button type="button">Превратить в проект</button><button type="button">Связать</button><button type="button">Все поля сразу</button>
+      <button type="button">Отменить</button><button type="button" class="bad">Удалить</button>
+    </div>
+    <div class="page" id="page">
+      <div class="trow"><span class="ck" id="done"></span><div class="title" id="title" tabindex="0" title="Изменить название">Ромашка: настроить Wi-Fi в зале и гостевую сеть для посетителей, проверить покрытие на втором этаже</div></div>
+      <div id="descTitle"></div>
+
+      <div class="stages"><i class="on"></i><i class="on"></i><i></i><i></i></div>
+      <div class="snames"><span>Согласовать</span><b>Назначено</b><span>На месте</span><span>Счёт</span></div>
+      <button type="button" class="next">Я на месте</button>
+
+      <div class="chips">
+        <span class="chip">📅 сб 26.12 10:00</span><span class="chip">🔔 за час</span><span class="chip">Пётр</span>
+        <span class="chip">Выезды PL</span><span class="chip">● Высокий</span><span class="chip icon" title="Ещё поля">⋯</span>
+      </div>
+
+      <div id="descOver"></div>
+
+      <div class="sec">Подзадачи <small>1 из 3</small></div>
+      <div class="sub done"><span class="ck on"></span><span>Купить кабель, 40 м</span></div>
+      <div class="sub"><span class="ck"></span><span>Повесить точку доступа</span><span class="doer">П</span></div>
+      <div class="sub"><span class="ck"></span><span>Настроить гостевую сеть</span></div>
+      <div class="add">Добавить подзадачу</div>
+
+      <div class="sec">Переписка</div>
+      <div class="people"><span class="chip">Пётр · Viber</span><span class="chip">Кафе «Ромашка» · Telegram</span></div>
+
+      <div class="sec">Ход работы <small>Всё · Записи · Отчёт</small></div>
+      <div class="totals"><span><b>1 ч 30 мин</b><small>время</small></span><span><b>36 км</b><small>поездка</small></span></div>
+      <div class="rec"><small>Я, 24 дек., 10:20</small><p>Созвонился: зал закрыт до 14:00, можно работать спокойно.</p></div>
+      <div class="rec"><small>Я, 24 дек., 12:05 · работа</small><p>Протянул кабель до подсобки</p><div class="lines"><span>Работа</span><span>1 ч 30 мин</span></div></div>
+    </div>
+    <div class="rinput"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg><span>Подзадача, работа или заметка</span></div>
+  </aside>
+  <div class="empty-right" id="emptyRight" hidden></div>
+</div>
+
+<script>
+// The mock-up's few moves: the title unfolds to four lines, the description in its place, ⚡, ⋯, ×, a row opens the panel again.
+const $ = (s) => document.querySelector(s);
+const app = $('#app');
+let description = 'Два этажа, старый роутер в подсобке. Пароль сменить после работ, ключ от подсобки — у охраны.';
+let place = 'title';
+
+function drawDesc() {
+  $('#descTitle').replaceChildren(); $('#descOver').replaceChildren();
+  if (place === 'none') return;
+  const box = place === 'title' ? $('#descTitle') : $('#descOver');
+  const text = Object.assign(document.createElement('button'), { type: 'button', className: `desc${place === 'over' ? ' over' : ''}${description ? '' : ' empty'}`, textContent: description || 'Описание — подробности, которые не подзадачи' });
+  text.onclick = () => {
+    const area = Object.assign(document.createElement('textarea'), { className: `desc${place === 'over' ? ' over' : ''}`, value: description, rows: 3, placeholder: 'Описание' });
+    text.replaceWith(area); area.focus();
+    area.onblur = () => { description = area.value.trim(); drawDesc(); };
+  };
+  box.append(text);
+}
+
+// The title: one line; a tap — the whole of it, up to four lines, edited in place.
+$('#title').onclick = function open() {
+  const shown = $('#title');
+  const area = Object.assign(document.createElement('textarea'), { className: 'title', id: 'title', value: shown.textContent, rows: 1 });
+  const fit = () => { area.style.height = 'auto'; area.style.height = `${area.scrollHeight + 2}px`; };
+  shown.replaceWith(area); fit(); area.focus();
+  area.oninput = fit;
+  area.onkeydown = (event) => { if (event.key === 'Enter') { event.preventDefault(); area.blur(); } };
+  area.onblur = () => {
+    const back = Object.assign(document.createElement('div'), { className: 'title', id: 'title', tabIndex: 0, title: 'Изменить название', textContent: area.value.trim() || 'Без названия' });
+    back.onclick = open; area.replaceWith(back);
+    const row = $('.row.on b'); if (row) row.textContent = back.textContent;
+  };
+};
+
+$('#bolt').onclick = (e) => { const b = e.currentTarget; b.setAttribute('aria-pressed', String(b.getAttribute('aria-pressed') !== 'true')); };
+$('#more').onclick = (e) => { e.stopPropagation(); $('#menu').hidden = !$('#menu').hidden; };
+document.addEventListener('click', (e) => { if (!$('#menu').contains(e.target)) $('#menu').hidden = true; });
+$('#close').onclick = () => { app.classList.add('closed'); document.querySelectorAll('.row').forEach((r) => r.classList.remove('on')); };
+document.querySelectorAll('[data-open]').forEach((row) => row.onclick = () => {
+  document.querySelectorAll('.row').forEach((r) => r.classList.toggle('on', r === row)); app.classList.remove('closed');
+});
+$('#done').onclick = (e) => e.currentTarget.classList.toggle('on');
+document.querySelectorAll('[data-desc]').forEach((b) => b.onclick = () => {
+  place = b.dataset.desc; document.querySelectorAll('[data-desc]').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); drawDesc();
+});
+document.querySelectorAll('[data-theme]').forEach((b) => b.onclick = () => {
+  document.documentElement.dataset.theme = b.dataset.theme; document.querySelectorAll('[data-theme]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+});
+drawDesc();
+</script>
+</body>
+</html>
