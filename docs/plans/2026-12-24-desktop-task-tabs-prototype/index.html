@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Задачи Stream: вкладки и переходы вглубь — макет</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+/* Clickable prototype (owner, 2026-12-24): on a computer the task lives in the right panel — «Подробности · Чаты · Ход работы»,
+   chats open on the newest one, a person or a task opens deeper in the same panel, «назад» goes back step by step, a new choice
+   in the left panel or in the list starts over; ⤢ shows the same task in the centre. Fictional data, nothing is saved. */
+:root{color-scheme:light dark;
+ --bg:light-dark(#efeeea,#121211);--paper:light-dark(#fbfaf8,#1a1a18);--panel:light-dark(#f6f5f1,#1e1e1c);--ink:light-dark(#1c1b18,#ecebe6);
+ --muted:light-dark(#66635c,#a09d95);--line:light-dark(#e4e1da,#2e2e2a);--chip:light-dark(#edeae4,#282826);--accent:light-dark(#185a62,#72c4ca);
+ --fill:light-dark(#185a62,#26838c);--soft:light-dark(#dfecea,#1d2e30);--bolt:light-dark(#c98a00,#f2c14e);--guide:light-dark(#dfe7e5,#0e1413);
+ --mine:light-dark(#dcefe9,#1f3a36);--their:light-dark(#ffffff,#262624);--note:light-dark(#fff3c4,#4a3f17)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.4 system-ui,"Segoe UI",sans-serif;display:flex;flex-direction:column}
+button,input,textarea{font:inherit;color:inherit}
+button{border:0;background:none;padding:0;cursor:pointer;text-align:start}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.guide{flex:none;display:flex;flex-wrap:wrap;align-items:center;gap:8px 18px;padding:10px 18px;background:var(--guide);border-bottom:1px solid var(--line)}
+.guide h1{margin:0;font-size:16px}
+.guide p{margin:0;color:var(--muted);font-size:13px;flex:1 1 420px}
+.switch{display:flex;gap:4px}
+.switch button{min-height:32px;padding:0 12px;border-radius:16px;background:var(--paper);font-size:13px}
+.switch button[aria-pressed=true]{background:var(--fill);color:#fff}
+
+.app{flex:1;min-height:0;display:grid;grid-template-columns:240px minmax(0,1fr) 440px}
+.app.nopanel{grid-template-columns:240px minmax(0,1fr) 0}
+.app.nopanel .right{display:none}
+.ib{width:34px;height:34px;display:grid;place-items:center;border-radius:8px;color:var(--muted);flex:none}
+.ib:hover{background:var(--chip);color:var(--ink)}
+.left{background:var(--panel);border-right:1px solid var(--line);padding:10px 8px;overflow-y:auto}
+.left .cap{margin:14px 10px 4px;color:var(--muted);font-size:12px}
+.left button{display:flex;align-items:center;gap:10px;width:100%;min-height:34px;padding:0 10px;border-radius:8px}
+.left button span:last-child{margin-left:auto;color:var(--muted);font-size:12px}
+.left button[aria-current=true]{background:var(--chip);font-weight:600}
+.centre{display:flex;flex-direction:column;min-height:0;background:var(--paper)}
+.ctop{display:flex;align-items:center;gap:8px;padding:10px 18px;border-bottom:1px solid var(--line);min-height:54px}
+.ctop h2{margin:0;font-size:18px;flex:1}
+.list{flex:1;overflow-y:auto;padding:4px 18px}
+.row{display:flex;align-items:center;gap:10px;width:100%;min-height:52px;border-bottom:1px solid var(--line);padding:6px 8px;border-radius:8px}
+.row:hover{background:var(--chip)}
+.row.on{background:var(--soft)}
+.ck{width:20px;height:20px;border:2px solid var(--muted);border-radius:6px;flex:none;display:grid;place-items:center}
+.ck.on{background:var(--fill);border-color:var(--fill)}
+.ck.on::after{content:"";width:9px;height:5px;border:solid #fff;border-width:0 0 2px 2px;transform:rotate(-45deg) translate(1px,-1px)}
+.rt{flex:1}.rt b{display:block;font-weight:500}.rt i{font-style:normal;color:var(--muted);font-size:12px}
+.doer{width:28px;height:28px;border-radius:50%;background:var(--soft);color:var(--accent);display:grid;place-items:center;font-size:11px;font-weight:600;flex:none}
+.input{display:flex;align-items:center;gap:8px;margin:8px 18px 12px;padding:9px 12px;border:1px solid var(--line);border-radius:12px;color:var(--muted)}
+
+/* The panel (and the centre when a task is unfolded there): head, title, description, tabs, the tab, the input. */
+.right{background:var(--paper);border-left:1px solid var(--line);display:flex;flex-direction:column;min-height:0;position:relative}
+.view{display:flex;flex-direction:column;min-height:0;flex:1}
+.vhead{display:flex;align-items:center;gap:2px;padding:8px 8px 4px 10px;min-height:46px}
+.vhead h3{flex:1;margin:0 0 0 6px;font-size:14px;font-weight:600;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.trail{padding:0 18px 2px;font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.trail button{color:var(--accent)}
+.bolt[aria-pressed=true]{color:var(--bolt)}
+.top{padding:0 18px}
+.trow{display:flex;align-items:flex-start;gap:10px;padding:4px 0 0}
+.trow .ck{margin-top:4px}
+.title{flex:1;font-size:18px;font-weight:600;line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-radius:6px;padding:0 4px;margin:0 -4px;cursor:text}
+.title.open{white-space:normal;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical}
+.desc{margin:2px 0 0 30px;font-size:13px;color:var(--muted)}
+.tabs{display:flex;gap:2px;margin:10px 0 0;padding:0 12px;border-bottom:1px solid var(--line)}
+.tabs button{padding:10px 10px 9px;color:var(--muted);font-weight:500;border-bottom:2px solid transparent}
+.tabs button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--accent)}
+.tabs small{margin-left:4px;font-size:12px;color:var(--muted)}
+.tab{flex:1;overflow-y:auto;padding:12px 18px 14px}
+.stages{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin:0 0 6px}
+.stages i{height:4px;border-radius:2px;background:var(--line)}.stages i.on{background:var(--fill)}
+.snames{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;font-size:12px;color:var(--muted)}.snames b{color:var(--ink)}
+.next{display:block;width:100%;margin:12px 0;min-height:42px;border-radius:12px;background:var(--fill);color:#fff;font-weight:600;text-align:center}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{display:inline-flex;align-items:center;gap:6px;min-height:32px;padding:0 12px;border-radius:16px;background:var(--chip);font-size:13px}
+.sec{display:flex;justify-content:space-between;margin:18px 0 6px;font-weight:600}.sec small{color:var(--muted);font-weight:400}
+.sub{display:flex;align-items:center;gap:10px;min-height:38px;width:100%}
+.sub .name{flex:1}.sub.done .name{text-decoration:line-through;color:var(--muted)}
+.sub .go{color:var(--muted);font-size:12px}
+.rec{margin:10px 0}.rec small{color:var(--muted);font-size:12px}.rec p{margin:2px 0 4px}
+.lines{background:var(--soft);border-radius:10px;padding:6px 12px;display:flex;justify-content:space-between;font-size:13px}
+.totals{display:flex;gap:24px;margin:0 0 8px}.totals b{font-size:16px;display:block}.totals small{color:var(--muted);font-size:12px}
+
+/* «Чаты»: the chosen person's chat, the tiles over the input; the chosen tile tapped again — a note into that chat. */
+.tab.talk{display:flex;flex-direction:column}
+.chat{display:flex;flex-direction:column;gap:8px;margin-top:auto}
+.msg{max-width:84%;padding:7px 11px;border-radius:14px;background:var(--their);box-shadow:0 0 0 1px var(--line)}
+.msg.mine{align-self:flex-end;background:var(--mine);box-shadow:none}
+.msg.note{align-self:flex-end;background:var(--note);box-shadow:none}
+.msg .who{font-size:12px;font-weight:600;color:var(--accent)}
+.msg .who button{color:inherit;font-weight:inherit}
+.msg time{display:block;text-align:right;font-size:11px;color:var(--muted)}
+.tiles{display:flex;flex-wrap:wrap;gap:6px;padding:8px 12px 0;border-top:1px solid var(--line)}
+.tile{display:inline-flex;align-items:center;min-height:34px;border-radius:17px;background:var(--chip);font-size:13px}
+.tile.on{box-shadow:inset 0 0 0 1.5px var(--accent);background:var(--soft)}
+.tile .pi{width:30px;height:34px;display:grid;place-items:center;color:var(--muted);border-radius:17px 0 0 17px}
+.tile .pi:hover{color:var(--accent)}
+.tile .pn{padding:0 12px 0 2px;min-height:34px;display:flex;align-items:center;gap:6px}
+.tile .ch{font-size:10px;font-weight:700;color:#fff;background:#7360f2;border-radius:8px;padding:1px 5px}
+.tile .ch.tg{background:#2aa1da}
+.pinput{display:flex;align-items:center;gap:8px;margin:8px 12px 12px;padding:9px 12px;border:1px solid var(--line);border-radius:12px;color:var(--muted)}
+.pinput input{flex:1;border:0;outline:0;background:none}
+
+/* A person's card in the panel. */
+.card{padding:0 18px}
+.card h4{margin:4px 0 2px;font-size:18px}
+.card .meta{color:var(--muted);font-size:13px}
+.ways{display:flex;gap:6px;margin:10px 0}
+.menu{position:absolute;right:50px;top:42px;z-index:5;background:var(--paper);border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 32px -12px #0005;padding:6px;min-width:220px}
+.menu button{display:block;width:100%;padding:8px 12px;border-radius:8px}.menu button:hover{background:var(--chip)}
+.hint{margin:auto;color:var(--muted);text-align:center;padding:24px}
+</style>
+</head>
+<body>
+<div class="guide">
+  <h1>Задача справа: вкладки и переходы вглубь — макет</h1>
+  <p>Выберите задачу в списке. «Чаты» открываются на свежем чате; нажмите на значок человека или имя в сообщении — откроется его карточка, в ней задача — откроется задача. ← или Alt+← — назад. Выбор слева или в списке — всё сначала. ⤢ — та же задача в центре.</p>
+  <div class="switch" role="group" aria-label="Тема">
+    <button type="button" data-theme="light" aria-pressed="true">Светлая</button>
+    <button type="button" data-theme="dark">Тёмная</button>
+  </div>
+</div>
+<div class="app" id="app">
+  <nav class="left" id="left" aria-label="Списки"></nav>
+  <main class="centre" id="centre"></main>
+  <aside class="right" id="right" aria-label="Подробности"></aside>
+</div>
+<script>
+// Fictional data.
+const people = {
+  anna: { name: 'Анна Тестовая', phone: '+48 500 111 222', ch: 'Viber', meta: 'Кафе «Ромашка», администратор', tasks: ['wifi', 'cable'] },
+  petr: { name: 'Пётр Монтажник', phone: '+48 500 333 444', ch: 'TG', meta: 'Монтажник, Выезды PL', tasks: ['wifi', 'backup'] },
+};
+const tasks = {
+  wifi: { title: 'Ромашка: настроить Wi-Fi в зале и гостевую сеть для посетителей, проверить покрытие на втором этаже', desc: 'Два этажа, старый роутер в подсобке. Ключ — у охраны.',
+    list: 'wait', meta: 'сб 26.12 · Выезды PL · ☑ 1/3', doer: 'П', stage: 1, people: ['anna', 'petr'],
+    subs: [{ t: 'Купить кабель, 40 м', done: true, open: 'cable' }, { t: 'Повесить точку доступа' }, { t: 'Настроить гостевую сеть' }],
+    chats: {
+      anna: [{ who: 'anna', t: 'Добрый день! Зал свободен до 14:00, можно приезжать.', at: 'вчера 18:20' }, { who: 'me', t: 'Отлично, будем в 10.', at: 'вчера 18:31' },
+        { who: 'anna', t: 'Пароль от старого роутера на наклейке снизу.', at: 'сегодня 09:12' }],
+      petr: [{ who: 'me', t: 'Пётр, возьми кабель и стремянку.', at: 'вчера 17:02' }, { who: 'petr', t: 'Взял, буду к 10.', at: 'вчера 17:40' }],
+    },
+    log: [{ at: 'Я, 24 дек., 10:20', t: 'Созвонился: зал закрыт до 14:00, можно работать спокойно.' }, { at: 'Я, 24 дек., 12:05 · работа', t: 'Протянул кабель до подсобки', line: ['Работа', '1 ч 30 мин'] }] },
+  cable: { title: 'Купить кабель', desc: '', list: 'wait', meta: '◆ Кафе «Ромашка» · ☑ 0/2', doer: 'П', stage: 0, people: ['anna'],
+    subs: [{ t: 'Сравнить цены' }, { t: 'Забрать в магазине' }], chats: { anna: [{ who: 'anna', t: 'Кабель лучше белый, под цвет стен.', at: 'сегодня 08:40' }] }, log: [] },
+  camera: { title: 'Север: проверить камеру', desc: '', list: 'wait', meta: 'после: Ромашка · Выезды PL', stage: 0, people: [], subs: [], chats: {}, log: [] },
+  backup: { title: 'Сделать резервную копию у Петра', desc: '', list: 'today', meta: 'сегодня', doer: 'П', stage: 0, people: ['petr'], subs: [], chats: { petr: [{ who: 'petr', t: 'Ноутбук дома, приноси диск.', at: 'сегодня 07:55' }] }, log: [] },
+};
+const lists = { today: 'Сегодня', next: 'Следующие', wait: 'Жду' };
+const stageNames = ['Согласовать', 'Назначено', 'На месте', 'Счёт'];
+
+// The state: the open list, the panel's chain of steps (the first is where it started), the task in the centre.
+let list = 'wait';
+let chain = [];
+let centreTask = null;
+const tabOf = {};        // task → tab
+const chosenOf = {};     // task → the person whose chat is shown
+const offOf = {};        // task → the chosen tile switched off: a note into the chat
+let titleOpen = null;
+let menuOpen = false;
+const notes = [];
+
+const el = (html) => { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstChild; };
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const ICON = {
+  back: '<svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>', close: '<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg>',
+  bolt: '<svg viewBox="0 0 24 24"><path d="M13 3 4 14h7l-1 7 9-11h-7l1-7Z"/></svg>', more: '<svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg>',
+  wide: '<svg viewBox="0 0 24 24"><path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7"/></svg>', narrow: '<svg viewBox="0 0 24 24"><path d="M4 14h6v6M20 10h-6V4M14 10l7-7M10 14l-7 7"/></svg>',
+  person: '<svg viewBox="0 0 24 24"><circle cx="12" cy="8.5" r="3.6"/><path d="M4.8 20a7.2 7.2 0 0 1 14.4 0"/></svg>',
+  plus: '<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>', mic: '<svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>',
+};
+// The newest chat of a task: the one whose last message is the latest (here — the order of the fictional data).
+const newest = (task) => Object.keys(task.chats).sort((a, b) => order(task.chats[b].at(-1)) - order(task.chats[a].at(-1)))[0] ?? null;
+const order = (m) => (m.at.startsWith('сегодня') ? 2e4 : 1e4) + Number(m.at.replace(/\D/g, '').slice(-4));
+
+function draw() {
+  drawLeft(); drawCentre(); drawRight();
+}
+function drawLeft() {
+  const left = document.querySelector('#left');
+  left.replaceChildren(el('<p class="cap">Фокус</p>'));
+  for (const [id, name] of Object.entries(lists)) {
+    const count = Object.values(tasks).filter((t) => t.list === id).length;
+    const b = el(`<button type="button" ${id === list && !centreTask ? 'aria-current="true"' : ''}><span>${name}</span><span>${count}</span></button>`);
+    b.onclick = () => { list = id; chain = []; centreTask = null; draw(); }; // a new choice on the left: everything starts over
+    left.append(b);
+  }
+  left.append(el('<p class="cap">Проекты</p>'), el('<button type="button"><span>Выезды PL</span><span>6</span></button>'));
+}
+function drawCentre() {
+  const centre = document.querySelector('#centre');
+  document.querySelector('#app').classList.toggle('nopanel', Boolean(centreTask) && !chain.length);
+  if (centreTask) { centre.replaceChildren(taskView(centreTask, { centre: true })); return; }
+  const rows = Object.entries(tasks).filter(([, t]) => t.list === list);
+  const box = el(`<div class="list"></div>`);
+  for (const [id, t] of rows) {
+    const b = el(`<button type="button" class="row${chain[0]?.id === id ? ' on' : ''}"><span class="ck"></span><span class="rt"><b>${esc(t.title)}</b><i>${esc(t.meta)}</i></span>${t.doer ? `<span class="doer">${t.doer}</span>` : ''}</button>`);
+    b.onclick = () => { chain = [{ kind: 'task', id }]; draw(); }; // a new choice in the list: the panel starts from it
+    box.append(b);
+  }
+  centre.replaceChildren(el(`<div class="ctop"><h2>${lists[list]}</h2></div>`), box, el(`<div class="input">${ICON.plus}<span>Новая задача</span></div>`));
+}
+function drawRight() {
+  const right = document.querySelector('#right');
+  const step = chain.at(-1);
+  if (!step) { right.replaceChildren(el('<p class="hint">Выберите задачу в списке</p>')); return; }
+  right.replaceChildren(step.kind === 'task' ? taskView(step.id, {}) : personView(step.id));
+}
+const name = (step) => (step.kind === 'task' ? tasks[step.id].title : people[step.id].name);
+const push = (step) => { chain.push(step); titleOpen = null; menuOpen = false; draw(); };
+const back = () => { if (chain.length > 1) { chain.pop(); titleOpen = null; menuOpen = false; draw(); } };
+
+// The head: ← when deeper than where it started, what is shown, ⤢ (the task in the centre), ⚡ ⋯, ×; under it the way back.
+function head(kind, label, { centre = false, task = null } = {}) {
+  const deep = !centre && chain.length > 1;
+  const h = el(`<div class="vhead">${deep ? `<button type="button" class="ib" data-a="back" title="Назад (Alt+←)">${ICON.back}</button>` : ''}<h3>${esc(label)}</h3>
+    ${task ? `<button type="button" class="ib" data-a="wide" title="${centre ? 'Вернуть в панель' : 'Открыть в центре'}">${centre ? ICON.narrow : ICON.wide}</button>
+    <button type="button" class="ib bolt" data-a="bolt" aria-pressed="false" title="В работу сейчас">${ICON.bolt}</button>
+    <button type="button" class="ib" data-a="more" title="Ещё действия">${ICON.more}</button>` : ''}
+    <button type="button" class="ib" data-a="close" title="Закрыть">${ICON.close}</button></div>`);
+  h.querySelector('[data-a=back]')?.addEventListener('click', back);
+  h.querySelector('[data-a=bolt]')?.addEventListener('click', (e) => { const b = e.currentTarget; b.setAttribute('aria-pressed', String(b.getAttribute('aria-pressed') !== 'true')); });
+  h.querySelector('[data-a=more]')?.addEventListener('click', (e) => { e.stopPropagation(); menuOpen = !menuOpen; draw(); });
+  h.querySelector('[data-a=wide]')?.addEventListener('click', () => {
+    if (centre) { chain = [{ kind: 'task', id: centreTask }]; centreTask = null; } else { centreTask = task; chain = []; }
+    draw();
+  });
+  h.querySelector('[data-a=close]').addEventListener('click', () => { if (centre) centreTask = null; else chain = []; draw(); });
+  const wrap = el('<div></div>');
+  wrap.append(h);
+  if (deep) {
+    // The way back as words: each step can be gone back to at once.
+    const trail = el('<div class="trail"></div>');
+    chain.slice(0, -1).forEach((step, i) => {
+      const b = el(`<button type="button">${esc(name(step).slice(0, 28))}${name(step).length > 28 ? '…' : ''}</button>`);
+      b.onclick = () => { chain = chain.slice(0, i + 1); draw(); };
+      if (i) trail.append(document.createTextNode(' › '));
+      trail.append(b);
+    });
+    wrap.append(trail);
+  }
+  if (menuOpen && task) {
+    const m = el('<div class="menu"><button>Принять</button><button>Жду…</button><button>Переместить</button><button>Превратить в проект</button><button>Связать</button><button>Все поля сразу</button><button>Отменить</button><button style="color:#b3261e">Удалить</button></div>');
+    wrap.append(m);
+  }
+  return wrap;
+}
+
+function taskView(id, { centre = false }) {
+  const t = tasks[id];
+  const tab = tabOf[id] ?? 'details';
+  const view = el('<div class="view"></div>');
+  view.append(head('task', 'Задача', { centre, task: id }));
+  const top = el(`<div class="top"><div class="trow"><span class="ck"></span><div class="title${titleOpen === id ? ' open' : ''}" title="Нажмите — всё название">${esc(t.title)}</div></div>
+    <div class="desc">${esc(t.desc || 'Описание — подробности, которые не подзадачи')}</div></div>`);
+  top.querySelector('.title').onclick = () => { titleOpen = titleOpen === id ? null : id; draw(); };
+  view.append(top);
+  const chatCount = Object.keys(t.chats).length;
+  const tabs = el(`<div class="tabs" role="tablist">
+    <button role="tab" data-t="details" aria-selected="${tab === 'details'}">Подробности</button>
+    <button role="tab" data-t="chats" aria-selected="${tab === 'chats'}">Чаты${chatCount ? `<small>${chatCount}</small>` : ''}</button>
+    <button role="tab" data-t="log" aria-selected="${tab === 'log'}">Ход работы${t.log.length ? `<small>${t.log.length}</small>` : ''}</button></div>`);
+  tabs.querySelectorAll('[data-t]').forEach((b) => b.onclick = () => { tabOf[id] = b.dataset.t; draw(); });
+  view.append(tabs);
+  const body = el('<div class="tab"></div>');
+  view.append(body);
+
+  if (tab === 'details') {
+    body.innerHTML = `<div class="stages">${stageNames.map((_, i) => `<i class="${i <= t.stage ? 'on' : ''}"></i>`).join('')}</div>
+      <div class="snames">${stageNames.map((n, i) => (i === t.stage ? `<b>${n}</b>` : `<span>${n}</span>`)).join('')}</div>
+      <button type="button" class="next">${t.stage === 0 ? 'Назначить время' : 'Я на месте'}</button>
+      <div class="chips"><span class="chip">📅 сб 26.12 10:00</span><span class="chip">🔔 за час</span><span class="chip">Выезды PL</span><span class="chip">● Высокий</span><span class="chip">⋯</span></div>
+      <div class="sec">Участники</div><div class="chips" data-people></div>
+      <div class="sec">Подзадачи <small>${t.subs.filter((s) => s.done).length} из ${t.subs.length}</small></div><div data-subs></div>`;
+    const ppl = body.querySelector('[data-people]');
+    for (const p of t.people) { const c = el(`<button type="button" class="chip">${ICON.person}${esc(people[p].name)}</button>`); c.onclick = () => push({ kind: 'person', id: p }); ppl.append(c); }
+    const subs = body.querySelector('[data-subs]');
+    for (const s of t.subs) {
+      const r = el(`<button type="button" class="sub${s.done ? ' done' : ''}"><span class="ck${s.done ? ' on' : ''}"></span><span class="name">${esc(s.t)}</span>${s.open ? '<span class="go">открыть ›</span>' : ''}</button>`);
+      if (s.open) r.onclick = () => push({ kind: 'task', id: s.open });
+      subs.append(r);
+    }
+    view.append(el(`<div class="pinput">${ICON.plus}<input placeholder="Подзадача, работа или заметка">${ICON.mic}</div>`));
+  } else if (tab === 'log') {
+    body.innerHTML = t.log.length ? '<div class="totals"><span><b>1 ч 30 мин</b><small>время</small></span><span><b>36 км</b><small>поездка</small></span></div>' : '<p class="hint">Записей пока нет</p>';
+    for (const r of t.log) body.append(el(`<div class="rec"><small>${esc(r.at)}</small><p>${esc(r.t)}</p>${r.line ? `<div class="lines"><span>${r.line[0]}</span><span>${r.line[1]}</span></div>` : ''}</div>`));
+    view.append(el(`<div class="pinput">${ICON.plus}<input placeholder="Подзадача, работа или заметка">${ICON.mic}</div>`));
+  } else {
+    // «Чаты»: the newest chat at once; the tiles over the input.
+    body.classList.add('talk');
+    const who = chosenOf[id] ?? newest(t);
+    if (!who) { body.append(el('<p class="hint">Переписки нет. «+» в «Подробностях» добавит человека.</p>')); }
+    else {
+      const chat = el('<div class="chat"></div>');
+      for (const m of [...t.chats[who], ...notes.filter((n) => n.task === id && n.who === who)]) {
+        const mine = m.who === 'me';
+        const node = el(`<div class="msg${m.note ? ' note' : mine ? ' mine' : ''}">${mine ? '' : m.note ? '<div class="who">Заметка</div>' : `<div class="who"><button type="button">${esc(people[m.who].name)}</button></div>`}${esc(m.t)}<time>${esc(m.at)}</time></div>`);
+        node.querySelector('.who button')?.addEventListener('click', () => push({ kind: 'person', id: m.who }));
+        chat.append(node);
+      }
+      body.append(chat);
+      queueMicrotask(() => { body.scrollTop = body.scrollHeight; });
+      const tiles = el('<div class="tiles"></div>');
+      for (const p of Object.keys(t.chats)) {
+        const on = p === who && !offOf[id];
+        const tile = el(`<span class="tile${on ? ' on' : ''}"><button type="button" class="pi" title="Карточка: ${esc(people[p].name)}">${ICON.person}</button><button type="button" class="pn">${esc(people[p].name)}<span class="ch${people[p].ch === 'TG' ? ' tg' : ''}">${people[p].ch}</span></button></span>`);
+        tile.querySelector('.pi').onclick = () => push({ kind: 'person', id: p });
+        tile.querySelector('.pn').onclick = () => { if (p === who) offOf[id] = !offOf[id]; else { chosenOf[id] = p; offOf[id] = false; } draw(); };
+        tiles.append(tile);
+      }
+      view.append(tiles);
+      const input = el(`<div class="pinput">${ICON.plus}<input placeholder="${offOf[id] ? `Заметка в чате · ${esc(people[who].name)}` : `→ ${esc(people[who].name)} · ${people[who].ch === 'TG' ? 'Telegram' : 'Viber'}`}">${ICON.mic}</div>`);
+      input.querySelector('input').onkeydown = (e) => {
+        if (e.key !== 'Enter' || !e.target.value.trim()) return;
+        const text = e.target.value.trim();
+        if (offOf[id]) notes.push({ task: id, who, note: true, t: text, at: 'сейчас' }); else t.chats[who].push({ who: 'me', t: text, at: 'сейчас' });
+        draw();
+      };
+      view.append(input);
+    }
+  }
+  return view;
+}
+
+function personView(pid) {
+  const p = people[pid];
+  const view = el('<div class="view"></div>');
+  view.append(head('person', p.name));
+  const card = el(`<div class="card"><h4>${esc(p.name)}</h4><div class="meta">${esc(p.meta)}</div>
+    <div class="ways"><span class="chip">☎ ${esc(p.phone)}</span><span class="chip">${p.ch === 'TG' ? 'Telegram' : 'Viber'}</span></div>
+    <div class="sec">Задачи <small>${p.tasks.length}</small></div><div data-tasks></div></div>`);
+  const box = card.querySelector('[data-tasks]');
+  for (const tid of p.tasks) {
+    const t = tasks[tid];
+    const r = el(`<button type="button" class="row"><span class="ck"></span><span class="rt"><b>${esc(t.title)}</b><i>${esc(t.meta)}</i></span></button>`);
+    r.onclick = () => push({ kind: 'task', id: tid });
+    box.append(r);
+  }
+  view.append(card);
+  return view;
+}
+
+document.addEventListener('click', (e) => { if (menuOpen && !e.target.closest('.menu')) { menuOpen = false; draw(); } });
+document.addEventListener('keydown', (e) => { if (e.altKey && e.key === 'ArrowLeft') { e.preventDefault(); back(); } });
+document.addEventListener('mouseup', (e) => { if (e.button === 3) back(); }); // the mouse's «back» button
+document.querySelectorAll('[data-theme]').forEach((b) => b.onclick = () => {
+  document.documentElement.dataset.theme = b.dataset.theme; document.querySelectorAll('[data-theme]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+});
+draw();
+</script>
+</body>
+</html>
