@@ -72,6 +72,15 @@ test('talkNext: a tap or a swipe opens that person’s whole chat; «Комме�
   assert.deepEqual([comments.party, comments.chosen], [null, []]);
 });
 
+test('talkNext: the chosen tile tapped again is off — the chat stays, nobody chosen; a tap chooses again', () => {
+  const off = talkNext(chatState('tg:501'), { type: 'off' });
+  assert.deepEqual([off.party, off.chosen, off.off], ['tg:501', [], true]);
+  const kept = talkResolve(off, { parties: ['tg:501', 'tg:502'], reachable: () => true });
+  assert.deepEqual([kept.party, kept.chosen, kept.off], ['tg:501', [], true]);
+  const again = talkNext(off, { type: 'tap', party: 'tg:501' });
+  assert.deepEqual([again.chosen, again.off], [['tg:501'], false]);
+});
+
 test('talkNext: «Ответить» (and the long-press list) leaves only that person, with that channel; the comment — nobody', () => {
   const one = talkNext(chatState('tg:501'), { type: 'only', party: `tel:${NUM}`, channel: `viber|${NUM}` });
   assert.deepEqual(one.chosen, [`tel:${NUM}`]);

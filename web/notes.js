@@ -7,6 +7,15 @@ import { makeCorrection, makeEntry, makeTaskChange } from './shared.js';
 // A message of mine that went nowhere (conversations.js), wherever its links put it later.
 export const isNote = (view) => Boolean(view?.event) && conversationOf(view.event) === 'me';
 
+// A note written as a comment — in a task or in a chat — and not in «Заметки» (owner, 2026-12-24: they are shown apart).
+// New records say where they were written (`written_in`); an older one is a comment when it continues a chat, answers
+// a message or belongs to a task.
+export function isComment(view, { keys, tasksById } = {}) {
+  const data = view?.event?.payload?.data ?? {};
+  if (data.written_in) return data.written_in !== 'note';
+  return Boolean(data.continuation?.on || view.event.reply_to || noteLinks(view, { keys, tasksById }).tasks.length);
+}
+
 const newest = (a, b) => Date.parse(b.event.ts) - Date.parse(a.event.ts) || a.id.localeCompare(b.id);
 
 export function styleEntry(id, change) {
@@ -75,6 +84,7 @@ export const NOTE_FILTERS = [
   { id: 'free', title: 'Без связей' },
   { id: 'remind', title: 'С напоминанием' },
   { id: 'fired', title: 'Напомнить сейчас' },
+  { id: 'comments', title: 'Комментарии' }, // written in a task or a chat
 ];
 
 // The list «Заметки»: newest first; «С напоминанием» — the nearest time first; every chosen tag must be on the note.
@@ -83,10 +93,14 @@ export function filterNotes(views, { filter = 'all', tags = [], facet = null, qu
   const tagged = liveNotes(views).filter((view) => tags.every((tag) => view.tags.includes(tag)))
     .filter((view) => !facet || [].concat(noteLinks(view, { keys, tasksById })[facet.field] ?? []).includes(facet.id))
     .filter((view) => words.every((word) => String(view.text ?? '').toLowerCase().replaceAll('ё', 'е').includes(word)));
-  if (filter === 'free') return tagged.filter((view) => !isLinked(noteLinks(view, { keys, tasksById })));
+  const comment = (view) => isComment(view, { keys, tasksById });
+  if (filter === 'comments') return tagged.filter(comment);
   if (filter === 'remind') return tagged.filter((view) => view.remind).sort((a, b) => Date.parse(a.remind.until) - Date.parse(b.remind.until));
   if (filter === 'fired') return firedNotes(tagged, now);
-  return tagged;
+  // A task, a person or a firm chosen on the left shows its comments too: that is where they are looked for.
+  const notes = facet ? tagged : tagged.filter((view) => !comment(view));
+  if (filter === 'free') return notes.filter((view) => !isLinked(noteLinks(view, { keys, tasksById })));
+  return notes;
 }
 
 // «Заметки N» in a chat or a task card: 'all' · 'only' · 'none'.
@@ -115,7 +129,7 @@ export async function noteEntries(draft, view = null, before = draftOf(view), { 
   let id = view?.id;
   if (!view) {
     if (!text) throw new Error('Напишите текст заметки');
-    const entry = await makeEntry({ kind: 'text', text, tags: draft.tags, continuation: draft.chat?.last ? { target: draft.chat.last, on: true } : undefined });
+    const entry = await makeEntry({ kind: 'text', text, tags: draft.tags, continuation: draft.chat?.last ? { target: draft.chat.last, on: true } : undefined, writtenIn: comment ? 'task' : 'note' });
     entries.push(entry);
     id = entry.event.id;
   } else {

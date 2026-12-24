@@ -294,6 +294,7 @@ export function setupDetails({ feed, composer, notify, doneCards, config, quick,
   function topicLast(id) {
     const views = feed.taskViews(id);
     const notes = new Set(commentViews(views));
+    if (cardTalk.chatNote()) return cardTalk.noteTarget();
     return (cardTalk.commenting() ? [...notes] : views.filter((view) => !notes.has(view))).at(-1) ?? null;
   }
 
@@ -312,7 +313,7 @@ export function setupDetails({ feed, composer, notify, doneCards, config, quick,
     else if (!history.state?.task) history.pushState({ task: true }, '');
     if (!isWide() && current) hide();
     if (isWide()) current = null; // the panel shows the task's card
-    composer.enterTopic({ task: id, last: () => topicLast(id) }, 'Сообщение в задачу');
+    composer.enterTopic({ task: id, last: () => topicLast(id), chatNote: () => cardTalk.chatNote() }, 'Сообщение в задачу');
     onRender();
     drawTask();
     draw();

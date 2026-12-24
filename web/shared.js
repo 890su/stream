@@ -1,5 +1,5 @@
 // Builders of journal entries on the device: messages, shares, owner corrections, task changes.
-export async function makeEntry({ kind = 'text', text = '', url, files = [], source = 'app', duration, tags = [], replyTo, tagging, continuation, outbound, richText }) {
+export async function makeEntry({ kind = 'text', text = '', url, files = [], source = 'app', duration, tags = [], replyTo, tagging, continuation, outbound, richText, writtenIn }) {
   const media = [];
   const storedFiles = [];
   for (const blob of files) {
@@ -12,7 +12,7 @@ export async function makeEntry({ kind = 'text', text = '', url, files = [], sou
     event: {
       id: crypto.randomUUID(), schema_version: 1, source, author: 'me', ts: new Date().toISOString(), kind,
       ...(replyTo ? { reply_to: replyTo } : {}),
-      payload: { ...(text ? { text } : {}), ...(url ? { url } : {}), ...(media.length ? { media } : {}), ...(tags.length ? { tags } : {}), ...(tagging || continuation || outbound || richText ? { data: { ...(richText ? { rich_text: richText } : {}), ...(tagging ? { tagging } : {}), ...(continuation ? { continuation } : {}), ...(outbound ? { outbound } : {}) } } : {}) },
+      payload: { ...(text ? { text } : {}), ...(url ? { url } : {}), ...(media.length ? { media } : {}), ...(tags.length ? { tags } : {}), ...(tagging || continuation || outbound || richText || writtenIn ? { data: { ...(writtenIn ? { written_in: writtenIn } : {}), ...(richText ? { rich_text: richText } : {}), ...(tagging ? { tagging } : {}), ...(continuation ? { continuation } : {}), ...(outbound ? { outbound } : {}) } } : {}) },
     },
     files: storedFiles,
   };

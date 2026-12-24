@@ -63,7 +63,9 @@ export function partyChat(party, taskViews, conversations, override = null) {
 // comments — the «Комментарии» tile; channel { party, key }. An old `scope` action leaves the chat as it is.
 export const NO_CHAT = 'нет чата для ответа';
 export function talkNext(state, action) {
-  const next = { ...state, scope: 'chat', chosen: state.chosen ?? [], channels: state.channels ?? {}, notice: null };
+  const next = { ...state, scope: 'chat', chosen: state.chosen ?? [], channels: state.channels ?? {}, notice: null, off: false };
+  // The chosen tile tapped again (owner, 2026-12-24, as in a chat): its chat stays in view, the input writes a note into it.
+  if (action.type === 'off') return state.party ? { ...next, chosen: [], off: true } : next;
   if (action.type === 'tap' || action.type === 'swipe') return { ...next, party: action.party, chosen: [action.party] };
   if (action.type === 'only') {
     const { party, channel } = action;
@@ -90,7 +92,8 @@ export function talkResolve(state, { parties, reachable, fallback = null }) {
   const first = candidates.find((party) => reachable(party)) ?? candidates[0] ?? null;
   const party = state?.party === null && state?.chosen !== undefined ? null
     : state?.party && parties.includes(state.party) ? state.party : first;
-  return { swiped: false, order: [], ...state, scope: 'chat', chosen: party ? [party] : [], party, channels: state?.channels ?? {}, notice: null };
+  const off = Boolean(state?.off && party && party === state.party);
+  return { swiped: false, order: [], ...state, scope: 'chat', chosen: party && !off ? [party] : [], party, off, channels: state?.channels ?? {}, notice: null };
 }
 
 // The chat a message from the card goes to for one person: theirs (partyChat, with the tile's channel), a group in the

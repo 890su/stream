@@ -61,7 +61,7 @@ import { setupViewTitle, backTarget, toHome } from './viewswitch.js';
 import { googleNotice } from './googlebox.js';
 import { isWide } from './layout.js';
 import { setDragEdge } from './taskdrag.js';
-import { setupSwipeZones } from './swipezones.js';
+import { setupSwipeZones, setRightEdge } from './swipezones.js';
 import { setupMagic } from './magic.js';
 import { topicOf } from './topic.js';
 import { visibleTasks } from './filters.js';
@@ -191,8 +191,28 @@ const $ = (selector) => document.querySelector(selector);
 const notice = $('#notice');
 let noticeTimer;
 
+// «Вернуть» alone (owner, 2026-12-24): no words, a round button whose ring runs out in three seconds.
+const UNDO_MS = 3000;
+const UNDO_LABELS = new Set(['Вернуть', 'Отменить']);
+const undoButton = $('#undo-float');
+let undoTimer;
+function offerUndo(message, action) {
+  conceal(notice);
+  undoButton.setAttribute('aria-label', `${action.label}: ${message}`);
+  undoButton.onclick = () => { clearTimeout(undoTimer); conceal(undoButton); action.run(); };
+  undoButton.classList.remove('counting');
+  overWindows(undoButton);
+  reveal(undoButton);
+  void undoButton.offsetWidth; // the ring starts over
+  undoButton.classList.add('counting');
+  clearTimeout(undoTimer);
+  undoTimer = setTimeout(() => conceal(undoButton), UNDO_MS);
+}
+
 // A short message at the bottom; `action` adds one button, e.g. undo.
 function notify(message, action) {
+  const only = [action ?? []].flat();
+  if (only.length === 1 && UNDO_LABELS.has(only[0].label)) { offerUndo(message, only[0]); return; }
   notice.querySelector('#notice-text').textContent = message;
   // `action` — one, or two: what to do about it and «Вернуть».
   const actions = [action ?? []].flat();
@@ -456,7 +476,7 @@ async function main() {
       const fields = result.fields;
       fields.tags_add = [...new Set([...(fields.tags_add ?? []), ...draft.tags])];
       if (draft.files.length || draft.richText) {
-        const entry = await makeEntry({ kind: draft.files.length ? 'file' : 'text', text: draft.text, files: draft.files, tags: draft.tags, richText: draft.richText });
+        const entry = await makeEntry({ kind: draft.files.length ? 'file' : 'text', text: draft.text, files: draft.files, tags: draft.tags, richText: draft.richText, writtenIn: 'task' });
         await composer.queue(entry); fields.add = [entry.event.id];
       }
       const id = crypto.randomUUID();
@@ -651,6 +671,7 @@ async function main() {
     } });
   // Screen swipes (25 / 50 / 25): the left panel from the left, the right one from the right (one tab: no views to
   // swipe between since the view switch is gone).
+  setRightEdge(() => !['home', 'conversations'].includes(feed.mode()) || Boolean(details?.taskOpen?.())); // not in the chats
   setupSwipeZones({ isWide, notify, drawer, details,
     tabs: { index: () => 0, count: () => 1, go: async () => {} },
     openRight: () => details.reopen() }); // what belongs to the centre, or the card open there

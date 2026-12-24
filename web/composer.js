@@ -65,7 +65,8 @@ export function setupComposer(config, { prepare = (entry) => entry, commentTo = 
   const inTask = () => topic?.task ?? chosenTask()?.id ?? null;
   async function sent(entry, continued) {
     await link.sent(entry);
-    const ids = idsForTask([entry].flat().map((item) => item.event.id), continued);
+    const all = [entry].flat().map((item) => item.event.id);
+    const ids = topic?.chatNote?.() ? all : idsForTask(all, continued); // a note into the chat shown in a task belongs to both
     if (inTask() && ids.length) await queue(makeTaskChange(inTask(), { op: 'update', add: ids }));
   }
   // A note that went nowhere — not into a chat, a task or a reply (CONCEPT.md §2.13).
@@ -274,7 +275,9 @@ export function setupComposer(config, { prepare = (entry) => entry, commentTo = 
     const kind = !attached.length ? 'text' : attached.every((file) => file.type.startsWith('image/')) ? 'photo' : 'file';
     try {
       const continued = comment ? undefined : continuation();
-      const made = await makeEntry({ kind, text: message, files: attached, tags: [...new Set([...tagRow.active(), ...contextTags()])], tagging: tagRow.tagging(), continuation: continued,
+      // Where it was written (notes.js isComment): a chat it continues or answers, a task, else «Заметки».
+      const writtenIn = topic?.chatNote?.() || (!inTask() && (continued || mode?.type === 'reply')) ? 'chat' : inTask() ? 'task' : 'note';
+      const made = await makeEntry({ kind, text: message, files: attached, writtenIn, tags: [...new Set([...tagRow.active(), ...contextTags()])], tagging: tagRow.tagging(), continuation: continued,
         replyTo: mode?.type === 'reply' ? mode.view.id : undefined, richText: rich.document() });
       const entry = comment ? asComment(made, comment) : made;
       await queue(entry);
@@ -298,7 +301,8 @@ export function setupComposer(config, { prepare = (entry) => entry, commentTo = 
       const replyTo = mode?.type === 'reply' ? mode.view.id : undefined;
       const comment = inTask() && !outgoingChats(recipients.selected(), many).length && commentTo(inTask()) ? inTask() : null;
       const continued = comment ? undefined : continuation();
-      const made = await makeEntry({ kind: 'voice', files: [recording.blob], duration: recording.duration, tags: tagRow.active(), tagging: tagRow.tagging(), continuation: continued, replyTo });
+      const writtenIn = topic?.chatNote?.() || (!inTask() && (continued || replyTo)) ? 'chat' : inTask() ? 'task' : 'note';
+      const made = await makeEntry({ kind: 'voice', files: [recording.blob], duration: recording.duration, writtenIn, tags: tagRow.active(), tagging: tagRow.tagging(), continuation: continued, replyTo });
       const entry = comment ? asComment(made, comment) : made;
       await queue(entry);
       pendingVoice = undefined;

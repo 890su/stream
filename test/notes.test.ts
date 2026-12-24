@@ -133,6 +133,20 @@ test('«Без связей» and the tag filter', () => {
   assert.deepEqual(filterNotes(state.views, { tags: ['идея'] }).map((view: any) => view.id), [free.id]);
 });
 
+test('«Заметки» shows notes, «Комментарии» what was written in a task or a chat', async () => {
+  const incoming = tg('2026-12-03T09:00:00', 'a');
+  const inChat = onChat('2026-12-03T09:05:00', 'в чате', incoming.id);
+  const own = note('2026-12-03T09:06:00', 'своя');
+  const inTask = note('2026-12-03T09:07:00', 'в задаче', { payload: { text: 'в задаче', data: { written_in: 'task' } } });
+  const linkedNote = note('2026-12-03T09:08:00', 'своя со связью', { payload: { text: 'своя со связью', data: { written_in: 'note', continuation: { target: incoming.id, on: true } } } });
+  const state = fold([incoming, inChat, own, inTask, linkedNote]);
+  const ids = (filter?: string) => filterNotes(state.views, { filter, keys: state.keys, tasksById: state.tasksById }).map((view: any) => view.id);
+  assert.deepEqual(ids(), [linkedNote.id, own.id], 'an older note continuing a chat is a comment; a marked note stays a note');
+  assert.deepEqual(ids('comments'), [inTask.id, inChat.id]);
+  const written = await noteEntries({ text: 'x', tags: [], chat: null, tasks: ['t1'], people: [], counterparties: [], remind: null }, null, undefined, { comment: true });
+  assert.equal(written[0].event.payload.data.written_in, 'task');
+});
+
 test('noteEntries: a new note first, then what points at it; an unchanged note writes nothing', async () => {
   const entries = await noteEntries({ text: ' взять ключи ', tags: ['дом'], chat: { key: 'tg:7', last: 'm1' }, tasks: ['t1'], people: ['p1'], counterparties: [], remind: '2026-12-04T09:00:00.000Z' });
   assert.deepEqual(entries.map((entry: any) => entry.event.kind === 'correction' ? entry.event.payload.data.op : entry.event.kind), ['text', 'refs', 'task_change', 'remind']);

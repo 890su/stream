@@ -731,3 +731,17 @@ body.task-editing .bottom-nav, body.task-editing .composer-area { display: none 
 .task-screen-head > #task-screen-heading .card-title-row { align-items: center; }
 .task-screen-head > #task-screen-heading .card-done { margin-top: 0; }
 .task-screen-head > #task-screen-heading .details-title { padding-top: 0; }
+
+/* The unfolded line of a task's interlocutors (owner, 2026-12-24): the tiles fill the field side by side, not a row each;
+   a tile not chosen has × at its right (out of the task, with «Вернуть»). */
+.task-people-bottom.open .card-people.strip .people-cloud-inner { flex-direction: row; flex-wrap: wrap; align-items: center; }
+.task-people-bottom.open { flex-wrap: nowrap; align-items: flex-start; }
+.task-people-bottom.open > .task-external-people { order: 0; flex: 1 1 auto; }
+.task-people-bottom.open > .people-more { margin-left: 0; }
+.task-people-bottom.open .people-row { flex-wrap: wrap; gap: 6px; align-items: center; }
+.task-people-bottom.open .people-cloud, .task-people-bottom.open .card-people.strip .people-cloud-inner { display: contents; }
+.task-people-bottom.open .person-tile:not(.feed-tile) { display: inline-flex; width: auto; max-width: 100%; }
+.task-people-bottom.open .person-tile-body { flex: 0 1 auto; }
+.task-people-bottom.open .person-tile-channel { margin-left: 0; }
+.task-people .person-tile-remove { width: 30px; height: 36px; margin-left: -6px; font-size: 18px; line-height: 1; }
+.task-people .person-tile:has(.person-tile-remove) .person-tile-channel { margin-right: 0; }

@@ -10,10 +10,15 @@ export const TRIGGER_PX = 60;
 export const BOARD_EDGE = 0.15;
 const START_PX = 12;
 
+// Whether the right column moves between screens. In the chats it does not (owner, 2026-12-24: a swipe from right
+// to left there opened the right panel and kept a chat row from being swiped): it is the middle there.
+let rightEdge = () => true;
+export const setRightEdge = (on) => { rightEdge = on; };
+
 // Which column a point is in.
-export function zoneOf(x, width) {
+export function zoneOf(x, width, right = rightEdge()) {
   if (x < width * EDGE) return 'left';
-  if (x > width * (1 - EDGE)) return 'right';
+  if (right && x > width * (1 - EDGE)) return 'right';
   return 'middle';
 }
 
@@ -118,7 +123,7 @@ export function setupSwipeZones(deps) {
       return;
     }
     const action = swipeAction({ surface: 'main', zone: gesture.zone, dir, tab: deps.tabs.index(), tabs: deps.tabs.count() });
-    if (action === 'right') { if (!deps.openRight()) deps.notify?.('Справа пока пусто: откройте задачу или чат'); }
+    if (action === 'right') { if (rightEdge() && !deps.openRight()) deps.notify?.('Справа пока пусто: откройте задачу или чат'); }
     else if (action === 'drawer') deps.drawer.open();
     else if (action?.tab !== undefined) deps.tabs.go(action.tab, dir);
   };

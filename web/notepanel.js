@@ -49,7 +49,7 @@ export function notePanelNodes({ views, context, groups, state, expanded, pageSi
     if (id === 'fired' && !count) continue;
     const plain = state.filter === 'all' && !state.tags.length && !state.facet && !state.query;
     const on = id === 'all' ? plain : state.filter === id;
-    list.append(row(title, id === 'all' ? liveNotes(views).length : count, on,
+    list.append(row(title, count, on,
       () => onPick(id === 'all' ? 'all' : { filter: id })));
   }
   if (state.tags.length || state.facet || state.query) {

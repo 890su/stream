@@ -75,6 +75,9 @@ export function setupCardTalk({ composer, notify, conversations, taskId, redraw,
       before = null;
     },
     commenting: () => Boolean(drawn?.comments),
+    // The chosen tile switched off: the input writes a note into the shown chat, linked to the task too (taskdetails.js).
+    chatNote: () => Boolean(state?.off && drawn?.conversation),
+    noteTarget: () => (state?.off ? drawn?.conversation?.views?.filter((view) => !view.deleted).at(-1) ?? null : null),
     // After a draw: the state as drawn, the composer's recipients and hint, the read mark of a whole conversation.
     apply(result) {
       drawn = result;
@@ -98,6 +101,7 @@ export function setupCardTalk({ composer, notify, conversations, taskId, redraw,
     feed() { if (!state) return; act({ type: 'comments' }); swipedTo = null; onComments(); },
     open(party) {
       if (!state) return;
+      if (party === state.party && !state.off && drawn?.chatOf(party)) { act({ type: 'off' }); redraw(); return; }
       if (!drawn?.chatOf(party)) { notify('С ним нет чата для ответа — сообщение станет комментарием'); }
       act({ type: 'swipe', party });
       state.swiped = false;

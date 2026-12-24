@@ -128,8 +128,8 @@ function button(className, text, onClick, label) {
 }
 // A tile: the role icons (a button, the roles' names its tooltip) or a glyph, the name (a button), the channel a message
 // goes through (the card, 2026-11-25: in place of 📣). Taking out is in the roles' menu (owner, 2026-12-19: × beside a
-// name was hit by chance and had no «Вернуть»).
-function tile({ icon, roles = [], iconLabel, onIcon, name, nameLabel, onName, off = false, selected = false, selectable = false, channel = null }) {
+// name was hit by chance and had no «Вернуть»); the task's line of interlocutors has × again on a tile not chosen, with «Вернуть».
+function tile({ icon, roles = [], iconLabel, onIcon, name, nameLabel, onName, off = false, selected = false, selectable = false, channel = null, onRemove = null }) {
   const node = element('span', `person-tile${off ? ' off' : ''}${selected ? ' selected' : ''}`);
   const glyph = button(`person-tile-icon${roles.length > 1 ? ' several' : ''}`, '', onIcon, iconLabel);
   if (icon) glyph.textContent = icon; else glyph.innerHTML = roleIcons(roles).map((role) => svg(ROLE_ICONS[role])).join('');
@@ -145,6 +145,8 @@ function tile({ icon, roles = [], iconLabel, onIcon, name, nameLabel, onName, of
     if (typeof channel === 'string') node.append(element('span', 'person-tile-channel', channel));
     else { const mark = element('span', 'person-tile-channel'); mark.append(channel); node.append(mark); }
   }
+  // × at the right of a tile not chosen (the task's line of interlocutors, owner 2026-12-24 — now with «Вернуть»).
+  if (onRemove && !selected) node.append(button('person-tile-remove', '×', onRemove, `Убрать из задачи: ${name}`));
   return node;
 }
 
@@ -262,7 +264,8 @@ export function participantsBlock(task, ctx) {
     const node = tile({ roles, name, off: muted, selected, selectable: Boolean(ctx.select), channel: ctx.select?.channelOf?.(party) ?? null,
       iconLabel: `${label} — изменить`, onIcon: () => (openMenu === key ? show(null) : show(key, rolesMenu(party, roles))),
       nameLabel: ctx.select ? `${Object.hasOwn(PARTY_LABELS, party) ? 'Лента' : 'Чат'}: ${name}` : muted ? `${name}: отключён, включить` : `${name}: включён, отключить`,
-      onName: ctx.select ? () => { show(null); ctx.select.onSelect(party); } : () => save({ op: 'update', muted: toggleMuted(task, party) }) });
+      onName: ctx.select ? () => { show(null); ctx.select.onSelect(party); } : () => save({ op: 'update', muted: toggleMuted(task, party) }),
+      onRemove: ctx.select?.onRemove && party !== 'me' && !Object.hasOwn(PARTY_LABELS, party) ? () => { show(null); ctx.select.onRemove(party); } : null });
     if (ctx.select) node.dataset.party = party;
     if (ctx.select?.onHold) holdable(node.querySelector('.person-tile-body'), () => ctx.select.onHold(party));
     inner.append(node);

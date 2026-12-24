@@ -134,10 +134,22 @@ svg .fill, svg circle:only-child { fill: currentColor; stroke: none; }
 
 /* Toast */
 .toast {
-  position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(76px + env(safe-area-inset-bottom)); z-index: 5;
+  position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(76px + env(safe-area-inset-bottom)); z-index: 24; /* over a task's screen and the panels */
   width: max-content; max-width: min(92vw, 460px); margin: 0; padding: 10px 14px; border-radius: 10px; background: rgba(28, 27, 24, .94);
   color: #fff; font-size: var(--fs-md); line-height: 1.4; box-shadow: 0 4px 16px rgba(0, 0, 0, .25);
 }
+
+/* «Вернуть»: a round button at the right, the ring runs out in three seconds (UNDO_MS in app.js). It shares the toast's height. */
+.toast.undo-float { z-index: 24; left: auto; right: 16px; transform: none; width: 52px; height: 52px; padding: 0; border: 0; border-radius: 50%; display: grid; place-items: center; cursor: pointer; }
+.toast.undo-float[hidden] { display: none; }
+.undo-float > svg { grid-area: 1 / 1; }
+.undo-ring { width: 52px; height: 52px; transform: rotate(-90deg); }
+.undo-ring circle { fill: none; stroke-width: 3; }
+.undo-track { stroke: rgba(255, 255, 255, .18); }
+.undo-left { stroke: #fff; stroke-dasharray: 100; stroke-dashoffset: 0; stroke-linecap: round; }
+.undo-float.counting .undo-left { animation: undo-run-out 3s linear forwards; }
+@keyframes undo-run-out { to { stroke-dashoffset: 100; } }
+.undo-icon { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 
 /* Composer */
 .composer-area { flex: none; background: var(--bar); border-top: 1px solid var(--line); position: relative; z-index: 2; padding-bottom: env(safe-area-inset-bottom); }

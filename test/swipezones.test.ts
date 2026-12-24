@@ -11,6 +11,7 @@ test('the screen is split 25 / 50 / 25', () => {
   assert.equal(zoneOf(100, 400), 'middle');
   assert.equal(zoneOf(300, 400), 'middle');
   assert.equal(zoneOf(301, 400), 'right');
+  assert.equal(zoneOf(301, 400, false), 'middle', 'in the chats the right column is the middle');
 });
 
 test('an object takes the swipe only in the middle; edges and the background move between screens', () => {

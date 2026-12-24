@@ -934,6 +934,12 @@ A quick-create control opens a new note. Pinning and background colours belong t
 (`note_style` corrections, no edits to the source message). Pinned cards precede the rest except in reminder
 views, which keep their time order. Notes inside a conversation or task remain comments.
 
+**Notes and comments apart (owner, 2026-12-24).** «Заметки» shows by default only what was written as a note — in «Заметки»
+or with nowhere else to go. What was written in a task or in a chat is a comment: a filter «Комментарии» on the left
+shows them, and a task, person or firm chosen on the left shows its comments with its notes. A new record says where it
+was written (`written_in`: note, task, chat); an older one is a comment when it continues a chat, answers a message or
+belongs to a task.
+
 **Notebook navigation (owner, 2026-12-03).** «Заметки» replaces the standalone «Контакты» navigation button.
 Its left panel contains note filters: «Все», «Без связей», «С напоминанием», due reminders when present,
 then collapsible facets for tags, linked contacts, organizations and tasks. A text search narrows notes.
@@ -1324,6 +1330,11 @@ last of them taken off — the task is mine again.
 **The input of the tasks (owner, 2026-12-24)** is «+», the words, then the microphone or «Отправить»; files and the AI are behind «+». A task chosen — open, or
 beside its list on a wide screen — takes the words like the field of a row's window: a subtask (Enter), work done, a note. No task chosen — a new task in the open
 list («Жду» — waiting, «Запланировано» — its first day, the day after tomorrow). On «Переписка» the words go to the person.
+**«Переписка» like a chat (owner, 2026-12-24).** A tap on the chosen tile switches it off: the chat stays in view and the input
+writes a note into it — in that chat's feed and in the task's «Ход работы» both. Unfolded, the tiles fill the field side by side;
+a tile not chosen has × at its right: out of the task, with «Вернуть».
+**«Вернуть» (owner, 2026-12-24)** is a round button with the undo icon and a ring that runs out in three seconds — no words.
+Messages without undo keep their words.
 **The actions of a row (2026-12-24):** on a computer a right click opens them beside the row — under it, above it near the bottom of the screen; on a
 phone a long press keeps the sheet at the bottom. «Удалить» is the last of «Ещё»: to the bin, with «Вернуть»; a task given to me has none.
 Over the actions stands a field: while it is empty the actions are there, with words — three icons: a subtask (Enter), work done, a note. Work and a

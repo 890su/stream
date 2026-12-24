@@ -5,7 +5,7 @@ import { subtasksBlock } from './subtasks.js';
 import { stageBar } from './stagebar.js';
 import { personOf } from './contacts.js';
 import { contactLinks } from './taskcard.js';
-import { taskParties, participantsBlock } from './participants.js';
+import { taskParties, participantsBlock, removeParticipant, toggleMuted } from './participants.js';
 import { partyName, PARTY_LABELS } from './parties.js';
 import { STATUSES, isOpen } from './taskfold.js';
 import { cardTabs, boltButton } from './cardparts.js';
@@ -99,15 +99,18 @@ export const namer = (directory, conversations, views) => (party) => directory?.
 // opens their whole chat and the input answers them. Each tile with a chat shows its channel; a long press on
 // one with several chats chooses the channel; the icon edits roles, «+» adds one. The chosen goes leftmost — after a
 // swipe only once the owner types (cardpick.js).
-function peopleStrip(task, { directory, conversations, views, save, onAdd, onOpenChat = () => {}, onChannel = () => false, talk }, order, state, chatFor) {
+function peopleStrip(task, { directory, conversations, views, save, onAdd, onOpenChat = () => {}, onChannel = () => false, talk, act }, order, state, chatFor) {
   const node = element('div', `task-people task-people-bottom${stripOpen ? ' open' : ''}`);
-  const chosen = [state.party].filter(Boolean);
+  const chosen = state.off ? [] : [state.party].filter(Boolean);
   const front = frontOrder(order, state.party, !talk?.swiped);
   const channelOf = (party) => { const chat = chatFor(party); return chat ? channelBadge(accountInfo(chat.account), undefined, 14) : null; };
   const external = participantsBlock(task, { strip: true, views, nameOf: namer(directory, conversations, views), people: directory?.people ?? [],
     save, savePerson: directory?.savePerson, onAdd, menuGroup: 'chat', emptyLabel: 'Нет собеседников — «Связать», чтобы добавить',
     // A tap opens that person's chat; a long press chooses its channel.
-    select: { order: front, selected: chosen, onSelect: onOpenChat, onHold: onChannel, channelOf } });
+    select: { order: front, selected: chosen, onSelect: onOpenChat, onHold: onChannel, channelOf,
+      // × on a tile not chosen (owner, 2026-12-24): out of the task, with «Вернуть».
+      onRemove: act ? (party) => act(task, { roles: removeParticipant(task.roles, party), ...((task.muted ?? []).includes(party) ? { muted: toggleMuted(task, party) } : {}) },
+        `Убран из задачи: ${namer(directory, conversations, views)(party)}`) : null } });
   external.classList.add('task-external-people');
   node.append(external);
   // More people than fit: ⌄ with their count unfolds the whole list (owner, 2026-12-01).
@@ -294,10 +297,10 @@ export function taskDetails(original, ctx) {
 
   // Where «Отправить» sends: the chat of the person shown, else a comment of the task (CONCEPT.md §2.14 «Процесс»).
   const conversation = selected ? partyConversation(selected, conversations) : null;
-  const chats = selected ? [chatFor(selected)].filter(Boolean) : [];
-  const hint = selected ? recipientHint(selected, chats[0] ? conversation : null, nameOf(selected), chats[0] ?? null)
+  const chats = selected && !state.off ? [chatFor(selected)].filter(Boolean) : [];
+  const hint = selected && state.off ? `Заметка в чате · ${nameOf(selected)}` : selected ? recipientHint(selected, chats[0] ? conversation : null, nameOf(selected), chats[0] ?? null)
     : isOpen(task) ? writeHint(task) : commentsShared(task) ? `Комментарий — увидит ${watchersOf(task).join(', ')}` : 'Заметка';
-  const drawnTalk = selected ? { ...state, party: selected, chosen: [selected] } : state;
+  const drawnTalk = selected ? { ...state, party: selected, chosen: state.off ? [] : [selected] } : state;
   return { node: box, headline: paged ? null : titleRow, tab: open, order, talk: drawnTalk, hint, chats, chatOf: chatFor, comments: !selected, conversation,
     parties: groups.external.filter((party) => !muted.includes(party)), name: nameOf };
 }

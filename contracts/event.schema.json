@@ -153,6 +153,10 @@
         "data": {
           "type": "object",
           "properties": {
+            "written_in": {
+              "description": "Where a record of mine was written (owner, 2026-12-24): «Заметки» (note), a task or a chat (a comment). «Заметки» shows notes; comments behind their filter.",
+              "enum": ["note", "task", "chat"]
+            },
             "note_style": {
               "description": "Partial notebook appearance change on a note_style correction. Palette ids are in registry/capture.json.",
               "type": "object",
