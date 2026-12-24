@@ -2,9 +2,9 @@
  * after screens.css. */
 :root { --note-bg: #fbf1c4; --note-line: #ecdb8f; --note-meta: #75601a; }
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) { --note-bg: #332d18; --note-line: #54481f; --note-meta: #d8c279; }
+  :root:not([data-theme="light"]) { --note-bg: #3b342c; --note-line: #5b4d3b; --note-meta: #dcc196; }
 }
-:root[data-theme="dark"] { --note-bg: #332d18; --note-line: #54481f; --note-meta: #d8c279; }
+:root[data-theme="dark"] { --note-bg: #3b342c; --note-line: #5b4d3b; --note-meta: #dcc196; }
 
 .bubble.note { background: var(--note-bg); color: var(--bubble-text); }
 .bubble.note:not(.selected, .picked) { box-shadow: 0 0 0 1px var(--note-line); }

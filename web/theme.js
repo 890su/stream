@@ -3,7 +3,7 @@
 // sits in localStorage and is set on <html data-theme>. The CSS (styles.css) reads it; settings.js draws the choice.
 (function () {
   var KEY = 'stream.theme';
-  var COLORS = { light: '#fbfaf8', dark: '#1a1a18' };
+  var COLORS = { light: '#fbfaf8', dark: '#272a2f' };
   function read() { try { var v = localStorage.getItem(KEY); return v === 'light' || v === 'dark' ? v : 'auto'; } catch (e) { return 'auto'; } }
   function apply(mode) {
     var root = document.documentElement;
