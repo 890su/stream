@@ -1330,6 +1330,14 @@ last of them taken off — the task is mine again.
 **The input of the tasks (owner, 2026-12-24)** is «+», the words, then the microphone or «Отправить»; files and the AI are behind «+». A task chosen — open, or
 beside its list on a wide screen — takes the words like the field of a row's window: a subtask (Enter), work done, a note. No task chosen — a new task in the open
 list («Жду» — waiting, «Запланировано» — its first day, the day after tomorrow). On «Переписка» the words go to the person.
+**A task's view on a computer (owner, 2026-12-24, `docs/plans/2026-12-24-desktop-task-tabs-prototype`).** Under the title and the description —
+three icon tabs: «Подробности» (stages, fields, subtasks), «Чаты» (the chat with the newest message at once, the people's tiles over the
+input; a tap on another tile — their chat, on the shown one — off: the words become a note in that chat and in the task), «Ход работы».
+Each has its own input at the bottom; the centre's input stays for the list (a new task). Opening goes deeper in the same panel and never
+changes the centre: a tile's icon — the person's card (a number nobody named — the card of their chat), a task there — that task, a subtask
+— itself. ← in the head, Alt+← and the mouse's «back» button go back one step, the line of steps under the head — straight to one; × closes
+it all. A choice on the left, in the list or in a chat starts over. ⤢ shows the same view in the centre (the main input hides), ⤡ — back
+into the panel. Icons without words wherever they stay clear (owner, same day). The «Задачи» app has no «Чаты».
 **A task beside the list on a computer (owner, 2026-12-24, `docs/plans/2026-12-24-desktop-task-prototype`).** The right panel's head is
 «Задача», ⚡, ⋯ and ×; under it ☐ and the title in one line — a tap shows the whole title in a field up to four lines high (Enter saves,
 Escape leaves it) — and the description in small words: details that are not subtasks. An empty one shows where it is written.

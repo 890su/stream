@@ -500,3 +500,30 @@ button.day-plan-event { text-align: left; width: 100%; }
 .task-note-head .task-note-form textarea { min-height: 64px; font-size: var(--fs-sm); }
 #task-screen .task-note-head { margin: -20px 0 0 38px; } /* right under the title of the screen's head, its words under the title's */
 #task-screen .task-screen-head:has(+ .task-screen-body .task-note-head) { border-bottom: 0; }
+
+/* A task's view on a computer (owner, 2026-12-24, docs/plans/2026-12-24-desktop-task-tabs-prototype): «Подробности · Чаты · Ход работы» as
+   icons, the input of its own at the bottom, ← and the way back in the head; the same view unfolds in the centre (⤢). */
+.side-tabs { display: flex; gap: 4px; margin: 6px 0 0; padding: 0 4px; border-bottom: 1px solid var(--line); }
+.side-tab { position: relative; display: inline-flex; align-items: center; gap: 4px; min-height: 40px; padding: 0 14px; color: var(--muted); border-bottom: 2px solid transparent; margin-bottom: -1px; }
+.side-tab .ui-icon { width: 20px; height: 20px; }
+.side-tab:hover { color: var(--bar-text); }
+.side-tab[aria-selected="true"] { color: var(--bar-text); border-bottom-color: var(--accent-strong); }
+.side-tab-count { font-size: var(--fs-xs); font-weight: 600; }
+.side-tabbed { display: flex; flex-direction: column; min-height: 100%; }
+.side-tabbed > .side-pane { flex: 1; padding-top: 12px; }
+.side-tabbed > .side-pane.tab-chats { display: flex; flex-direction: column; justify-content: flex-end; }
+.side-tabbed > .side-input { position: sticky; bottom: -12px; z-index: 2; margin: 8px -8px -12px; padding: 8px 8px 12px; background: var(--panel); border-top: 1px solid var(--line); }
+.side-input:not(.task-write) { display: flex; align-items: flex-end; gap: 6px; }
+.side-tabbed .task-people-bottom { position: static; margin: 10px 0 0; padding: 0; background: none; } /* over the input, which keeps the bottom */
+.side-input-text { flex: 1; min-width: 0; min-height: 40px; max-height: 160px; padding: 9px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--field); color: inherit; font: inherit; resize: none; }
+.side-input-send { flex: none; width: 40px; height: 40px; display: grid; place-items: center; border-radius: 50%; color: var(--link); }
+.side-input-send:hover { background: var(--press); }
+#details > .drawer-head > .details-back { flex: none; width: 36px; height: 36px; min-height: 36px; margin: 0 2px 0 -6px; }
+.details-trail { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; padding: 0 16px 6px; font-size: var(--fs-sm); color: var(--muted); }
+.details-trail-step { color: var(--link); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.details-trail-step:hover { text-decoration: underline; }
+#task-screen .card-narrow { flex: none; transform: rotate(180deg); }
+@media (min-width: 1100px) {
+  body.centre-task .composer-area { display: none; } /* the task in the centre writes with its own input */
+  #task-screen-body > .side-tabbed { max-width: 900px; margin: 0 auto; }
+}

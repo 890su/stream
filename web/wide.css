@@ -30,8 +30,6 @@
 /* A task beside its list (sidetask.js): its row is lit, its people open their chats in the centre. */
 @media (min-width: 1100px) {
   #feed-list .side-open { background: color-mix(in srgb, var(--accent) 12%, transparent); box-shadow: inset 3px 0 0 var(--accent); }
-  .side-people { margin: 16px 0 8px; }
-  .side-people-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
   .side-person:disabled { opacity: 0.55; }
 }
 

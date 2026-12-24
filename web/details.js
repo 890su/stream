@@ -24,7 +24,7 @@ import { openTaskEditor } from './taskeditor.js';
 import { askRepeatMove } from './repeatmove.js';
 import { reminderHint } from './push.js';
 import { partyName } from './parties.js';
-import { bindTalkSwipe, commentViews, messageParties } from './cardtalk.js';
+import { bindTalkSwipe, commentViews, messageParties, partyConversation } from './cardtalk.js';
 import { setupCardTalk } from './cardpick.js';
 import { openingFold } from './cardtabs.js';
 import { setupCardPage } from './cardpagewire.js';
@@ -47,7 +47,12 @@ import { commentEntries } from './taskpanes.js';
 import { taskReports } from './reportsheet.js';
 import { taskMoves } from './taskmoves.js';
 import { createPlanCalendar } from './planevents.js';
-import { sideFits, neighbour, shownTaskIds, markShown, chatKeyOf, bindSideKeys } from './sidetask.js';
+import { sideFits, neighbour, shownTaskIds, markShown, bindSideKeys } from './sidetask.js';
+import { backTo, setupTrailHead, bindBackKeys } from './paneltrail.js';
+import { panelInputs } from './panelinput.js';
+import { sideTab } from './sidetabs.js';
+import { icon as drawIcon } from './icons.js';
+import { personOf } from './contacts.js';
 
 const clock = new Intl.DateTimeFormat('ru', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 const SOURCES = { me: 'мои заметки', phone: 'телефон', system: 'система' };
@@ -61,13 +66,15 @@ function element(tag, className, text) {
 
 // context() → { mode, conversation } of the centre; chat — { quick(), person(), leave() } of the open chat; openNote(opts) —
 // the note opener (notewire.js), which edits in the panel with `host`.
-export function setupDetails({ feed, composer, notify, doneCards, config, quick, onRender = () => {}, openConversation = () => {}, reach = {},
+export function setupDetails({ writer = () => null, feed, composer, notify, doneCards, config, quick, onRender = () => {}, openConversation = () => {}, reach = {},
   context = () => ({ mode: 'home', conversation: null }), chat = {}, openNote = null, works = () => null, orders = null }) {
   const panel = document.querySelector('#details');
   const backdrop = document.querySelector('#details-backdrop');
   const body = document.querySelector('#details-body');
   const heading = document.querySelector('#details-heading');
   let current = null; // a card over the base: { kind: 'message' | 'person' | 'counterparty', id }
+  // The way into the panel of a computer (paneltrail.js): each step deeper keeps { sideId, current } of where it came from.
+  let trail = [];
   let base = null; // the base last drawn (contextpanel.js contextOf)
   let noteId = null; // the note chosen to edit in the panel (a wide screen)
   const closeButton = document.querySelector('#details-close');
@@ -132,7 +139,7 @@ export function setupDetails({ feed, composer, notify, doneCards, config, quick,
   // While a name is typed or a list of choices is open in the panel, a live update waits (holdrender.js).
   // Each box holds its own redraws while something is typed or chosen in it (holdrender.js).
   const holdPanel = holdRender(panel, () => draw());
-  const holdTask = holdRender(screen, () => drawTask());
+  const holdTask = holdRender(screen, () => keepTyping(screen, drawTask));
   const render = () => { holdPanel(); holdTask(); page.redrawSheet(); markShown(taskId ? null : sideId); };
   const redrawTask = () => drawTask();
   // The centre shows the conversation (a wide screen always does): its end stays in view; a page opens at its top.
@@ -187,7 +194,9 @@ export function setupDetails({ feed, composer, notify, doneCards, config, quick,
     const scroll = screenBody.scrollTop;
     const atEnd = screenBody.scrollHeight - scroll - screenBody.clientHeight < 80; // a chat: the newest stays in view
     const draft = document.activeElement?.matches('.checklist-add input') && screenBody.contains(document.activeElement) ? document.activeElement.value : null;
-    const drawn = taskDetails(task, { ...cardCtx(task), part: isWide() ? 'talk' : null });
+    // A computer shows the same view as its right panel (⤢, owner 2026-12-24): tabs and an input of its own, the main input hides.
+    document.body.classList.toggle('centre-task', isWide());
+    const drawn = taskDetails(task, { ...cardCtx(task), ...(isWide() ? { ...sideCtx(task, () => drawTask()), part: 'side' } : { part: null }) });
     cardTalk.apply(drawn); // the composer's recipients and hint; the long press on «Отправить» lists its people
     shownTab = drawn.tab;
     screenBody.replaceChildren(drawn.node);
@@ -219,16 +228,28 @@ export function setupDetails({ feed, composer, notify, doneCards, config, quick,
   }
 
   function finishTask(drawn, { scroll, atEnd, draft }) {
-    taskHeading.replaceChildren(Object.assign(document.createElement('span'), { className: 'visually-hidden', textContent: 'Задача: ' }), drawn.headline);
+    taskHeading.replaceChildren(...[Object.assign(document.createElement('span'), { className: 'visually-hidden', textContent: 'Задача: ' }), drawn.headline].filter(Boolean));
     // ← ⚡ ⋯ stand in a row of their own, ☐ and the title take the whole row under them (owner, 2026-12-24).
     // The icon tabs «Задача · Переписка» stand there too, after ←, as in the mock-up.
-    for (const old of moreButton.parentElement.querySelectorAll(':scope > .card-now, :scope > .card-icon-tabs')) old.remove();
-    const now = drawn.headline?.querySelector(':scope > .card-now');
+    for (const old of moreButton.parentElement.querySelectorAll(':scope > .card-now, :scope > .card-icon-tabs, :scope > .card-narrow')) old.remove();
+    const row = isWide() ? screenBody.querySelector('.card-page-panel .card-title-row') : null;
+    row?.querySelector('.card-page-tools')?.remove(); // the head's own ⋯ stands for it
+    const now = (drawn.headline ?? row)?.querySelector(':scope > .card-now');
     if (now) moreButton.before(now);
+    if (row) {
+      // ⤡ — back into the right panel.
+      const id = taskId;
+      const narrow = Object.assign(document.createElement('button'), { type: 'button', className: 'icon-button card-narrow', title: 'Вернуть в панель' });
+      narrow.setAttribute('aria-label', 'Вернуть в панель');
+      narrow.append(drawIcon('expand', 'ui-icon'));
+      narrow.onclick = () => { closeTask(); openFresh(id); };
+      (now ?? moreButton).before(narrow);
+    }
     const tabs = drawn.headline ? screenBody.querySelector('.task-chat-head > .card-icon-tabs') : null;
     if (tabs) moreButton.parentElement.querySelector('#task-screen-back').after(tabs);
     const written = shownTab === 'page' && Date.now() < toEnd; // the record just written shows
-    screenBody.scrollTop = written || (atEnd && talkShown()) ? screenBody.scrollHeight : scroll; // else only the conversation keeps its end in view
+    const chats = isWide() && sideTab(taskId) === 'chats'; // a computer's «Чаты»: the newest in view
+    screenBody.scrollTop = written || chats || (atEnd && talkShown()) ? screenBody.scrollHeight : scroll; // else only the conversation keeps its end in view
     const input = screenBody.querySelector('.checklist-add input');
     if (input && draft !== null) {
       input.value = draft;
@@ -240,7 +261,7 @@ export function setupDetails({ feed, composer, notify, doneCards, config, quick,
     requestAnimationFrame(() => {
       const end = screenBody.scrollHeight - screenBody.scrollTop - screenBody.clientHeight < 80;
       place();
-      if (written || (end && talkShown())) screenBody.scrollTop = screenBody.scrollHeight;
+      if (written || chats || (end && talkShown())) screenBody.scrollTop = screenBody.scrollHeight;
     });
   }
 
@@ -325,6 +346,7 @@ export function setupDetails({ feed, composer, notify, doneCards, config, quick,
     taskId = null;
     screen.hidden = true;
     screenBody.replaceChildren();
+    document.body.classList.remove('centre-task');
     composer.leaveTopic();
     cardTalk.leave(); // the recipient goes back to what it was before the card; no several chats left chosen
     onRender();
@@ -354,12 +376,23 @@ export function setupDetails({ feed, composer, notify, doneCards, config, quick,
   // Google Calendar events for the plan and the event window (planevents.js).
   const calendar = createPlanCalendar({ notify, redraw: () => { if (!current && base?.kind === 'planner') draw(); } });
 
+  // The input of a task's view keeps the cursor through a redraw (its words are kept by the task: sidetabs.js, quickwrite.js).
+  const keepTyping = (host, redraw) => {
+    const was = document.activeElement?.closest?.('.side-input') && host.contains(document.activeElement);
+    redraw();
+    const field = was ? host.querySelector('.side-input textarea') : null;
+    if (field) { field.focus({ preventScroll: true }); field.setSelectionRange(field.value.length, field.value.length); }
+  };
   function draw() {
+    keepTyping(panel, drawPanel);
+    trailHead.draw(isWide() ? trail.map(stepTitle) : []);
+  }
+  function drawPanel() {
     document.body.classList.toggle('panel-busy', Boolean(taskId || sideId || current)); // a board gives the column back without it (wide.css)
     onRender(); // the view switch counts the open task's conversations
     if (panel.hidden) return;
-    closeButton.hidden = isWide() && !current && !(sideId && !taskId); // a wide column stays; a card over its base goes back, a task beside the list closes
-    closeButton.setAttribute('aria-label', current && isWide() ? 'Назад' : sideId && !taskId && isWide() ? 'Закрыть задачу' : 'Закрыть панель');
+    closeButton.hidden = isWide() && !current && !sideId; // a wide column stays; × closes what was opened in it, the way back too
+    closeButton.setAttribute('aria-label', isWide() && (current || sideId) ? 'Закрыть' : 'Закрыть панель');
     if (!current) { drawBase(); return; }
     base = null; // the base is drawn again, from its top, once the card goes
     clearHeadTools();
@@ -375,6 +408,12 @@ export function setupDetails({ feed, composer, notify, doneCards, config, quick,
       if (!item) { heading.textContent = 'Сохраняется…'; body.replaceChildren(); return; }
       heading.textContent = current.kind === 'person' ? 'Контакт' : 'Контрагент'; // the card's first field names them
       body.replaceChildren(current.kind === 'person' ? personCard(item, cardCtx) : counterpartyCard(item, cardCtx));
+    } else if (current.kind === 'chat') {
+      // A person known only by their chat (a number nobody named yet): the chat's card, one step deeper (owner, 2026-12-24).
+      const conversation = feed.conversations().find((item) => item.key === current.id);
+      if (!conversation) { close(); return; }
+      heading.textContent = 'Контакт';
+      body.replaceChildren(...convContextNodes(conversation, chatCtxOf(true)));
     } else {
       const view = feed.view(current.id);
       if (!view) { close(); return; }
@@ -385,10 +424,17 @@ export function setupDetails({ feed, composer, notify, doneCards, config, quick,
     if (typing) body.querySelector('.checklist-add input')?.focus({ preventScroll: true });
   }
 
+  // What the card of a chat needs (convcontext.js): the open chat's, or one opened deeper in the panel (`deep`).
+  function chatCtxOf(deep = false) {
+    return { people: feed.people(), counterparties: feed.counterparties(), conversations: feed.conversations(), tasks: feed.tasks(),
+      queueConfig: feed.queueConfig(), quick: chat.quick?.(), onPerson: () => chat.person?.(), openCounterparty: deep ? (id) => deeper(() => openCounterparty(id)) : openCounterparty,
+      openTask: deep ? (id) => deeperTask(id) : openTask, openChat: reach.openChat, writeTo: chat.writeTo, notify, onLeave: () => chat.leave?.() };
+  }
+
   // What a person card needs from here (contacts design §6).
   function personCtx(dir) {
     return { ...dir, ...reach, notify, profileLabels: config.contact_profile, retryMs: config.retry_initial_ms, updateProfile: (id, change) => queue(makePersonChange(id, change)), emailMarks: config.email_marks ?? [], conversations: feed.conversations(), tasks: feed.tasks(),
-      views: feed.views(), openNote, onOpenPerson: openPerson, onOpenCounterparty: openCounterparty, onOpenTask: openTask,
+      views: feed.views(), openNote, onOpenPerson: (id) => deeper(() => openPerson(id)), onOpenCounterparty: (id) => deeper(() => openCounterparty(id)), onOpenTask: (id) => deeperTask(id),
       known: composer.knownRecipients?.() ?? [], lookups: composer.recipientLookups?.() ?? {} };
   }
 
@@ -400,7 +446,13 @@ export function setupDetails({ feed, composer, notify, doneCards, config, quick,
     clearHeadTools();
     const row = body.querySelector('.card-page-panel .card-title-row');
     if (!row) return;
-    for (const node of [row.querySelector(':scope > .card-now'), row.querySelector('.card-page-tools .card-menu')].filter(Boolean)) {
+    // ⤢ — the same view in the centre (owner, 2026-12-24): the panel gives it up.
+    const id = sideId;
+    const wide = Object.assign(document.createElement('button'), { type: 'button', className: 'icon-button card-wide', title: 'Открыть в центре' });
+    wide.setAttribute('aria-label', 'Открыть в центре');
+    wide.append(drawIcon('expand', 'ui-icon'));
+    wide.onclick = () => { trail = []; sideId = null; showTask(id); };
+    for (const node of [wide, row.querySelector(':scope > .card-now'), row.querySelector('.card-page-tools .card-menu')].filter(Boolean)) {
       node.classList.add('head-tool');
       closeButton.before(node);
     }
@@ -414,8 +466,8 @@ export function setupDetails({ feed, composer, notify, doneCards, config, quick,
     if (mode === 'notes') {
       for (const card of document.querySelectorAll('.note-card')) card.classList.toggle('chosen', card.dataset.note === noteId);
     }
-    if (sideId && !taskId && (!feed.task(sideId) || !sideFits({ wide: isWide(), mode, conversation }))) sideId = null;
-    const next = contextOf({ mode, task: taskId ?? sideId, conversation: conversation?.key ?? null, note: noteId, wide: isWide() });
+    if (sideId && (!feed.task(sideId) || (!taskId && !trail.length && !sideFits({ wide: isWide(), mode, conversation })))) sideId = null;
+    const next = contextOf({ mode, task: isWide() ? sideId : taskId ?? sideId, conversation: conversation?.key ?? null, note: noteId, wide: isWide() });
     const same = sameContext(base, next);
     heading.textContent = next.kind === 'hint' ? HINT_HEADINGS[next.id] : HEADINGS[next.kind];
     if (next.kind === 'note') {
@@ -429,18 +481,17 @@ export function setupDetails({ feed, composer, notify, doneCards, config, quick,
     base = next;
     clearHeadTools();
     if (next.kind === 'planner') {
-      body.replaceChildren(dayPlan({ tasks: feed.tasks(), events: calendar.events(), calendars: calendar.titles(), onOpenTask: (id) => openTask(id), redraw: draw,
+      body.replaceChildren(dayPlan({ tasks: feed.tasks(), events: calendar.events(), calendars: calendar.titles(), onOpenTask: (id) => deeperTask(id), redraw: draw,
         canWrite: calendar.canWrite, onEvent: calendar.edit, onAddEvent: has('google') ? calendar.add : null }));
       void calendar.load();
     } else if (next.kind === 'task') {
-      const side = !taskId;
-      const task = feed.task(taskId ?? sideId);
-      body.replaceChildren(...(task ? [taskDetails(task, { ...cardCtx(task), ...(side ? sideCtx(task) : {}), part: side ? 'side' : 'page', redraw: () => draw() }).node] : []));
+      const side = isWide() || !taskId;
+      const task = feed.task(isWide() ? sideId : taskId ?? sideId);
+      body.replaceChildren(...(task ? [taskDetails(task, { ...cardCtx(task), ...(side ? sideCtx(task, () => draw()) : {}), part: side ? 'side' : 'page', redraw: () => draw() }).node] : []));
+      if (side && task && sideTab(task.id) === 'chats') requestAnimationFrame(() => { body.scrollTop = body.scrollHeight; }); // a chat: the newest in view
       if (side) headTools(); // ⚡ ⋯ beside «Задача» and ×
     } else if (next.kind === 'conversation') {
-      const chatCtx = { people: feed.people(), counterparties: feed.counterparties(), conversations: feed.conversations(), tasks: feed.tasks(),
-        queueConfig: feed.queueConfig(), quick: chat.quick?.(), onPerson: () => chat.person?.(), openCounterparty, openTask,
-        openChat: reach.openChat, writeTo: chat.writeTo, notify, onLeave: () => chat.leave?.() };
+      const chatCtx = chatCtxOf();
       // A chat with a known person is their card (owner, 2026-12-15); a number nobody named yet or a group — the chat.
       const dir = directory();
       const known = chatContact(conversation, chatCtx).person;
@@ -490,11 +541,48 @@ export function setupDetails({ feed, composer, notify, doneCards, config, quick,
     markShown(sideId);
   };
   const closeSide = () => { if (!sideId) return; sideId = null; base = null; draw(); markShown(null); };
-  // What the task beside the list adds: its people open their chats in the centre, «Вся переписка» the whole card.
-  const sideCtx = (task) => ({
-    onPartyChat: (party) => { const key = chatKeyOf(party, feed.conversations()); if (key) openConversation(key); else notify('С этим человеком чата нет'); },
-    onWhole: () => openTask(task.id, { whole: true }),
+  // What a task's view on a computer adds (docs/plans/2026-12-24-desktop-task-tabs-prototype): a person's card one step deeper,
+  // a task of the card, a subtask — deeper again; the input of its own (panelinput.js).
+  const inputOf = panelInputs({ feed, composer, notify, writer });
+  const sideCtx = (task, redraw) => ({
+    onPerson: (party) => {
+      const person = personOf(party, directory().people);
+      const conversation = person ? null : partyConversation(party, feed.conversations());
+      if (person) deeper(() => show({ kind: 'person', id: person.id }));
+      else if (conversation) deeper(() => show({ kind: 'chat', id: conversation.key }));
+      else notify('Карточки нет: у человека нет ни контакта, ни чата');
+    },
+    onTask: (id) => deeperTask(id),
+    panelInput: inputOf(redraw),
   });
+  // One step deeper: where it was is kept; a new choice on the left or in the list starts over (`openFresh`).
+  function deeper(go) { if (isWide()) trail = [...trail, { sideId, current }]; go(); }
+  function deeperTask(id) {
+    if (!isWide()) { openTask(id); return; }
+    deeper(() => { sideId = id; current = null; base = null; draw(); markShown(id); });
+  }
+  function goBack(index) {
+    const to = backTo(trail, index);
+    if (!to) return;
+    trail = to.trail;
+    sideId = to.step.sideId;
+    current = to.step.current;
+    base = null;
+    draw();
+    markShown(taskId ? null : sideId);
+  }
+  // The name of a step behind: the task, the person, the firm.
+  function stepTitle({ sideId: id, current: card }) {
+    if (card?.kind === 'person') return personById(directory().people, card.id)?.name ?? 'Контакт';
+    if (card?.kind === 'counterparty') return directory().counterparties.find((item) => item.id === card.id)?.title ?? 'Организация';
+    if (card?.kind === 'message') return 'Сообщение';
+    if (card?.kind === 'chat') return feed.conversations().find((item) => item.key === card.id)?.title ?? 'Контакт';
+    return (id && feed.task(id)?.title) || 'Начало';
+  }
+  const trailHead = setupTrailHead(panel, { onBack: (index) => goBack(index) });
+  bindBackKeys({ active: () => isWide() && trail.length > 0, back: () => goBack() });
+  // From the list, the left panel or a chat: the panel starts over.
+  const openFresh = (id, options) => { trail = []; openTask(id, options); };
   bindSideKeys({ active: () => Boolean(sideId && !taskId && isWide()), close: closeSide,
     move: (step) => { const next = neighbour(shownTaskIds(), sideId, step); if (next) openTask(next); } });
   const openMessage = (id) => show({ kind: 'message', id });
@@ -503,7 +591,7 @@ export function setupDetails({ feed, composer, notify, doneCards, config, quick,
   // A note chosen in the list: edited in the panel of a wide screen (app.js keeps the window on a phone).
   const editNote = (id) => { noteId = id; current = null; draw(); };
   // The centre changed: a card over the base goes, the base follows (app.js after a view change).
-  const contextChanged = () => { if (isWide()) current = null; draw(); };
+  const contextChanged = () => { if (isWide()) { current = null; trail = []; } draw(); };
   // The chain title above a message: its first open task, else its latest task, else the message itself.
   function openFor(view) {
     const task = taskOfMessage(view, tasksById());
@@ -511,8 +599,7 @@ export function setupDetails({ feed, composer, notify, doneCards, config, quick,
   }
 
   function hide() {
-    if (isWide() && !current && sideId && !taskId) { closeSide(); return; }
-    if (isWide()) { current = null; if (!taskId) composer.leaveTopic(); feed.render(); draw(); return; }
+    if (isWide()) { trail = []; current = null; if (sideId) { closeSide(); return; } if (!taskId) composer.leaveTopic(); feed.render(); draw(); return; }
     if (panel.hidden) return;
     current = null;
     base = null;
@@ -530,7 +617,7 @@ export function setupDetails({ feed, composer, notify, doneCards, config, quick,
 
   // A wide screen: a press anywhere outside the panel takes a card off its base (a menu or a window over it does not).
   document.addEventListener('click', (event) => {
-    if (!isWide() || !current || panel.contains(event.target)) return;
+    if (!isWide() || !current || trail.length || panel.contains(event.target)) return;
     if (event.target.closest?.('dialog, .recipient-sheet-layer, .pop-menu, .snooze-menu, .conv-choices, .note-window-layer, .toast')) return;
     current = null;
     draw();
@@ -574,11 +661,11 @@ export function setupDetails({ feed, composer, notify, doneCards, config, quick,
   // A phone's button of the right panel in the top bar: out, and away again.
   document.querySelector('#planner-button').onclick = () => (!isWide() && panel.classList.contains('open') ? close() : openPanel());
 
-  return { render, openTask, addToTask, openMessage, openPerson, openCounterparty, openPanel, editNote, contextChanged, openFor, createFrom, close, closeTask, leaveTask, reopen,
+  return { render, openTask: openFresh, addToTask, openMessage, openPerson, openCounterparty, openPanel, editNote, contextChanged, openFor, createFrom, close, closeTask, leaveTask, reopen,
     current: () => (taskId ? { kind: 'task', id: taskId } : current), side: () => (taskId ? null : sideId), taskOpen: () => Boolean(taskId), screen,
     panel, isOpen: () => !isWide() && panel.classList.contains('open'), recipientsOfCard, replyIn,
     // The task the main input writes to when what is typed is not a word to someone: the open one, or the one beside its list.
-    writesTo: () => (taskId ? (cardTalk.commenting() ? taskId : null) : sideId),
+    writesTo: () => (taskId ? (cardTalk.commenting() ? taskId : null) : isWide() ? null : sideId), // a computer's task view has its own input
     calendar, // the Google Calendar events and their window, for the boxes' lists too (boxevents.js)
     planEvents: async () => { await calendar.load(); return calendar.busy(); } }; // the morning planning's free time (morningreview.js)
 }

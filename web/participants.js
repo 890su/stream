@@ -262,7 +262,8 @@ export function participantsBlock(task, ctx) {
     const selected = isSelected(party);
     const label = roleLabel(roles) || ROLE_TITLES.members;
     const node = tile({ roles, name, off: muted, selected, selectable: Boolean(ctx.select), channel: ctx.select?.channelOf?.(party) ?? null,
-      iconLabel: `${label} — изменить`, onIcon: () => (openMenu === key ? show(null) : show(key, rolesMenu(party, roles))),
+      // A task beside the list (owner, 2026-12-24): the icon opens the person's card deeper in the panel; else — the roles.
+      iconLabel: ctx.select?.onPerson ? `Карточка: ${name}` : `${label} — изменить`, onIcon: ctx.select?.onPerson ? () => ctx.select.onPerson(party) : () => (openMenu === key ? show(null) : show(key, rolesMenu(party, roles))),
       nameLabel: ctx.select ? `${Object.hasOwn(PARTY_LABELS, party) ? 'Лента' : 'Чат'}: ${name}` : muted ? `${name}: отключён, включить` : `${name}: включён, отключить`,
       onName: ctx.select ? () => { show(null); ctx.select.onSelect(party); } : () => save({ op: 'update', muted: toggleMuted(task, party) }),
       onRemove: ctx.select?.onRemove && party !== 'me' && !Object.hasOwn(PARTY_LABELS, party) ? () => { show(null); ctx.select.onRemove(party); } : null });

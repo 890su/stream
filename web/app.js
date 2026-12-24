@@ -91,6 +91,7 @@ import { personOf } from './contacts.js';
 import { isNote } from './notes.js';
 
 let details; // right panel «Подробности» (CONCEPT.md §5)
+let rowWriter = null; // a subtask, work or a note from a few words (quickwrite.js): a row's window and a task's view on a computer
 // «Календарь» of the bottom bar and the wide panel (owner, 2026-12-19): «Сегодня» as the calendar; pressed again — today.
 async function openCalendar(again) {
   if (again) { calendarScreen?.today(); return; }
@@ -270,7 +271,7 @@ function setupMessageActions(feed, composer, config, openNote) {
       return true;
     } catch (error) { notify(error instanceof TypeError ? 'Нет связи: заявка не отправлена' : error.message); return false; }
   } }) };
-  details = setupDetails({ orders, works: () => works?.context() ?? null, feed, composer, notify, doneCards, config, quick: taskQuick, onRender: () => viewSwitch?.update(), openConversation: (key) => goView?.('conversations', key),
+  details = setupDetails({ writer: () => rowWriter, orders, works: () => works?.context() ?? null, feed, composer, notify, doneCards, config, quick: taskQuick, onRender: () => viewSwitch?.update(), openConversation: (key) => goView?.('conversations', key),
     reach: { contacts, call: (...args) => system.call(...args), googleStatus: (id) => system.call('/api/google/contacts?person=' + encodeURIComponent(id)), google: async (...args) => {
       if (!await synchronize()) throw new Error('Сначала дождитесь сохранения изменений Stream');
       return system.call(...args);
@@ -462,7 +463,7 @@ async function main() {
   const composer = setupComposer(config, {
     prepare, commentTo: (id) => { const task = feed.task(id); return Boolean(task) && details?.writesTo() === id && commentsShared(task); }, // only where the input says so
     chosenTask: () => feed.task(details?.writesTo() ?? '') ?? null, writeTask: (id, task, text) => writer[id](task, text),
-    intent: () => feed.mode() === 'tasks' && !details?.taskOpen() && !details?.side() ? 'task' : 'note', // no task chosen — a new one of the open list
+    intent: () => feed.mode() === 'tasks' && !details?.taskOpen() && !(details?.side() && !isWide()) ? 'task' : 'note', // the task beside the list has an input of its own // no task chosen — a new one of the open list
     contextTags: () => feed.mode() === 'notes' ? feed.noteSelection().tags : [],
     noteTask: () => feed.mode() === 'notes' && feed.noteSelection().facet?.field === 'tasks' ? feed.noteSelection().facet.id : null,
     noteRefs: () => {
@@ -499,7 +500,7 @@ async function main() {
     } });
   composerRef = composer;
   // Dates in plain words of a new task, as chips over the input (foundrow.js, owner 2026-12-24).
-  const foundDates = setupFoundRow({ active: () => feed.mode() === 'tasks' && !details?.taskOpen() && !details?.side(), read: (text) => quickFound(text.split('\n')[0], { projects: feed.projects(), contexts: feed.contexts() }),
+  const foundDates = setupFoundRow({ active: () => feed.mode() === 'tasks' && !details?.taskOpen() && !(details?.side() && !isWide()), read: (text) => quickFound(text.split('\n')[0], { projects: feed.projects(), contexts: feed.contexts() }),
     recording: () => Boolean(details?.writesTo()), measures: (text) => readRows(text).rows.map(rowWords) });
   // «Поручить» to a person of the tasks app (givesheet.js, CONCEPT.md §2.16).
   giving.people = () => sharedData().people;
@@ -520,6 +521,7 @@ async function main() {
     try { const entries = await commentEntries(task, text); for (const entry of entries) await composer.queue(entry); return entries[0]?.event.id ?? null; } catch (error) { notify(error.message); return null; }
   };
   const writer = taskWriter({ queue: composer.queue, notify, comment, work: (task, text) => works.record(task, text) }); // the field of a row's window
+  rowWriter = writer;
   taskQuick = quick = createTaskQuick({ queue: composer.queue, notify, config, current: () => inWork(feed.tasks()).current,
     onHold: (task, at) => openTaskSheet(task, { at, feed, quick, writer, openConversation: (key) => goView?.('conversations', key) }) });
   taskMoves = setupTaskMoves({ feed, quick, queue: composer.queue, notify, config, host: $('#messages'), openProject: async (id) => { await goView?.('tasks'); feed.setProject(id); drawer?.render(); } });

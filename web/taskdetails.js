@@ -28,6 +28,7 @@ import { familyWorks } from './family.js';
 import { writeHint } from './quickwrite.js';
 import { orderBlock, orderText } from './orderline.js';
 import { icon as drawIcon } from './icons.js';
+import { sideTab, sideTalk, chooseTalk, newestParty, sideTabBar } from './sidetabs.js';
 
 const WEEK = 7 * 86_400_000;
 const day = new Intl.DateTimeFormat('ru', { day: 'numeric', month: 'long' });
@@ -107,7 +108,7 @@ export const namer = (directory, conversations, views) => (party) => directory?.
 // opens their whole chat and the input answers them. Each tile with a chat shows its channel; a long press on
 // one with several chats chooses the channel; the icon edits roles, «+» adds one. The chosen goes leftmost — after a
 // swipe only once the owner types (cardpick.js).
-function peopleStrip(task, { directory, conversations, views, save, onAdd, onOpenChat = () => {}, onChannel = () => false, talk, act }, order, state, chatFor) {
+function peopleStrip(task, { directory, conversations, views, save, onAdd, onOpenChat = () => {}, onChannel = () => false, talk, act, onPerson = null }, order, state, chatFor) {
   const node = element('div', `task-people task-people-bottom${stripOpen ? ' open' : ''}`);
   const chosen = state.off ? [] : [state.party].filter(Boolean);
   const front = frontOrder(order, state.party, !talk?.swiped);
@@ -115,7 +116,7 @@ function peopleStrip(task, { directory, conversations, views, save, onAdd, onOpe
   const external = participantsBlock(task, { strip: true, views, nameOf: namer(directory, conversations, views), people: directory?.people ?? [],
     save, savePerson: directory?.savePerson, onAdd, menuGroup: 'chat', emptyLabel: 'Нет собеседников — «Связать», чтобы добавить',
     // A tap opens that person's chat; a long press chooses its channel.
-    select: { order: front, selected: chosen, onSelect: onOpenChat, onHold: onChannel, channelOf,
+    select: { order: front, selected: chosen, onSelect: onOpenChat, onHold: onChannel, channelOf, onPerson,
       // × on a tile not chosen (owner, 2026-12-24): out of the task, with «Вернуть».
       onRemove: act ? (party) => act(task, { roles: removeParticipant(task.roles, party), ...((task.muted ?? []).includes(party) ? { muted: toggleMuted(task, party) } : {}) },
         `Убран из задачи: ${namer(directory, conversations, views)(party)}`) : null } });
@@ -135,21 +136,6 @@ function peopleStrip(task, { directory, conversations, views, save, onAdd, onOpe
 
 // The strip of interlocutors unfolded to every person (the choice lasts while the app is open).
 let stripOpen = false;
-
-// The people of a task beside its list: each opens their own chat in the centre; «Вся переписка» — the whole card.
-function sidePeople(task, parties, { nameOf, chatFor, ctx }) {
-  const box = element('div', 'side-people');
-  box.append(element('p', 'picker-section', 'Переписка'));
-  const row = element('div', 'side-people-row');
-  for (const party of parties) {
-    const chip = button('chip suggest side-person', nameOf(party), () => ctx.onPartyChat?.(party), chatFor(party) ? 'Открыть чат' : 'Чата нет');
-    chip.disabled = !chatFor(party);
-    row.append(chip);
-  }
-  if (ctx.onWhole) row.append(button('link-button side-whole', task.messages?.length ? `Вся переписка · ${task.messages.length}` : 'Открыть целиком', ctx.onWhole));
-  box.append(row);
-  return box;
-}
 
 // ctx.talk — the talk state (tasktalk.js talkNext; null — fresh); ctx.fold — the open tab ('page' | null — the talk); onFold(key),
 // onShowTalk(), onChannel(party); onField(key) — opens a field of the page (fieldsheet.js), onMenu(anchor) — ⋯, onDate(found) — sets a
@@ -272,8 +258,39 @@ export function taskDetails(original, ctx) {
     const result = resultLine(task);
     if (result) rest.push(result);
     return taskPage(task, { top, fields: fieldRow(chips, (key) => ctx.onField?.(key), task.id), contacts: contacts(), subtasks: subtasksBlock(task, { save, nameOf, now, onStep: ctx.onStep, onStepWho: ctx.onStepWho, onStepDone: ctx.onStepDone }), rest,
-      feed: feedInCentre ? null : processPane(task, { ...panes, form: paged }), save, onDate: panes.onDate, redraw, note: part === 'side' ? false : 'top' });
+      feed: feedInCentre || part === 'side' ? null : processPane(task, { ...panes, form: paged }), save, onDate: panes.onDate, redraw, note: part === 'side' ? false : 'top' });
   };
+  // A task beside the list on a computer (docs/plans/2026-12-24-desktop-task-tabs-prototype): «Подробности · Чаты · Ход работы» as
+  // icons, each with the panel's own input (ctx.panelInput); «Чаты» on the newest chat, the tiles over the input, their icon — the card.
+  if (part === 'side') {
+    const tab = chatless && sideTab(task.id) === 'chats' ? 'details' : sideTab(task.id);
+    const reach = groups.external.filter((party) => !muted.includes(party) && chatFor(party));
+    const lastAt = (party) => partyConversation(party, conversations)?.views?.filter((view) => !view.deleted).at(-1)?.event.ts ?? '';
+    const talk = sideTalk(task.id);
+    const shown = reach.includes(talk.party) ? talk.party : newestParty(reach, lastAt);
+    const off = Boolean(talk.off && talk.party === shown);
+    head.append(sideTabBar(task.id, { chats: reach.length }, () => redraw(), chatless ? ['chats'] : []));
+    box.append(head);
+    box.classList.add('card-page-panel', 'side-tabbed');
+    const pane = element('div', `card-tab-body side-pane tab-${tab}`);
+    pane.setAttribute('role', 'tabpanel');
+    let conversation = null;
+    if (tab === 'details') pane.append(pageNode());
+    else if (tab === 'log') pane.append(processPane(task, { ...panes, form: false }));
+    else if (!shown) pane.append(element('p', 'drawer-empty card-talk-empty', 'Переписки нет. Добавьте человека в «Подробностях» — его чат появится здесь.'));
+    else {
+      conversation = partyConversation(shown, conversations);
+      pane.append(talkPane({ task, party: shown, conversation, chat: chatFor(shown), taskViews: views, bubble, name: nameOf(shown), onMode: redraw,
+        offer: (view) => (panes.onDate && view.event.author !== 'me' && now - new Date(view.event.ts) < WEEK ? offerRow(view.text ?? '', view.event.ts, task, view.id, { onPick: panes.onDate, redraw }) : null) }));
+      pane.append(peopleStrip(task, { ...ctx, talk: null, onChannel: () => false, onOpenChat: (party) => { chooseTalk(task.id, party, shown); redraw(); } }, reach, { party: shown, off }, chatFor));
+    }
+    box.append(pane);
+    const input = ctx.panelInput?.(task, tab, shown ? { party: shown, off, chat: chatFor(shown), conversation, name: nameOf(shown) } : null);
+    if (input) box.append(input);
+    return { node: box, headline: null, tab: 'page', order: [], talk: state, hint: writeHint(task), chats: [], chatOf: chatFor, comments: false, conversation: null,
+      parties: groups.external.filter((party) => !muted.includes(party)), name: nameOf };
+  }
+
   const keys = cardTabKeys({ part, talk: talkable });
   const open = tabOfFold(fold, keys) ?? 'page';
   // On «Переписка» a person is always shown: the one chosen, else the one the card would open on.
@@ -288,7 +305,6 @@ export function taskDetails(original, ctx) {
   if (paged) box.classList.add('card-page-panel');
   if (paged) {
     const body = element('div', 'card-tab-body tab-page');
-    if (part === 'side' && talkable) body.append(sidePeople(task, groups.external.filter((party) => !muted.includes(party)), { nameOf, chatFor, ctx }));
     body.append(pageNode());
     box.append(body);
   }

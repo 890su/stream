@@ -195,6 +195,7 @@ the device (`web/projection.js`, `web/taskfold.js`, `web/conversations.js`) — 
 | `reports.js` / `reportsview.js` | «Отчёты»: pure — the lines of all tasks of a period by client, project, person or type, CSV (`reportEntries`, `report`, `csvOf`, `periodDays`); the window (`openReports`) |
 | `kinds.js` | pure: kinds of tasks and their stages (`foldKinds`, `kindOf`, `markKinds`, `stageChange`, `missingFor`, `kindDraftChange`); the first ones — `registry/kinds.json` |
 | `stagebar.js` / `kindsheet.js` | the stages on a task's page with the button to the next one; the windows of the kinds |
+| `sidetabs.js` / `panelinput.js` / `paneltrail.js` | a task's view on a computer (CONCEPT.md §5, 2026-12-24): the icon tabs «Подробности · Чаты · Ход работы» and the chosen chat (`newestParty`, `nextTalk` — pure), the chat's input; the input of each tab; the way deeper and back (`backTo` — pure, `setupTrailHead`, `bindBackKeys`) |
 | `quickwrite.js` | the field of a row's window: words become a subtask, work or a note (`writeActions`, `taskWriter`, `writeRow`); the same icons over the main input (`writeButtons`, composer.js `writing`) |
 | `boxrow.js` | the boxes in one row over a task list on a phone, with counts; projects and «Отчёты» at its end (`boxRow`) |
 | `family.js` | pure: a task and its subtasks — `markFamily` (kids, parent, depth, `nested`), lines and tasks in one order (`stepsOf`), a line grown into a task (`growPlan`), into another task and out, open parts, report lines of the family |

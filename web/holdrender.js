@@ -6,7 +6,8 @@
 // filters while typed.
 // The active field is asked directly (document.activeElement), not by `:focus`, which does not match while the
 // window itself is not focused (another app on top, a split screen) — the redraw would throw the text away then.
-const TYPED = 'input:not(.checklist-add input, .board-add-form input, .board-filter-search), textarea, select';
+// So is the input of a task's view on a computer (panelinput.js): its words wait for the task, the redraw puts the cursor back.
+const TYPED = 'input:not(.checklist-add input, .board-add-form input, .board-filter-search), textarea:not(.side-input textarea), select';
 
 export function holdRender(box, render) {
   let held = false;

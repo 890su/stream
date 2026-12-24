@@ -380,6 +380,12 @@ export function setupComposer(config, { prepare = (entry) => entry, commentTo = 
   resetTags();
   paintPlaceholder();
   return {
+    // A word to one chat from a task's view on a computer (panelinput.js): it continues that chat and goes into the task.
+    sendTo: async (chat, words, { continuation, taskId } = {}) => {
+      const entries = await sendToChats([chat], { text: words, continuation, continuedChat: continuation ? chat.key : null, config, recipients, notify, queue });
+      if (entries.length && taskId) await queue(makeTaskChange(taskId, { op: 'update', add: entries.map((entry) => entry.event.id) }));
+      return entries.length > 0;
+    },
     forward: (view, chat, taskId, feedback) => forwardMessage(view, chat, { taskId, config, recipients, queue, notify: (text) => { notify(text); feedback?.(text); } }),
     rich: () => rich,
     refreshContext: () => { paintPlaceholder(); updateAction(); },

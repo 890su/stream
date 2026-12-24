@@ -122,14 +122,14 @@ export function draftOf(view, { keys, tasksById } = {}) {
 
 // The journal entries that turn `view` (null — a new note) into the draft, in the order they must be sent: the note
 // first, then what points at it. Nothing changed — nothing. `before` — draftOf(view).
-// `comment` — written in the task, not linked to it: a repeat does not take it along.
+// `comment` — written in the task (true) or in a chat of it ('chat'), not linked to it: a repeat does not take it along.
 export async function noteEntries(draft, view = null, before = draftOf(view), { comment = false } = {}) {
   const text = draft.text.trim();
   const entries = [];
   let id = view?.id;
   if (!view) {
     if (!text) throw new Error('Напишите текст заметки');
-    const entry = await makeEntry({ kind: 'text', text, tags: draft.tags, continuation: draft.chat?.last ? { target: draft.chat.last, on: true } : undefined, writtenIn: comment ? 'task' : 'note' });
+    const entry = await makeEntry({ kind: 'text', text, tags: draft.tags, continuation: draft.chat?.last ? { target: draft.chat.last, on: true } : undefined, writtenIn: comment === true ? 'task' : comment || 'note' });
     entries.push(entry);
     id = entry.event.id;
   } else {
