@@ -1316,7 +1316,7 @@ contact or chat, a note (an existing one or a new one), the project. «В про
 **The task page (owner, 2026-12-24, stage 1 of `docs/plans/2026-12-24-task-module-rework-design.md`, replaces the four tabs of 2026-12-19).**
 Everything of a task stands on one page: what waits for me (an answer, an order, proposals), the **fields as chips** — what is set with its
 value; of the empty ones the daily (when, due, who, people, reminder, priority, project) as icons, the rest behind «Ещё поля» — the description, the subtasks, **«Ход работы»** (§2.14). A tap on a chip opens that field alone, a choice
-is saved at once with «Вернуть»; the description is edited in place. The head is one row: ☐, the title, ⚡ and ⋯ — the one menu of what is not
+is saved at once with «Вернуть»; the description is edited in place. The head: ←, the icon tabs, ⚡ and ⋯ in the top row, ☐ and the title in the whole row under it (owner, 2026-12-24) — ⋯ is the one menu of what is not
 a field: Принять, Жду, Переместить, Превратить в проект, Связать, Сверить с перепиской, Все поля сразу (Doit.im's window), Отменить, Удалить (to the bin).
 **People of a task (owner, 2026-12-24).** «Участники» is a list: each with their roles, a tap changes them or takes the person out, a field under it
 adds one. Whoever has a chat brings it to «Переписка». The role «Исполнитель» is the same as «Поручить»: they do it instead of me and I check; the

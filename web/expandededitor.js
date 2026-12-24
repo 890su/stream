@@ -41,7 +41,7 @@ export function setupExpandedEditor({ input, action, aiButton, attachButton, wri
   for (const node of moving) { const marker = document.createComment('composer control'); node.before(marker); slots.set(node, marker); }
   const update = () => { undo.disabled = !rich.canUndo(); redo.disabled = !rich.canRedo(); };
   trigger.onclick = () => {
-    body.append(draft, input); foot.append(aiButton, emoji, format, list, table, attachButton, action); foot.after(writeHost);
+    body.append(draft, input); foot.append(aiButton, emoji, format, list, table, attachButton, action); foot.before(writeHost);
     attachClick = attachButton.onclick; attachButton.onclick = () => document.querySelector('#file-input').click();
     options.hidden = true; title.textContent = input.placeholder ?? 'Сообщение'; window_.show(); input.focus(); update();
   };

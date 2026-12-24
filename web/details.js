@@ -220,6 +220,13 @@ export function setupDetails({ feed, composer, notify, doneCards, config, quick,
 
   function finishTask(drawn, { scroll, atEnd, draft }) {
     taskHeading.replaceChildren(Object.assign(document.createElement('span'), { className: 'visually-hidden', textContent: 'Задача: ' }), drawn.headline);
+    // ← ⚡ ⋯ stand in a row of their own, ☐ and the title take the whole row under them (owner, 2026-12-24).
+    // The icon tabs «Задача · Переписка» stand there too, after ←, as in the mock-up.
+    for (const old of moreButton.parentElement.querySelectorAll(':scope > .card-now, :scope > .card-icon-tabs')) old.remove();
+    const now = drawn.headline?.querySelector(':scope > .card-now');
+    if (now) moreButton.before(now);
+    const tabs = drawn.headline ? screenBody.querySelector('.task-chat-head > .card-icon-tabs') : null;
+    if (tabs) moreButton.parentElement.querySelector('#task-screen-back').after(tabs);
     const written = shownTab === 'page' && Date.now() < toEnd; // the record just written shows
     screenBody.scrollTop = written || (atEnd && talkShown()) ? screenBody.scrollHeight : scroll; // else only the conversation keeps its end in view
     const input = screenBody.querySelector('.checklist-add input');

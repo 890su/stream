@@ -109,7 +109,7 @@ export function setupComposer(config, { prepare = (entry) => entry, commentTo = 
   const writeHost = document.createElement('div');
   writeHost.className = 'write-host';
   writeHost.hidden = true;
-  form.after(writeHost);
+  form.before(writeHost); // over the input: under it stand the sections (owner, 2026-12-24)
   const writing = () => {
     const task = !mode && text.value.trim() && !draftFiles.list().length && !recorder.active() && !pendingVoice && !outgoingChats(recipients.selected(), many).length ? chosenTask() : null;
     return task && !['done', 'cancelled'].includes(task.status) && !task.filed ? task : null;

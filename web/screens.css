@@ -718,3 +718,16 @@ body.task-editing .bottom-nav, body.task-editing .composer-area { display: none 
 @media (max-width: 1099px) {
   body:has(#task-screen:not([hidden])) .topbar { display: none; }
 }
+
+/* The task's header (owner, 2026-12-24): ← ⚡ ⋯ in the top row, ☐ and the title in the whole row under it. */
+.task-screen-head { flex-wrap: wrap; row-gap: 0; }
+.task-screen-head > #task-screen-heading { order: 5; flex: 1 0 100%; }
+.task-screen-head > .card-now { margin: 0 0 0 auto; }
+.task-screen-head > .task-screen-more { margin-left: auto; }
+.task-screen-head > .card-now + .task-screen-more { margin-left: 0; }
+.task-screen-head > .card-icon-tabs { flex: none; margin: 0 0 0 4px; padding: 0; border: 0; gap: 4px; overflow: visible; }
+.task-screen-head > .card-icon-tabs .card-page.icon-tab { flex: none; min-height: 40px; width: 48px; border-radius: 12px; }
+.task-screen-head > .card-icon-tabs .card-page.on { box-shadow: none; color: var(--bar-text); background: color-mix(in srgb, var(--line) 70%, transparent); }
+.task-screen-head > #task-screen-heading .card-title-row { align-items: center; }
+.task-screen-head > #task-screen-heading .card-done { margin-top: 0; }
+.task-screen-head > #task-screen-heading .details-title { padding-top: 0; }

@@ -62,5 +62,5 @@ body.has-draft .composer #voice-button { display: none; }
 .attach-plus .icon-add, body.task-input .attach-plus .icon-clip { display: none; }
 body.task-input .attach-plus .icon-add { display: inline; }
 body.task-input .composer .magic-button, body.task-input .composer .action-button[data-mode="create"], body.writes-task #action-button { display: none; }
-.write-host { padding: 0 12px 6px; }
+.write-host { padding: 4px 12px 0; }
 .expanded-editor .write-host { background: var(--bar); }
