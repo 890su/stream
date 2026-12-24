@@ -501,20 +501,8 @@ button.day-plan-event { text-align: left; width: 100%; }
 #task-screen .task-note-head { margin: -20px 0 0 38px; } /* right under the title of the screen's head, its words under the title's */
 #task-screen .task-screen-head:has(+ .task-screen-body .task-note-head) { border-bottom: 0; }
 
-/* A task's view on a computer (owner, 2026-12-24, docs/plans/2026-12-24-desktop-task-tabs-prototype): «Подробности · Чаты · Ход работы» as
-   icons, the input of its own at the bottom, ← and the way back in the head; the same view unfolds in the centre (⤢). */
-.side-tabs { display: flex; gap: 4px; margin: 6px 0 0; padding: 0 4px; border-bottom: 1px solid var(--line); }
-.side-tab { position: relative; display: inline-flex; align-items: center; gap: 4px; min-height: 40px; padding: 0 14px; color: var(--muted); border-bottom: 2px solid transparent; margin-bottom: -1px; }
-.side-tab .ui-icon { width: 20px; height: 20px; }
-.side-tab:hover { color: var(--bar-text); }
-.side-tab[aria-selected="true"] { color: var(--bar-text); border-bottom-color: var(--accent-strong); }
-.side-tab-count { font-size: var(--fs-xs); font-weight: 600; }
-.side-tabbed { display: flex; flex-direction: column; min-height: 100%; }
-.side-tabbed > .side-pane { flex: 1; padding-top: 12px; }
-.side-tabbed > .side-pane.tab-chats { display: flex; flex-direction: column; justify-content: flex-end; }
-.side-tabbed > .side-input { position: sticky; bottom: -12px; z-index: 2; margin: 8px -8px -12px; padding: 8px 8px 12px; background: var(--panel); border-top: 1px solid var(--line); }
+/* A task's view on a computer (owner, 2026-12-24): the input of its own at the bottom, ← and the way back in the head; ⤢ — the same view in the centre. */
 .side-input:not(.task-write) { display: flex; align-items: flex-end; gap: 6px; }
-.side-tabbed .task-people-bottom { position: static; margin: 10px 0 0; padding: 0; background: none; } /* over the input, which keeps the bottom */
 .side-input-text { flex: 1; min-width: 0; min-height: 40px; max-height: 160px; padding: 9px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--field); color: inherit; font: inherit; resize: none; }
 .side-input-send { flex: none; width: 40px; height: 40px; display: grid; place-items: center; border-radius: 50%; color: var(--link); }
 .side-input-send:hover { background: var(--press); }
@@ -525,5 +513,63 @@ button.day-plan-event { text-align: left; width: 100%; }
 #task-screen .card-narrow { flex: none; transform: rotate(180deg); }
 @media (min-width: 1100px) {
   body.centre-task .composer-area { display: none; } /* the task in the centre writes with its own input */
-  #task-screen-body > .side-tabbed { max-width: 900px; margin: 0 auto; }
+  #task-screen-body > .cut-page { max-width: 900px; margin: 0 auto; }
 }
+
+/* A task's details under a cut (owner, 2026-12-24, docs/plans/2026-12-24-task-cut-prototype): the facts on one line, a round button; unfolded —
+   «Когда · Люди · Подзадачи · Ещё» and «Ход работы»; folded — the conversation. The box of the task in the head moves it (boxstep.js). */
+.task-cut { display: flex; align-items: center; gap: 8px; width: 100%; margin: 12px 0 0; padding: 8px 8px 8px 12px; border-radius: 12px; background: var(--chip); color: var(--muted); text-align: left; }
+.task-cut-facts { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: var(--fs-sm); }
+.task-cut-fact { display: inline-flex; align-items: center; gap: 4px; }
+.task-cut-fact b { color: var(--bar-text); font-weight: 500; }
+.task-cut-fact .ui-icon { width: 15px; height: 15px; }
+.task-cut-round { flex: none; width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; background: var(--panel); color: var(--link); transition: transform .15s ease-out; }
+.task-cut[aria-expanded="true"] .task-cut-round { transform: rotate(180deg); }
+.task-cut-sections { display: grid; gap: 14px; margin: 12px 0 0; }
+.task-cut-title { margin: 0 0 4px; font-size: var(--fs-xs); font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+.task-cut-line { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 40px; padding: 0 6px; border-radius: 8px; text-align: left; }
+.task-cut-line:hover { background: var(--press); }
+.task-cut-line .ui-icon { color: var(--muted); }
+.task-cut-key { color: var(--muted); min-width: 96px; }
+.task-cut-value { flex: 1; min-width: 0; color: var(--bar-text); }
+.task-cut-line.empty .task-cut-value { color: var(--muted); }
+.task-cut-line.late .task-cut-value { color: var(--warn); }
+.task-cut-people .field-sheet-row, .task-cut-people .person { border-radius: 10px; }
+.cut-body .checklist { margin: 0; }
+.cut-body > .card-talk { margin-top: 12px; }
+.cut-page.card-page-panel { display: flex; flex-direction: column; min-height: 100%; }
+.cut-page.card-page-panel > .cut-body { flex: 1; display: flex; flex-direction: column; }
+.cut-page.card-page-panel > .cut-body > .card-talk { margin-top: auto; padding-top: 12px; }
+.cut-page.card-page-panel > .side-input { position: sticky; bottom: -12px; z-index: 2; margin: 8px -8px -12px; padding: 8px 8px 12px; background: var(--panel); border-top: 1px solid var(--line); }
+.cut-page .task-people-bottom { position: static; margin: 10px 0 0; padding: 0; background: none; }
+.side-chat-input { display: grid; gap: 4px; }
+.side-input-row { display: flex; align-items: flex-end; gap: 6px; }
+.side-input-icons[hidden] { display: none; }
+.box-head { display: inline-flex; align-items: center; gap: 4px; min-height: 34px; padding: 0 8px; margin-left: -6px; border-radius: 8px; font-weight: 600; color: var(--bar-text); max-width: 100%; }
+.box-head:hover { background: var(--press); }
+.box-head-title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.box-head .ui-icon { width: 16px; height: 16px; color: var(--muted); }
+#task-screen .task-screen-head > .box-head { flex: 1 1 auto; justify-content: flex-start; }
+.box-pop { min-width: 260px; max-width: min(360px, calc(100vw - 16px)); }
+.box-pop-row { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 40px; padding: 0 10px; border-radius: 8px; text-align: left; }
+.box-pop-row:hover { background: var(--press); }
+.box-pop-row.here { font-weight: 600; }
+.box-pop-row small { margin-left: auto; color: var(--muted); font-weight: 400; font-size: var(--fs-xs); }
+.box-pop-step { border-top: 1px solid var(--line); margin-top: 6px; padding: 6px 6px 4px; display: grid; gap: 6px; }
+.box-pop-cap { margin: 4px 0 0; font-size: var(--fs-xs); color: var(--muted); }
+.box-pop-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.box-pop-date { min-height: 32px; padding: 0 8px; border: 1px solid var(--line); border-radius: 16px; background: var(--field); color: inherit; font: inherit; justify-self: start; }
+.box-pop-done { justify-self: end; }
+.task-cut-line { font-size: var(--fs-md); }
+.task-cut-key { min-width: 110px; font-size: var(--fs-sm); }
+.person-line { display: flex; align-items: center; gap: 4px; }
+.person-line > .field-option { flex: 1; min-width: 0; }
+.person-out { flex: none; width: 36px; height: 36px; min-height: 36px; color: var(--muted); border-radius: 50%; }
+.person-out:hover { color: var(--danger); background: var(--press); }
+.person-add { justify-self: start; padding: 8px 6px; }
+/* Folded: the head, the stages and the cut stay, the conversation scrolls by itself, the tiles and the input under it. */
+.cut-page.cut-folded { height: 100%; min-height: 0; display: flex; flex-direction: column; }
+.cut-page.cut-folded > .cut-body { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.cut-page.cut-folded > .cut-body > .card-talk { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; margin-top: 12px; }
+.cut-page.cut-folded > .task-people-bottom, .cut-page.cut-folded > .side-input { flex: none; }
+.cut-page.cut-folded.card-page-panel > .side-input { position: static; margin: 8px -8px -12px; }

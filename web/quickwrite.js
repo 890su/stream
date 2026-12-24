@@ -15,7 +15,7 @@ export function writeActions(task, seenBy = []) {
   return [
     ...(canHaveSteps(task) ? [{ id: 'step', icon: 'task', label: 'Добавить подзадачу' }] : []),
     { id: 'work', icon: 'edit', label: 'Записать выполненную работу' },
-    { id: 'note', icon: 'note', label: seenBy.length ? `Комментарий — увидит ${seenBy.join(', ')}` : 'Добавить заметку' },
+    { id: 'note', icon: 'note', label: seenBy.length ? `Комментарий — увидит ${seenBy.join(', ')}` : 'Комментарий' },
   ];
 }
 

@@ -5,12 +5,11 @@ import { subtasksBlock } from './subtasks.js';
 import { stageBar } from './stagebar.js';
 import { personOf } from './contacts.js';
 import { contactLinks } from './taskcard.js';
-import { taskParties, participantsBlock } from './participants.js';
+import { taskParties, participantsBlock, participants } from './participants.js';
 import { leaveChange } from './chatlinks.js';
 import { partyName, PARTY_LABELS } from './parties.js';
-import { STATUSES, isOpen } from './taskfold.js';
-import { cardTabs, boltButton } from './cardparts.js';
-import { CARD_TABS, cardTabKeys, tabOfFold } from './cardtabs.js';
+import { STATUSES, isOpen, itemsProgress } from './taskfold.js';
+import { boltButton } from './cardparts.js';
 import { fieldChips, fieldRow } from './cardfields.js';
 import { processPane } from './processpane.js';
 import { taskPage, noteBlock } from './taskpage.js';
@@ -25,11 +24,12 @@ import { recipientHint, talkResolve, cardChat, openingParties } from './tasktalk
 import { partyConversation, cardOrder, pagerOrder, readOrder, talkPane, lastSpeaker, frontOrder, messageParties } from './cardtalk.js';
 import { resultLine } from './taskpanes.js';
 import { COUNTED } from './reportsheet.js';
-import { familyWorks } from './family.js';
+import { familyWorks, stepsOf } from './family.js';
 import { writeHint } from './quickwrite.js';
 import { orderBlock, orderText } from './orderline.js';
 import { icon as drawIcon } from './icons.js';
-import { sideTab, sideTalk, chooseTalk, newestParty, sideTabBar } from './sidetabs.js';
+import { sideTalk, chooseTalk, newestParty } from './sidetabs.js';
+import { cutOpen, setCut, cutFacts, cutLine, cutSections } from './taskcut.js';
 
 const WEEK = 7 * 86_400_000;
 const day = new Intl.DateTimeFormat('ru', { day: 'numeric', month: 'long' });
@@ -224,7 +224,8 @@ export function taskDetails(original, ctx) {
   const talkable = !chatless && groups.external.some(reachable); // a name without a chat is nobody to talk with
   const panes = { views, bubble, nameOf, viewOf: ctx.viewOf ?? (() => null), works: ctx.works ?? null, onComment: ctx.onComment ?? null, onMessage: ctx.onMessage ?? null, onDate: closed ? null : ctx.onDate ?? null, redraw };
   const feedInCentre = part === 'page' && !talkable; // a wide screen's centre has nobody to show: «Ход работы» stands there
-  const pageNode = () => {
+  // The parts of the page: what waits on top (the parent, an order, the stages, «Принять»), the fields' chips, what closes it.
+  const pageTop = () => {
     const top = [];
     if (task.parentTask) top.push(button('link-button task-parent', `↳ ${task.parentTask.title}`, () => ctx.onTask?.(task.parentTask.id), `Часть задачи «${task.parentTask.title}»: открыть`));
     const shared = sharedBlock(task, { save, notify, give: false }); // «Поручить» is the field «Исполнитель»
@@ -241,11 +242,17 @@ export function taskDetails(original, ctx) {
     if (order) top.push(order);
     const recheck = recheckBlock();
     if (recheck) top.push(recheck);
+    return top;
+  };
+  const pageChips = () => {
     const doing = task.roles?.executors ?? [];
     const others = [...groups.external, ...groups.internal].filter((party) => party !== 'me' && !doing.includes(party));
     const chips = fieldChips(task, { now, projectTitle: project?.title ?? null, sectionTitle: project?.sections?.find((item) => item.id === task.section)?.title ?? null,
       contextTitle: task.context ? contexts.find((item) => item.id === task.context)?.title ?? null : null, clientTitle: counterparty?.title ?? null, nameOf, others,
       without: directory && !task.filed ? [] : ['client'] });
+    return chips;
+  };
+  const pageRest = () => {
     const rest = [];
     // The task before this one in the row (src/tasks/repeat.ts): its records and report stay there.
     const before = task.repeat_of ? ctx.tasksById?.get(task.repeat_of) : null;
@@ -257,68 +264,76 @@ export function taskDetails(original, ctx) {
     }
     const result = resultLine(task);
     if (result) rest.push(result);
-    return taskPage(task, { top, fields: fieldRow(chips, (key) => ctx.onField?.(key), task.id), contacts: contacts(), subtasks: subtasksBlock(task, { save, nameOf, now, onStep: ctx.onStep, onStepWho: ctx.onStepWho, onStepDone: ctx.onStepDone }), rest,
-      feed: feedInCentre || part === 'side' ? null : processPane(task, { ...panes, form: paged }), save, onDate: panes.onDate, redraw, note: part === 'side' ? false : 'top' });
+    return rest;
   };
-  // A task beside the list on a computer (docs/plans/2026-12-24-desktop-task-tabs-prototype): «Подробности · Чаты · Ход работы» as
-  // icons, each with the panel's own input (ctx.panelInput); «Чаты» on the newest chat, the tiles over the input, their icon — the card.
-  if (part === 'side') {
-    const tab = chatless && sideTab(task.id) === 'chats' ? 'details' : sideTab(task.id);
-    const reach = groups.external.filter((party) => !muted.includes(party) && chatFor(party));
-    const lastAt = (party) => partyConversation(party, conversations)?.views?.filter((view) => !view.deleted).at(-1)?.event.ts ?? '';
-    const talk = sideTalk(task.id);
-    const shown = reach.includes(talk.party) ? talk.party : newestParty(reach, lastAt);
-    const off = Boolean(talk.off && talk.party === shown);
-    head.append(sideTabBar(task.id, { chats: reach.length }, () => redraw(), chatless ? ['chats'] : []));
-    box.append(head);
-    box.classList.add('card-page-panel', 'side-tabbed');
-    const pane = element('div', `card-tab-body side-pane tab-${tab}`);
-    pane.setAttribute('role', 'tabpanel');
-    let conversation = null;
-    if (tab === 'details') pane.append(pageNode());
-    else if (tab === 'log') pane.append(processPane(task, { ...panes, form: false }));
-    else if (!shown) pane.append(element('p', 'drawer-empty card-talk-empty', 'Переписки нет. Добавьте человека в «Подробностях» — его чат появится здесь.'));
-    else {
-      conversation = partyConversation(shown, conversations);
-      pane.append(talkPane({ task, party: shown, conversation, chat: chatFor(shown), taskViews: views, bubble, name: nameOf(shown), onMode: redraw,
-        offer: (view) => (panes.onDate && view.event.author !== 'me' && now - new Date(view.event.ts) < WEEK ? offerRow(view.text ?? '', view.event.ts, task, view.id, { onPick: panes.onDate, redraw }) : null) }));
-      pane.append(peopleStrip(task, { ...ctx, talk: null, onChannel: () => false, onOpenChat: (party) => { chooseTalk(task.id, party, shown); redraw(); } }, reach, { party: shown, off }, chatFor));
-    }
-    box.append(pane);
-    const input = ctx.panelInput?.(task, tab, shown ? { party: shown, off, chat: chatFor(shown), conversation, name: nameOf(shown) } : null);
-    if (input) box.append(input);
-    return { node: box, headline: null, tab: 'page', order: [], talk: state, hint: writeHint(task), chats: [], chatOf: chatFor, comments: false, conversation: null,
-      parties: groups.external.filter((party) => !muted.includes(party)), name: nameOf };
-  }
+  const steps = () => subtasksBlock(task, { save, nameOf, now, onStep: ctx.onStep, onStepWho: ctx.onStepWho, onStepDone: ctx.onStepDone });
+  const lastAt = (party) => partyConversation(party, conversations)?.views?.filter((view) => !view.deleted).at(-1)?.event.ts ?? '';
+  const offerOf = (view) => (panes.onDate && view.event.author !== 'me' && now - new Date(view.event.ts) < WEEK ? offerRow(view.text ?? '', view.event.ts, task, view.id, { onPick: panes.onDate, redraw }) : null);
+  // The right panel next to the centre's conversation (a phone's panel over a task): the whole page as before.
+  const pageNode = () => taskPage(task, { top: pageTop(), fields: fieldRow(pageChips(), (key) => ctx.onField?.(key), task.id), contacts: contacts(), subtasks: steps(), rest: pageRest(),
+    feed: feedInCentre ? null : processPane(task, { ...panes, form: paged }), save, onDate: panes.onDate, redraw, note: 'top' });
 
-  const keys = cardTabKeys({ part, talk: talkable });
-  const open = tabOfFold(fold, keys) ?? 'page';
-  // On «Переписка» a person is always shown: the one chosen, else the one the card would open on.
-  const talkParty = open === 'talk' ? state.party ?? [fallback].flat().find((party) => party && groups.external.includes(party)) ?? groups.external[0] ?? null : null;
-  const selected = talkParty;
-  if (keys.length > 1) {
-    const row = cardTabs(keys.map((key) => ({ key, ...CARD_TABS[key], count: '' })), open, (key) => (key === open ? null : key === 'talk' ? onShowTalk() : onFold(key)));
-    row.classList.add('card-icon-tabs');
-    head.append(row);
-  }
-  box.append(head);
-  if (paged) box.classList.add('card-page-panel');
-  if (paged) {
+  // The task's page with its cut (owner, 2026-12-24, docs/plans/2026-12-24-task-cut-prototype) — a phone and a computer's panel alike: the
+  // stages, one line of the main facts with a round button; unfolded — «Когда · Люди · Подзадачи · Ещё» and «Ход работы», folded — the
+  // conversation with the person shown (a computer: the newest chat, sidetabs.js; a phone: the card's talk, cardpick.js), the tiles over
+  // the input; with nobody to talk with — «Ход работы».
+  let selected = null;
+  let open = 'page';
+  if (part === 'side' || part === null) {
+    const unfolded = cutOpen(task.id);
+    const reach = chatless ? [] : groups.external.filter((party) => !muted.includes(party) && chatFor(party));
+    let off = false;
+    if (part === 'side') {
+      const talk = sideTalk(task.id);
+      selected = reach.includes(talk.party) ? talk.party : newestParty(reach, lastAt);
+      off = Boolean(talk.off && talk.party === selected);
+    } else if (reach.length) {
+      selected = reach.includes(state.party) ? state.party : [fallback].flat().find((party) => reach.includes(party)) ?? newestParty(reach, lastAt);
+      off = Boolean(state.off);
+    }
+    box.append(head);
+    box.classList.add('cut-page');
+    if (part === 'side') box.classList.add('card-page-panel');
+    const body = element('div', 'card-tab-body cut-body');
+    if (part === null) {
+      const note = noteBlock(task, { save, onDate: panes.onDate, redraw, hint: true });
+      if (note) { note.classList.add('task-note-head'); body.append(note); }
+    }
+    const chips = pageChips();
+    const count = participants(task).filter((item) => item.party !== 'me' && !Object.hasOwn(PARTY_LABELS, item.party)).length;
+    body.append(...pageTop(), cutLine(task.id, cutFacts(chips, { steps: stepsOf(task).length ? itemsProgress(task) : '', people: count }), () => redraw()));
+    let conversation = null;
+    if (unfolded) {
+      body.append(cutSections(task, chips, { onField: (key) => ctx.onField?.(key), people: ctx.people ? ctx.people(redraw) : null, subtasks: steps() }));
+      const links = contacts();
+      if (links) body.append(links);
+      body.append(...pageRest(), processPane(task, { ...panes, form: false }));
+    } else if (selected) {
+      box.classList.add('cut-folded'); // the top stays, the conversation scrolls by itself
+      conversation = partyConversation(selected, conversations);
+      body.append(talkPane({ task, party: selected, conversation, chat: chatFor(selected), taskViews: views, bubble, name: nameOf(selected), onMode: redraw, offer: offerOf }));
+    } else body.append(processPane(task, { ...panes, form: false }));
+    box.append(body);
+    if (reach.length) {
+      // Another interlocutor folds the details: their chat is what is wanted (owner, 2026-12-24).
+      const choose = part === 'side' ? (party) => { chooseTalk(task.id, party, selected); setCut(task.id, false); redraw(); }
+        : (party) => { setCut(task.id, false); ctx.onOpenChat?.(party); };
+      box.append(peopleStrip(task, { ...ctx, ...(part === 'side' ? { talk: null, onChannel: () => false } : {}), onOpenChat: choose }, part === 'side' ? reach : recent,
+        { ...state, party: selected, off }, chatFor));
+    }
+    if (part === 'side') {
+      const input = ctx.panelInput?.(task, selected ? 'chats' : 'details', selected ? { party: selected, off, chat: chatFor(selected), conversation, name: nameOf(selected) } : null);
+      if (input) box.append(input);
+      return { node: box, headline: null, tab: 'page', order: [], talk: state, hint: writeHint(task), chats: [], chatOf: chatFor, comments: false, conversation: null,
+        parties: groups.external.filter((party) => !muted.includes(party)), name: nameOf };
+    }
+    open = selected && !unfolded ? 'talk' : 'page';
+    state.off = off;
+  } else {
+    box.append(head);
+    box.classList.add('card-page-panel');
     const body = element('div', 'card-tab-body tab-page');
     body.append(pageNode());
-    box.append(body);
-  }
-  else if (open === 'talk') {
-    // The chosen person's whole chat (CONCEPT.md §5, 2026-12-06); the tiles of the people with chats under it.
-    const conversation = selected ? partyConversation(selected, conversations) : null;
-    if (selected) box.append(talkPane({ task, party: selected, conversation, chat: chatFor(selected), taskViews: views, bubble, name: nameOf(selected), onMode: redraw,
-      offer: (view) => (panes.onDate && view.event.author !== 'me' && now - new Date(view.event.ts) < WEEK ? offerRow(view.text ?? '', view.event.ts, task, view.id, { onPick: panes.onDate, redraw }) : null) }));
-    else box.append(element('p', 'drawer-empty card-talk-empty', 'Переписки нет. «+» внизу свяжет чат человека с задачей.'));
-    box.append(peopleStrip(task, ctx, recent, { ...state, party: selected }, chatFor));
-  } else {
-    const body = element('div', `card-tab-body tab-${open}`);
-    body.setAttribute('role', 'tabpanel');
-    body.append(open === 'process' ? processPane(task, panes) : pageNode());
     box.append(body);
   }
 

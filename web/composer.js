@@ -28,7 +28,7 @@ const $ = (selector) => document.querySelector(selector);
 // written in this task is a comment its people see. `chosenTask()` — the task the input writes to when nobody is chosen: the open one, or
 // the one beside its list; words for it are a subtask, work done or a note (owner, 2026-12-24) — three icons instead of «Отправить»,
 // `writeTask(id, task, text)` → saved.
-export function setupComposer(config, { prepare = (entry) => entry, commentTo = () => false, chosenTask = () => null, writeTask = async () => false, notify, onSent, onNote = () => {}, getViews, linkContext, recipientList = () => null, intent = () => 'note', createTask = async () => false, noteRefs = () => null, contextTags = () => [], noteTask = () => null }) {
+export function setupComposer(config, { prepare = (entry) => entry, commentTo = () => false, chosenTask = () => null, cardTask = () => null, writeTask = async () => false, notify, onSent, onNote = () => {}, getViews, linkContext, recipientList = () => null, intent = () => 'note', createTask = async () => false, noteRefs = () => null, contextTags = () => [], noteTask = () => null }) {
   const form = $('#composer');
   // Keep the mobile keyboard/layout stable until a toolbar click opens its target.
   for (const button of form.querySelectorAll('button')) button.addEventListener('pointerdown', (event) => event.preventDefault());
@@ -111,24 +111,28 @@ export function setupComposer(config, { prepare = (entry) => entry, commentTo = 
   writeHost.className = 'write-host';
   writeHost.hidden = true;
   form.before(writeHost); // over the input: under it stand the sections (owner, 2026-12-24)
-  const writing = () => {
-    const task = !mode && text.value.trim() && !draftFiles.list().length && !recorder.active() && !pendingVoice && !outgoingChats(recipients.selected(), many).length ? chosenTask() : null;
-    return task && !['done', 'cancelled'].includes(task.status) && !task.filed ? task : null;
-  };
+  const open = (task) => (task && !['done', 'cancelled'].includes(task.status) && !task.filed ? task : null);
+  const words = () => !mode && text.value.trim() && !draftFiles.list().length && !recorder.active() && !pendingVoice;
+  const toChat = () => outgoingChats(recipients.selected(), many).length > 0;
+  // Words for the task itself (no one to send them to): Enter makes the first of the three.
+  const writing = () => (words() && !toChat() ? open(chosenTask()) : null);
+  // The three over the input of an open task even while a person is chosen (owner, 2026-12-24): «Отправить» sends to them, an icon or the
+  // long press on «Отправить» writes to the task instead (`writeAs`).
+  const writable = () => (words() ? open(chosenTask() ?? cardTask()) : null);
   let drawnFor = '';
   function drawWriting() {
-    const task = writing();
+    const task = writable();
     const key = task ? `${task.id}|${writeActions(task).length}|${task.share ? JSON.stringify(task.share) : ''}` : '';
     if (key !== drawnFor) { drawnFor = key; writeHost.replaceChildren(...(task ? [writeButtons(task, (id) => void writeInto(id))] : [])); }
     writeHost.hidden = !task;
-    document.body.classList.toggle('writes-task', Boolean(task)); // no «Отправить» beside them (composer.css)
+    document.body.classList.toggle('writes-task', Boolean(writing())); // no «Отправить» beside them when they are all there is (composer.css)
     document.body.classList.toggle('task-input', Boolean(inTask()) || intent() === 'task'); // «+» holds the files and the AI
   }
   // `id` — step, work or note (quickwrite.js); a note goes the way of every record: its formatting and tags stay.
   async function writeInto(id) {
-    const task = writing();
+    const task = writable();
     if (!task || busy) return;
-    if (id === 'note') { await sendDraft({ note: true }); return; }
+    if (id === 'note' && !toChat()) { await sendDraft({ note: true }); return; } // a person chosen: the comment goes by the writer, not to them
     const words = text.value.trim();
     busy = true;
     try {
@@ -390,6 +394,9 @@ export function setupComposer(config, { prepare = (entry) => entry, commentTo = 
     rich: () => rich,
     refreshContext: () => { paintPlaceholder(); updateAction(); },
     creationMenu: (open) => { createMenu = open; },
+    // The task the words may go into instead (the long press on «Отправить», app.js): null — none.
+    writableTask: () => writable(),
+    writeAs: (id) => writeInto(id),
     canSchedule: () => Boolean(outgoingChats(recipients.selected(), many).length && draftText() && !draftFiles.list().length && mode?.type !== 'edit'),
     schedule: () => {
       if (!outgoingChats(recipients.selected(), many).length || !draftText()) { notify('Выберите беседу и напишите сообщение'); return; }

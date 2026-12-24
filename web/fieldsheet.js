@@ -34,7 +34,7 @@ function row({ title, sub = '', mark = null, on = false, className = '' }, onPic
 }
 
 // A search over a list with an own word at its end. `options()` → [{ id, title, sub, on }].
-function pickList({ options, placeholder, onPick, onCreate = null, createLabel = (text) => `+ ${text}`, search = true }) {
+function pickList({ options, placeholder, onPick, onCreate = null, createLabel = (text) => `+ ${text}`, search = true, limit = 60 }) {
   const box = element('div', 'field-list');
   const input = Object.assign(element('input', 'details-input'), { type: 'text', placeholder, autocomplete: 'off', enterKeyHint: 'done' });
   input.setAttribute('aria-label', placeholder);
@@ -42,7 +42,7 @@ function pickList({ options, placeholder, onPick, onCreate = null, createLabel =
   const draw = () => {
     const typed = input.value.trim();
     const all = options();
-    const found = typed ? matches(all, typed, 30) : all.slice(0, 60);
+    const found = typed ? matches(all, typed, 30) : all.slice(0, limit);
     const fresh = onCreate && typed && !all.some((item) => item.title.toLowerCase() === typed.toLowerCase());
     list.replaceChildren(...found.map((item) => row(item, () => { input.value = ''; onPick(item); })), ...(fresh ? [row({ title: createLabel(typed), className: 'create' }, () => { input.value = ''; onCreate(typed); })] : []));
     if (!list.childNodes.length) list.append(element('p', 'link-empty', typed ? 'Ничего не найдено' : 'Пока пусто'));
@@ -55,10 +55,12 @@ function pickList({ options, placeholder, onPick, onCreate = null, createLabel =
   return box;
 }
 
-// The people of the task (owner, 2026-12-24): each is a row, a tap opens their roles and «Убрать из задачи»; under them — who to add. The one
+// The people of the task (owner, 2026-12-24; also «Люди» of the task's cut, taskcut.js): each is a row, a tap opens their roles and «Убрать из задачи»; under them — who to add. The one
 // added opens at once: a role is the next thing to say. «Исполнитель» here is the same as «Поручить» (participants.js toggleRole).
 let openPerson = null; // `<task id>|<party>` whose roles are open
-function peopleNodes(task, { act, deps, close }) {
+let adding = null; // the task whose «+ Добавить человека» is open (on the page)
+// `inline` — «Люди» of the task's page (taskcut.js): × on each row, the search behind «+ Добавить человека».
+export function peopleNodes(task, { act, deps, close, inline = false }) {
   const nameOf = deps.nameOf(task);
   const listed = participants(task);
   const nodes = [];
@@ -74,7 +76,18 @@ function peopleNodes(task, { act, deps, close }) {
     const head = row({ title: name, sub: [roleLabel(roles) || ROLE_TITLES.members, ...(muted ? ['не отвечать'] : [])].join(' · '), mark: 'person', className: 'person' }, () => { openPerson = isOpen ? null : key; deps.redrawSheet(); });
     head.removeAttribute('aria-pressed');
     head.setAttribute('aria-expanded', String(isOpen));
-    nodes.push(head);
+    if (inline && party !== 'me') {
+      // × beside a person (owner, 2026-12-24: «не понятно как убрать участника»), with «Вернуть».
+      const line = element('div', 'person-line');
+      const out = element('button', 'icon-button person-out');
+      out.type = 'button';
+      out.title = `Убрать из задачи: ${name}`;
+      out.setAttribute('aria-label', out.title);
+      out.append(icon('cross', 'ui-icon'));
+      out.onclick = () => { openPerson = null; act(leaveChange(task, party, deps.chatOf?.(party) ?? null), `Убран из задачи: ${name}`, stay); };
+      line.append(head, out);
+      nodes.push(line);
+    } else nodes.push(head);
     if (!isOpen) continue;
     const chips = element('div', 'chips field-roles');
     const chip = (title, on, run, className = '') => { const node = element('button', `chip ${on ? 'on' : 'suggest'} ${className}`.trim(), title); node.type = 'button'; if (!className) node.setAttribute('aria-pressed', String(on)); node.onclick = run; chips.append(node); };
@@ -85,8 +98,15 @@ function peopleNodes(task, { act, deps, close }) {
     nodes.push(chips);
   }
   const known = new Set(listed.map((item) => item.party));
-  const add = (party, name) => { openPerson = `${task.id}|${party}`; act({ roles: { members: [...new Set([...(task.roles?.members ?? []), party])] } }, `Участник: ${name}`, stay); };
-  nodes.push(element('p', 'picker-section', 'Добавить участника'), pickList({ placeholder: 'Имя или телефон',
+  const add = (party, name) => { adding = null; openPerson = `${task.id}|${party}`; act({ roles: { members: [...new Set([...(task.roles?.members ?? []), party])] } }, `Участник: ${name}`, stay); };
+  if (inline && adding !== task.id) {
+    const more = element('button', 'link-button person-add', '+ Добавить человека');
+    more.type = 'button';
+    more.onclick = () => { adding = task.id; deps.redrawSheet(); queueMicrotask(() => document.querySelector('.task-cut-people .details-input')?.focus()); };
+    nodes.push(more);
+    return nodes;
+  }
+  nodes.push(element('p', 'picker-section', 'Добавить участника'), pickList({ placeholder: 'Имя или телефон', limit: inline ? 6 : 60,
     options: () => deps.assignOptions().filter((item) => !known.has(item.party)).map((item) => ({ id: item.party, title: item.title, sub: item.sub, mark: 'plus' })),
     onPick: (item) => add(item.id, item.title), onCreate: (text) => { const party = personParty(text); if (party && !known.has(party)) add(party, text); }, createLabel: (text) => `Добавить: ${text}` }));
   return nodes;

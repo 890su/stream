@@ -19,7 +19,7 @@ import { snippet, chatOf, sourceKey } from './projection.js';
 import { STATUSES, taskOfMessage } from './taskfold.js';
 import { accountTitle } from './tgbubble.js';
 import { versionCard } from './versioncard.js';
-import { taskDetails } from './taskdetails.js';
+import { taskDetails, namer } from './taskdetails.js';
 import { openTaskEditor } from './taskeditor.js';
 import { askRepeatMove } from './repeatmove.js';
 import { reminderHint } from './push.js';
@@ -50,7 +50,9 @@ import { createPlanCalendar } from './planevents.js';
 import { sideFits, neighbour, shownTaskIds, markShown, bindSideKeys } from './sidetask.js';
 import { backTo, setupTrailHead, bindBackKeys } from './paneltrail.js';
 import { panelInputs } from './panelinput.js';
-import { sideTab } from './sidetabs.js';
+import { boxButton } from './boxstep.js';
+import { cutOpen, setCut } from './taskcut.js';
+import { PARTY_LABELS } from './parties.js';
 import { icon as drawIcon } from './icons.js';
 import { personOf } from './contacts.js';
 
@@ -196,7 +198,7 @@ export function setupDetails({ writer = () => null, feed, composer, notify, done
     const draft = document.activeElement?.matches('.checklist-add input') && screenBody.contains(document.activeElement) ? document.activeElement.value : null;
     // A computer shows the same view as its right panel (⤢, owner 2026-12-24): tabs and an input of its own, the main input hides.
     document.body.classList.toggle('centre-task', isWide());
-    const drawn = taskDetails(task, { ...cardCtx(task), ...(isWide() ? { ...sideCtx(task, () => drawTask()), part: 'side' } : { part: null }) });
+    const drawn = taskDetails(task, { ...cardCtx(task), ...(isWide() ? { ...sideCtx(task, () => keepTyping(screen, drawTask)), part: 'side' } : { part: null }) });
     cardTalk.apply(drawn); // the composer's recipients and hint; the long press on «Отправить» lists its people
     shownTab = drawn.tab;
     screenBody.replaceChildren(drawn.node);
@@ -245,10 +247,13 @@ export function setupDetails({ writer = () => null, feed, composer, notify, done
       narrow.onclick = () => { closeTask(); openFresh(id); };
       (now ?? moreButton).before(narrow);
     }
-    const tabs = drawn.headline ? screenBody.querySelector('.task-chat-head > .card-icon-tabs') : null;
-    if (tabs) moreButton.parentElement.querySelector('#task-screen-back').after(tabs);
+    // The box of the task instead of a word (owner, 2026-12-24): a tap moves it, with a second step (boxstep.js).
+    for (const old of moreButton.parentElement.querySelectorAll(':scope > .box-head')) old.remove();
+    moreButton.parentElement.querySelector('#task-screen-back').after(boxHead(taskId));
     const written = shownTab === 'page' && Date.now() < toEnd; // the record just written shows
-    const chats = isWide() && sideTab(taskId) === 'chats'; // a computer's «Чаты»: the newest in view
+    const folded = screenBody.querySelector('.cut-folded .cut-body > .card-talk'); // the conversation under the cut scrolls by itself
+    const chats = false;
+    if (folded) requestAnimationFrame(() => { folded.scrollTop = folded.scrollHeight; });
     screenBody.scrollTop = written || chats || (atEnd && talkShown()) ? screenBody.scrollHeight : scroll; // else only the conversation keeps its end in view
     const input = screenBody.querySelector('.checklist-add input');
     if (input && draft !== null) {
@@ -442,10 +447,19 @@ export function setupDetails({ writer = () => null, feed, composer, notify, done
   // A task beside the list (owner, 2026-12-24): ⚡ and ⋯ stand in the panel's head between «Задача» and ×, the checkbox and
   // the title have the row under it to themselves.
   function clearHeadTools() { for (const node of closeButton.parentElement.querySelectorAll(':scope > .head-tool')) node.remove(); }
+  // The box of a task in a head: where it is, a tap moves it (boxstep.js).
+  function boxHead(id) {
+    const nameOf = (party) => namer(directory(), feed.conversations(), feed.taskViews(id))(party);
+    return boxButton(() => feed.task(id) ?? { id }, { act: (task, change, message) => (quick ? quick.act(task, change, message) : void save(task.id, { op: 'update', ...change })),
+      projects: () => feed.projects(), goals: () => feed.goals?.() ?? [], nameOf,
+      parties: (task) => participants(task).map((item) => item.party).filter((party) => party !== 'me' && !Object.hasOwn(PARTY_LABELS, party)),
+      onField: (task, key) => page.ctx(task).onField(key) });
+  }
   function headTools() {
     clearHeadTools();
     const row = body.querySelector('.card-page-panel .card-title-row');
     if (!row) return;
+    heading.replaceChildren(boxHead(sideId));
     // ⤢ — the same view in the centre (owner, 2026-12-24): the panel gives it up.
     const id = sideId;
     const wide = Object.assign(document.createElement('button'), { type: 'button', className: 'icon-button card-wide', title: 'Открыть в центре' });
@@ -488,7 +502,8 @@ export function setupDetails({ writer = () => null, feed, composer, notify, done
       const side = isWide() || !taskId;
       const task = feed.task(isWide() ? sideId : taskId ?? sideId);
       body.replaceChildren(...(task ? [taskDetails(task, { ...cardCtx(task), ...(side ? sideCtx(task, () => draw()) : {}), part: side ? 'side' : 'page', redraw: () => draw() }).node] : []));
-      if (side && task && sideTab(task.id) === 'chats') requestAnimationFrame(() => { body.scrollTop = body.scrollHeight; }); // a chat: the newest in view
+      const talk = side && task && !cutOpen(task.id) ? body.querySelector('.cut-folded .cut-body > .card-talk') : null;
+      if (talk) { body.scrollTop = 0; requestAnimationFrame(() => { talk.scrollTop = talk.scrollHeight; }); } // the conversation scrolls by itself: its newest in view
       if (side) headTools(); // ⚡ ⋯ beside «Задача» and ×
     } else if (next.kind === 'conversation') {
       const chatCtx = chatCtxOf();
@@ -639,6 +654,10 @@ export function setupDetails({ writer = () => null, feed, composer, notify, done
     if (!isWide() && !history.state?.details) hide();
     if (taskId && !history.state?.task && !history.state?.details) hideTask();
   });
+  // A phone's input taken folds the task's details up: the conversation is what is written to (taskcut.js).
+  const foldOnInput = () => { if (taskId && !isWide() && cutOpen(taskId)) { setCut(taskId, false); drawTask(); } };
+  document.querySelector('#message').addEventListener('focus', foldOnInput);
+  document.querySelector('#message').addEventListener('input', foldOnInput);
   // «назад» in the head: from the card to where it was opened.
   document.querySelector('#task-screen-back').onclick = () => closeTask();
   // ⋯ of the head: everything that is not a field (taskmenu.js).

@@ -51,7 +51,7 @@ import { createDoneCards } from './donecard.js';
 import { setupTaskReports } from './reportwire.js';
 import { taskReports } from './reportsheet.js';
 import { setupWorks } from './workswire.js';
-import { taskWriter } from './quickwrite.js';
+import { taskWriter, writeActions } from './quickwrite.js';
 import { commentEntries } from './taskpanes.js';
 import { openOrderSheet } from './orderline.js';
 import { createTaskQuick } from './taskquick.js';
@@ -462,7 +462,7 @@ async function main() {
   };
   const composer = setupComposer(config, {
     prepare, commentTo: (id) => { const task = feed.task(id); return Boolean(task) && details?.writesTo() === id && commentsShared(task); }, // only where the input says so
-    chosenTask: () => feed.task(details?.writesTo() ?? '') ?? null, writeTask: (id, task, text) => writer[id](task, text),
+    chosenTask: () => feed.task(details?.writesTo() ?? '') ?? null, cardTask: () => (details?.taskOpen() && !isWide() ? feed.task(details.current()?.id ?? '') ?? null : null), writeTask: (id, task, text) => writer[id](task, text),
     intent: () => feed.mode() === 'tasks' && !details?.taskOpen() && !(details?.side() && !isWide()) ? 'task' : 'note', // the task beside the list has an input of its own // no task chosen — a new one of the open list
     contextTags: () => feed.mode() === 'notes' ? feed.noteSelection().tags : [],
     noteTask: () => feed.mode() === 'notes' && feed.noteSelection().facet?.field === 'tasks' ? feed.noteSelection().facet.id : null,
@@ -600,8 +600,9 @@ async function main() {
       conversation: feed.mode() === 'conversations' ? feed.conversationKey() : null }), onSaved: () => composer.taken(text) });
   };
   const taskFromInput = () => { const text = composer.draftText(); taskAdd.open({ text, onSaved: () => composer.taken(text) }); };
-  const creation = setupPlusMenu({ run: (id) => ({ attach: () => composer.openAttach(), ai: () => $('#magic-button').click(), schedule: () => composer.schedule(), recipients: () => composer.chooseRecipients(), task: taskFromInput, note: noteFromInput, ...sheets })[id](),
-    extra: () => [...(document.body.classList.contains('task-input') ? [{ id: 'attach', title: 'Фото или файл', icon: 'clip', first: true }] : []), ...(composer.canSchedule() ? [{ id: 'schedule', title: 'Отложенная отправка', icon: 'clock' }] : []), ...(composer.hasRecipients() ? [{ id: 'recipients', title: 'Кому отправить', icon: 'person' }] : [])] });
+  const creation = setupPlusMenu({ run: (id) => ({ 'write-step': () => composer.writeAs('step'), 'write-note': () => composer.writeAs('note'), 'write-work': () => composer.writeAs('work'), attach: () => composer.openAttach(), ai: () => $('#magic-button').click(), schedule: () => composer.schedule(), recipients: () => composer.chooseRecipients(), task: taskFromInput, note: noteFromInput, ...sheets })[id](),
+    // Words over an open task: the three first (owner, 2026-12-24) — a subtask, a comment, work done.
+    extra: () => [...(composer.writableTask() ? writeActions(composer.writableTask()).map((action) => ({ id: `write-${action.id}`, title: action.label, icon: action.icon, first: true })) : []), ...(document.body.classList.contains('task-input') ? [{ id: 'attach', title: 'Фото или файл', icon: 'clip', first: true }] : []), ...(composer.canSchedule() ? [{ id: 'schedule', title: 'Отложенная отправка', icon: 'clock' }] : []), ...(composer.hasRecipients() ? [{ id: 'recipients', title: 'Кому отправить', icon: 'person' }] : [])] });
   composer.creationMenu(() => creation.open());
   // In the tasks the input is «+», the words, the microphone or «Отправить» (owner, 2026-12-24): files and the AI are behind «+».
   const attachPress = $('#attach-button').onclick;

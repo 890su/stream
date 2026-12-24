@@ -1330,7 +1330,16 @@ last of them taken off — the task is mine again.
 **The input of the tasks (owner, 2026-12-24)** is «+», the words, then the microphone or «Отправить»; files and the AI are behind «+». A task chosen — open, or
 beside its list on a wide screen — takes the words like the field of a row's window: a subtask (Enter), work done, a note. No task chosen — a new task in the open
 list («Жду» — waiting, «Запланировано» — its first day, the day after tomorrow). On «Переписка» the words go to the person.
-**A task's view on a computer (owner, 2026-12-24, `docs/plans/2026-12-24-desktop-task-tabs-prototype`).** Under the title and the description —
+**The task's page with a cut (owner, 2026-12-24, `docs/plans/2026-12-24-task-cut-prototype`; replaces the tabs below, a phone and a computer
+alike).** The head names the box the task is in («Жду ⌄»): a tap lists the boxes, a pick moves it at once with «Вернуть», a second step under the
+list makes it exact — a time for «Сегодня» and «Завтра», a day (needed) and a time for «Запланировано», a year and a goal for «Когда-нибудь», a
+project for «Следующие», whom or what we wait for and when to check for «Жду». Under the title and the description stand the stages, then one
+line of the main facts (subtasks, people, who does it, when, the due, the reminder) with a round button: unfolded — «Когда» (a line each),
+«Люди» (a list: roles under a tap, × to take out, «+ Добавить человека»), «Подзадачи», «Ещё» and «Ход работы» with the comments; folded — the
+conversation (the newest chat on a computer, the last writer's on a phone), its tiles over the input; with nobody to talk with — «Ход работы».
+The input taken, the first words or another interlocutor fold the details up. «Отправить» sends to the person shown; three icons over the
+words — a subtask, a comment, work — and the same three by a long press on «Отправить» write to the task instead.
+**Before it, the same day:** a computer's panel had three icon tabs. Under the title and the description —
 three icon tabs: «Подробности» (stages, fields, subtasks), «Чаты» (the chat with the newest message at once, the people's tiles over the
 input; a tap on another tile — their chat, on the shown one — off: the words become a note in that chat and in the task), «Ход работы».
 Each has its own input at the bottom; the centre's input stays for the list (a new task). Opening goes deeper in the same panel and never

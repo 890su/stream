@@ -2,7 +2,7 @@
 // menu (taskmenu.js), a date found in words is set, every change goes with «Вернуть». `redraw()` — the card; `redrawSheet()` — an open
 // field after a live change.
 import { partyConversation } from './cardtalk.js';
-import { openFieldSheet } from './fieldsheet.js';
+import { openFieldSheet, peopleNodes } from './fieldsheet.js';
 import { writeNote } from './taskpage.js';
 import { taskMenuItems } from './taskmenu.js';
 import { foundChange, foundWords } from './textdates.js';
@@ -56,6 +56,13 @@ export function setupCardPage(deps) {
       chatOf: (party) => partyConversation(party, feed.conversations()) }, options);
   }
 
+  // «Люди» of the task's cut (taskcut.js): the same list as the field's sheet, right on the page; `redraw()` — the page.
+  function people(task, redraw) {
+    return peopleNodes(task, { inline: true, act: (change, message) => act(feed.task(task.id) ?? task, change, message), close: () => {},
+      deps: { assignOptions, nameOf: (now) => namer(deps.directory(), feed.conversations(), feed.taskViews(now.id)), openWho: (now) => onField(now, 'who'),
+        redrawSheet: redraw, chatOf: (party) => partyConversation(party, feed.conversations()) } });
+  }
+
   function onMenu(task, anchor) {
     const recheck = deps.recheck(task);
     popMenu(anchor, taskMenuItems(task, {
@@ -98,7 +105,7 @@ export function setupCardPage(deps) {
   }
 
   return {
-    ctx: (task) => ({ act, onStage: (stage) => onStage(task, stage), onField: (key) => onField(task, key), onMenu: (anchor) => onMenu(task, anchor), onDate: (found) => onDate(task, found),
+    ctx: (task) => ({ act, people: (redraw) => people(task, redraw), onStage: (stage) => onStage(task, stage), onField: (key) => onField(task, key), onMenu: (anchor) => onMenu(task, anchor), onDate: (found) => onDate(task, found),
       onStep: async (step) => { const kid = await stepTask(task, step); if (kid) deps.openTask(kid.id); },
       onStepWho: async (step) => { const kid = await stepTask(task, step); if (kid) onField(kid, 'who'); },
       onStepDone: (kid) => (['done', 'cancelled'].includes(kid.status) ? act(kid, changeFor('reopen', kid), `Снова в работе: «${kid.title}»`) : quick ? quick.done(kid) : void deps.save(kid.id, { op: 'update', status: 'done' })) }),

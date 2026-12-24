@@ -6,6 +6,7 @@ import { sideChatInput } from './sidetabs.js';
 import { draftOf, noteEntries } from './notes.js';
 import { isOpen } from './taskfold.js';
 import { accountTitle } from './tgbubble.js';
+import { cutOpen, setCut } from './taskcut.js';
 
 // deps: { feed, composer, notify, writer() }; → (redraw) → (task, tab, talk) → the input's node or null.
 export function panelInputs({ feed, composer, notify, writer }) {
@@ -21,12 +22,17 @@ export function panelInputs({ feed, composer, notify, writer }) {
     } catch (error) { notify(`Не сохранено. ${error.message}`); return false; }
   }
   return (redraw) => (task, tab, talk) => {
+    // The field taken folds the details up (taskcut.js): the conversation or «Ход работы» is what is written to.
+    const fold = () => { if (cutOpen(task.id)) { setCut(task.id, false); redraw(); } };
     if (tab === 'chats') {
       if (!talk) return null;
-      return sideChatInput(task, { off: talk.off || !talk.chat, name: talk.name, channel: talk.chat ? accountTitle(talk.chat.account) : '' }, (text) => send(task, talk, text));
+      return sideChatInput(task, { off: talk.off || !talk.chat, name: talk.name, channel: talk.chat ? accountTitle(talk.chat.account) : '' }, (text) => send(task, talk, text),
+        { writer: task.filed ? null : writer(), onFocus: fold });
     }
     if (!isOpen(task) || task.filed || !writer()) return null;
     const row = writeRow(() => feed.task(task.id) ?? task, writer(), { onWriting: () => {}, onSaved: () => redraw() });
+    row.input.addEventListener('focus', fold);
+    row.input.addEventListener('input', fold);
     row.node.classList.add('side-input');
     queueMicrotask(row.shape); // the icons only once there are words
     return row.node;
