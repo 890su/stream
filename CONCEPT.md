@@ -1344,7 +1344,7 @@ Escape leaves it) — and the description in small words: details that are not s
 On a phone too (owner, same day): the description stands first on the task's page, right under the title of the screen's head.
 **«Переписка» like a chat (owner, 2026-12-24).** A tap on the chosen tile switches it off: the chat stays in view and the input
 writes a note into it — in that chat's feed and in the task's «Ход работы» both. Unfolded, the tiles fill the field side by side;
-a tile not chosen has × at its right: out of the task, with «Вернуть».
+a tile not chosen has × at its right: out of the task — the roles and the messages of their chat, or the chat would bring them back — with «Вернуть».
 **«Вернуть» (owner, 2026-12-24)** is a round button with the undo icon and a ring that runs out in three seconds — no words.
 Messages without undo keep their words.
 **The actions of a row (2026-12-24):** on a computer a right click opens them beside the row — under it, above it near the bottom of the screen; on a

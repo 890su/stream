@@ -16,8 +16,9 @@ import { contextList } from './contexts.js';
 import { counterpartyLine } from './counterpartyline.js';
 import { activeKinds, kindChange } from './kinds.js';
 import { canNestInto, nestChange, waitsFor } from './family.js';
-import { participants, toggleRole, removeParticipant, toggleMuted, roleLabel, ROLES, ROLE_TITLES } from './participants.js';
+import { participants, toggleRole, toggleMuted, roleLabel, ROLES, ROLE_TITLES } from './participants.js';
 import { icon } from './icons.js';
+import { leaveChange } from './chatlinks.js';
 
 const element = (tag, className, text) => { const node = document.createElement(tag); if (className) node.className = className; if (text !== undefined) node.textContent = text; return node; };
 function row({ title, sub = '', mark = null, on = false, className = '' }, onPick) {
@@ -80,7 +81,7 @@ function peopleNodes(task, { act, deps, close }) {
     chip(ROLE_TITLES.members, !roles.length, () => { if (roles.length) act({ roles: toggleRole(task.roles, party, 'members') }, `${name}: участник`, stay); });
     for (const role of ROLES) chip(ROLE_TITLES[role], roles.includes(role), () => act({ roles: toggleRole(task.roles, party, role) }, `${name}: ${roles.includes(role) ? 'не ' : ''}${ROLE_TITLES[role].toLowerCase()}`, stay));
     if (!['me', 'ai', 'system'].includes(party)) chip(muted ? 'Отвечать' : 'Не отвечать', false, () => act({ muted: toggleMuted(task, party) }, name, stay), 'plain');
-    if (party !== 'me') chip('Убрать из задачи', false, () => { openPerson = null; act({ roles: removeParticipant(task.roles, party), ...(muted ? { muted: toggleMuted(task, party) } : {}) }, `Убран из задачи: ${name}`, stay); }, 'danger');
+    if (party !== 'me') chip('Убрать из задачи', false, () => { openPerson = null; act(leaveChange(task, party, deps.chatOf?.(party) ?? null), `Убран из задачи: ${name}`, stay); }, 'danger');
     nodes.push(chips);
   }
   const known = new Set(listed.map((item) => item.party));

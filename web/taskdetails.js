@@ -5,7 +5,8 @@ import { subtasksBlock } from './subtasks.js';
 import { stageBar } from './stagebar.js';
 import { personOf } from './contacts.js';
 import { contactLinks } from './taskcard.js';
-import { taskParties, participantsBlock, removeParticipant, toggleMuted } from './participants.js';
+import { taskParties, participantsBlock } from './participants.js';
+import { leaveChange } from './chatlinks.js';
 import { partyName, PARTY_LABELS } from './parties.js';
 import { STATUSES, isOpen } from './taskfold.js';
 import { cardTabs, boltButton } from './cardparts.js';
@@ -118,8 +119,7 @@ function peopleStrip(task, { directory, conversations, views, save, onAdd, onOpe
     // A tap opens that person's chat; a long press chooses its channel.
     select: { order: front, selected: chosen, onSelect: onOpenChat, onHold: onChannel, channelOf, onPerson,
       // × on a tile not chosen (owner, 2026-12-24): out of the task, with «Вернуть».
-      onRemove: act ? (party) => act(task, { roles: removeParticipant(task.roles, party), ...((task.muted ?? []).includes(party) ? { muted: toggleMuted(task, party) } : {}) },
-        `Убран из задачи: ${namer(directory, conversations, views)(party)}`) : null } });
+      onRemove: act ? (party) => act(task, leaveChange(task, party, partyConversation(party, conversations)), `Убран из задачи: ${namer(directory, conversations, views)(party)}`) : null } });
   external.classList.add('task-external-people');
   node.append(external);
   // More people than fit: ⌄ with their count unfolds the whole list (owner, 2026-12-01).

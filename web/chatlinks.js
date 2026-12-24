@@ -37,6 +37,15 @@ export function chatMessageIds(conversation, task) {
   return (task.messages ?? []).filter((id) => mine.has(id));
 }
 
+// A person out of the task (× of a tile, «Убрать из задачи»; owner, 2026-12-24): out of every role, not answered no more, and
+// the messages of their chat out of it too — the chat would bring them back as a plain member (taskdetails.js messageParties).
+// `conversation` — their chat, or null.
+export function leaveChange(task, party, conversation) {
+  const ids = conversation ? chatMessageIds(conversation, task) : [];
+  return { roles: removeParticipant(task.roles, party), ...((task.muted ?? []).includes(party) ? { muted: (task.muted ?? []).filter((item) => item !== party) } : {}),
+    ...(ids.length ? { remove: ids } : {}) };
+}
+
 // The task change that unlinks the chat: its party out of every role, its messages out of the task; null — nothing to do.
 export function unlinkPartyChange(task, conversation) {
   let roles = null;

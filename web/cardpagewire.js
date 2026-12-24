@@ -1,6 +1,7 @@
 // What the task page needs from the app (taskdetails.js, owner 2026-12-24): a chip opens its field (fieldsheet.js), ⋯ opens the one
 // menu (taskmenu.js), a date found in words is set, every change goes with «Вернуть». `redraw()` — the card; `redrawSheet()` — an open
 // field after a live change.
+import { partyConversation } from './cardtalk.js';
 import { openFieldSheet } from './fieldsheet.js';
 import { writeNote } from './taskpage.js';
 import { taskMenuItems } from './taskmenu.js';
@@ -51,7 +52,8 @@ export function setupCardPage(deps) {
     sheet = openFieldSheet(key, () => feed.task(task.id), { act: instead ?? act, notify, kinds: () => feed.kinds(), openKinds, newLine: (item) => deps.works()?.onLine(item, null), writeRecord: deps.writeRecord, tasks: () => feed.tasks(), projects: () => feed.projects(), contexts: () => feed.contexts(), knownTags: () => feed.knownTags?.() ?? [],
       assignOptions, durations: config.tasks?.card?.durations_min ?? DURATIONS, newContext: deps.createContext, newProject, directory: deps.directory,
       openClient: (id) => { sheet?.close(); deps.directory().onOpen(id); }, pushHint: () => reminderHint({ notify }), ai: has('ai'),
-      nameOf: (now) => namer(deps.directory(), feed.conversations(), feed.taskViews(now.id)), openWho: (now) => onField(now, 'who'), redrawSheet: () => sheet?.redraw() }, options);
+      nameOf: (now) => namer(deps.directory(), feed.conversations(), feed.taskViews(now.id)), openWho: (now) => onField(now, 'who'), redrawSheet: () => sheet?.redraw(),
+      chatOf: (party) => partyConversation(party, feed.conversations()) }, options);
   }
 
   function onMenu(task, anchor) {

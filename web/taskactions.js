@@ -58,7 +58,9 @@ const FIELD_OF = { remind_at: 'remindAt', waiting_for: 'waitingFor' };
 export function undoOf(task, change) {
   const undo = {};
   for (const [key, value] of Object.entries(change)) {
-    if (['op', 'add', 'remove', 'keep'].includes(key)) continue;
+    if (key === 'remove') { undo.add = value; continue; } // messages taken out go back in
+    if (key === 'add') { const fresh = value.filter((id) => !(task.messages ?? []).includes(id)); if (fresh.length) undo.remove = fresh; continue; }
+    if (['op', 'keep'].includes(key)) continue;
     if (key === 'report') { if (task.report) undo.report = task.report; continue; }
     if (key === 'roles') {
       undo.roles = Object.fromEntries(Object.keys(value).map((role) => [role, task.roles?.[role] ?? (LIST_ROLES.has(role) ? [] : null)]));

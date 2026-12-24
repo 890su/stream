@@ -3,7 +3,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 // @ts-expect-error Browser modules are deliberately buildless JavaScript.
-import { chatTasks, hasParty, linkPartyChange, unlinkPartyChange, restoreChange, chatMessageIds } from '../web/chatlinks.js';
+import { chatTasks, hasParty, linkPartyChange, unlinkPartyChange, restoreChange, chatMessageIds, leaveChange } from '../web/chatlinks.js';
+// @ts-expect-error Browser modules are deliberately buildless JavaScript.
+import { undoOf } from '../web/taskactions.js';
 // @ts-expect-error Browser modules are deliberately buildless JavaScript.
 import { linkMenuItems, notesToLink, noteLinkChange } from '../web/tasklinkmenu.js';
 
@@ -61,4 +63,17 @@ test('notes to link: my live notes the task does not hold, newest first, by a se
   assert.deepEqual(notesToLink(views, held).map((item: any) => item.id), ['n2', 'n1']);
   assert.deepEqual(notesToLink(views, held, 'кабель').map((item: any) => item.id), ['n1']);
   assert.deepEqual(noteLinkChange({ id: 'n1' }), { op: 'update', add: ['n1'], keep: ['n1'] });
+});
+
+test('a person out of the task: out of every role, their chat\'s messages out too, «Вернуть» puts both back', () => {
+  const chat = { key: 'tel:+48500111222', views: [view('m1', 'contact:tel:+48500111222'), view('m2', 'contact:tel:+48500111222')] };
+  const t = task('t', { messages: ['m1', 'm2', 'n1'], muted: ['tel:+48500111222'], roles: { members: ['tel:+48500111222', 'tg:7'] } });
+  const change = leaveChange(t, 'tel:+48500111222', chat);
+  assert.deepEqual(change.roles.members, ['tg:7']);
+  assert.deepEqual(change.remove, ['m1', 'm2'], 'only that chat\'s messages');
+  assert.deepEqual(change.muted, []);
+  const back = undoOf(t, change);
+  assert.deepEqual(back.add, ['m1', 'm2']);
+  assert.deepEqual(back.roles.members, ['tel:+48500111222', 'tg:7']);
+  assert.equal(leaveChange(task('u', { roles: { members: ['tg:7'] } }), 'tg:7', null).remove, undefined, 'no chat — the roles only');
 });
