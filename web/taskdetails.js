@@ -22,6 +22,8 @@ import { accountInfo, channelBadge } from './channels.js';
 import { recipientHint, talkResolve, cardChat, openingParties } from './tasktalk.js';
 import { partyConversation, cardOrder, pagerOrder, readOrder, talkPane, lastSpeaker, frontOrder, messageParties } from './cardtalk.js';
 import { resultLine } from './taskpanes.js';
+import { COUNTED } from './reportsheet.js';
+import { familyWorks } from './family.js';
 import { orderBlock, orderText } from './orderline.js';
 import { icon as drawIcon } from './icons.js';
 
@@ -71,15 +73,17 @@ function titleBlock(task, save) {
   return title;
 }
 
-function reportBlock(report, fields) {
+// `counted` — the task has report lines: their totals stand over «Ход работы», the numbers are not said twice.
+function reportBlock(report, fields, counted) {
   const box = element('div', 'details-report');
   for (const [key, value] of Object.entries(report)) {
-    if (key === 'missing' || key === 'currency' || key === 'note' || !fields[key]) continue; // «Результат» is the page's last line
+    if (key === 'missing' || key === 'currency' || key === 'note' || !fields[key] || (counted && COUNTED.includes(key))) continue; // «Результат» is the page's last line
     const shown = fields[key].type === 'money' ? `${value} ${report.currency ?? ''}`.trim()
       : fields[key].type === 'datetime' ? clock.format(new Date(value)) : Array.isArray(value) ? value.join(' ') : String(value);
     box.append(element('div', 'details-fact', `${fields[key].title}: ${shown}`));
   }
-  if (report.missing?.length) box.append(element('div', 'details-fact muted', `Не заполнено: ${report.missing.map((key) => fields[key]?.title ?? key).join(', ')}`));
+  const missing = (report.missing ?? []).filter((key) => !counted || !COUNTED.includes(key));
+  if (missing.length) box.append(element('div', 'details-fact muted', `Не заполнено: ${missing.map((key) => fields[key]?.title ?? key).join(', ')}`));
   return box;
 }
 
@@ -251,7 +255,7 @@ export function taskDetails(original, ctx) {
     if (before && ctx.onTask) rest.push(button('link-button', `Прошлый раз: ${day.format(new Date(before.doneAt ?? before.updatedAt))}`, () => ctx.onTask(before.id)));
     // The closing report (reportsheet.js): its fields and «Результат».
     if (task.status === 'done') {
-      if (task.report) rest.push(reportBlock(task.report, fields));
+      if (task.report) rest.push(reportBlock(task.report, fields, familyWorks(task).length > 0));
       if (!card && !task.given) rest.push(button('link-button', task.report?.missing?.length ? 'Заполнить отчёт' : task.report ? 'Изменить отчёт' : 'Написать отчёт', () => doneCards.start(task)));
     }
     const result = resultLine(task);

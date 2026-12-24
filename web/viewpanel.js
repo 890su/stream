@@ -64,6 +64,8 @@ export function viewPanel(ctx) {
 
   // «Сейчас» — the dashboard (in work, paused, next; dashboard.js), since the queue took the main screen (2026-11-22).
   if (ctx.now) box.append(row('Сейчас', ctx.now.count, ctx.now.on, ctx.now.open, 'bolt'));
+  // «Отчёты» (reportsview.js): the report lines of all tasks.
+  if (ctx.reports) box.append(row('Отчёты', 0, false, ctx.reports, 'chart'));
   // «Заметки» (CONCEPT.md §2.13): not tasks, a list of their own here.
   if (ctx.notes) box.append(row('Заметки', ctx.notes.count, ctx.notes.on, ctx.notes.open, 'note'));
   const located = Object.values(view.where ?? {}).some(Boolean);

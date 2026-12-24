@@ -1006,7 +1006,15 @@ money is for the whole line; every field is optional. This is the working form o
   `said`); they show under it, «Вернуть» takes them away, the record stays. A record without lines has «✨ Разложить». A line added by hand
   stands at its time. Between them stand the task's events (what the «Лог» tab showed), a run of more than three folded. «Отчёт» is the lines'
   table for checking and the act. Data stay apart: records are events, lines are `works_set`; only the view and the input are one.
-- **The closing report** (§2.9) starts from the log: time, price, costs, what was done.
+- **Words into report lines on the device (owner, 2026-12-24).** «Полтора часа, 36 км, купил кабель 45 zł» is read without the AI
+  (`web/wordrows.js`): time, kilometres, and money when the words say whose it is (потратил / купил — my cost, получил / оплатил — a payment,
+  договорились — the price). What will be written shows as chips over the input. When everything measurable is understood, the lines are
+  written at once — offline and in the tasks app too; anything unclear (two times, a bare number, a sum nobody owns) goes to the AI where it is on.
+- **The closing report is the last record.** The window shows the totals so far and one field for words; they become a record with its lines, and
+  the report takes time, price and costs from the lines — nothing is typed twice. The template's other fields are asked as before.
+- **«Отчёты» (owner, 2026-12-24, after Planfix's analytics)** — a window over the lines of all tasks: a period (week, month, last month, year, all, own
+  days) by client, project, person or type; a row opens its tasks, a task its page; «В таблицу» saves the lines as CSV. A subtask counts for its task's
+  client and project. An agreed price stands for the task's lines, on the day of the latest agreement, as on the task's page. Currencies stay apart.
 
 Next, by the owner's decision of the same day: no «spaces» above projects — a **project** gets its handler (where its tasks go
 and by what rules: a table now, a CRM later), and partners get a light app of their own outside Stream with planners

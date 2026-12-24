@@ -5,6 +5,9 @@ import { setupTextSelect } from './textselect.js';
 import { taskFromView } from './composercontext.js';
 import { setupFoundRow } from './foundrow.js';
 import { makeTask } from './toproject.js';
+import { readRows, rowWords } from './wordrows.js';
+import { openReports } from './reportsview.js';
+import { partyName } from './parties.js';
 import { quickFound } from './quickparse.js';
 import { foundWords } from './textdates.js';
 // Stream PWA entry point: wires the centre (the conversation queue, a conversation, the dashboard, a list of Задачи,
@@ -106,6 +109,9 @@ let system;
 let chatView; // { open(key), close(), sync() } — one conversation (CONCEPT.md §2.5)
 let viewSwitch; // the view's name in the top bar (viewswitch.js)
 let goView; // switches the view and opens a conversation (setupViews)
+// «Отчёты» (reportsview.js): the report lines of all tasks by client, project, person or type.
+let reportsConfig = null;
+const showReports = () => openReports({ tasks: () => feedRef.tasks(), types: () => feedRef.workTypes(), step: reportsConfig?.billable_step_min ?? 15, nameOf: (party) => partyName(party), openTask: (id) => details.openTask(id), notify });
 let openFeed = () => {}; // ⋮ → «Лента» (setupViews)
 let convActions; // convquick.js: the queue marks on a conversation (snooze, requeue, archive)
 let contactReach; // { openConversation(key), writeTo(chat) } — of the «+» sheets and the person card
@@ -267,6 +273,7 @@ function setupMessageActions(feed, composer, config, openNote) {
     onTask: (id) => details.openTask(id),
     onPerson: (id) => details.openPerson(id),
     onTasks: () => goView?.('tasks'),
+    onReports: () => showReports(),
     onCalendar: (again) => openCalendar(again),
     calendarShown: () => feed.mode() === 'tasks' && feed.listViewShown() === 'calendar',
     onTasksHome: async () => { await goView?.('tasks'); if (feed.listViewShown() === 'calendar') await feed.setListView({ view: 'list' }); },
@@ -469,7 +476,8 @@ async function main() {
     } });
   composerRef = composer;
   // Dates in plain words of a new task, as chips over the input (foundrow.js, owner 2026-12-24).
-  const foundDates = setupFoundRow({ active: () => feed.mode() === 'tasks' && !details?.taskOpen(), read: (text) => quickFound(text.split('\n')[0], { projects: feed.projects(), contexts: feed.contexts() }) });
+  const foundDates = setupFoundRow({ active: () => feed.mode() === 'tasks' && !details?.taskOpen(), read: (text) => quickFound(text.split('\n')[0], { projects: feed.projects(), contexts: feed.contexts() }),
+    recording: () => Boolean(details?.commenting()), measures: (text) => readRows(text).rows.map(rowWords) });
   // «Поручить» to a person of the tasks app (givesheet.js, CONCEPT.md §2.16).
   giving.people = () => sharedData().people;
   giving.open = (task, user = null) => {
@@ -491,6 +499,7 @@ async function main() {
   convActions = convQuick = createConvQuick({ queue: composer.queue, notify, config: () => feed.queueConfig(), tasks: () => feed.tasks(), done: (task) => quick.done(task),
     ai: () => ({ questions: feed.questions(), proposals: feed.proposals(), tasksById: new Map(feed.tasks().map((task) => [task.id, task])) }), openTask: async (id) => { if (!feed.task(id)) await feed.render(); details.openTask(id); } });
   // The work log of a task (workswire.js, 2026-12-14): the page's «Работы» tab and the window of a long press.
+  reportsConfig = config.works;
   works = setupWorks({ config, feed, queue: composer.queue, notify, redraw: () => details?.render(),
     // A record of «Процесс» is a comment of the task first (taskpanes.js); its id is what work lines point at.
     comment: async (task, text) => {
@@ -500,7 +509,7 @@ async function main() {
   document.addEventListener('composer:sent', (event) => { const sent = event.detail; if (sent?.task && sent.text) works.fromComment(sent.task, sent.id, sent.text); });
   // The closing report and the cancel reason (reportwire.js, 2026-12-06): a task closed from its card offers the report.
   const reports = setupTaskReports({ config, queue: composer.queue, notify, quick, openTask: (id) => details?.openTask(id),
-    openTaskId: () => (details?.taskOpen() ? details.current()?.id ?? null : null), offer: (task) => doneCards?.offer(task), workTypes: () => feed.workTypes() });
+    openTaskId: () => (details?.taskOpen() ? details.current()?.id ?? null : null), offer: (task) => doneCards?.offer(task), workTypes: () => feed.workTypes(), works: () => works.context() });
   doneCards = createDoneCards({ config, queue: composer.queue, notify, onChange: () => { details?.render(); feed.render(); }, close: (task) => quick.done(task), drop: (task) => quick.act(task, { proposed: null }, `Ещё не готово: «${task.title}»`),
     report: reports.open });
   setupViews(feed);

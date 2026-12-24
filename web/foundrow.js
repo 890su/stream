@@ -22,8 +22,9 @@ export function foundRow(found, { off, onToggle, now = new Date() }) {
   return row;
 }
 
-// The chips over the composer's input while it makes a task. `active()` — it does now; `read(text)` → found.
-export function setupFoundRow({ active, read }) {
+// The chips over the composer's input: while it makes a task (`active()`) — the dates `read(text)` finds; while it writes a record of an
+// open task (`recording()`) — what of it will become report lines, `measures(text)` → words.
+export function setupFoundRow({ active, read, recording = () => false, measures = () => [] }) {
   const input = document.querySelector('#message');
   const host = document.createElement('div');
   host.className = 'found-dates-host';
@@ -32,6 +33,15 @@ export function setupFoundRow({ active, read }) {
   const off = new Set();
   const draw = () => {
     if (!input.value.trim()) off.clear();
+    const lines = recording() && input.value.trim() ? measures(input.value) : [];
+    if (lines.length) {
+      const row = document.createElement('div');
+      row.className = 'found-dates';
+      row.append(...lines.map((text) => { const chip = document.createElement('span'); chip.className = 'found-date measure'; chip.append(icon('chart', 'chip-icon'), text); return chip; }));
+      host.hidden = false;
+      host.replaceChildren(row);
+      return;
+    }
     const found = active() && input.value.trim() ? read(input.value) : [];
     host.hidden = !found.length;
     host.replaceChildren(...(found.length ? [foundRow(found, { off, onToggle: (kind) => { if (off.has(kind)) off.delete(kind); else off.add(kind); draw(); } })] : []));

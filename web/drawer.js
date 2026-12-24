@@ -30,7 +30,7 @@ function element(tag, className, text) {
 // `onContact(key)` — open a conversation; `onPerson(id)` — a person's card on the right; `onTasks()` — show the list
 // of the chosen filter; `onTasksHome()` — the section's default list; `onCalendar(again)` — «Календарь» of the wide panel's
 // buttons, `calendarShown()` — it is in front; `onNow()` — the dashboard; `onGroups()` — show the chosen group of conversations (the queue).
-export function setupDrawer({ feed, onContact, onTask = () => {}, onPerson = () => {}, onTasks = () => {}, onTasksHome = null, onCalendar = null, calendarShown = () => false, onNow = () => {}, onNotes = () => {}, onGroups = () => {},
+export function setupDrawer({ feed, onContact, onTask = () => {}, onPerson = () => {}, onTasks = () => {}, onTasksHome = null, onCalendar = null, calendarShown = () => false, onNow = () => {}, onReports = null, onNotes = () => {}, onGroups = () => {},
   pinned = () => [], noteGroups = [], notePageSize, onFilterChange, onCreateProject = () => {}, onCreateGoal = () => {}, filterTools = null, section = () => null, onDuplicates, onRemind = null }) {
   const drawer = document.querySelector('#drawer');
   const backdrop = document.querySelector('#drawer-backdrop');
@@ -203,6 +203,7 @@ export function setupDrawer({ feed, onContact, onTask = () => {}, onPerson = () 
       onNewFilter: () => filterTools?.edit(null), onEditFilter: (filter) => filterTools?.edit(filter), onSaveFilter: (title, view) => filterTools?.saveView(title, view), onMigrateFilters: () => filterTools?.migrate(),
       expanded, onCreateProject, onCreateGoal, inTasks: feed.mode() === 'tasks', showApply: !isWide() || feed.mode() !== 'tasks',
       now: { on: feed.mode() === 'now', count: feed.pulseCount(), open: () => leaveFor(() => onNow()) },
+      reports: onReports ? () => leaveFor(() => onReports()) : null,
       done() { leaveFor(() => onTasks()); },
     }));
   }

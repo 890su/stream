@@ -11,6 +11,7 @@ import { openLayer, openLineSheet } from './worksheet.js';
 import { openTypesSheet } from './worktypes.js';
 import { activeTypes, currencyFor, lineOfParsed } from './works.js';
 import { measurable } from './process.js';
+import { readRows, linesOfWords, rowWords } from './wordrows.js';
 
 // deps: { config, feed, queue(entry) → Promise, notify(text, action?), redraw() — the open task card,
 //   comment(task, text) → Promise<id | null> — the comment written (taskpanes.js commentEntries) }.
@@ -74,12 +75,23 @@ export function setupWorks({ config, feed, queue, notify, redraw, comment }) {
     } catch (error) { if (asked) notify(`Не разложено. ${error.message}`); } finally { reading.delete(id); refresh(); }
   }
 
-  // A record of «Процесс»: the comment, then its work lines when the words hold something measurable (`force` — always).
+  // What the device reads by itself (wordrows.js): the lines at once, offline and in the tasks app too. Not sure — left to the AI where it is on.
+  function readHere(task, id, text) {
+    const read = readRows(text);
+    if (!read.rows.length || (!read.sure && has('ai'))) return false;
+    const base = currency(task);
+    const lines = linesOfWords(read, { id, at: new Date().toISOString(), said: text, types: feed.workTypes(), note: id, newId: (index) => nameUuid(`work|${id}|words|${index}`) })
+      .map((line) => (line.cost !== undefined || line.price !== undefined ? { ...line, currency: line.currency ?? base } : line));
+    void write(task.id, { works_set: lines }).then((ok) => { if (ok) notify(`Отчёт: ${read.rows.map(rowWords).join(' · ')}`, { label: 'Вернуть', run: () => write(task.id, { works_remove: lines.map((line) => line.id) }) }); });
+    return true;
+  }
+
+  // A record of «Ход работы»: the comment, then its report lines when the words hold something measurable (`force` — ask the AI anyway).
   async function add(task, text, { force = false } = {}) {
     const id = await comment(task, text);
     if (!id) return false;
     await feed.render().catch(() => {}); // the comment is drawn before its lines
-    if (has('ai') && (force || measurable(text, hint))) void readNote(task, id, text, force);
+    if (!readHere(task, id, text) && has('ai') && (force || measurable(text, hint))) void readNote(task, id, text, force);
     return true;
   }
 
@@ -118,7 +130,7 @@ export function setupWorks({ config, feed, queue, notify, redraw, comment }) {
   // A record written in the card's input to no chat (composer.js `composer:sent`): read into work lines like «Процесс»'s own field.
   const fromComment = (taskId, id, text) => {
     const task = feed.task(taskId);
-    if (task && has('ai') && measurable(text, hint)) void readNote(task, id, text);
+    if (task && !readHere(task, id, text) && has('ai') && measurable(text, hint)) void readNote(task, id, text);
   };
 
   return { context, open, fromComment, render: () => shown?.() };

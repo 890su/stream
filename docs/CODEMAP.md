@@ -190,6 +190,8 @@ the device (`web/projection.js`, `web/taskfold.js`, `web/conversations.js`) — 
 | `contactprofile.js` / `contactsync.js` | Structured source editing, field diff and selected one-way transfers in either direction between a source and an existing Google contact. |
 | `projects.js` | pure: projects from `project_change` (`foldProjects`: also `goal`, `start`, `due`, `someday`, `context`), `isInactive` (someday or a start ahead), tree with counts, scope, sections of a project, next actions (`markNext` sets `task.next`, `task.projectTitle`; none in an inactive project) |
 | `projectview.js` / `projectpanel.js` | one project's header (kind, status, «Нет следующего шага», «Изменить») and section heads with «+»; the project tree in the left panel and «Проект» in task details |
+| `wordrows.js` | pure: time, kilometres and money in plain words → report lines, `sure` when nothing is left unread (`readRows`, `linesOfWords`, `rowWords`) |
+| `reports.js` / `reportsview.js` | «Отчёты»: pure — the lines of all tasks of a period by client, project, person or type, CSV (`reportEntries`, `report`, `csvOf`, `periodDays`); the window (`openReports`) |
 | `family.js` | pure: a task and its subtasks — `markFamily` (kids, parent, depth, `nested`), lines and tasks in one order (`stepsOf`), a line grown into a task (`growPlan`), into another task and out, open parts, report lines of the family |
 | `subtasks.js` / `kidsclose.js` | the subtasks on a task's page: ☐, words, who, ⠿ order, add (`subtasksBlock`); closing a task with open parts asks (`askKids`) |
 | `taskbar.js` | one action bar for a task: ✓ Готово · ▶ В работу · 🕒 Когда · 👤 Поручить · 💬 Ответить · ⋯ Ещё with a second level (`barActions`, `moreActions`, `actionBar`, `personForm`) |

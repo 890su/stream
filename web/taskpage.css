@@ -90,3 +90,31 @@
 .task-parent { align-self: flex-start; max-width: 100%; min-height: 32px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .kids-choices { display: grid; gap: 8px; margin-top: 12px; }
 .kids-choices > * { min-height: 46px; justify-content: center; }
+
+.report-text { padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--field); color: inherit; font: inherit; line-height: 1.4; }
+
+/* «Отчёты» (reportsview.js). */
+.found-date.measure { background: var(--chip); color: var(--bar-text); }
+:root .found-date.measure.measure { background: var(--chip); color: var(--bar-text); }
+.rp-chips { margin-bottom: 8px; }
+.rp-dates { display: flex; flex-wrap: wrap; gap: 8px 16px; margin: 4px 0 10px; }
+.rp-dates label { display: flex; align-items: center; gap: 8px; color: var(--muted); }
+.rp-dates input { min-height: 40px; padding: 0 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--field); color: var(--bar-text); }
+.rp-table { overflow-x: auto; }
+.rp-row { display: grid; grid-template-columns: minmax(120px, 1fr) 92px 44px 92px 84px 84px; gap: 0 8px; align-items: baseline; width: 100%; min-width: 560px; padding: 10px 2px; border-bottom: 1px solid var(--line); font: inherit; font-variant-numeric: tabular-nums; text-align: right; }
+.rp-title { text-align: left; overflow-wrap: anywhere; position: sticky; left: 0; background: var(--panel); }
+.rp-head { color: var(--muted); font-size: var(--fs-sm); padding-block: 4px; }
+.rp-group .rp-title { font-weight: 600; }
+.rp-task { color: var(--muted); font-size: var(--fs-sm); }
+.rp-task .rp-title { padding-left: 14px; color: var(--link); }
+.rp-total { font-weight: 700; border-bottom: 0; }
+.rp-money { display: grid; }
+button.rp-row:hover { background: var(--press); }
+@media (max-width: 640px) {
+  .rp-row { grid-template-columns: 1.4fr .6fr 1fr 1fr 1fr; gap: 2px 6px; min-width: 0; font-size: var(--fs-sm); }
+  .rp-title { grid-column: 1 / -1; font-size: var(--fs-md); }
+  .rp-head .rp-title { display: none; }
+  .rp-row > :nth-child(2) { text-align: left; }
+  .rp-task > :nth-child(2) { padding-left: 14px; }
+  .rp-table { overflow-x: visible; }
+}

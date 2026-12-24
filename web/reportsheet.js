@@ -13,6 +13,7 @@ import { icon } from './icons.js';
 export const taskReports = { offer: null, cancel: null };
 
 const LEADING = ['note', 'left'];
+export const COUNTED = ['duration_min', 'cost', 'expenses']; // what the report lines say (works.js reportFromWorks)
 
 // The fields of the window: «Результат», «Что осталось», then the template's own (the free text is apart) and `extra` — the
 // ones the work log filled (the price, the costs) though the template does not ask for them.
@@ -66,7 +67,9 @@ export function openReportSheet(task, deps) {
   const fields = tasksConfig.report_fields ?? {};
   const works = deps.fromWorks?.(task) ?? {}; // the work log fills what the report does not say yet
   const extra = Object.keys(works);
-  const keys = sheetKeys(task, tasksConfig, extra);
+  // The time and the money of the report lines are not typed a second time: the totals stand on top, the report takes them (2026-12-24).
+  const totals = deps.totals?.(task) ?? null;
+  const keys = sheetKeys(task, tasksConfig, extra).filter((key) => !totals || !COUNTED.includes(key));
   const layer = element('div', 'recipient-sheet-layer report-layer');
   const sheet = element('form', 'recipient-sheet report-sheet');
   sheet.setAttribute('role', 'dialog');
@@ -77,12 +80,13 @@ export function openReportSheet(task, deps) {
   const onKey = (event) => { if (event.key === 'Escape') close(); };
 
   sheet.append(element('p', 'recipient-sheet-title', `Отчёт: «${task.title}»`));
-  const text = Object.assign(element('textarea', 'details-input report-text'), { name: 'text', rows: 4, placeholder: 'Что сделано, что осталось, сколько заняло…', value: task.report?.text ?? '' });
+  const text = Object.assign(element('textarea', 'details-input report-text'), { name: 'text', rows: 4, placeholder: 'Что сделано, сколько заняло, километры и суммы…', value: task.report?.text ?? '' });
   text.setAttribute('aria-label', 'Отчёт своими словами');
   const read = element('button', 'chip suggest report-read');
   read.type = 'button';
   read.append(icon('sparkle', 'chip-icon'), 'Разобрать');
   read.title = 'ИИ разложит текст по полям — проверьте и сохраните';
+  if (totals) sheet.append(totals);
   sheet.append(text);
   if (deps.read) sheet.append(read);
 
@@ -134,7 +138,19 @@ export function openReportSheet(task, deps) {
 
   const save = async () => {
     const values = Object.fromEntries(new FormData(sheet));
-    const result = reportChange(task, values, tasksConfig, extra);
+    // The words are a record of «Ход работы», the last one; the report keeps the result and the numbers.
+    const said = String(values.text ?? '').trim();
+    if (deps.record && said && said !== task.report?.text) {
+      submit.disabled = true;
+      const added = await deps.record(task, said);
+      submit.disabled = false;
+      if (!added) return;
+      delete values.text;
+      if (!String(values.note ?? '').trim() || values.note === works.note) values.note = said.replace(/\s+/g, ' ').slice(0, 500);
+      Object.assign(works, Object.fromEntries(Object.entries(deps.fromWorks(task, added)).filter(([key]) => key !== 'note')));
+    }
+    for (const key of [...COUNTED, 'currency']) if (works[key] && !String(values[key] ?? '').trim()) values[key] = works[key];
+    const result = reportChange(task, values, tasksConfig, Object.keys(works));
     if (result.error) { deps.notify(result.error); return; }
     if (!await deps.save(task, result.change)) return;
     const following = next.checked ? nextTaskChange(task, values.left) : null;
