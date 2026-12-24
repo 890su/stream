@@ -61,8 +61,6 @@
 .works-param { display: grid; grid-template-columns: 1fr auto auto; align-items: center; gap: 6px; }
 .works-param .details-input, .works-type-title { min-width: 0; min-height: 42px; padding: 0 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--field); color: inherit; font: inherit; }
 .works-param .te-select { min-height: 42px; }
-.task-sheet-work { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 48px; padding: 0 12px; border: 0; background: none; color: inherit; font: inherit; text-align: left; }
-.task-sheet-work .ui-icon { width: 20px; height: 20px; color: var(--muted); }
 @media (min-width: 700px) { .works-layer { align-items: center; } }
 /* A task's order in a bot (orderline.js). */
 .order-line { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; padding: 8px 12px; border-radius: 10px; background: var(--chip); }

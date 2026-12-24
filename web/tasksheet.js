@@ -7,7 +7,7 @@ import { inWork, isMineToDo } from './focus.js';
 import { backStack } from './backclose.js';
 import { reveal } from './motion.js';
 import { answerable } from './participants.js';
-import { icon } from './icons.js';
+import { writeRow } from './quickwrite.js';
 import { isOpen } from './taskfold.js';
 
 function element(tag, className, text) {
@@ -44,16 +44,7 @@ const beside = () => matchMedia('(min-width: 900px), (hover: hover) and (pointer
 
 let closeOpen = null; // one sheet at a time
 
-// «Записать работу» above the bar (owner, 2026-12-14): the task's work log in its window (workswire.js).
-function workButton(onClick) {
-  const node = element('button', 'task-sheet-work');
-  node.type = 'button';
-  node.onclick = onClick;
-  node.append(icon('edit', 'ui-icon'), 'Записать работу');
-  return node;
-}
-
-// `deps.at` — { item, x }: the row it was opened on and the pointer.
+// `deps.at` — { item, x }: the row it was opened on and the pointer; `deps.writer` — a field for a subtask, work or a note (quickwrite.js).
 export function openTaskSheet(task, deps) {
   closeOpen?.();
   const item = deps.at?.item?.isConnected && beside() ? deps.at.item : null;
@@ -63,19 +54,37 @@ export function openTaskSheet(task, deps) {
   sheet.setAttribute('aria-label', `Действия: ${task.title}`);
   let release = null;
   let watch = null;
+  let marked = item;
+  // A redrawn list may move the row: it is marked anew, and the window, staying put, says whose it is.
+  const follow = () => {
+    if (!item || !sheet.isConnected) return;
+    const row = [...document.querySelectorAll('.task-item')].find((node) => node.dataset.task === task.id && node.offsetParent) ?? null;
+    if (row !== marked) { marked?.classList.remove('has-menu'); row?.classList.add('has-menu'); marked = row; }
+    sheet.classList.toggle('moved', !row || Math.abs(row.getBoundingClientRect().top - top) > 4);
+  };
+  let top = 0;
+  const redrawn = new MutationObserver(follow);
   const close = () => {
     if (!sheet.isConnected) return;
     backdrop.remove();
     sheet.remove();
     watch?.disconnect();
-    item?.classList.remove('has-menu');
+    redrawn.disconnect();
+    marked?.classList.remove('has-menu');
     document.removeEventListener('keydown', onKey, true);
     release?.();
     closeOpen = null;
   };
   sheet.append(element('p', 'task-sheet-title', task.title));
-  if (deps.onWork && isOpen(task)) sheet.append(workButton(() => { close(); deps.onWork(task); }));
-  sheet.append(actionBar(task, { ...barContext(task, deps), onDone: close }));
+  const now = () => deps.feed.task(task.id) ?? task;
+  const drawBar = () => actionBar(now(), { ...barContext(now(), deps), onDone: close });
+  let bar = drawBar();
+  const write = deps.writer && isOpen(task) && !task.filed ? writeRow(now, deps.writer, {
+    onWriting: (on) => { bar.hidden = on; },
+    onSaved: () => { const next = drawBar(); bar.replaceWith(next); bar = next; },
+  }) : null;
+  if (write) sheet.append(write.node);
+  sheet.append(bar);
   const onKey = (event) => { if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); close(); } };
   document.addEventListener('keydown', onKey, true);
   backdrop.onclick = close;
@@ -87,9 +96,12 @@ export function openTaskSheet(task, deps) {
     if (item) document.elementFromPoint(clientX, clientY)?.closest('.task-item, [data-swipe-object]')?.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX, clientY }));
   };
   document.body.append(backdrop, sheet);
+  write?.shape(); // words not sent last time
   if (item) {
     const row = item.getBoundingClientRect(); // kept: a live update may redraw the row
+    top = row.top;
     item.classList.add('has-menu');
+    redrawn.observe(item.closest('main') ?? item.parentElement, { childList: true, subtree: true });
     backdrop.classList.add('clear');
     sheet.classList.add('beside');
     let side = 'below';
@@ -107,6 +119,7 @@ export function openTaskSheet(task, deps) {
   reveal(sheet, item ? 'translateY(4px)' : 'translateY(24px)');
   release = backStack?.opened(close) ?? null;
   closeOpen = close;
-  sheet.querySelector('.task-bar-button')?.focus({ preventScroll: true });
+  // A computer writes at once; on a phone the keyboard waits for a tap on the field.
+  (item && write ? write.input : bar.querySelector('.task-bar-button'))?.focus({ preventScroll: true });
   return close;
 }

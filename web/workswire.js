@@ -1,7 +1,7 @@
 // What the app does with the work log (CONCEPT.md §2.14): what is written in «Процесс» (2026-12-19) is a comment, saved at once;
 // when it holds something measurable the AI (`POST /api/tasks/works/read`) lays it out into lines pointing at it (`note`) —
 // «Вернуть» takes them away, the comment stays. An old untyped line is laid out into lines that replace it. A line is edited or
-// removed; the types are changed; the log opens in a window of its own («Развернуть», «Записать работу»).
+// removed; the types are changed; the log opens in a window of its own («Развернуть»).
 import { getSetting } from './db.js';
 import { makeTaskChange, makeWorkTypeChange, nameUuid } from './shared.js';
 import { holdRender } from './holdrender.js';
@@ -9,9 +9,9 @@ import { has } from './features.js';
 import { worksBlock, element, button } from './worksview.js';
 import { openLayer, openLineSheet } from './worksheet.js';
 import { openTypesSheet } from './worktypes.js';
-import { activeTypes, currencyFor, lineOfParsed } from './works.js';
+import { activeTypes, currencyFor, lineOfParsed, phraseLine } from './works.js';
 import { measurable } from './process.js';
-import { readRows, linesOfWords, rowWords } from './wordrows.js';
+import { readRows, linesOfWords, linesOfWork, rowWords } from './wordrows.js';
 
 // deps: { config, feed, queue(entry) → Promise, notify(text, action?), redraw() — the open task card,
 //   comment(task, text) → Promise<id | null> — the comment written (taskpanes.js commentEntries) }.
@@ -95,6 +95,22 @@ export function setupWorks({ config, feed, queue, notify, redraw, comment }) {
     return true;
   }
 
+  // Work done, said as such (quickwrite.js): report lines by themselves, without a comment; words without a measure are a line too. What
+  // the device is not sure of is one line as written, laid out by the AI where it is on.
+  async function record(task, text) {
+    const found = readRows(text);
+    const unsure = !found.sure && has('ai') && measurable(text, hint);
+    const id = crypto.randomUUID();
+    const at = new Date().toISOString();
+    const base = currency(task);
+    const lines = unsure ? [phraseLine(text, { id, at })] : linesOfWork(found, { id, at, said: text, types: activeTypes(feed.workTypes()), newId: (index) => nameUuid(`work|${id}|words|${index}`) })
+      .map((line) => (line.cost !== undefined || line.price !== undefined ? { ...line, currency: line.currency ?? base } : line));
+    if (!await write(task.id, { works_set: lines })) return false;
+    notify(!unsure && found.rows.length ? `Отчёт: ${found.rows.map(rowWords).join(' · ')}` : 'Работа записана', { label: 'Вернуть', run: () => write(task.id, { works_remove: lines.map((line) => line.id) }) });
+    if (unsure) void feed.render().catch(() => {}).then(() => read(task, lines[0]));
+    return true;
+  }
+
   function newLine() {
     const type = activeTypes(feed.workTypes())[0] ?? null;
     return { id: crypto.randomUUID(), at: new Date().toISOString(), type: type?.id ?? null, text: '', unit: type?.unit, act: type?.act };
@@ -110,7 +126,7 @@ export function setupWorks({ config, feed, queue, notify, redraw, comment }) {
   const context = () => ({ types: feed.workTypes(), step, reading, hint, onAdd: add, onLine: edit, onRead: has('ai') ? read : null,
     onReadNote: has('ai') ? (task, view) => readNote(task, view.id, view.text ?? '', true) : null, onTypes: types, onExpand: open });
 
-  // The log in a window: from a long press on a task, or as a table on a wide screen.
+  // The log in a window, as a table on a wide screen.
   function open(task) {
     const { sheet, close, isOpen } = openLayer('works-window', `Журнал работ: ${task.title}`, 'div');
     const head = element('div', 'works-window-head');
@@ -133,5 +149,5 @@ export function setupWorks({ config, feed, queue, notify, redraw, comment }) {
     if (task && !readHere(task, id, text) && has('ai') && measurable(text, hint)) void readNote(task, id, text);
   };
 
-  return { context, open, fromComment, render: () => shown?.() };
+  return { context, open, record, fromComment, render: () => shown?.() };
 }

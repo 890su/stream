@@ -1318,6 +1318,9 @@ is saved at once with «Вернуть»; the description is edited in place. Th
 a field: Принять, Жду, Переместить, Превратить в проект, Связать, Сверить с перепиской, Все поля сразу (Doit.im's window), Отменить, Удалить (to the bin).
 **The actions of a row (2026-12-24):** on a computer a right click opens them beside the row — under it, above it near the bottom of the screen; on a
 phone a long press keeps the sheet at the bottom. «Удалить» is the last of «Ещё»: to the bin, with «Вернуть»; a task given to me has none.
+Over the actions stands a field: while it is empty the actions are there, with words — three icons: a subtask (Enter), work done, a note. Work and a
+done subtask are different things: a subtask is what is to be done, with its own person and day; work is a line of the report with time, kilometres
+and money (§2.14). Work written here is a report line without a comment beside it.
 The conversations stay apart, so that service records and words to a client never mix: a task whose people have a chat has two icon tabs —
 the page and «Переписка» — and the input writes into the open one, a record of the task or a word to the person. A task opens on «Переписка»
 from a chat, else on the tab last open for it, else on the page. On a wide screen the page stands on the right with a field of its own, the

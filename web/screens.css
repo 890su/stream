@@ -232,10 +232,17 @@ button.task-section[aria-expanded="true"]::after { transform: rotate(90deg); }
 .task-bar-icon svg { width: 24px; height: 24px; }
 .task-sheet-backdrop { position: fixed; inset: 0; z-index: 40; background: rgba(0, 0, 0, .35); }
 .task-sheet { position: fixed; left: 0; right: 0; bottom: 0; z-index: 41; display: grid; gap: 8px; padding: 12px 12px calc(12px + env(safe-area-inset-bottom)); border-radius: 18px 18px 0 0; background: var(--panel); box-shadow: 0 -4px 18px rgba(0, 0, 0, .25); }
+.task-write { display: grid; gap: 6px; }
+.task-write-input { width: 100%; box-sizing: border-box; min-height: 44px; max-height: 140px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--field); color: inherit; font: inherit; font-size: 16px; line-height: 1.35; resize: none; }
+.task-sheet.beside .task-write-input { min-height: 40px; padding: 8px 12px; font-size: var(--fs-md); }
+.task-write .task-bar-icons[hidden], .task-bar[hidden] { display: none; }
+/* Several things are written in a row: the toast with «Вернуть» stays within reach, over the window's backdrop. */
+body:has(.task-sheet) .toast { z-index: 42; }
+body:has(.task-sheet:not(.beside)) .toast { top: calc(64px + env(safe-area-inset-top)); bottom: auto !important; }
 .task-sheet-backdrop.clear { background: none; }
 /* On a computer it stands beside the row (placeBeside): as wide as its buttons, the second level on the far side from the row. */
 .task-sheet.beside { right: auto; bottom: auto; width: 360px; max-width: calc(100vw - 16px); max-height: calc(100vh - 16px); overflow-y: auto; gap: 6px; padding: 8px; border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 8px 28px rgba(0, 0, 0, .25); }
-.task-sheet.beside .task-sheet-title { display: none; } /* the row itself is next to it */
+.task-sheet.beside:not(.moved) .task-sheet-title { display: none; } /* the row itself is next to it */
 .task-sheet.beside .task-bar-button:hover { background: var(--press); }
 .task-sheet.beside:not(.above) .task-bar-level { order: 1; }
 .task-sheet.beside .when-window { padding: 4px; background: none; box-shadow: none; }

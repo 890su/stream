@@ -51,6 +51,7 @@ import { createDoneCards } from './donecard.js';
 import { setupTaskReports } from './reportwire.js';
 import { taskReports } from './reportsheet.js';
 import { setupWorks } from './workswire.js';
+import { taskWriter } from './quickwrite.js';
 import { commentEntries } from './taskpanes.js';
 import { openOrderSheet } from './orderline.js';
 import { createTaskQuick } from './taskquick.js';
@@ -493,19 +494,20 @@ async function main() {
       save: (change) => composer.queue(makeTaskChange(task.id, change)).then(() => true, (error) => { notify(error.message); return false; }),
       saveNew: (change) => composer.queue(makeTaskChange(crypto.randomUUID(), change)).then(() => true, (error) => { notify(error.message); return false; }) });
   };
+  // A record of «Ход работы» is a comment of the task first (taskpanes.js); its id is what work lines point at.
+  const comment = async (task, text) => {
+    try { const entries = await commentEntries(task, text); for (const entry of entries) await composer.queue(entry); return entries[0]?.event.id ?? null; } catch (error) { notify(error.message); return null; }
+  };
+  const writer = taskWriter({ queue: composer.queue, notify, comment, work: (task, text) => works.record(task, text) }); // the field of a row's window
   taskQuick = quick = createTaskQuick({ queue: composer.queue, notify, config, current: () => inWork(feed.tasks()).current,
-    onHold: (task, at) => openTaskSheet(task, { at, feed, quick, onWork: (item) => works.open(item), openConversation: (key) => goView?.('conversations', key) }) });
+    onHold: (task, at) => openTaskSheet(task, { at, feed, quick, writer, openConversation: (key) => goView?.('conversations', key) }) });
   taskMoves = setupTaskMoves({ feed, quick, queue: composer.queue, notify, config, host: $('#messages'), openProject: async (id) => { await goView?.('tasks'); feed.setProject(id); drawer?.render(); } });
   // A new task is opened once the feed has drawn it (the queue redraws without waiting).
   convActions = convQuick = createConvQuick({ queue: composer.queue, notify, config: () => feed.queueConfig(), tasks: () => feed.tasks(), done: (task) => quick.done(task),
     ai: () => ({ questions: feed.questions(), proposals: feed.proposals(), tasksById: new Map(feed.tasks().map((task) => [task.id, task])) }), openTask: async (id) => { if (!feed.task(id)) await feed.render(); details.openTask(id); } });
   // The work log of a task (workswire.js, 2026-12-14): the page's «Работы» tab and the window of a long press.
   reportsConfig = config.works;
-  works = setupWorks({ config, feed, queue: composer.queue, notify, redraw: () => details?.render(),
-    // A record of «Процесс» is a comment of the task first (taskpanes.js); its id is what work lines point at.
-    comment: async (task, text) => {
-      try { const entries = await commentEntries(task, text); for (const entry of entries) await composer.queue(entry); return entries[0]?.event.id ?? null; } catch (error) { notify(error.message); return null; }
-    } });
+  works = setupWorks({ config, feed, queue: composer.queue, notify, redraw: () => details?.render(), comment });
   // What the card's input writes to no chat is a record of «Процесс» (cardtabs.js): its work lines too.
   document.addEventListener('composer:sent', (event) => { const sent = event.detail; if (sent?.task && sent.text) works.fromComment(sent.task, sent.id, sent.text); });
   // The closing report and the cancel reason (reportwire.js, 2026-12-06): a task closed from its card offers the report.

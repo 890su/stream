@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 // @ts-expect-error Browser modules are deliberately buildless JavaScript.
-import { readRows, linesOfWords, rowWords } from '../web/wordrows.js';
+import { readRows, linesOfWords, linesOfWork, rowWords } from '../web/wordrows.js';
 
 const now = new Date(2026, 11, 24, 12, 0);
 const say = (row: any) => `${row.kind} ${row.qty ?? row.cost ?? row.price}${row.currency ? ` ${row.currency}` : ''}`;
@@ -44,4 +44,13 @@ test('the lines point at their record, take the types by key and keep the words'
   const lines = linesOfWords(readRows('Повесил точку, полтора часа, 36 км', now), { id: 'n', at: 'A', said: 'слова', types, note: 'n', newId: (index: number) => `x${index}` });
   assert.deepEqual(lines, [{ id: 'x0', at: 'A', type: 'T', text: 'Повесил точку', act: true, qty: 90, unit: 'min', said: 'слова', note: 'n' }, { id: 'x1', at: 'A', type: null, text: 'Поездка', act: false, qty: 36, unit: 'км', said: 'слова', note: 'n' }]);
   assert.deepEqual(readRows('Полтора часа, 36 км, купил кабель 45 zł', now).rows.map(rowWords), ['Время: 1 ч 30 мин', 'Поездка: 36 км', 'Расход: 45 PLN']);
+});
+
+test('words said to be work: lines by themselves, nothing written is lost', () => {
+  const types = [{ id: 'w', key: 'work', title: 'Работа', act: true }, { id: 't', key: 'trip', title: 'Поездка', act: false }];
+  const lines = (text: string) => linesOfWork(readRows(text, now), { id: 'x', at: now.toISOString(), said: text, types, newId: (index: number) => `x${index}` });
+  assert.deepEqual(lines('Проверил кассу').map((line: any) => [line.type, line.text, line.qty]), [['w', 'Проверил кассу', undefined]]);
+  assert.deepEqual(lines('Съездил к клиенту, 12 км').map((line: any) => [line.type, line.text, line.qty]), [['t', 'Съездил к клиенту', 12]]);
+  assert.deepEqual(lines('Повесил точку, полтора часа, 36 км').map((line: any) => [line.type, line.text, line.qty]), [['w', 'Повесил точку', 90], ['t', 'Поездка', 36]]);
+  assert.ok(lines('Проверил кассу').every((line: any) => !('note' in line)));
 });

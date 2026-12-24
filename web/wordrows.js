@@ -64,6 +64,18 @@ export function linesOfWords(read, { id, at, said, types, newId, note = null }) 
   });
 }
 
+// Words said to be work (workswire.js `record`): the same lines with no comment beside them, so what is left of the words stands in the
+// first one; no measure in them — one line of work.
+export function linesOfWork(read, ctx) {
+  const lines = linesOfWords(read, ctx);
+  if (!lines.length) {
+    const type = ctx.types.find((item) => item.key === 'work' && item.status !== 'archived') ?? null;
+    return [{ id: ctx.newId(0, ctx.id), at: ctx.at, type: type?.id ?? null, text: ctx.said.slice(0, 1000), act: Boolean(type?.act), said: ctx.said.slice(0, 1000) }];
+  }
+  const words = read.rest.slice(0, 200);
+  return !words || lines.some((line) => line.text === words) ? lines : lines.map((line, index) => (index ? line : { ...line, text: words }));
+}
+
 // The chip of a row while it is written: «Время: 1 ч 30 мин», «Поездка: 36 км», «Расход: 40 PLN».
 const TITLES = { work: 'Время', trip: 'Поездка', expense: 'Расход', payment: 'Оплата', deal: 'Договорились' };
 export const rowWords = (row) => `${TITLES[row.kind]}: ${row.unit === TIME ? minutesText(row.qty) : row.unit === DISTANCE ? `${String(row.qty).replace('.', ',')} км` : moneyText(row.cost ?? row.price, row.currency)}`;
