@@ -1,7 +1,7 @@
 // One project in the «Задачи» view (CONCEPT.md §2.11): a header (title, kind, status, «Изменить», ×) with the next
 // action warning, and a head per section with «+» to add a task right there. The project's own sections come from
 // projects.js; every change goes through `actions` (feed → app: saving project and task changes).
-import { KINDS, PROJECT_STATUSES, SOURCE_TITLES, projectSections, isInactive } from './projects.js';
+import { KINDS, PROJECT_STATUSES, SOURCE_TITLES, projectSections, isInactive, parentChoices } from './projects.js';
 import { localDay } from './boxes.js';
 import { accountTitle, accountKeys } from './tgbubble.js';
 import { isOpen } from './taskfold.js';
@@ -105,9 +105,26 @@ export function projectHead(project, tasks, actions, origin = null) {
     ...[handlerBlock(project, actions.bots?.(), (handler) => actions.saveProject({ handler }))].filter(Boolean),
     button('link-button', '+ Раздел', () => edit.append(inlineForm('Название раздела', (title) => actions.saveProject({ sections: [...project.sections, { id: crypto.randomUUID().slice(0, 8), title: line(title, 60) }] }), { max: 60 }))),
   );
+  // A project inside another (owner, 2026-12-24: sites under «Сайты»): where it lies, and a new one inside it. Its tasks go with it.
+  if (actions.projects) edit.append(parentBlock(project, actions));
+  if (actions.addSubproject) edit.append(button('link-button', '+ Подпроект', () => edit.append(inlineForm('Название подпроекта', (title) => actions.addSubproject(title), { max: 120 }))));
   if (actions.toTask) edit.append(button('link-button', 'Свернуть в задачу', actions.toTask));
   box.append(button('link-button project-edit-toggle', 'Изменить', () => { edit.hidden = !edit.hidden; editing = edit.hidden ? null : project.id; }), edit);
   return box;
+}
+
+// «Внутри проекта»: the top, or any project but itself and those inside it.
+function parentBlock(project, actions) {
+  const row = element('div', 'chips project-parent');
+  row.append(element('span', 'picker-section', 'Внутри проекта'));
+  const choices = [{ id: null, title: 'Отдельно' }, ...parentChoices(actions.projects(), project.id).sort((a, b) => a.title.localeCompare(b.title, 'ru'))];
+  for (const item of choices) {
+    const on = (project.parent ?? null) === item.id;
+    const chip = button(`chip ${on ? 'on' : 'suggest'}`, item.title, () => { if (!on) actions.saveProject({ parent: item.id }); });
+    chip.setAttribute('aria-pressed', String(on));
+    row.append(chip);
+  }
+  return row;
 }
 
 // The goal, the start («активный» from that day; before it the project is inactive), someday, the due and the context

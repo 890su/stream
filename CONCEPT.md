@@ -696,6 +696,11 @@ An idea about a known project becomes a task in its «ideas» section (not a fil
  Moving a task to another project is an owner correction and a
 golden example; it moves the task to the other mirror by the projects' settings.
 
+**Projects inside projects (owner, 2026-12-24: sites in development and in maintenance).** A site is a project inside «Сайты»; its scheduled
+work is repeating tasks, the urgent — tasks of high priority; subtasks stay the steps of one job. «Изменить» of a project has «Внутри
+проекта» (the top, or any project but itself and those inside it; its tasks go with it) and «+ Подпроект» (of the parent's kind, it opens).
+The own filters' «Проект» takes the projects inside it too, «Вид проекта» — a stream or a project with a result: «Сайты» + «Поток» —
+the sites in maintenance.
 **Views:** the left panel shows the project tree with counts; a project opens as its list by sections or as a
 board (drag between sections changes the section, not the status), and a project with a goal also as its
 roadmap. The same saved filters (§5) work inside a project; «Сегодня» gathers next actions from all active

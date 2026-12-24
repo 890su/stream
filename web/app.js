@@ -438,6 +438,19 @@ async function main() {
           notify(`Проект свёрнут в задачу «${project.title}»${made.plan.sections.length ? ', разделы стали метками' : ''}`, { label: 'Вернуть', run: () => made.undo().catch((error) => notify(error.message)) });
         } catch (error) { notify(error.message); }
       },
+      projects: () => feedRef.projects(),
+      // «+ Подпроект»: a project inside the open one, of its kind; it opens.
+      addSubproject: async (title) => {
+        const parent = feedRef.project();
+        if (!parent) return;
+        const id = crypto.randomUUID();
+        try {
+          await composerRef.queue(makeProjectChange(id, { op: 'create', title: title.slice(0, 120), parent: parent.id, kind: parent.kind ?? 'stream', status: 'active' }));
+          await feedRef.render();
+          feedRef.setProject(id); drawer?.render();
+          notify(`Подпроект «${title}» в «${parent.title}»`, { label: 'Назад к «' + parent.title.slice(0, 30) + '»', run: () => { feedRef.setProject(parent.id); drawer?.render(); } });
+        } catch (error) { notify(error.message); }
+      },
       bots: () => config.order_bots ?? [], kinds: () => activeKinds(feedRef.kinds()).filter((kind) => kind.stages.length), goals: () => goalList(feedRef.goals()), contexts: () => contextList(feedRef.contexts()),
       addTask: (title, section, extra = {}) => { const project = feedRef.project(); if (project) composerRef.queue(makeTaskChange(crypto.randomUUID(), { op: 'create', title, roles: { author: 'me', responsible: 'me', executors: ['me'] }, status: 'todo', project: project.id, section, ...(project.context ? { context: project.context } : {}), ...extra })).catch((error) => notify(error.message)); },
       leave: () => { feedRef.setProject(null); drawer?.render(); },

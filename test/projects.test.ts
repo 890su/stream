@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 // @ts-expect-error Browser modules are deliberately buildless JavaScript.
-import { foldProjects, markNext, projectTree, projectScope, projectSections, defaultSections } from '../web/projects.js';
+import { foldProjects, markNext, projectTree, projectScope, projectSections, defaultSections, projectPath, parentChoices } from '../web/projects.js';
 // @ts-expect-error Browser modules are deliberately buildless JavaScript.
 import { matchesFilter } from '../web/filters.js';
 import { filtersConfig } from '../src/config.ts';
@@ -90,4 +90,24 @@ test('a project keeps «Что сюда относится» (scope); without it
   const byId = new Map<string, any>(projects.map((item: any) => [item.id, item]));
   assert.equal(byId.get(P1).scope, 'ремонт компьютеров и сетей у клиентов');
   assert.equal(byId.get(P2).scope, '');
+});
+
+test('sites under «Сайты»: a filter by the parent finds the tasks of each site, by kind — only the ones in maintenance', () => {
+  const sites = { id: 'a0000000-0000-4000-8000-000000000001', title: 'Сайты', parent: null, kind: 'stream', status: 'active', sections: [] };
+  const shop = { id: 'a0000000-0000-4000-8000-000000000002', title: 'Магазин', parent: sites.id, kind: 'stream', status: 'active', sections: [] };
+  const fresh = { id: 'a0000000-0000-4000-8000-000000000003', title: 'Новый сайт', parent: sites.id, kind: 'goal', status: 'active', sections: [] };
+  const projects = [sites, shop, fresh];
+  const tasks: any[] = [{ id: 't1', status: 'todo', project: shop.id }, { id: 't2', status: 'todo', project: fresh.id }, { id: 't3', status: 'todo', project: null }];
+  markNext(tasks, projects);
+  assert.deepEqual(tasks[0].projectPath, [shop.id, sites.id]);
+  const bySites = { all: [{ field: 'project', op: 'in', value: [sites.id] }] };
+  assert.deepEqual(tasks.filter((task) => matchesFilter(task, bySites)).map((task) => task.id), ['t1', 't2']);
+  const upkeep = { all: [{ field: 'project', op: 'in', value: [sites.id] }, { field: 'project_kind', op: 'in', value: ['stream'] }] };
+  assert.deepEqual(tasks.filter((task) => matchesFilter(task, upkeep)).map((task) => task.id), ['t1']);
+  assert.deepEqual(tasks.filter((task) => matchesFilter(task, { all: [{ field: 'project', op: 'not_in', value: [sites.id] }] })).map((task) => task.id), ['t3']);
+  // Not into itself nor into one inside it.
+  assert.deepEqual(parentChoices(projects, sites.id).map((project: any) => project.id), []);
+  assert.deepEqual(parentChoices(projects, shop.id).map((project: any) => project.id).sort(), [sites.id, fresh.id].sort());
+  const loop = new Map([[shop.id, { ...shop, parent: fresh.id }], [fresh.id, { ...fresh, parent: shop.id }]]);
+  assert.equal(projectPath(loop.get(shop.id), loop).length, 2, 'a loop stops');
 });

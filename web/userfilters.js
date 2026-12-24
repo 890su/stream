@@ -7,6 +7,7 @@ import { RANGES } from './filterfields.js';
 import { BOXES, PARKED } from './boxes.js';
 import { STATUSES, PRIORITIES } from './taskfold.js';
 import { SORTS } from './grouping.js';
+import { KINDS } from './projects.js';
 
 const order = (a, b) => a.ts.localeCompare(b.ts) || (a.received_at ?? '￿').localeCompare(b.received_at ?? '￿');
 
@@ -69,7 +70,8 @@ export const FIELD_DEFS = [
   { id: 'start_day', title: 'Начало', kind: 'range', ops: ['within', 'not_within', 'empty', 'not_empty'] },
   { id: 'done_day', title: 'Закрыта', kind: 'range', ops: ['within', 'not_within'] },
   { id: 'created_day', title: 'Создана', kind: 'range', ops: ['within', 'not_within'] },
-  { id: 'project', title: 'Проект', kind: 'pick', ops: ['in', 'not_in', 'empty', 'not_empty'] },
+  { id: 'project', title: 'Проект', kind: 'pick', ops: ['in', 'not_in', 'empty', 'not_empty'] }, // with the projects inside it
+  { id: 'project_kind', title: 'Вид проекта', kind: 'enum', ops: ['in', 'not_in'] },
   { id: 'context', title: 'Контекст', kind: 'pick', ops: ['in', 'not_in', 'empty', 'not_empty'] },
   { id: 'goal', title: 'Цель', kind: 'pick', ops: ['in', 'not_in', 'empty', 'not_empty'] },
   { id: 'counterparty', title: 'Контрагент', kind: 'pick', ops: ['in', 'not_in', 'empty', 'not_empty'] },
@@ -89,6 +91,7 @@ export function optionsOf(def, env = {}) {
     case 'box': return [...BOXES, PARKED].map((box) => ({ id: box.id, title: box.title }));
     case 'priority': return PRIORITIES.map((title, id) => ({ id, title }));
     case 'project': return titled((env.projects ?? []).filter((item) => ['active', 'paused'].includes(item.status)));
+    case 'project_kind': return Object.entries(KINDS).map(([id, title]) => ({ id, title }));
     case 'context': return titled(env.contexts);
     case 'goal': return titled(env.goals);
     case 'counterparty': return titled((env.counterparties ?? []).filter((item) => item.status !== 'archived'));

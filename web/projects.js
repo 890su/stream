@@ -61,8 +61,25 @@ export function markNext(tasks, projects, today = localDay(new Date())) {
     task.idea = Boolean(project && section?.role === 'ideas'); // the backlog stays out of «Сегодня»
     task.parked = Boolean(project) && (project.status !== 'active' || isInactive(project, today)); // no next actions (boxes.js)
     task.next = Boolean(project && project.kind === 'goal' && project.status === 'active' && !isInactive(project, today) && section?.role === 'next' && isOpen(task));
+    // For the own filters (filterfields.js, owner 2026-12-24): the project's kind, and the project with every one it lies in —
+    // a filter by «Сайты» finds the tasks of each site inside it.
+    task.projectKind = project?.kind ?? null;
+    task.projectPath = project ? projectPath(project, byId) : [];
   }
   return tasks;
+}
+
+// A project and those it lies in, the nearest first; a loop stops.
+export function projectPath(project, byId) {
+  const path = [];
+  for (let at = project; at && !path.includes(at.id); at = at.parent ? byId.get(at.parent) : null) path.push(at.id);
+  return path;
+}
+
+// Where a project may be put (owner, 2026-12-24, «Внутри проекта…»): not into itself nor into one inside it; active and paused ones.
+export function parentChoices(projects, id) {
+  const inside = projectScope(projects, id);
+  return projects.filter((project) => !inside.has(project.id) && ['active', 'paused'].includes(project.status));
 }
 
 // The tree for the left panel: [{ project, depth, open (open tasks in it and below) }], parents before children,

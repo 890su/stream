@@ -64,7 +64,7 @@ function evaluate(task, condition, env) {
   if (!field.known) return false;
   const { value } = field;
   const wanted = condition.value;
-  const same = (item) => (field.due ? dueIs(task, item, now) : item === value);
+  const same = (item) => (field.due ? dueIs(task, item, now) : field.path ? value.includes(item) : item === value);
   switch (condition.op) {
     case 'eq': return same(wanted);
     case 'ne': return !same(wanted);

@@ -64,7 +64,8 @@ export function readOwn(task, field) {
   switch (field) {
     case 'priority': return { known: true, value: task.priority ?? 0 };
     case 'context': return { known: true, value: task.context ?? null };
-    case 'project': return { known: true, value: task.project ?? null };
+    case 'project': return { known: true, path: true, value: task.projectPath ?? (task.project ? [task.project] : []) }; // a project with the ones inside it
+    case 'project_kind': return { known: true, value: task.projectKind ?? null };
     case 'counterparty': return { known: true, value: task.counterparty ?? null };
     case 'goal': return { known: true, value: task.goalId ?? task.goal ?? null }; // markGoals puts the project's goal on `goalId`
     case 'tag': return { known: true, value: task.tags ?? [] };
