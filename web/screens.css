@@ -147,7 +147,7 @@ button.task-section[aria-expanded="true"]::after { transform: rotate(90deg); }
 .project-top { display: flex; align-items: center; gap: 6px; }
 .project-title { flex: 1; min-width: 0; margin: 0; font-size: var(--fs-lg); font-weight: 600; overflow-wrap: anywhere; }
 .project-meta { margin: 0; color: var(--muted); font-size: var(--fs-sm); }
-.project-warn { display: grid; gap: 4px; padding: 8px 10px; border-radius: 10px; background: color-mix(in srgb, var(--accent) 16%, var(--panel)); font-size: var(--fs-md); }
+.project-warn { margin: 4px 6px 6px; display: grid; gap: 4px; padding: 8px 10px; border-radius: 10px; background: color-mix(in srgb, var(--accent) 16%, var(--panel)); font-size: var(--fs-md); }
 .project-warn .link-button, .project-head > .link-button, .project-edit > .link-button { justify-self: start; }
 .project-edit { display: grid; gap: 8px; }
 .project-edit[hidden] { display: none; }

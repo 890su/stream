@@ -1,5 +1,5 @@
-// One project in the «Задачи» view (CONCEPT.md §2.11): a header (title, kind, status, «Изменить», ×) with the next
-// action warning, and a head per section with «+» to add a task right there. The project's own sections come from
+// One project in the «Задачи» view (CONCEPT.md §2.11): the next action warning, the settings (drawn by projectsettings.js), and a head
+// per section with «+» to add a task right there. The project's own sections come from
 // projects.js; every change goes through `actions` (feed → app: saving project and task changes).
 import { KINDS, PROJECT_STATUSES, SOURCE_TITLES, projectSections, isInactive, parentChoices } from './projects.js';
 import { localDay } from './boxes.js';
@@ -24,7 +24,6 @@ function button(className, text, onClick, label) {
   return node;
 }
 
-let editing = null; // the project whose «Изменить» is open: it stays open across redraws
 const line = (text, max) => text.replace(/\s+/g, ' ').trim().slice(0, max);
 
 // An inline one-line form: `onSubmit(text)`; Escape or an empty submit closes it.
@@ -69,27 +68,20 @@ export function projectState(project, today = localDay(new Date())) {
 }
 
 // actions: { saveProject(change), addTask(title, section, extra — e.g. { order } for a task on top of a board column), leave(), goals() [{ id, title }], contexts() [{ id, title }], bots() — order bots (orderline.js) }
-// `origin` — { title, open() } the task it grew from («Сделать проектом»).
-export function projectHead(project, tasks, actions, origin = null) {
-  const box = element('div', 'project-head');
-  const top = element('div', 'project-top');
-  top.append(element('h2', 'project-title', project.title), button('icon-button', '×', actions.leave, 'Закрыть проект'));
-  const open = tasks.filter((task) => isOpen(task)).length;
-  box.append(top, element('p', 'project-meta', [KINDS[project.kind] ?? project.kind, projectState(project), project.due ? `срок ${dayWord(project.due)}` : '', `открыто ${open}`].filter(Boolean).join(' · ')));
-
-  if (origin) box.append(button('link-button project-origin', `Из задачи «${origin.title}»`, origin.open));
-
+// What the work field keeps of a project (owner, 2026-12-24: «в рабочем поле только нужная в текущей работе информация»): its name,
+// place, views and settings are in the top bar (projecthead.js, projectsettings.js); here only «Нет следующего шага» when it is so.
+export function projectWarn(project, tasks, actions) {
   // A goal needs a next step: say so when the «next» section is empty (CONCEPT.md §2.11).
   const next = project.sections.find((section) => section.role === 'next');
-  if (project.kind === 'goal' && project.status === 'active' && next && !tasks.some((task) => task.section === next.id && isOpen(task))) {
-    const warn = element('div', 'project-warn');
-    warn.append(element('span', '', `Нет следующего шага. Добавьте его в «${next.title}» или перенесите туда задачу.`),
-      button('link-button', '+ Шаг', () => warn.append(inlineForm('Следующий шаг', (title) => actions.addTask(title, next.id)))));
-    box.append(warn);
-  }
+  if (!(project.kind === 'goal' && project.status === 'active' && next && !tasks.some((task) => task.section === next.id && isOpen(task)))) return null;
+  const warn = element('div', 'project-warn');
+  warn.append(element('span', '', `Нет следующего шага. Добавьте его в «${next.title}» или перенесите туда задачу.`),
+    button('link-button', '+ Шаг', () => warn.append(inlineForm('Следующий шаг', (title) => actions.addTask(title, next.id)))));
+  return warn;
+}
 
-  const edit = element('div', 'project-edit');
-  edit.hidden = editing !== project.id;
+// The settings of a project (the former «Изменить»), drawn into `host` (projectsettings.js): its forms open inside it.
+export function projectEditNodes(project, actions, host) {
   const chips = (values, current, key) => {
     const row = element('div', 'chips');
     for (const [value, title] of Object.entries(values)) {
@@ -99,18 +91,27 @@ export function projectHead(project, tasks, actions, origin = null) {
     }
     return row;
   };
-  edit.append(
-    button('link-button', 'Переименовать', () => edit.append(inlineForm('Название проекта', (title) => actions.saveProject({ title }), { value: project.title, max: 120 }))),
-    scopeBlock(project, actions), chips(PROJECT_STATUSES, project.status, 'status'), chips(KINDS, project.kind, 'kind'), ...beginBlock(project, actions), sourcesBlock(project, actions),
-    ...[handlerBlock(project, actions.bots?.(), (handler) => actions.saveProject({ handler }))].filter(Boolean),
-    button('link-button', '+ Раздел', () => edit.append(inlineForm('Название раздела', (title) => actions.saveProject({ sections: [...project.sections, { id: crypto.randomUUID().slice(0, 8), title: line(title, 60) }] }), { max: 60 }))),
-  );
+  const labelled = (heading, node) => { const box = element('div', 'project-field'); box.append(element('p', 'picker-section', heading), node); return box; };
+  const name = element('div', 'project-field project-name');
+  name.append(element('p', 'picker-section', 'Название'), button('project-name-text', project.title, () => name.append(inlineForm('Название проекта', (title) => actions.saveProject({ title }), { value: project.title, max: 120 })), 'Переименовать проект'));
+  const nodes = [name];
   // A project inside another (owner, 2026-12-24: sites under «Сайты»): where it lies, and a new one inside it. Its tasks go with it.
-  if (actions.projects) edit.append(parentBlock(project, actions));
-  if (actions.addSubproject) edit.append(button('link-button', '+ Подпроект', () => edit.append(inlineForm('Название подпроекта', (title) => actions.addSubproject(title), { max: 120 }))));
-  if (actions.toTask) edit.append(button('link-button', 'Свернуть в задачу', actions.toTask));
-  box.append(button('link-button project-edit-toggle', 'Изменить', () => { edit.hidden = !edit.hidden; editing = edit.hidden ? null : project.id; }), edit);
-  return box;
+  if (actions.projects) nodes.push(parentBlock(project, actions));
+  nodes.push(labelled('Вид проекта', chips(KINDS, project.kind, 'kind')), labelled('Статус', chips(PROJECT_STATUSES, project.status, 'status')),
+    scopeBlock(project, actions), ...beginBlock(project, actions), sourcesBlock(project, actions),
+    ...[handlerBlock(project, actions.bots?.(), (handler) => actions.saveProject({ handler }))].filter(Boolean));
+  const sections = element('div', 'project-field');
+  sections.append(element('p', 'picker-section', 'Разделы'), element('p', 'details-meta', project.sections.map((section) => section.title).join(' · ') || 'Нет'),
+    button('link-button', '+ Раздел', () => sections.append(inlineForm('Название раздела', (title) => actions.saveProject({ sections: [...project.sections, { id: crypto.randomUUID().slice(0, 8), title: line(title, 60) }] }), { max: 60 }))));
+  nodes.push(sections);
+  if (actions.addSubproject) {
+    const sub = element('div', 'project-field project-sub');
+    sub.append(element('p', 'picker-section', 'Подпроекты'), button('link-button', '+ Подпроект', () => sub.append(inlineForm('Название подпроекта', (title) => actions.addSubproject(title), { max: 120 }))));
+    nodes.push(sub);
+  }
+  if (actions.toTask) nodes.push(button('link-button project-to-task', 'Свернуть в задачу', actions.toTask));
+  host.append(...nodes);
+  return host;
 }
 
 // «Внутри проекта»: the top, or any project but itself and those inside it.

@@ -706,6 +706,13 @@ board (drag between sections changes the section, not the status), and a project
 roadmap. The same saved filters (§5) work inside a project; «Сегодня» gathers next actions from all active
 projects.
 
+**A project in the top bar (owner, 2026-12-24: «в рабочем поле только нужная в текущей работе информация»).** An open project names itself in
+the top bar: the parent small above the name; a tap on the name lists the projects around it (the parent, those beside it, those inside it,
+«+ Подпроект», the task it grew from, «Закрыть проект»). Beside it: «Список · Канбан» (a phone — one icon with a menu), the board's filter
+(shown only when pressed or when something is chosen), «Колонки и карточки» (the board's view) and ✎ — the settings, in the right column
+on a computer, over the whole screen on a phone. The work field keeps the board or the list and «Нет следующего шага» when it is so. A
+project has no calendar of its own: the calendar is its own section.
+
 ### 2.12 The GTD skeleton: boxes, contexts, goals, own filters (2026-11-30)
 
 The owner used Doit.im and wants its GTD skeleton inside Stream (spec `docs/plans/2026-11-30-gtd-tasks-spec.md`,

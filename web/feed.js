@@ -39,6 +39,7 @@ import { reviewDue } from './dayreview.js';
 import { morningDue, weekDue } from './reviews.js';
 import { rowOnScreen, putBack } from './scrollpin.js';
 import { grow, shrink, reduced, play } from './motion.js';
+import { syncProjectSettings } from './projectsettings.js';
 
 const NEAR_BOTTOM = 120;
 const NEAR_TOP = 160;
@@ -233,6 +234,8 @@ export function setupFeed({ notify, onQueue, limits, recipients = () => [], onRe
     }
     const empty = (text) => { const box = document.createElement('div'); box.className = 'empty'; box.textContent = text; children.push(box); };
     const filtered = Boolean((mode === 'feed' && sourceFilter) || tagFilter.size || conversationKey);
+    // The open project's settings follow it; another list or mode closes them (projectsettings.js).
+    syncProjectSettings(mode === 'tasks' ? currentProject() : null, projectActions);
     if (atQueue()) {
       // The conversations of the group chosen in the left panel, the newest on top (queuehome.js, convfilter.js).
       children.push(...home.nodes({ conversations: convCache.threads.list, filter: convFilter.get(), tags: [...tagFilter], counterparties: counterpartyList, questions: asked,

@@ -3,7 +3,6 @@
 // counterparty, priority), what a card shows, how far «Готово» goes. Each choice is a `view_change` of the list
 // (listviews.js), the same on every device; the panel stays open over the redraw a choice brings.
 import { COLUMN_BYS, LANE_BYS, CARD_FIELDS, DONE_DAYS_CHOICES } from './boardgroups.js';
-import { icon } from './icons.js';
 import { KEYS_HINT } from './boardkeys.js';
 
 export const STALE_CHOICES = [[0, 'Нет'], [7, '7 дн.'], [14, '14 дн.'], [30, '30 дн.']];
@@ -40,16 +39,14 @@ export function toggledFields(fields, field) {
 
 // shown: listView (listviews.js); onChange(fields of view_change); hasSections — the project has sections (else
 // «Разделы» starts them).
+// «Колонки и карточки» opens from the top bar (projecthead.js, owner 2026-12-24): the panel shows over the board only while it is open.
+export const boardLookOpen = (id) => openFor === id;
+export function toggleBoardLook(id) { openFor = openFor === id ? null : id; }
+
+// The panel, or null while it is closed.
 export function boardViewBar(shown, { onChange, redraw }) {
+  if (openFor !== shown.id) return null;
   const bar = element('div', 'board-view-bar');
-  const open = openFor === shown.id;
-  const toggle = element('button', `chip board-view-toggle${open ? ' on' : ''}`);
-  toggle.type = 'button';
-  toggle.setAttribute('aria-expanded', String(open));
-  toggle.append(icon('sort'), element('span', 'board-view-label', 'Вид'), element('span', 'board-view-summary', viewSummary(shown)));
-  toggle.onclick = () => { openFor = open ? null : shown.id; redraw?.(); };
-  bar.append(toggle);
-  if (!open) return bar;
 
   const panel = element('div', 'board-view-panel');
   const group = (title, nodes, role = 'radiogroup') => {

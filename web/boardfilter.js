@@ -9,6 +9,13 @@ export const EMPTY_FILTER = { mine: false, who: null, tag: null, due: null, text
 export const DUE_FILTERS = { overdue: 'Просрочено', today: 'Сегодня', week: 'До конца недели', none: 'Без срока' };
 
 export const filterOf = (projectId) => ({ ...EMPTY_FILTER, ...filters.get(projectId) });
+// The bar shows when the top bar's filter is pressed (projecthead.js) or something is chosen; how many things are chosen — its badge.
+const shownFor = new Set();
+export const filterShown = (projectId) => shownFor.has(projectId) || !isEmpty(filterOf(projectId));
+export function toggleFilter(projectId) {
+  if (filterShown(projectId)) { shownFor.delete(projectId); filters.delete(projectId); } else shownFor.add(projectId);
+}
+export const filterCount = (filter) => [filter.mine, filter.who, filter.tag, filter.due, String(filter.text ?? '').trim()].filter(Boolean).length;
 export function setFilter(projectId, change) {
   const next = { ...filterOf(projectId), ...change };
   if (isEmpty(next)) filters.delete(projectId); else filters.set(projectId, next);

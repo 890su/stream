@@ -3,7 +3,12 @@
 // list menu go to the top bar (ctx.onHead, viewswitch.js). Returns the nodes; feed.js places them. The pulse became the dashboard (dashboard.js, 2026-11-21).
 import { unanswered } from './given.js';
 import { taskRow, sectionHeader, groupsOf } from './tasklist.js';
-import { projectHead, projectSectionHead, projectSections } from './projectview.js';
+import { projectWarn, projectSectionHead, projectSections } from './projectview.js';
+import { projectBarHead } from './projecthead.js';
+import { settingsOpenFor, toggleProjectSettings, openProjectSettings } from './projectsettings.js';
+import { filterShown, filterOf, filterCount, toggleFilter } from './boardfilter.js';
+import { boardLookOpen, toggleBoardLook } from './boardviewpanel.js';
+import { localDay } from './boxes.js';
 import { aiWaitingNodes } from './aiwaiting.js';
 import { applyView, dueGroups, viewTitle, DEFAULT_VIEW } from './viewstate.js';
 import { PARKED, boxGroups, boxChange, boxTitle, dayTitle } from './boxes.js';
@@ -76,11 +81,20 @@ export function taskViewNodes(ctx) {
   if (ctx.project) {
     // One project: its header, then every section (empty ones too: the plan stays visible), loose tasks first.
     const shown = applyView(tasks, { ...view, when: 'any' }, data).filter((task) => task.status !== 'cancelled' && (task.status !== 'done' || ctx.showDone));
-    // The project's own head names it; the head of the bar switches the list and the board (boardview.js).
-    const switcher = ctx.listView ? listSwitch(ctx.listView, { onView: ctx.onView }) : null;
-    ctx.onHead?.({ title: 'Проект', actions: switcher ? [switcher] : undefined });
-    const origin = originOf(ctx.project.id, ctx.tasks);
-    nodes.push(projectHead(ctx.project, shown, ctx.projectActions, origin && { title: origin.title, open: () => ctx.onOpen(origin.id) }));
+    // The top bar carries the project (owner, 2026-12-24): its name and place, the views, the board's filter and look, its settings
+    // (projecthead.js); the work field keeps the board or the list and «Нет следующего шага» when it is so.
+    const project = ctx.project;
+    const origin = originOf(project.id, ctx.tasks);
+    const redraw = () => ctx.redraw?.();
+    const listId = ctx.listView?.id ?? `project:${project.id}`;
+    ctx.onHead?.(projectBarHead({ project, projects: ctx.projects ?? [], tasks: ctx.tasks, listView: ctx.listView, today: localDay(now), actions: ctx.projectActions,
+      origin: origin && { title: origin.title, open: () => ctx.onOpen(origin.id) }, onView: ctx.onView, onOpenProject: (id) => ctx.onOpenProject?.(id),
+      settings: ctx.projectActions ? { open: settingsOpenFor() === project.id, toggle: () => toggleProjectSettings(project, ctx.projectActions, redraw),
+        subproject: () => openProjectSettings(project, ctx.projectActions, { then: 'subproject', changed: redraw }) } : { open: false, toggle: () => {}, subproject: () => {} },
+      filter: { shown: filterShown(project.id), count: filterCount(filterOf(project.id)), toggle: () => { toggleFilter(project.id); redraw(); } },
+      look: ctx.onBoardView ? { open: boardLookOpen(listId), toggle: () => { toggleBoardLook(listId); redraw(); } } : null }));
+    const warn = projectWarn(project, shown, ctx.projectActions);
+    if (warn) nodes.push(warn);
     if (ctx.listView?.view === 'board') {
       const all = applyView(tasks, { ...view, when: 'any' }, data); // the board shows what was closed in 30 days in «Готово»
       nodes.push(...boardNodes({ project: ctx.project, tasks: all, shown: ctx.listView, onBoardView: ctx.onBoardView, onPanelDrop: quick?.act ? panelDrop : null, now, viewsOf, onOpen: ctx.onOpen, quick, current: ctx.current,

@@ -11,7 +11,7 @@ import { lanesOf, keyOf, fieldMove, cellId, splitCell } from './boardgroups.js';
 import { boardCard } from './boardcard.js';
 import { columnHead, foldedColumn, columnFolded, setFolded } from './boardhead.js';
 import { boardViewBar } from './boardviewpanel.js';
-import { filterOf, setFilter, passes, filterChoices, filterBar, isEmpty } from './boardfilter.js';
+import { filterOf, setFilter, passes, filterChoices, filterBar, isEmpty, filterShown } from './boardfilter.js';
 import { bindBoardKeys } from './boardkeys.js';
 import { bindBoardSwipe, bindBoardPan } from './boardswipe.js';
 import { byOrder, reorder } from './taskorder.js';
@@ -57,12 +57,13 @@ export function boardNodes(ctx) {
   const list = boardColumns(project, ctx.tasks, { columns, now, doneDays: shown.doneDays ?? 30, viewsOf: ctx.viewsOf });
   const laneList = lanesOf(lanes, list.flatMap((column) => column.tasks), { viewsOf: ctx.viewsOf });
   const nodes = [];
-  if (ctx.onBoardView) nodes.push(boardViewBar(shown, { onChange: ctx.onBoardView, redraw: ctx.redraw }));
+  const look = ctx.onBoardView ? boardViewBar(shown, { onChange: ctx.onBoardView, redraw: ctx.redraw }) : null;
+  if (look) nodes.push(look);
   // The filter (boardfilter.js): what does not match is hidden, the heads keep the real counts.
   const filter = filterOf(project.id);
   const open = list.filter((column) => column.kind !== 'done').flatMap((column) => column.tasks);
   const fits = (task) => passes(task, filter, now);
-  nodes.push(filterBar(filter, filterChoices(open, ctx.viewsOf), { shown: open.filter(fits).length, total: open.length,
+  if (filterShown(project.id)) nodes.push(filterBar(filter, filterChoices(open, ctx.viewsOf), { shown: open.filter(fits).length, total: open.length,
     onChange: (change) => { setFilter(project.id, change); ctx.redraw?.(); } }));
   const limits = shown.limits ?? {};
   const setLimit = (column, value) => {

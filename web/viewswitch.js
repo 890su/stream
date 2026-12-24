@@ -41,8 +41,10 @@ export function setupViewTitle({ feed }) {
   const menu = document.querySelector('#list-menu');
   const actions = document.querySelector('#view-actions');
   const actionButton = (action) => {
-    const button = Object.assign(document.createElement('button'), { type: 'button', className: `${action.icon ? 'icon-button' : 'view-action'}${action.wide ? ' wide-only' : ''}${action.strong ? ' strong' : ''}` });
+    const button = Object.assign(document.createElement('button'), { type: 'button', className: `${action.icon ? 'icon-button' : 'view-action'}${action.wide ? ' wide-only' : ''}${action.narrow ? ' narrow-only' : ''}${action.strong ? ' strong' : ''}` });
     if (action.icon) button.append(icon(action.icon)); else button.textContent = action.label;
+    if (action.pressed !== undefined) button.setAttribute('aria-pressed', String(Boolean(action.pressed)));
+    if (action.badge) button.append(Object.assign(document.createElement('span'), { className: 'view-action-badge', textContent: String(action.badge) }));
     button.dataset.action = action.id;
     const name = action.title ?? (action.icon ? action.label : null);
     if (name) { button.title = name; button.setAttribute('aria-label', name); }
@@ -53,7 +55,19 @@ export function setupViewTitle({ feed }) {
     update(section = null) {
       const head = viewHead(feed.mode(), { section, group: convFilter.get(), list: feed.listHead?.() ?? null });
       const count = head.count ? Object.assign(document.createElement('span'), { className: 'task-list-count', textContent: String(head.count) }) : null;
-      title.replaceChildren(head.title, ...(count ? [' ', count] : []));
+      // A head with `onTitle(anchor)` makes its name a button (a project: the projects around it, projecthead.js); `up` — a small line above.
+      if (head.onTitle) {
+        const name = Object.assign(document.createElement('button'), { type: 'button', className: 'view-title-button' });
+        name.setAttribute('aria-haspopup', 'menu');
+        if (head.titleLabel) name.setAttribute('aria-label', head.titleLabel);
+        const line = Object.assign(document.createElement('span'), { className: 'view-title-name' });
+        line.append(Object.assign(document.createElement('span'), { className: 'view-title-text', textContent: head.title }), ...(count ? [count] : []), icon('chevron'));
+        if (head.up) name.append(Object.assign(document.createElement('span'), { className: 'view-title-up', textContent: head.up }));
+        name.append(line);
+        name.onclick = () => head.onTitle(name);
+        title.replaceChildren(name);
+      } else title.replaceChildren(head.title, ...(count ? [' ', count] : []));
+      title.classList.toggle('with-button', Boolean(head.onTitle));
       title.hidden = !head.title;
       menu.hidden = !head.onMenu;
       menu.onclick = head.onMenu ? () => head.onMenu(menu) : null;
