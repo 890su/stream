@@ -52,7 +52,8 @@ svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke
 .trail button{display:flex;gap:8px;width:100%;padding:8px 10px;border-radius:8px;align-items:center}.trail button:hover{background:var(--chip)}
 .trail small{color:var(--muted)}
 .trail .here{font-weight:600}
-.page{flex:1;overflow-y:auto;padding:8px 16px 16px}
+.page{flex:1;overflow-y:auto;padding:8px 16px 16px;display:flex;flex-direction:column}
+.page>*{flex:none}
 .trow{display:flex;gap:10px;align-items:flex-start}.trow .ck{margin-top:4px}
 .title{font-size:18px;font-weight:600;line-height:1.35}
 .desc{margin:2px 0 0 30px;font-size:13px;color:var(--muted)}
@@ -102,7 +103,11 @@ svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke
 .rec{margin:10px 0}.rec small{color:var(--muted);font-size:12px}.rec p{margin:2px 0 4px}
 .rec.comment p{background:var(--note);display:inline-block;padding:4px 10px;border-radius:10px}
 .lines{background:var(--soft);border-radius:10px;padding:6px 12px;display:flex;justify-content:space-between;font-size:13px}
-.chat{display:flex;flex-direction:column;gap:8px;padding-top:8px}
+.talk{display:flex;flex-direction:column;gap:8px;padding-top:12px;margin-top:auto}
+.tiles{display:flex;flex-wrap:wrap;gap:6px;padding:8px 12px 0;border-top:1px solid var(--line)}
+.tile{min-height:32px;padding:0 12px;border-radius:16px;background:var(--chip);font-size:13px}.tile small{color:var(--muted)}
+.tile.on{background:var(--soft);box-shadow:inset 0 0 0 1.5px var(--accent)}
+.write{border-top:0}
 .msg{max-width:84%;padding:7px 11px;border-radius:14px;background:var(--their);box-shadow:0 0 0 1px var(--line)}
 .msg.mine{align-self:flex-end;background:var(--mine);box-shadow:none}
 .msg .w{font-size:12px;font-weight:600;color:var(--accent)}
@@ -124,7 +129,7 @@ svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke
 <body>
 <div class="guide">
   <h1>Подробности под катом — макет</h1>
-  <p>Строка-кат под описанием коротко говорит главное; круглая кнопка справа раскрывает «Когда · Люди · Подзадачи · Ещё». Люди — списком: нажмите на человека — роли, × — убрать. Значок 💬 в шапке — переписка. В шапке — раздел, откуда открыта задача: нажмите — путь обратно. Этапы — сразу под описанием. Начните писать внизу или удерживайте «Отправить».</p>
+  <p>Строка-кат под описанием коротко говорит главное; круглая кнопка справа раскрывает «Когда · Люди · Подзадачи · Ещё». Люди — списком: нажмите на человека — роли, × — убрать. Под катом всё время переписка; раскрытый кат её закрывает, а нажатие на поле, первые слова или другой собеседник сворачивают его. В шапке — раздел, где лежит задача: нажмите — переложить. Начните писать внизу или удерживайте «Отправить».</p>
   <div class="switch" role="group" aria-label="Экран"><button type="button" data-screen="wide" aria-pressed="true">Компьютер</button><button type="button" data-screen="phone">Телефон</button></div>
   <div class="switch" role="group" aria-label="Тема"><button type="button" data-theme="light" aria-pressed="true">Светлая</button><button type="button" data-theme="dark">Тёмная</button></div>
 </div>
@@ -155,6 +160,9 @@ const state = {
   title: 'Ромашка: настроить Wi-Fi в зале', desc: 'Два этажа, старый роутер в подсобке. Ключ — у охраны.',
   open: false, chat: false, focusOpen: false, personOpen: null, pop: false, typed: '', toast: '',
   trail: ['Жду'], // where it started; the task is the step shown
+  box: 'Жду', with: 'anna',
+  chats: { anna: [{ t: 'Добрый день! Зал свободен до 14:00.', at: 'вчера 18:20' }, { me: true, t: 'Будем в 10.', at: 'вчера 18:31' }, { t: 'Пароль от роутера на наклейке снизу.', at: 'сегодня 09:12' }],
+    petr: [{ me: true, t: 'Пётр, возьми кабель и стремянку.', at: 'вчера 17:02' }, { t: 'Взял, буду к 10.', at: 'вчера 17:40' }] },
   people: [{ id: 'me', name: 'Я', roles: ['author', 'controller'] }, { id: 'anna', name: 'Анна Тестовая', roles: ['executor'], ch: 'Viber' }, { id: 'petr', name: 'Пётр Монтажник', roles: ['members'], ch: 'Telegram' }],
   subs: [{ t: 'Купить кабель, 40 м', done: true }, { t: 'Повесить точку доступа' }, { t: 'Настроить гостевую сеть' }, { t: 'Показать администратору' }],
 };
@@ -167,25 +175,32 @@ function draw() {
   right.replaceChildren();
   // The head: where you are; a tap — the way back.
   const head = el(`<div class="head">${state.trail.length > 1 ? `<button class="ib" data-a="back" title="Назад">${svg('back')}</button>` : ''}
-    <button class="focus" data-a="focus" title="Раздел и путь обратно"><span>${state.trail[0]}${state.trail.length > 1 ? ` <small>› ${state.trail.length - 1}</small>` : ''}</span>${svg('down')}</button>
-    <button class="ib" data-a="chat" aria-pressed="${state.chat}" title="Переписка">${svg('chat')}</button>
+    <button class="focus" data-a="focus" title="Где задача — переложить"><span>${state.box}</span>${svg('down')}</button>
     <button class="ib" data-a="bolt" title="В работу сейчас">${svg('bolt')}</button><button class="ib" title="Ещё действия">${svg('more')}</button><button class="ib" title="Закрыть">${svg('close')}</button></div>`);
   head.querySelector('[data-a=focus]').onclick = () => { state.focusOpen = !state.focusOpen; draw(); };
-  head.querySelector('[data-a=chat]').onclick = () => { state.chat = !state.chat; draw(); };
   head.querySelector('[data-a=back]')?.addEventListener('click', () => { state.trail.pop(); draw(); });
   right.append(head);
   if (state.focusOpen) {
+    // The boxes: the task moves where it is put (the same as «Переместить»).
     const t = el('<div class="trail"></div>');
-    state.trail.forEach((step, i) => { const b = el(`<button><small>${i ? '›' : 'Начало'}</small>${step}</button>`); b.onclick = () => { state.focusOpen = false; flash(`Назад: ${step}`); }; t.append(b); });
-    t.append(el(`<button class="here"><small>сейчас</small>${state.title}</button>`));
+    for (const box of ['Входящие', 'Сегодня', 'Завтра', 'Следующие', 'Запланировано', 'Когда-нибудь', 'Жду']) {
+      const b = el(`<button class="${box === state.box ? 'here' : ''}">${box}${box === state.box ? ' <small>сейчас здесь</small>' : ''}</button>`);
+      b.onclick = () => { state.focusOpen = false; if (box !== state.box) { state.box = box; flash(`Задача — в «${box}»`); } else draw(); };
+      t.append(b);
+    }
     right.append(t);
   }
   const page = el('<div class="page"></div>');
   right.append(page);
-  if (state.chat) {
-    page.append(el(`<div class="chat"><div class="msg"><div class="w">Анна Тестовая</div>Зал свободен до 14:00.<time>вчера 18:20</time></div>
-      <div class="msg mine">Будем в 10.<time>вчера 18:31</time></div><div class="msg"><div class="w">Анна Тестовая</div>Пароль на наклейке снизу.<time>09:12</time></div></div>`));
-  } else drawPage(page);
+  drawPage(page);
+  if (!state.open) {
+    // The conversation: always under the cut; the newest chat at once, the tiles over the input.
+    const talk = el('<div class="talk"></div>');
+    for (const m of state.chats[state.with]) talk.append(el(`<div class="msg${m.me ? ' mine' : ''}">${m.me ? '' : `<div class="w">${state.people.find((p) => p.id === state.with).name}</div>`}${m.t}<time>${m.at}</time></div>`));
+    page.append(talk);
+    queueMicrotask(() => { page.scrollTop = page.scrollHeight; });
+  }
+  drawTiles();
   drawInput();
   if (state.toast) right.append(el(`<div class="toast">${state.toast}</div>`));
 }
@@ -248,28 +263,42 @@ function drawPage(page) {
     s.append(el('<div class="sec"><h4>Ещё</h4><div class="chips"><span class="chip">Выезды PL</span><span class="chip">● Высокий</span><span class="chip">Выезд · Назначено</span><span class="chip">#wifi</span><span class="chip">◆ Кафе «Ромашка»</span></div></div>'));
     page.append(s);
   }
-  // «Ход работы»: records, report lines, comments.
+  if (!state.open) return;
+  // «Ход работы»: records, report lines, comments — with the details.
   page.append(el(`<div class="log"><h3>Ход работы <small>1 ч 30 мин · 36 км</small></h3>
     <div class="rec"><small>Я, 24 дек., 10:20</small><p>Созвонился: зал закрыт до 14:00.</p></div>
     <div class="rec"><small>Я, 24 дек., 12:05 · работа</small><p>Протянул кабель до подсобки</p><div class="lines"><span>Работа</span><span>1 ч 30 мин</span></div></div>
     <div class="rec comment"><small>Я, 24 дек., 12:40 · комментарий</small><p>Ключ вернул охране</p></div></div>`));
 }
 
+function drawTiles() {
+  const tiles = el('<div class="tiles"></div>');
+  for (const p of state.people.filter((x) => state.chats[x.id])) {
+    const t = el(`<button class="tile${p.id === state.with ? ' on' : ''}">${p.name} <small>${p.ch}</small></button>`);
+    t.onclick = () => { state.with = p.id; state.open = false; draw(); }; // another interlocutor: the details fold up
+    tiles.append(t);
+  }
+  right.append(tiles);
+}
+
 function drawInput() {
   const w = el('<div class="write"></div>');
-  if (state.typed && !state.chat) {
+  if (state.typed) {
     const three = el(`<div class="three"><button title="Подзадача">${svg('task')}</button><button title="Комментарий">${svg('note')}</button><button title="Ход работы — выполненная работа">${svg('edit')}</button></div>`);
     three.querySelectorAll('button').forEach((b) => b.onclick = () => { flash(`${b.title}: «${state.typed}»`); state.typed = ''; draw(); });
     w.append(three);
   }
-  const f = el(`<div class="field"><input placeholder="${state.chat ? '→ Анна Тестовая · Viber' : 'Подзадача, комментарий или работа'}" value="${state.typed}"><span class="send" title="Отправить · удерживать — выбрать">${svg('send')}</span></div>`);
+  const who = state.people.find((p) => p.id === state.with);
+  const f = el(`<div class="field"><input placeholder="→ ${who.name} · ${who.ch}" value="${state.typed}"><span class="send" title="Отправить · удерживать — выбрать">${svg('send')}</span></div>`);
   const input = f.querySelector('input');
+  // A tap on the input or the first words fold the details up: the conversation is in view.
+  input.onfocus = () => { if (state.open) { state.open = false; draw(); const i = right.querySelector('.field input'); i.focus(); } };
   input.oninput = () => { const had = Boolean(state.typed); state.typed = input.value; if (had !== Boolean(state.typed)) { draw(); const i = right.querySelector('.field input'); i.focus(); i.setSelectionRange(i.value.length, i.value.length); } };
   // A long press on «Отправить»: the same three.
   const send = f.querySelector('.send');
   let timer;
   send.onpointerdown = () => { timer = setTimeout(() => { state.pop = true; draw(); }, 450); };
-  send.onpointerup = () => { clearTimeout(timer); if (!state.pop && state.typed) { flash(state.chat ? 'Отправлено Анне' : `Подзадача: «${state.typed}»`); state.typed = ''; draw(); } };
+  send.onpointerup = () => { clearTimeout(timer); if (!state.pop && state.typed) { flash(`Отправлено: ${who.name}`); state.typed = ''; draw(); } };
   w.append(f);
   if (state.pop) {
     const pop = el(`<div class="pop"><button>${svg('task')}Подзадача</button><button>${svg('note')}Комментарий</button><button>${svg('edit')}Ход работы</button></div>`);
@@ -281,7 +310,7 @@ function drawInput() {
 document.addEventListener('click', (e) => { if (state.pop && !e.target.closest('.pop, .send')) { state.pop = false; draw(); } if (state.focusOpen && !e.target.closest('.trail, .focus')) { state.focusOpen = false; draw(); } });
 document.querySelectorAll('[data-theme]').forEach((b) => b.onclick = () => { document.documentElement.dataset.theme = b.dataset.theme; document.querySelectorAll('[data-theme]').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); });
 document.querySelectorAll('[data-screen]').forEach((b) => b.onclick = () => { document.querySelector('#app').classList.toggle('phone', b.dataset.screen === 'phone'); document.querySelectorAll('[data-screen]').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); });
-state.trail = ['Жду', 'Анна Тестовая'];
+
 draw();
 </script>
 </body>
