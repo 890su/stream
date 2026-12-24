@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Задачи Stream: проект в верхней строке — макет</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+/* Clickable prototype (owner, 2026-12-24): a project's name, its place among projects, its views and its settings go to the top bar;
+   the work field keeps only the board (or the list, or the calendar). Fictional data. */
+:root{color-scheme:light dark;
+ --bg:light-dark(#efeeea,#1e2125);--paper:light-dark(#fbfaf8,#23262b);--panel:light-dark(#f6f5f1,#272a2f);--ink:light-dark(#1c1b18,#e4e6e9);
+ --muted:light-dark(#66635c,#9ba1a9);--line:light-dark(#e4e1da,#383c43);--chip:light-dark(#edeae4,#33373e);--accent:light-dark(#185a62,#7cc2c6);
+ --fill:light-dark(#185a62,#2f858c);--soft:light-dark(#dfecea,#263739);--guide:light-dark(#dfe7e5,#1a1c20);--card:light-dark(#fff,#2c3035);
+ --warn:light-dark(#fff3c4,#3b342c);--red:light-dark(#b3261e,#f2a09b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.4 system-ui,"Segoe UI",sans-serif;display:flex;flex-direction:column}
+button,input{font:inherit;color:inherit}
+button{border:0;background:none;padding:0;cursor:pointer;text-align:start}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.guide{flex:none;display:flex;flex-wrap:wrap;align-items:center;gap:8px 18px;padding:10px 18px;background:var(--guide);border-bottom:1px solid var(--line)}
+.guide h1{margin:0;font-size:16px}.guide p{margin:0;color:var(--muted);font-size:13px;flex:1 1 420px}
+.switch{display:flex;gap:4px}.switch button{min-height:32px;padding:0 12px;border-radius:16px;background:var(--paper);font-size:13px}
+.switch button[aria-pressed=true]{background:var(--fill);color:#fff}
+
+.app{flex:1;min-height:0;display:grid;grid-template-columns:230px minmax(0,1fr) 0}
+.app.settings{grid-template-columns:230px minmax(0,1fr) 400px}
+.app.phone{display:flex;justify-content:center;padding:16px 0}
+.app.phone .left{display:none}
+.app.phone .centre{width:375px;flex:none;border:1px solid var(--line);border-radius:24px;overflow:hidden}
+.app.phone .right{position:absolute;width:375px;height:calc(100% - 32px);border-radius:24px;border:1px solid var(--line);z-index:9}
+.app.phone{position:relative}
+.left{background:var(--panel);border-right:1px solid var(--line);padding:10px 8px;overflow:auto}
+.left .cap{font-size:12px;color:var(--muted);padding:10px 10px 4px}
+.left button{display:flex;gap:6px;width:100%;min-height:32px;padding:0 10px;border-radius:8px;align-items:center}
+.left button small{margin-left:auto;color:var(--muted)}
+.left button.sub{padding-left:26px}
+.left button[aria-current=true]{background:var(--chip);font-weight:600}
+.centre{background:var(--paper);display:flex;flex-direction:column;min-height:0}
+
+/* The top bar: the project — its parent above, the name with ▾ (projects around it), a short line under; then the views, the filter,
+   the board's look, the settings. */
+.bar{display:flex;align-items:center;gap:2px;padding:6px 8px;border-bottom:1px solid var(--line);position:relative;flex:none}
+.who{display:flex;flex-direction:column;align-items:flex-start;padding:2px 8px;border-radius:8px;max-width:60%}
+.who:hover{background:var(--chip)}
+.who .up{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.who .name{display:flex;align-items:center;gap:4px;font-weight:600;font-size:17px;white-space:nowrap;overflow:hidden}
+.who .name span{overflow:hidden;text-overflow:ellipsis}
+.who .name svg{width:16px;height:16px;color:var(--muted)}
+.bar .gap{flex:1}
+.ib{width:34px;height:34px;display:grid;place-items:center;border-radius:8px;color:var(--muted);flex:none;position:relative}
+.ib:hover{background:var(--chip);color:var(--ink)}.ib[aria-pressed=true]{color:var(--accent);background:var(--soft)}
+.ib .dot{position:absolute;top:4px;right:4px;min-width:15px;height:15px;border-radius:8px;background:var(--fill);color:#fff;font-size:10px;display:grid;place-items:center;padding:0 3px}
+.seg{display:flex;background:var(--chip);border-radius:9px;padding:2px;margin:0 6px}
+.seg button{width:34px;height:30px;display:grid;place-items:center;border-radius:7px;color:var(--muted)}
+.seg button[aria-pressed=true]{background:var(--paper);color:var(--ink);box-shadow:0 1px 2px #0002}
+.app.phone .seg{display:none}
+.app:not(.phone) .phone-only{display:none}
+.back{display:none}.app.phone .back{display:grid}
+
+.pop{position:absolute;z-index:8;top:54px;background:var(--paper);border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 32px -12px #0006;padding:6px;min-width:260px}
+.pop .cap{font-size:12px;color:var(--muted);padding:8px 10px 2px}
+.pop button{display:flex;gap:8px;width:100%;min-height:34px;padding:0 10px;border-radius:8px;align-items:center}
+.pop button:hover{background:var(--chip)}
+.pop button small{margin-left:auto;color:var(--muted)}
+.pop button.here{font-weight:600}
+.pop button.sub{padding-left:28px}
+.pop hr{border:0;border-top:1px solid var(--line);margin:4px 0}
+.pop .acc{color:var(--accent)}
+
+/* The filter: only when pressed or when something is chosen. */
+.filter{display:flex;flex-wrap:wrap;gap:6px;padding:8px 12px;border-bottom:1px solid var(--line);align-items:center;flex:none}
+.filter input{min-height:30px;padding:0 10px;border:1px solid var(--line);border-radius:15px;background:var(--paper);width:200px}
+.chip{min-height:30px;padding:0 12px;border-radius:15px;background:var(--chip);font-size:13px;display:inline-flex;align-items:center}
+.chip[aria-pressed=true]{background:var(--fill);color:#fff}
+.filter small{color:var(--muted);margin-left:auto}
+.warn{margin:8px 12px 0;padding:6px 10px;border-radius:8px;background:var(--warn);font-size:13px;display:flex;gap:8px;align-items:center;flex:none}
+.warn button{color:var(--accent);font-weight:600}
+
+.work{flex:1;min-height:0;overflow:auto;padding:12px}
+.board{display:flex;gap:10px;align-items:flex-start;min-height:100%}
+.col{width:250px;flex:none;background:var(--panel);border-radius:12px;padding:8px}
+.col h3{display:flex;gap:6px;align-items:center;margin:0 0 8px;font-size:13px;padding:0 4px}
+.col h3 small{color:var(--muted);font-weight:400}
+.col h3 .more{margin-left:auto;color:var(--muted)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin-bottom:6px;box-shadow:0 1px 2px #0001}
+.card .t{font-weight:500}
+.card .m{display:flex;gap:8px;font-size:12px;color:var(--muted);margin-top:4px;align-items:center}
+.card .who-dot{margin-left:auto;width:20px;height:20px;border-radius:50%;background:var(--soft);color:var(--accent);display:grid;place-items:center;font-size:11px;font-weight:600}
+.add{color:var(--muted);font-size:13px;padding:4px}
+.tabs{display:none;gap:4px;padding:6px 10px;border-bottom:1px solid var(--line);overflow-x:auto;flex:none}
+.app.phone .tabs{display:flex}
+.tabs button{padding:4px 10px;border-radius:14px;background:var(--chip);font-size:13px;white-space:nowrap}
+.tabs button[aria-pressed=true]{background:var(--fill);color:#fff}
+.app.phone .board .col{width:100%}
+.app.phone .board .col:not(.shown){display:none}
+.app.phone .who{max-width:200px}
+
+.list .row{display:flex;gap:10px;align-items:center;min-height:44px;border-bottom:1px solid var(--line);padding:0 6px}
+.list .sec{font-size:12px;color:var(--muted);font-weight:600;padding:12px 6px 4px;text-transform:uppercase;letter-spacing:.03em}
+.ck{width:18px;height:18px;border:2px solid var(--muted);border-radius:5px;flex:none}
+.list .row small{margin-left:auto;color:var(--muted)}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:1px;background:var(--line);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.cal div{background:var(--paper);min-height:92px;padding:6px;font-size:12px}
+.cal div b{display:block;color:var(--muted);font-weight:500;margin-bottom:4px}
+.cal i{display:block;font-style:normal;background:var(--soft);border-radius:6px;padding:2px 6px;margin-bottom:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* The settings — the right column on a computer (free beside the board), the whole screen on a phone. */
+.right{background:var(--paper);border-left:1px solid var(--line);display:none;flex-direction:column;min-height:0}
+.app.settings .right{display:flex}
+.rhead{display:flex;align-items:center;gap:4px;padding:8px 8px 8px 14px;border-bottom:1px solid var(--line);font-weight:600}
+.rhead span{flex:1}
+.rbody{flex:1;overflow:auto;padding:4px 14px 16px}
+.field{padding:10px 0;border-bottom:1px solid var(--line)}
+.field .cap{font-size:12px;color:var(--muted);margin-bottom:6px}
+.field .val{display:flex;flex-wrap:wrap;gap:6px}
+.field p{margin:0;font-size:13px}
+.field .name{font-size:16px;font-weight:600}
+.danger{color:var(--red);padding:12px 0}
+</style>
+</head>
+<body>
+<div class="guide">
+  <h1>Проект в верхней строке — макет</h1>
+  <p>Название проекта, его место среди проектов, виды и настройки — в верхней строке; в рабочем поле только доска. Нажимайте: название (▾), виды, фильтр, «Колонки и карточки», ✎.</p>
+  <div class="switch" role="group" aria-label="Экран"><button data-screen="wide" aria-pressed="true">Компьютер</button><button data-screen="phone" aria-pressed="false">Телефон</button></div>
+  <div class="switch" role="group" aria-label="Тема"><button data-theme-set="light" aria-pressed="true">Светлая</button><button data-theme-set="dark" aria-pressed="false">Тёмная</button></div>
+</div>
+
+<div class="app" id="app">
+  <nav class="left" aria-label="Списки">
+    <div class="cap">Фокус</div>
+    <button>Входящие <small>3</small></button><button>Сегодня <small>2</small></button><button>Следующие <small>5</small></button>
+    <div class="cap">Проекты</div>
+    <button>Выезды PL <small>4</small></button>
+    <button>Сайты <small>1</small></button>
+    <button class="sub" aria-current="true">Сайт мастерской <small>5</small></button>
+    <button class="sub">Сайт кафе «Ромашка» <small>2</small></button>
+  </nav>
+
+  <main class="centre">
+    <div class="bar" id="bar">
+      <button class="ib back" aria-label="Назад к спискам"><svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></button>
+      <button class="who" id="who" aria-haspopup="menu" aria-label="Проект: Сайт мастерской — проекты рядом">
+        <span class="up">Сайты ›</span>
+        <span class="name"><span>Сайт мастерской</span><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></span>
+      </button>
+      <span class="gap"></span>
+      <div class="seg" role="group" aria-label="Вид">
+        <button data-view="list" aria-pressed="false" title="Список"><svg viewBox="0 0 24 24"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg></button>
+        <button data-view="board" aria-pressed="true" title="Канбан"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="5" height="16" rx="1"/><rect x="10" y="4" width="5" height="10" rx="1"/><rect x="17" y="4" width="4" height="13" rx="1"/></svg></button>
+        <button data-view="calendar" aria-pressed="false" title="Календарь"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></button>
+      </div>
+      <button class="ib phone-only" id="view-phone" aria-label="Вид: канбан"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="5" height="16" rx="1"/><rect x="10" y="4" width="5" height="10" rx="1"/><rect x="17" y="4" width="4" height="13" rx="1"/></svg></button>
+      <button class="ib" id="filter-btn" aria-pressed="false" title="Фильтр"><svg viewBox="0 0 24 24"><path d="M4 5h16l-6 8v5l-4 2v-7z"/></svg></button>
+      <button class="ib" id="look-btn" title="Колонки и карточки"><svg viewBox="0 0 24 24"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg></button>
+      <button class="ib" id="edit-btn" aria-pressed="false" title="Настройки проекта"><svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg></button>
+    </div>
+    <div class="filter" id="filter" hidden>
+      <input placeholder="Найти на доске"><button class="chip" aria-pressed="true">Мои</button><button class="chip">Пётр</button><button class="chip">Просрочено</button><button class="chip">До конца недели</button><small>Показано 3 из 5 · <button class="acc">Сбросить</button></small>
+    </div>
+    <div class="tabs" id="tabs"></div>
+    <div class="work" id="work"></div>
+  </main>
+
+  <aside class="right" id="right">
+    <div class="rhead"><span>Настройки проекта</span><button class="ib" id="close-right" aria-label="Закрыть"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <div class="rbody">
+      <div class="field"><div class="cap">Название</div><div class="name">Сайт мастерской</div></div>
+      <div class="field"><div class="cap">Внутри проекта</div><div class="val"><button class="chip">Отдельно</button><button class="chip" aria-pressed="true">Сайты</button><button class="chip">Выезды PL</button></div></div>
+      <div class="field"><div class="cap">Вид проекта · статус</div><div class="val"><button class="chip" aria-pressed="true">Поток</button><button class="chip">Проект с результатом</button><span style="width:12px"></span><button class="chip" aria-pressed="true">Активный</button><button class="chip">На паузе</button><button class="chip">Завершён</button></div></div>
+      <div class="field"><div class="cap">Что сюда относится</div><p>Правки и обслуживание сайта мастерской, хостинг, домен.</p></div>
+      <div class="field"><div class="cap">Цель · начало · срок</div><div class="val"><button class="chip">Без цели</button><button class="chip">Начало —</button><button class="chip">Срок —</button></div></div>
+      <div class="field"><div class="cap">Вид задач проекта · контекст новых задач</div><div class="val"><button class="chip" aria-pressed="true">Обычные дела</button><button class="chip">Выезд</button><span style="width:12px"></span><button class="chip">@компьютер</button></div></div>
+      <div class="field"><div class="cap">Откуда обычно дела · куда уходят задачи</div><div class="val"><button class="chip">Telegram BY</button><button class="chip">Почта</button><span style="width:12px"></span><button class="chip" aria-pressed="true">Никуда</button></div></div>
+      <div class="field"><div class="cap">Разделы</div><div class="val"><span class="chip">Сделать</span><span class="chip">В работе</span><span class="chip">Проверить</span><button class="chip">+ Раздел</button></div></div>
+      <div class="field"><div class="cap">Подпроекты</div><div class="val"><button class="chip">+ Подпроект</button></div></div>
+      <button class="danger">Свернуть в задачу</button>
+    </div>
+  </aside>
+</div>
+
+<script>
+const app = document.getElementById('app');
+const work = document.getElementById('work');
+const tabs = document.getElementById('tabs');
+let view = 'board', column = 0, pop = null;
+const columns = [
+  { title: 'Сделать', cards: [['Обновить WordPress и плагины', 'ежемесячно', 'Я'], ['Продлить домен', 'до 30.12', 'Я'], ['Фото работ на главную', '', 'А']] },
+  { title: 'В работе', cards: [['Форма заявки: поле телефона', 'сегодня', 'Я']] },
+  { title: 'Проверить', cards: [['Скорость главной после сжатия', '', 'П']] },
+  { title: 'Готово', cards: [['Резервная копия на диск', '22.12', 'Я']] },
+];
+const draw = () => {
+  tabs.replaceChildren(...columns.map((col, i) => Object.assign(document.createElement('button'), { textContent: `${col.title} ${col.cards.length}`, onclick: () => { column = i; draw(); } }))
+    .map((b, i) => (b.setAttribute('aria-pressed', String(i === column)), b)));
+  tabs.style.visibility = view === 'board' ? '' : 'hidden';
+  if (view === 'board') {
+    work.innerHTML = `<div class="board">${columns.map((col, i) => `<section class="col${i === column ? ' shown' : ''}"><h3>${col.title} <small>${col.cards.length}</small><span class="more">⋯</span></h3>${col.cards.map(([t, m, w]) => `<div class="card"><div class="t">${t}</div><div class="m">${m ? `<span>${m}</span>` : ''}<span class="who-dot">${w}</span></div></div>`).join('')}<div class="add">+ Задача</div></section>`).join('')}</div>`;
+  } else if (view === 'list') {
+    work.innerHTML = `<div class="list">${columns.map((col) => `<div class="sec">${col.title} · ${col.cards.length}</div>${col.cards.map(([t, m]) => `<div class="row"><span class="ck"></span>${t}<small>${m}</small></div>`).join('')}`).join('')}</div>`;
+  } else {
+    const days = ['пн 21', 'вт 22', 'ср 23', 'чт 24', 'пт 25', 'сб 26', 'вс 27', 'пн 28', 'вт 29', 'ср 30', 'чт 31', 'пт 1', 'сб 2', 'вс 3'];
+    const on = { 'вт 22': ['Резервная копия на диск'], 'чт 24': ['Форма заявки: поле телефона'], 'ср 30': ['Продлить домен'], 'пт 1': ['Обновить WordPress и плагины'] };
+    work.innerHTML = `<div class="cal">${days.map((d) => `<div><b>${d}</b>${(on[d] ?? []).map((t) => `<i>${t}</i>`).join('')}</div>`).join('')}</div>`;
+  }
+  document.querySelectorAll('[data-view]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.view === view)));
+  document.getElementById('look-btn').hidden = view !== 'board';
+};
+const closePop = () => { pop?.remove(); pop = null; };
+const openPop = (anchor, html, right = false) => {
+  closePop();
+  pop = document.createElement('div');
+  pop.className = 'pop';
+  pop.innerHTML = html;
+  const bar = document.getElementById('bar');
+  const a = anchor.getBoundingClientRect(), b = bar.getBoundingClientRect();
+  if (right) pop.style.right = `${Math.max(8, b.right - a.right)}px`; else pop.style.left = `${a.left - b.left}px`;
+  bar.append(pop);
+  pop.querySelectorAll('button').forEach((x) => x.addEventListener('click', closePop));
+};
+document.getElementById('who').onclick = (e) => { e.stopPropagation(); openPop(e.currentTarget, `
+  <div class="cap">Сайты</div>
+  <button>↑ Сайты <small>все сайты · 8</small></button>
+  <button class="sub here">Сайт мастерской <small>5</small></button>
+  <button class="sub">Сайт кафе «Ромашка» <small>2</small></button>
+  <hr><div class="cap">Внутри «Сайт мастерской»</div>
+  <button class="sub">Перенос на новый хостинг <small>3</small></button>
+  <button class="acc">+ Подпроект</button>
+  <hr><button>Из задачи «Сайт для мастерской»</button>
+  <button>Все проекты…</button>`); };
+document.getElementById('view-phone').onclick = (e) => { e.stopPropagation(); openPop(e.currentTarget, `
+  <button data-v="list">Список</button><button data-v="board">Канбан</button><button data-v="calendar">Календарь</button>`, true);
+  pop.querySelectorAll('[data-v]').forEach((x) => x.addEventListener('click', () => { view = x.dataset.v; draw(); })); };
+document.getElementById('look-btn').onclick = (e) => { e.stopPropagation(); openPop(e.currentTarget, `
+  <div class="cap">Колонки</div><button class="here">Разделы проекта</button><button>Статусы</button><button>Исполнители</button><button>Срок</button>
+  <hr><div class="cap">Дорожки</div><button class="here">Нет</button><button>Исполнители</button><button>Контрагенты</button>
+  <hr><div class="cap">На карточке</div><button>☑ Метки · срок · пункты · кто</button>
+  <hr><button>«Готово» за 30 дней</button><button>Бледнеет без движения: 14 дн.</button>`, true); };
+document.querySelectorAll('[data-view]').forEach((b) => (b.onclick = () => { view = b.dataset.view; draw(); }));
+document.getElementById('filter-btn').onclick = (e) => { const f = document.getElementById('filter'); f.hidden = !f.hidden; e.currentTarget.setAttribute('aria-pressed', String(!f.hidden)); };
+const setEdit = (on) => { app.classList.toggle('settings', on); document.getElementById('edit-btn').setAttribute('aria-pressed', String(on)); };
+document.getElementById('edit-btn').onclick = () => setEdit(!app.classList.contains('settings'));
+document.getElementById('close-right').onclick = () => setEdit(false);
+document.addEventListener('click', (e) => { if (pop && !pop.contains(e.target)) closePop(); });
+document.querySelectorAll('[data-screen]').forEach((b) => (b.onclick = () => { app.classList.toggle('phone', b.dataset.screen === 'phone'); document.querySelectorAll('[data-screen]').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); closePop(); }));
+document.querySelectorAll('[data-theme-set]').forEach((b) => (b.onclick = () => { document.documentElement.dataset.theme = b.dataset.themeSet; document.querySelectorAll('[data-theme-set]').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); }));
+draw();
+</script>
+</body>
+</html>
