@@ -1315,7 +1315,9 @@ contact or chat, a note (an existing one or a new one), the project. «В про
 Everything of a task stands on one page: what waits for me (an answer, an order, proposals), the **fields as chips** — what is set with its
 value, what is not only as an icon — the description, the subtasks, **«Ход работы»** (§2.14). A tap on a chip opens that field alone, a choice
 is saved at once with «Вернуть»; the description is edited in place. The head is one row: ☐, the title, ⚡ and ⋯ — the one menu of what is not
-a field: Принять, Жду, Переместить, Превратить в проект, Связать, Сверить с перепиской, Все поля сразу (Doit.im's window), Отменить, В корзину.
+a field: Принять, Жду, Переместить, Превратить в проект, Связать, Сверить с перепиской, Все поля сразу (Doit.im's window), Отменить, Удалить (to the bin).
+**The actions of a row (2026-12-24):** on a computer a right click opens them beside the row — under it, above it near the bottom of the screen; on a
+phone a long press keeps the sheet at the bottom. «Удалить» is the last of «Ещё»: to the bin, with «Вернуть»; a task given to me has none.
 The conversations stay apart, so that service records and words to a client never mix: a task whose people have a chat has two icon tabs —
 the page and «Переписка» — and the input writes into the open one, a record of the task or a word to the person. A task opens on «Переписка»
 from a chat, else on the tab last open for it, else on the page. On a wide screen the page stands on the right with a field of its own, the

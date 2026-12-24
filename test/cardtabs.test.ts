@@ -63,7 +63,7 @@ test('one menu: rows by the task\'s state; a missing handler hides its row', () 
   assert.deepEqual(ids(t({ status: 'inbox', messages: ['m'] })), ['accept', 'wait', 'move', 'project', 'link', 'recheck', 'edit', 'cancel', 'trash']);
   assert.ok(ids(t({ status: 'waiting' })).includes('resume'));
   assert.deepEqual(ids(t({ given: { keeper: 'u' } })), ['wait', 'move', 'edit'], 'another\'s task is not cancelled, made a project or thrown away');
-  assert.deepEqual(ids(t({ status: 'done' })), ['reopen', 'report', 'link']);
+  assert.deepEqual(ids(t({ status: 'done' })), ['reopen', 'report', 'link', 'trash']);
   assert.deepEqual(ids(t({ status: 'cancelled', trashed: true })), ['restore', 'link']);
   assert.deepEqual(ids(t(), { edit: () => {} }), ['edit']);
 });

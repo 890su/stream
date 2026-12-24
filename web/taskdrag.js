@@ -190,7 +190,7 @@ export function dragByHold(item, onDrop, { onHold = null } = {}) {
   item.addEventListener('contextmenu', (event) => {
     if (event.target.closest(OWN)) return;
     event.preventDefault();
-    if (!press && onHold && !core.active() && event.pointerType !== 'touch' && !document.body.classList.contains('task-lifted')) onHold();
+    if (!press && onHold && !core.active() && event.pointerType !== 'touch' && !document.body.classList.contains('task-lifted')) onHold(event);
   });
   item.addEventListener('click', (event) => { if (core.wasDrag() || suppressClick) { suppressClick = false; event.stopPropagation(); event.preventDefault(); } }, true);
 }

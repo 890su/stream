@@ -36,16 +36,21 @@ export function barActions(task, options = {}) {
 }
 function allActions(task, { mine = false, hasChat = false } = {}) {
   const reply = hasChat ? [{ id: 'reply', icon: 'chat', label: 'Ответить' }] : [];
-  if (CLOSED.has(task.status)) return [{ id: 'reopen', icon: 'undo', label: 'Вернуть' }, ...reply];
+  const more = { id: 'more', icon: 'more', label: 'Ещё' };
+  if (CLOSED.has(task.status)) return [{ id: 'reopen', icon: 'undo', label: 'Вернуть' }, ...reply, ...(binAction(task).length ? [more] : [])];
   const finish = task.status === 'review' && task.roles?.controller === 'me' ? { id: 'verify', icon: 'check', label: 'Проверил' } : { id: 'done', icon: 'check', label: 'Готово' };
   const work = !mine ? [] : task.status === 'doing' ? [{ id: 'pause', icon: 'pause', label: 'Пауза' }] : [{ id: 'start', icon: 'bolt', label: 'В работу' }];
-  return [finish, ...work, { id: 'when', icon: 'clock', label: 'Когда' }, ...(task.given ? [] : [{ id: 'delegate', icon: 'person', label: 'Поручить' }]), ...reply, { id: 'more', icon: 'more', label: 'Ещё' }];
+  return [finish, ...work, { id: 'when', icon: 'clock', label: 'Когда' }, ...(task.given ? [] : [{ id: 'delegate', icon: 'person', label: 'Поручить' }]), ...reply, more];
 }
 
 // «Ещё»: what is used less often.
 export function moreActions(task) {
+  if (CLOSED.has(task.status)) return [];
   return [...(task.status === 'inbox' ? [{ id: 'accept', label: 'Принять' }] : []), { id: 'wait', label: 'Жду…' }, { id: 'defer', label: 'Отложить…' }, { id: 'cancel', label: 'Отменить' }];
 }
+
+// «Удалить» — the last of «Ещё» (owner, 2026-12-24): to the bin, from where it comes back; not a task somebody else gave me.
+export const binAction = (task) => (task.trashed || task.given ? [] : [{ id: 'trash', label: 'Удалить', danger: true }]);
 
 const morning = (day) => new Date(`${day}T09:00:00`).toISOString();
 
@@ -126,13 +131,14 @@ export function actionBar(task, ctx) {
     // First the people of the tasks app: they get the task itself (givesheet.js); the rest is a mark for myself.
     delegate: () => show('delegate', [...(giving.open ? giving.people().map((person) => button('chip on', person.name, () => { finish(); giving.open(task, person.id); })) : []), ...people('delegate', `Поручено: «${task.title}»`, true)]),
     reply: () => { finish(); ctx.onReply?.(); },
-    more: () => show('more', [...moreActions(task), ...moveActions(task)].map((item) => button('chip suggest', item.label, () => {
+    more: () => show('more', [...moreActions(task), ...moveActions(task), ...binAction(task)].map((item) => button(`chip suggest${item.danger ? ' danger' : ''}`, item.label, () => {
       if (item.id === 'move') { finish(); taskMoves.move([task]); }
       else if (item.id === 'project') { finish(); taskMoves.project(task); }
       else if (item.id === 'select') { finish(); taskMoves.select(task); }
       else if (item.id === 'wait') show('wait', people('wait', `Ждём: «${task.title}»`, false));
       else if (item.id === 'cancel' && taskReports.cancel) { finish(); taskReports.cancel(task); } // «Причина?» first
       else if (item.id === 'defer') show('defer', dates((day, label) => run('defer', morning(day), `Отложено до «${label}»: «${task.title}»`)));
+      else if (item.id === 'trash') run('trash', undefined, `Удалено в корзину: «${task.title}»`);
       else run(item.id, undefined, `${item.label}: «${task.title}»`);
     }))),
   };

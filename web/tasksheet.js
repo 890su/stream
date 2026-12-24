@@ -1,5 +1,6 @@
-// The sheet a long press on a task row opens (task card design §1): the task's title and the action bar (taskbar.js)
-// sliding up from the bottom, without opening the card. A tap outside, the system back or any action closes it.
+// The actions of a task without opening its card: a long press on its row (task card design §1) slides a sheet up from the
+// bottom of a phone; a right click on a computer opens the same bar beside the row — under it, above it near the bottom of
+// the screen (owner, 2026-12-24). A tap outside, Esc, the system back or any action closes it.
 // `barContext` is the bar's context for a task — the card uses it too (taskdetails.js).
 import { actionBar } from './taskbar.js';
 import { inWork, isMineToDo } from './focus.js';
@@ -27,6 +28,20 @@ export function barContext(task, { feed, quick, openConversation }) {
   };
 }
 
+const GAP = 6;
+const EDGE = 8;
+// Where the window stands beside a row: under it, above when there is no room; `side` — where it stands now, kept while it
+// fits, so that a second level does not throw it over. `x` — the pointer. Pure, tested in node.
+export function placeBeside(row, size, view, { x = row.left, side = 'below' } = {}) {
+  const fits = { below: row.bottom + GAP + size.height <= view.height - EDGE, above: row.top - GAP - size.height >= EDGE };
+  const other = side === 'below' ? 'above' : 'below';
+  const to = fits[side] || !fits[other] ? side : other;
+  const top = to === 'below' ? row.bottom + GAP : row.top - GAP - size.height;
+  const clamp = (value, room) => Math.max(EDGE, Math.min(value, room - EDGE));
+  return { side: to, left: clamp(Math.max(row.left, x - 24), view.width - size.width), top: clamp(top, view.height - size.height) };
+}
+const beside = () => matchMedia('(min-width: 900px), (hover: hover) and (pointer: fine)').matches;
+
 let closeOpen = null; // one sheet at a time
 
 // «Записать работу» above the bar (owner, 2026-12-14): the task's work log in its window (workswire.js).
@@ -38,26 +53,58 @@ function workButton(onClick) {
   return node;
 }
 
+// `deps.at` — { item, x }: the row it was opened on and the pointer.
 export function openTaskSheet(task, deps) {
   closeOpen?.();
+  const item = deps.at?.item?.isConnected && beside() ? deps.at.item : null;
   const backdrop = element('div', 'task-sheet-backdrop');
   const sheet = element('div', 'task-sheet');
   sheet.setAttribute('role', 'dialog');
   sheet.setAttribute('aria-label', `Действия: ${task.title}`);
   let release = null;
+  let watch = null;
   const close = () => {
     if (!sheet.isConnected) return;
     backdrop.remove();
     sheet.remove();
+    watch?.disconnect();
+    item?.classList.remove('has-menu');
+    document.removeEventListener('keydown', onKey, true);
     release?.();
     closeOpen = null;
   };
   sheet.append(element('p', 'task-sheet-title', task.title));
   if (deps.onWork && isOpen(task)) sheet.append(workButton(() => { close(); deps.onWork(task); }));
   sheet.append(actionBar(task, { ...barContext(task, deps), onDone: close }));
+  const onKey = (event) => { if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); close(); } };
+  document.addEventListener('keydown', onKey, true);
   backdrop.onclick = close;
+  // A right click on another row goes straight to that row.
+  backdrop.oncontextmenu = (event) => {
+    event.preventDefault();
+    close();
+    const { clientX, clientY } = event;
+    if (item) document.elementFromPoint(clientX, clientY)?.closest('.task-item, [data-swipe-object]')?.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX, clientY }));
+  };
   document.body.append(backdrop, sheet);
-  reveal(sheet, 'translateY(24px)');
+  if (item) {
+    const row = item.getBoundingClientRect(); // kept: a live update may redraw the row
+    item.classList.add('has-menu');
+    backdrop.classList.add('clear');
+    sheet.classList.add('beside');
+    let side = 'below';
+    const place = () => {
+      const at = placeBeside(row, { width: sheet.offsetWidth, height: sheet.offsetHeight }, { width: window.innerWidth, height: window.innerHeight }, { x: deps.at.x, side });
+      side = at.side;
+      sheet.classList.toggle('above', side === 'above');
+      sheet.style.left = `${at.left}px`;
+      sheet.style.top = `${at.top}px`;
+    };
+    place();
+    watch = new ResizeObserver(place); // a second level opened or closed
+    watch.observe(sheet);
+  }
+  reveal(sheet, item ? 'translateY(4px)' : 'translateY(24px)');
   release = backStack?.opened(close) ?? null;
   closeOpen = close;
   sheet.querySelector('.task-bar-button')?.focus({ preventScroll: true });

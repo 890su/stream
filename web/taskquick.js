@@ -33,7 +33,7 @@ function button(className, text, onClick, label) {
 }
 
 // `queue(event)` — the composer's queue; `notify(text, action)` — the toast; `config` — capture config (tasks).
-// `onHold(task)` — a long press (or right click) on a row: the action sheet (tasksheet.js). `current()` — my task in
+// `onHold(task, { item, x })` — a long press (or right click at `x`) on a row: its actions (tasksheet.js). `current()` — my task in
 // work now (focus.js inWork), paused by ⚡ on another one.
 export function createTaskQuick({ queue, notify, config, onHold = null, current = () => null }) {
   const tasksConfig = config.tasks ?? {};
@@ -118,12 +118,12 @@ export function createTaskQuick({ queue, notify, config, onHold = null, current 
     if (isOpen && !board) swipe(item, { right: 'done', left: 'when', labels: { right: { icon: 'check', text: 'Готово' }, left: { icon: 'clock', text: 'Когда?' } }, skip: (event) => Boolean(event.target.closest('.task-when, .task-drag, .task-now')), onRight: () => { item.classList.add('closing'); done(task); }, onLeft: () => whenRow(item, task) });
     if (isOpen && !board && whenFor === task.id) whenRow(item, task, false);
     // An open task with a drop is carried by a hold or a mouse (taskdrag.js), and the hold without a move is the sheet.
-    if (onDrop && isOpen) dragByHold(item, (drop) => onDrop(drop), { onHold: onHold ? () => onHold(task) : null });
+    if (onDrop && isOpen) dragByHold(item, (drop) => onDrop(drop), { onHold: onHold ? (event) => onHold(task, { item, x: event?.clientX }) : null });
     else if (onHold) holdOn(item, task);
   }
 
   // A long press or a right click opens the action sheet (swipe.js `hold`); not on the row's own controls.
-  const holdOn = (item, task) => hold(item, () => onHold(task), { skip: (event) => Boolean(event.target.closest('.task-check, .task-when, .task-drag, .task-now')) });
+  const holdOn = (item, task) => hold(item, (event) => onHold(task, { item, x: event?.clientX }), { skip: (event) => Boolean(event.target.closest('.task-check, .task-when, .task-drag, .task-now')) });
 
   // Several tasks changed by one tap (focus.js: «▶ В работу» pauses the current task) — saved in order, and
   // «Вернуть» puts every one back. `parts` — [{ id, change }]; `byId` — the tasks as they were.

@@ -71,7 +71,7 @@ export function setupCardPage(deps) {
       edit: () => deps.editTask(task),
       report: () => deps.doneCards.start(task),
       cancel: () => (taskReports.cancel ? taskReports.cancel(task) : act(task, { status: 'cancelled' }, `Отменена: «${task.title}»`)),
-      trash: () => act(task, trashChange(), `В корзине: «${task.title}»`),
+      trash: () => act(task, trashChange(), `Удалено в корзину: «${task.title}»`),
       restore: () => act(task, restoreChange(), `Восстановлено: «${task.title}»`),
     }));
   }

@@ -38,6 +38,7 @@ export function changeFor(action, task, arg, now = new Date(), reportKeys = []) 
     case 'done': case 'verify': return closeChange(reportKeys, task.report);
     case 'reopen': return { status: 'todo', ...(task.trashed ? { trashed: false } : {}) };
     case 'cancel': return { status: 'cancelled' };
+    case 'trash': return trashChange();
     default: return null;
   }
 }

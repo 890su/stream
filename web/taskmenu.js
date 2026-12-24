@@ -12,6 +12,7 @@ export function taskMenuItems(task, run = {}) {
       ...(task.trashed ? item('restore', 'undo', 'Восстановить из корзины') : item('reopen', 'undo', 'Вернуть в работу')),
       ...(task.status === 'done' && mine ? item('report', 'edit', task.report ? 'Изменить отчёт' : 'Написать отчёт') : []),
       ...item('link', 'link', 'Связать…', 'заметка'),
+      ...(mine && !task.trashed && !task.filed ? item('trash', 'trash', 'Удалить', 'в корзину, можно вернуть') : []),
     ];
   }
   return [
@@ -26,6 +27,6 @@ export function taskMenuItems(task, run = {}) {
     ...(task.messages?.length ? item('recheck', 'sparkle', 'Сверить с перепиской') : []),
     ...item('edit', 'edit', 'Все поля сразу'),
     ...(mine ? item('cancel', 'cross', 'Отменить…', 'с причиной') : []),
-    ...(mine ? item('trash', 'trash', 'В корзину') : []),
+    ...(mine ? item('trash', 'trash', 'Удалить', 'в корзину, можно вернуть') : []),
   ];
 }
