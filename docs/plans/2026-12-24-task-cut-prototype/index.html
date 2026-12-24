@@ -52,6 +52,15 @@ svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke
 .trail button{display:flex;gap:8px;width:100%;padding:8px 10px;border-radius:8px;align-items:center}.trail button:hover{background:var(--chip)}
 .trail small{color:var(--muted)}
 .trail .here{font-weight:600}
+.trail{max-height:calc(100% - 60px);overflow-y:auto}
+.step{border-top:1px solid var(--line);margin-top:6px;padding:10px 6px 4px}
+.step-head{font-weight:600;margin-bottom:6px}.step-head small{color:var(--muted);font-weight:400;margin-left:6px}
+.step-cap{font-size:12px;color:var(--muted);margin:8px 0 4px}
+.step-date{min-height:30px;padding:0 8px;border:1px solid var(--line);border-radius:15px;background:var(--paper);color:var(--ink);font-size:13px}
+.step-end{display:flex;justify-content:flex-end;gap:6px;margin-top:10px}
+.trail .step .rc{display:inline-flex;width:auto;padding:0 12px;border-radius:15px}
+.trail .step .rc:hover{background:var(--chip)}
+.trail .step .rc[aria-pressed=true]{background:var(--fill);color:#fff}
 .page{flex:1;overflow-y:auto;padding:8px 16px 16px;display:flex;flex-direction:column}
 .page>*{flex:none}
 .trow{display:flex;gap:10px;align-items:flex-start}.trow .ck{margin-top:4px}
@@ -129,7 +138,7 @@ svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke
 <body>
 <div class="guide">
   <h1>Подробности под катом — макет</h1>
-  <p>Строка-кат под описанием коротко говорит главное; круглая кнопка справа раскрывает «Когда · Люди · Подзадачи · Ещё». Люди — списком: нажмите на человека — роли, × — убрать. Под катом всё время переписка; раскрытый кат её закрывает, а нажатие на поле, первые слова или другой собеседник сворачивают его. В шапке — раздел, где лежит задача: нажмите — переложить. Начните писать внизу или удерживайте «Отправить».</p>
+  <p>Строка-кат под описанием коротко говорит главное; круглая кнопка справа раскрывает «Когда · Люди · Подзадачи · Ещё». Люди — списком: нажмите на человека — роли, × — убрать. Под катом всё время переписка; раскрытый кат её закрывает, а нажатие на поле, первые слова или другой собеседник сворачивают его. В шапке — раздел, где лежит задача: нажмите — переложить, а под списком уточнить: время, дату, год и цель, проект, кого ждём. Начните писать внизу или удерживайте «Отправить».</p>
   <div class="switch" role="group" aria-label="Экран"><button type="button" data-screen="wide" aria-pressed="true">Компьютер</button><button type="button" data-screen="phone">Телефон</button></div>
   <div class="switch" role="group" aria-label="Тема"><button type="button" data-theme="light" aria-pressed="true">Светлая</button><button type="button" data-theme="dark">Тёмная</button></div>
 </div>
@@ -160,7 +169,7 @@ const state = {
   title: 'Ромашка: настроить Wi-Fi в зале', desc: 'Два этажа, старый роутер в подсобке. Ключ — у охраны.',
   open: false, chat: false, focusOpen: false, personOpen: null, pop: false, typed: '', toast: '',
   trail: ['Жду'], // where it started; the task is the step shown
-  box: 'Жду', with: 'anna',
+  box: 'Жду', boxNote: 'ждём: Анна', with: 'anna', step: null, pick: {},
   chats: { anna: [{ t: 'Добрый день! Зал свободен до 14:00.', at: 'вчера 18:20' }, { me: true, t: 'Будем в 10.', at: 'вчера 18:31' }, { t: 'Пароль от роутера на наклейке снизу.', at: 'сегодня 09:12' }],
     petr: [{ me: true, t: 'Пётр, возьми кабель и стремянку.', at: 'вчера 17:02' }, { t: 'Взял, буду к 10.', at: 'вчера 17:40' }] },
   people: [{ id: 'me', name: 'Я', roles: ['author', 'controller'] }, { id: 'anna', name: 'Анна Тестовая', roles: ['executor'], ch: 'Viber' }, { id: 'petr', name: 'Пётр Монтажник', roles: ['members'], ch: 'Telegram' }],
@@ -175,19 +184,24 @@ function draw() {
   right.replaceChildren();
   // The head: where you are; a tap — the way back.
   const head = el(`<div class="head">${state.trail.length > 1 ? `<button class="ib" data-a="back" title="Назад">${svg('back')}</button>` : ''}
-    <button class="focus" data-a="focus" title="Где задача — переложить"><span>${state.box}</span>${svg('down')}</button>
+    <button class="focus" data-a="focus" title="Где задача — переложить"><span>${state.box}${state.boxNote ? ` <small>· ${state.boxNote}</small>` : ''}</span>${svg('down')}</button>
     <button class="ib" data-a="bolt" title="В работу сейчас">${svg('bolt')}</button><button class="ib" title="Ещё действия">${svg('more')}</button><button class="ib" title="Закрыть">${svg('close')}</button></div>`);
   head.querySelector('[data-a=focus]').onclick = () => { state.focusOpen = !state.focusOpen; draw(); };
   head.querySelector('[data-a=back]')?.addEventListener('click', () => { state.trail.pop(); draw(); });
   right.append(head);
   if (state.focusOpen) {
-    // The boxes: the task moves where it is put (the same as «Переместить»).
+    // The boxes: a tap moves the task there at once; under the list — a second step, «Запланировано» needs its date.
     const t = el('<div class="trail"></div>');
     for (const box of ['Входящие', 'Сегодня', 'Завтра', 'Следующие', 'Запланировано', 'Когда-нибудь', 'Жду']) {
       const b = el(`<button class="${box === state.box ? 'here' : ''}">${box}${box === state.box ? ' <small>сейчас здесь</small>' : ''}</button>`);
-      b.onclick = () => { state.focusOpen = false; if (box !== state.box) { state.box = box; flash(`Задача — в «${box}»`); } else draw(); };
+      b.onclick = () => {
+        if (box !== state.box) { state.box = box; state.boxNote = ''; }
+        state.step = STEPS[box] ? box : null;
+        if (!state.step) { state.focusOpen = false; flash(`Задача — в «${box}»`); } else draw();
+      };
       t.append(b);
     }
+    if (state.step) t.append(stepNode(state.step));
     right.append(t);
   }
   const page = el('<div class="page"></div>');
@@ -203,6 +217,43 @@ function draw() {
   drawTiles();
   drawInput();
   if (state.toast) right.append(el(`<div class="toast">${state.toast}</div>`));
+}
+
+// The second step of a box (owner, 2026-12-24): what makes the move exact. Optional but for «Запланировано».
+const chip = (label, on, run) => { const c = el(`<button class="rc" aria-pressed="${Boolean(on)}">${label}</button>`); c.onclick = run; return c; };
+const STEPS = {
+  'Сегодня': { title: 'Во сколько', groups: () => [['', times()]] },
+  'Завтра': { title: 'Во сколько', groups: () => [['', times()]] },
+  'Запланировано': { title: 'Когда', must: true, groups: () => [['День', [['послезавтра', 'сб 26.12'], ['сб 26.12', 'сб 26.12'], ['пн 28.12', 'пн 28.12'], ['через неделю', 'чт 31.12'], ['через месяц', 'вс 24.01']].map(([l, v]) => ['day', l, v]).concat([['pick', 'календарь…', '']])], ['Время', times()]] },
+  'Когда-нибудь': { title: 'Когда-нибудь', groups: () => [['Год', [['этот, 2026', '2026'], ['следующий, 2027', '2027'], ['через год, 2028', '2028'], ['без года', '']].map(([l, v]) => ['year', l, v])], ['Цель', [['Сайт мастерской', 'Сайт мастерской'], ['Свой сервис', 'Свой сервис']].map(([l, v]) => ['goal', l, v])]] },
+  'Следующие': { title: 'Проект', groups: () => [['', [['Выезды PL', 'Выезды PL'], ['Заявки', 'Заявки'], ['Сайт мастерской', 'Сайт мастерской'], ['без проекта', '']].map(([l, v]) => ['project', l, v])]] },
+  'Жду': { title: 'Кого или чего', groups: () => [['', [['Анна Тестовая', 'Анна'], ['Пётр Монтажник', 'Пётр']].map(([l, v]) => ['who', l, v]).concat([['who', 'другую задачу…', 'задачу']])], ['Напомнить проверить', [['через день', 'через день'], ['через 3 дня', 'через 3 дня'], ['через неделю', 'через неделю']].map(([l, v]) => ['check', l, v])]] },
+};
+function times() { return [['без времени', ''], ['9:00', '9:00'], ['12:00', '12:00'], ['18:00', '18:00']].map(([l, v]) => ['time', l, v]).concat([['pickTime', 'своё…', '']]); }
+function stepNode(box) {
+  const step = STEPS[box];
+  const pick = state.pick ??= {};
+  const node = el(`<div class="step"><div class="step-head">${step.title}${step.must ? ' <small>нужна дата</small>' : ' <small>можно пропустить</small>'}</div></div>`);
+  for (const [label, items] of step.groups()) {
+    if (label) node.append(el(`<div class="step-cap">${label}</div>`));
+    const row = el('<div class="chips"></div>');
+    for (const [kind, text, value] of items) {
+      if (kind === 'pick') { const d = el('<input type="date" class="step-date" value="2026-12-30">'); d.onchange = () => { pick.day = d.value.split('-').reverse().slice(0, 2).join('.'); draw(); }; row.append(d); continue; }
+      if (kind === 'pickTime') { const tm = el('<input type="time" class="step-date" value="10:00">'); tm.onchange = () => { pick.time = tm.value; draw(); }; row.append(tm); continue; }
+      row.append(chip(text, pick[kind] === value && value !== undefined && (value !== '' || kind in pick), () => { pick[kind] = value; draw(); }));
+    }
+    node.append(row);
+  }
+  const done = el(`<div class="step-end"><button class="rc">${step.must ? 'Отмена' : 'Пропустить'}</button><button class="rc" aria-pressed="true">Готово</button></div>`);
+  const [skip, ok] = done.querySelectorAll('button');
+  skip.onclick = () => { if (step.must) { state.box = 'Жду'; state.boxNote = ''; } state.pick = {}; state.step = null; state.focusOpen = false; draw(); };
+  ok.onclick = () => {
+    if (step.must && !pick.day) { flash('Выберите день'); return; }
+    state.boxNote = [pick.day, pick.time, pick.year, pick.goal, pick.project, pick.who && `ждём: ${pick.who}`, pick.check && `проверить ${pick.check}`].filter(Boolean).join(' · ');
+    state.pick = {}; state.step = null; state.focusOpen = false; flash(`Задача — в «${box}»${state.boxNote ? `: ${state.boxNote}` : ''}`);
+  };
+  node.append(done);
+  return node;
 }
 
 function drawPage(page) {
