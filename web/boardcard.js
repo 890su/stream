@@ -5,7 +5,7 @@
 import { dueLabel } from './tasklist.js';
 import { sharePart } from './given.js';
 import { itemsProgress, isOpen } from './taskfold.js';
-import { partyName } from './parties.js';
+import { partyName, initialsOf } from './parties.js';
 import { commentViews } from './cardtalk.js';
 import { withWhom } from './conversations.js';
 import { startDay } from './boxes.js';
@@ -16,8 +16,7 @@ const DAY_MS = 86_400_000;
 const shortDay = new Intl.DateTimeFormat('ru', { day: 'numeric', month: 'short' });
 const STATE_MARKS = { doing: { kind: 'doing', text: 'в работе' }, waiting: { kind: 'waiting', text: 'жду' }, review: { kind: 'review', text: 'проверка' }, inbox: { kind: 'inbox', text: 'разобрать' }, deferred: { kind: 'deferred', text: 'отложено' } };
 
-// Two letters of a name: «Анна Новак» → «АН».
-export const initialsOf = (name) => String(name ?? '').trim().split(/\s+/).filter(Boolean).slice(0, 2).map((part) => Array.from(part)[0]).join('').toLocaleUpperCase('ru');
+export { initialsOf };
 
 // The card's field (boardgroups.js CARD_FIELDS) a mark belongs to.
 const FIELD_OF = { due: 'due', start: 'due', doing: 'state', waiting: 'state', review: 'state', inbox: 'state', deferred: 'state', proposed: 'state', items: 'items', comments: 'comments', share: 'party', party: 'party' };

@@ -98,3 +98,6 @@ export function personParty(raw) {
   if (/^\+\d{5,}$/.test(digits)) return `tel:${digits}`;
   return text ? `name:${text.slice(0, 115)}` : null;
 }
+
+// Two letters of a name: «Анна Новак» → «АН».
+export const initialsOf = (name) => String(name ?? '').trim().split(/\s+/).filter(Boolean).slice(0, 2).map((part) => Array.from(part)[0]).join('').toLocaleUpperCase('ru');

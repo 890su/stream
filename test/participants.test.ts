@@ -39,6 +39,17 @@ test('a single role moves to the new party, the former holder stays as a partici
   assert.deepEqual(toggleRole(roles, 'tg:5', 'counterparty'), { counterparty: 'tg:5', members: ['tg:5'] });
 });
 
+test('«Исполнитель» given in the roles is giving the task: they do it, I check; taken off — it is mine again', () => {
+  const mine = { author: 'me', responsible: 'me', executors: ['me'], members: ['tg:7'] };
+  const given = toggleRole(mine, 'tg:7', 'executors');
+  assert.deepEqual(given, { executors: ['tg:7'], controller: 'me', members: ['tg:7'] });
+  const after = { ...mine, ...given };
+  assert.deepEqual(toggleRole(after, 'tg:9', 'executors').executors, ['tg:7', 'tg:9'], 'one more joins');
+  assert.deepEqual(toggleRole(after, 'tg:7', 'executors'), { executors: ['me'], controller: null, members: ['tg:7'] });
+  assert.deepEqual(removeParticipant(after, 'tg:7'), { executors: ['me'], controller: null, members: [] }, 'nobody left to do it — me');
+  assert.equal(toggleRole({ ...mine, controller: 'tg:1' }, 'tg:7', 'executors').controller, undefined, 'who checks already stays');
+});
+
 test('«Участник»: every role of the party off, the party kept', () => {
   assert.deepEqual(toggleRole(roles, 'tg:501', 'members'), { author: null, watchers: [], members: ['tg:501'] });
 });

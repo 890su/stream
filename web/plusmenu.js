@@ -57,7 +57,8 @@ export function setupPlusMenu({ run, extra = () => [] }) {
   document.body.append(dialog);
   return { open() {
     if (dialog.open) return;
-    const items = [...(has('ai') ? [{ id: 'ai', title: 'Обработать с ИИ', icon: 'sparkle' }] : []), ...plusItems(), ...extra()];
+    const added = extra();
+    const items = [...added.filter((item) => item.first), ...(has('ai') ? [{ id: 'ai', title: 'Обработать с ИИ', icon: 'sparkle' }] : []), ...plusItems(), ...added.filter((item) => !item.first)];
     const list = document.createElement('div'); list.className = 'composer-menu-items';
     for (const item of items) {
       const row = button('composer-menu-item', item.title, async () => { await window_.close(); run(item.id); });

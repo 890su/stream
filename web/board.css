@@ -141,3 +141,5 @@
 .board.panning, .board.panning * { cursor: grabbing; user-select: none; }
 .task-item.lifted { transform: scale(1.02); box-shadow: var(--lift, 0 8px 24px rgba(0, 0, 0, .3)); z-index: 2; }
 body.task-lifted { user-select: none; -webkit-user-select: none; }
+.task-doer .ui-icon { width: 17px; height: 17px; }
+.task-doer { width: 30px; height: 30px; margin: 0 10px 0 8px; }

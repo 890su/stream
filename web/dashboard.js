@@ -43,7 +43,7 @@ export function dashboardNodes(ctx) {
   const rows = dashboardOrder({ work: blocks.work, paused: back ? blocks.paused.slice(1) : blocks.paused, today: blocks.today });
   const nodes = [];
   const row = (task) => {
-    const item = taskRow(task, viewsOf(task), { onOpen: ctx.onOpen, showAssignee: !isMineToDo(task), quick });
+    const item = taskRow(task, viewsOf(task), { onOpen: ctx.onOpen, showAssignee: !isMineToDo(task), quick, nameOf: ctx.nameOf });
     if (quick?.start && isMineToDo(task) && task.status !== 'waiting') item.append(button('pulse-start', '▶', () => quick.start(task, blocks.work), `В работу: ${task.title}`));
     return item;
   };

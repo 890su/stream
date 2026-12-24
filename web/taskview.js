@@ -68,7 +68,7 @@ export function taskViewNodes(ctx) {
     if (moved && !orders.some((item) => item.id === task.id)) parts.push({ id: task.id, change: { op: 'update', ...moved } });
     if (parts.length) quick.many(parts, byId, moved ? `Перенесено: «${task.title}»` : 'Порядок изменён');
   };
-  const row = (task, { showProject = true, group = null } = {}) => taskRow(task, viewsOf(task), { onOpen: ctx.onOpen, showAssignee: true, showProject, quick,
+  const row = (task, { showProject = true, group = null } = {}) => taskRow(task, viewsOf(task), { onOpen: ctx.onOpen, showAssignee: true, showProject, quick, nameOf: ctx.nameOf,
     group, onDrop: group === null ? null : dropFor(task, group) });
   // A group in the manual order; in a box what is in work (⚡) comes first.
   const ordered = (list) => { if (sort !== 'manual') return sortTasks(list, sort); const sorted = byOrder(list); return view.box ? [...sorted.filter((task) => task.status === 'doing'), ...sorted.filter((task) => task.status !== 'doing')] : sorted; };
@@ -112,7 +112,7 @@ export function taskViewNodes(ctx) {
   ctx.onHead?.({ title, count: ctx.goal ? 0 : shown.length, actions: switcher ? [switcher] : undefined, onMenu: (anchor) => openListMenu(anchor, { current: grouping, sort, tags: usedTags, active: chosen,
     onGroup: own ? (by) => ctx.filterActions?.patch(own.id, { group: by === 'due' ? null : by }) : ctx.onGroup,
     onSort: own ? (by) => ctx.filterActions?.patch(own.id, { order: by === 'manual' ? null : by }) : ctx.onSort,
-    onTag: ctx.onTaskTag, onClearTags: ctx.onClearTaskTags, onEdit: ctx.onEdit, onEditFilter: own ? () => ctx.filterActions?.edit(own) : null, onWeek: ctx.onWeek }) });
+    onTag: ctx.onTaskTag, onClearTags: ctx.onClearTaskTags, onEdit: ctx.onEdit, onEditFilter: own ? () => ctx.filterActions?.edit(own) : null, onWeek: ctx.onWeek, ...(view.box === 'today' ? { onMorning: ctx.onMorning, onReview: ctx.onReview } : {}) }) });
   if (view.when === 'trash' && shown.length) {
     const empty = element('button', 'link-button trash-empty', `Очистить корзину · ${shown.length}`);
     empty.type = 'button';
@@ -129,11 +129,7 @@ export function taskViewNodes(ctx) {
   // «Сегодня» says how much it is (Doit.im «Daily Plan»): the estimates, the time in work, how many have none.
   if (view.box === 'today' && shown.length) {
     const line = loadLine(dayLoad(shown, now));
-    const row = element('div', 'day-load-row');
-    if (line) row.append(element('span', 'details-meta day-load', line));
-    if (ctx.onMorning) { const plan = element('button', 'link-button day-review-open', 'План на день'); plan.type = 'button'; plan.onclick = () => ctx.onMorning(); row.append(plan); }
-    if (ctx.onReview) { const open = element('button', 'link-button day-review-open', 'Обзор дня'); open.type = 'button'; open.onclick = () => ctx.onReview(); row.append(open); }
-    if (row.childElementCount) nodes.push(row);
+    if (line) nodes.push(element('p', 'details-meta day-load', line)); // the day's plan and review are in the list's menu
   }
   if ((view.when === 'unconfirmed' || view.box === 'inbox') && ctx.aiWaiting) nodes.push(...aiWaitingNodes(ctx.aiWaiting));
   // «Запланировано» as a feed (agendaview.js): the days in a row, free ones too; carried onto a day — its start.

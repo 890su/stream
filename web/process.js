@@ -16,6 +16,18 @@ export function processItems(comments, works = []) {
   return items.map((item, index) => ({ item, index })).sort((a, b) => timeOf(a.item) - timeOf(b.item) || a.index - b.index).map(({ item }) => item);
 }
 
+// Work said by itself (quickwrite.js) makes several lines of one sentence: they stand as one record. Lines by hand stay apart.
+export function joinWork(items) {
+  const out = [];
+  for (const item of items) {
+    const last = out.at(-1);
+    if (item.kind !== 'line') out.push(item);
+    else if (last?.kind === 'work' && item.line.said && last.lines[0].said === item.line.said && last.lines[0].at === item.line.at) last.lines.push(item.line);
+    else out.push({ kind: 'work', lines: [item.line] });
+  }
+  return out;
+}
+
 // Whether words hold something to lay out into work lines: `hint` — `measure_hint` of registry/works.json (case ignored).
 export function measurable(text, hint) {
   if (!text || !hint) return false;

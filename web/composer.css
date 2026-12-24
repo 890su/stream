@@ -58,3 +58,9 @@ body.has-draft .composer #voice-button { display: none; }
 /* The subject of a new letter (mailsubject.js). */
 .mail-subject { width: 100%; box-sizing: border-box; margin: 0 0 6px; min-height: 36px; padding: 6px 12px; font: inherit; border-radius: 12px; border: 1px solid var(--line, rgba(127,127,127,.35)); background: var(--panel); color: inherit; }
 .mail-subject[hidden] { display: none; }
+/* A task or a list of tasks: «+», the words, then the microphone or «Отправить» (owner, 2026-12-24). */
+.attach-plus .icon-add, body.task-input .attach-plus .icon-clip { display: none; }
+body.task-input .attach-plus .icon-add { display: inline; }
+body.task-input .composer .magic-button, body.task-input .composer .action-button[data-mode="create"], body.writes-task #action-button { display: none; }
+.write-host { padding: 0 12px 6px; }
+.expanded-editor .write-host { background: var(--bar); }

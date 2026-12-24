@@ -112,7 +112,8 @@ export function createTaskQuick({ queue, notify, config, onHold = null, current 
     if (onDrop && isOpen) { item.prepend(dragHandle(item, task, onDrop)); dragByMark(item, mark, onDrop); }
     // ⚡ (Doit Now): in work now and on top of «▶ Сейчас»; the task in work before is paused with where I stopped.
     // The time is in the task's log (cardtalk.js taskActivity: «⚡ в работе», on leaving — how long). Again — a pause.
-    if (isOpen && item.classList.contains('task-item')) {
+    // In a list only the task in work wears it (owner, 2026-12-24): elsewhere it is in the row's window and beside ⋯ of the task's page.
+    if (isOpen && item.classList.contains('task-item') && (board || task.status === 'doing')) {
       item.append(boltButton(task, () => (task.status === 'doing' ? pause(task) : start(task, current()))));
     }
     if (isOpen && !board) swipe(item, { right: 'done', left: 'when', labels: { right: { icon: 'check', text: 'Готово' }, left: { icon: 'clock', text: 'Когда?' } }, skip: (event) => Boolean(event.target.closest('.task-when, .task-drag, .task-now')), onRight: () => { item.classList.add('closing'); done(task); }, onLeft: () => whenRow(item, task) });

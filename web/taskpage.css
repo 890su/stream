@@ -4,11 +4,11 @@
 
 /* The fields: what is set has its value, the rest are icons at the end of the row. */
 .task-fields { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 6px; }
-.task-field { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; height: 40px; min-height: 0; padding: 0 12px; border-radius: 20px; background: var(--chip); color: var(--bar-text); font-size: var(--fs-md); text-align: left; }
+.task-field { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; height: 36px; min-height: 0; padding: 0 12px; border-radius: 18px; background: var(--chip); color: var(--bar-text); font-size: var(--fs-md); text-align: left; }
 .task-field .ui-icon { flex: none; width: 18px; height: 18px; color: var(--muted); }
 .task-field-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .task-field.late, .task-field.late .ui-icon { color: var(--warn); }
-.task-field.empty { justify-content: center; width: 44px; padding: 0; background: none; box-shadow: inset 0 0 0 1px var(--line); }
+.task-field.blank { justify-content: center; width: 44px; padding: 0; background: none; box-shadow: inset 0 0 0 1px var(--line); }
 .task-field:is(button):hover { box-shadow: inset 0 0 0 1px var(--muted); }
 .level-1.ui-icon, .field-option.level-1 .ui-icon { color: #3a7bd5; }
 .level-2.ui-icon, .field-option.level-2 .ui-icon { color: var(--warn); }
@@ -71,7 +71,8 @@
 
 .task-page .process-list { padding: 0; background: none; border-radius: 0; }
 .task-screen-head .card-title-row .details-title { -webkit-line-clamp: 4; }
-.field-sheet .people-cloud, .field-sheet .people-cloud-inner { width: auto !important; max-width: 100%; max-height: none !important; overflow: visible; flex-wrap: wrap; }
+.field-roles { padding: 0 0 8px 34px; }
+.field-roles .chip.danger { color: var(--danger); }
 
 /* Subtasks: one list of lines and tasks (subtasks.js). */
 .task-part-count { color: var(--muted); font-size: var(--fs-sm); }

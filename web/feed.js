@@ -20,6 +20,8 @@ import { listView, listIdOf } from './listviews.js';
 import { aiDecisionsList } from './archivesheet.js';
 import { pulseBlocks, pulseCount, PULSE_DEFAULTS } from './pulse.js';
 import { dashboardNodes } from './dashboard.js';
+import { personOf } from './contacts.js';
+import { partyConversation } from './cardtalk.js';
 import { boxRow } from './boxrow.js';
 import { isWide } from './layout.js';
 import { boxShortcuts } from './viewpanel.js';
@@ -93,6 +95,8 @@ export function setupFeed({ notify, onQueue, limits, recipients = () => [], onRe
   // (a person, a counterparty, tags) keeps the choice for this session.
   let listViewsAll = new Map();
   const sessionViews = new Map();
+  // Who does a task, for the circle of its row: the contact's name, else their chat's.
+  const doerName = (party) => personOf(party, peopleList)?.name ?? partyConversation(party, convList)?.title ?? null;
   const shownList = () => {
     const id = listIdOf(viewStore.get());
     return listView(id ? listViewsAll : sessionViews, id ?? 'session', { groups: Object.keys(GROUPINGS), orders: Object.keys(SORTS) });
@@ -237,7 +241,7 @@ export function setupFeed({ notify, onQueue, limits, recipients = () => [], onRe
     } else if (mode === 'now') {
       // The dashboard: in work on top, paused and next under it (dashboard.js).
       const viewsOf = (task) => task.messages.map((id) => views.get(id)).filter(Boolean);
-      children.push(...dashboardNodes({ tasks: taskList, projects: projectList, viewsOf, now, quick, config: limits.pulse ?? PULSE_DEFAULTS, onOpen: onOpenTask }));
+      children.push(...dashboardNodes({ tasks: taskList, projects: projectList, viewsOf, now, quick, config: limits.pulse ?? PULSE_DEFAULTS, onOpen: onOpenTask, nameOf: doerName }));
     } else if (mode === 'notes') {
       // Every note with what it is linked to and its reminder (notesview.js, CONCEPT.md §2.13).
       children.push(...notesList.nodes({ views: projected, now, node,
@@ -261,7 +265,7 @@ export function setupFeed({ notify, onQueue, limits, recipients = () => [], onRe
         isOpenSection: (key) => openSections.has(key), toggle: (key, open) => toggleGroup(key, open, () => { if (open) openSections.delete(key); else openSections.add(key); }),
         flip: (key, hiding) => toggleGroup(key, hiding, () => { if (openSections.has(key)) openSections.delete(key); else openSections.add(key); }),
         calendar: boxCalendar(), onReview, onMorning, onWeek, keepRows: (key, rows) => groupNodes.set(key, rows), project: currentProject(), projects: projectList, projectActions, goal: currentGoal(), goals: goalsAll, goalActions, onEdit,
-        view: viewStore.get(), people: peopleList, counterparties: counterpartyList, contexts: contextsAll, onResetView: () => viewStore.reset(),
+        view: viewStore.get(), nameOf: doerName, people: peopleList, counterparties: counterpartyList, contexts: contextsAll, onResetView: () => viewStore.reset(),
         pulseConfig: limits.pulse, onOpenProject: (id) => setProject(id),
         aiWaiting: convQuick?.acts ? { decisions: aiDecisionsList(asked, proposalList, tasksById), acts: convQuick.acts, keyOf: (id) => convKeys.get(id), open: (key) => onOpenConversation(key), tasksById: tasksById } : null }));
     } else {

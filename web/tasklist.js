@@ -4,8 +4,9 @@
 import { sharePart } from './given.js';
 import { STATUSES, dueState, itemsProgress, isOpen, dueDay } from './taskfold.js';
 import { withWhom } from './conversations.js';
-import { partyName } from './parties.js';
+import { partyName, initialsOf } from './parties.js';
 import { matchesFilter } from './filters.js';
+import { icon } from './icons.js';
 import { startDay } from './boxes.js';
 import { shownDate } from './taskorder.js';
 import { closedDays } from './grouping.js';
@@ -38,8 +39,14 @@ export function dueLabel(task, now = new Date()) {
 
 // The facts of a row under its title, in order, as in Doit.im: «@контекст», «#проект», then status (not for plain
 // «сделать»), «готово?», ☑, who does it (every list but the first, `showAssignee`), with whom, «проверьте».
-// Pure (tested in node).
-export function rowParts(task, views, { showAssignee = false, showProject = true } = {}) {
+// Pure (tested in node). `doerWord` — false where the row shows a circle instead.
+// Someone else doing the task: «Я» on my own tasks says nothing (owner, 2026-12-01); '' — nobody to name.
+// `nameOf(party)` — the name from the contacts or their chat, or nothing.
+export function doerOf(task, views, nameOf = () => null) {
+  const who = task.roles?.executors?.[0] ?? task.roles?.responsible;
+  return !sharePart(task) && who && who !== 'me' ? nameOf(who) ?? partyName(who, views) : '';
+}
+export function rowParts(task, views, { showAssignee = false, showProject = true, doerWord = true } = {}) {
   const parts = [];
   if (task.parentTask) parts.push(`↳ ${task.parentTask.title}`); // a part of another task (family.js)
   if (task.afterTask) parts.push(`после: ${task.afterTask.title}`);
@@ -56,10 +63,8 @@ export function rowParts(task, views, { showAssignee = false, showProject = true
   if (task.proposed === 'done') parts.push('готово?');
   const progress = itemsProgress(task);
   if (progress) parts.push(`☑ ${progress}`);
-  const who = task.roles?.executors?.[0] ?? task.roles?.responsible;
-  // «Я» on my own tasks says nothing (owner, 2026-12-01): only someone else doing it is named.
-  const doer = showAssignee && !share && who && who !== 'me' ? partyName(who, views) : '';
-  if (doer) parts.push(doer);
+  const doer = showAssignee ? doerOf(task, views) : '';
+  if (doer && doerWord) parts.push(doer);
   const whom = withWhom(views).filter((name) => name !== doer).slice(0, 2).join(', ');
   if (whom) parts.push(whom);
   if (task.confidence !== undefined && task.confidence < 0.6) parts.push('проверьте');
@@ -89,10 +94,10 @@ export function listCount(tasks, filter, now = new Date()) {
 
 // One task row, like Doit.im (owner, 2026-11-30): ⠿ handle (when the list can be reordered) · «Готово» mark · the title
 // on a line of its own (up to two lines) · under it one quiet line — the date (the start, else «до» the due; a passed one
-// in colour; none when the group's head says it), then the facts · ⚡ (taskquick.js). Owner, 2026-12-01: the date
+// in colour; none when the group's head says it), then the facts · who does it as a circle (owner, 2026-12-24); ⚡ only on the task in work (taskquick.js). Owner, 2026-12-01: the date
 // beside the title squeezed it into a narrow column.
 // `group` — the list group the row is in (a drag lands in it); `onDrop` — what a drag of this row changes.
-export function taskRow(task, views, { onOpen, showAssignee, showProject = true, quick, onDrop = null, group = null, board = false }) {
+export function taskRow(task, views, { onOpen, showAssignee, showProject = true, quick, nameOf, onDrop = null, group = null, board = false }) {
   const item = element('div', `task-item ${task.status}${task.proposed === 'done' ? ' proposed' : ''}${task.priority > 0 ? ` prio-${task.priority}` : ''}`);
   item.dataset.task = task.id;
   if (group !== null) item.dataset.group = group;
@@ -101,7 +106,7 @@ export function taskRow(task, views, { onOpen, showAssignee, showProject = true,
   const text = element('span', 'task-text');
   text.append(element('span', 'task-title', task.title));
   const date = shownDate(task, group);
-  const parts = rowParts(task, views, { showAssignee, showProject });
+  const parts = rowParts(task, views, { showAssignee, showProject, doerWord: false });
   // The start is the date shown; a due on another day goes after it, red once passed.
   if (startDay(task) && task.due && dueDay(task) !== startDay(task)) parts.unshift(`срок ${dueLabel(task)?.text ?? day.format(new Date(`${dueDay(task)}T00:00:00`))}`);
   if (date || parts.length) {
@@ -116,6 +121,15 @@ export function taskRow(task, views, { onOpen, showAssignee, showProject = true,
     estimate.title = `Оценка: ${task.estimate_min} мин`;
     estimate.setAttribute('aria-label', `Оценка: ${task.estimate_min} мин`);
     main.append(estimate);
+  }
+  const doer = showAssignee ? doerOf(task, views, nameOf) : '';
+  if (doer) {
+    const mark = element('span', 'board-doer task-doer', /^\p{L}/u.test(doer) ? initialsOf(doer) : '');
+    if (!mark.textContent) mark.append(icon('person', 'ui-icon')); // a number nobody named
+    mark.title = `Делает: ${doer}`;
+    mark.setAttribute('aria-label', mark.title);
+    mark.setAttribute('role', 'img');
+    main.append(mark);
   }
   main.onclick = () => onOpen(task.id);
   item.append(main);

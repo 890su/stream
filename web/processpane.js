@@ -2,15 +2,18 @@
 // first — the records (comments) with the report lines read from them, the lines that stand by themselves, the task's events between
 // them (tasklog.js), a long run folded. On top the totals; «Всё · Записи · Отчёт»: «Отчёт» is the lines' table (worksview.js) for
 // checking and the act. Under a record a date in its words is offered to the task (foundrow.js). A phone writes in the app's input,
-// a panel of a wide screen has a field of its own (`form`).
+// a panel of a wide screen has a field of its own (`form`). A record is plain words under «кто, когда», its report lines a soft block
+// (owner, 2026-12-24: as in the mock-up); the message's bubble stays under the look, with its menu, photos and voice.
 import { icon } from './icons.js';
 import { commentAudience } from './sharedblock.js';
 import { commentViews } from './cardtalk.js';
-import { processItems, feedItems, measurable, commentText } from './process.js';
-import { worksBlock, totalsRow, lineRow } from './worksview.js';
+import { processItems, feedItems, joinWork, measurable, commentText } from './process.js';
+import { worksBlock, totalsRow, briefRow } from './worksview.js';
 import { taskLog } from './tasklog.js';
 import { offerRow } from './foundrow.js';
 import { familyWorks } from './family.js';
+import { partyOf } from './parties.js';
+import { roleOf } from './works.js';
 
 const modes = new Map(); // task id → 'all' | 'notes' | 'works'
 const opened = new Map(); // task id → the runs of events opened
@@ -34,14 +37,42 @@ const clock = new Intl.DateTimeFormat('ru', { day: 'numeric', month: 'short', ho
 // The records: the task's comments not deleted, its report lines.
 export const processOf = (task, views) => processItems(commentViews(views).filter((view) => !view.deleted), task.works ?? []);
 
+const byline = (who, at, more = []) => { const line = element('small', 'process-by', [`${who}, ${clock.format(new Date(at))}`, ...more].join(' · ')); return line; };
+const whoOf = (author, ctx) => (!author || author === 'me' ? 'Я' : author === 'ai' ? 'ИИ' : ctx.nameOf?.(partyOf(author) ?? author) ?? 'Участник');
+function rowsBlock(task, lines, ctx, said) {
+  const box = element('div', 'process-rows');
+  box.append(...lines.map((line) => briefRow(task, line, ctx.works, said)));
+  return box;
+}
+
+// Work written without a comment: its sentence, then what was measured in it.
+function workItem(task, lines, ctx) {
+  const item = element('div', 'process-comment');
+  const [first] = lines;
+  const text = (lines.length === 1 ? first.text : first.said) || first.said || '';
+  const measured = lines.some((line) => line.qty !== undefined || line.price !== undefined || line.cost !== undefined);
+  item.append(byline(whoOf(first.by, ctx), first.at, ['работа']));
+  if (text) {
+    const words = button('process-words', text, () => ctx.works.onLine(task, first), `${text} — изменить`);
+    words.disabled = Boolean(task.given) && first.by !== undefined && first.by !== 'me';
+    item.append(words);
+  }
+  if (measured || !text || ctx.works.reading.has(first.id) || first.ai || (roleOf(first, ctx.works.types) !== 'line')) item.append(rowsBlock(task, lines, ctx, text));
+  else if (ctx.works.onRead && !first.type && !first.type_name) {
+    const read = button('chip suggest works-read', '', () => ctx.works.onRead(task, first), 'Разложить на строки отчёта');
+    read.append(icon('sparkle', 'chip-icon'), 'Разложить');
+    item.append(read);
+  }
+  return item;
+}
+
 function commentItem(task, { view, lines }, ctx) {
   const item = element('div', 'details-message process-comment');
-  item.append(ctx.bubble(view));
+  const shared = view.event.payload?.data?.comment && view.event.author === 'me';
+  item.append(byline(whoOf(view.event.author, ctx), view.event.ts, [...(shared ? ['видно участникам'] : []), ...(view.edited ? ['изменено'] : []), ...(view.pending ? ['ждёт отправки'] : [])]), ctx.bubble(view));
   const works = ctx.works;
   if (works && lines.length) {
-    const box = element('div', 'works process-lines');
-    box.append(...lines.map((line) => lineRow(task, line, works)));
-    item.append(box);
+    item.append(rowsBlock(task, lines, ctx, commentText(view)));
   }
   if (works?.reading.has(view.id)) item.append(element('p', 'works-note process-reading', 'раскладываю на строки отчёта…'));
   else if (works?.onReadNote && !lines.length && view.event.author === 'me' && measurable(commentText(view), works.hint)) {
@@ -121,12 +152,12 @@ export function processPane(task, ctx) {
     const list = element('div', 'details-talk process-list');
     const records = processOf(task, ctx.views);
     const runs = opened.get(task.id) ?? new Set();
-    const items = mode === 'notes' ? records.filter((item) => item.kind === 'comment') : feedItems(records, [...taskLog(task, { nameOf: ctx.nameOf, viewOf: ctx.viewOf, feed: true }), ...kidEvents(task)], { open: runs });
-    for (const item of items) {
+    const items = mode === 'notes' ? records.filter((item) => item.kind === 'comment') : feedItems(records, [...taskLog(task, { nameOf: ctx.nameOf, viewOf: ctx.viewOf, feed: true }), ...kidEvents(task)], { keep: 1, open: runs });
+    for (const item of joinWork(items)) {
       if (item.kind === 'comment') list.append(commentItem(task, item, ctx));
       else if (item.kind === 'event') list.append(eventLine(item.entry, ctx.onMessage));
       else if (item.kind === 'more') list.append(button('feed-event more', `Ещё событий: ${item.count}`, () => { opened.set(task.id, new Set([...runs, item.id])); ctx.redraw(); }));
-      else if (works) { const one = element('div', 'works process-lines'); one.append(lineRow(task, item.line, works)); list.append(one); }
+      else if (works) list.append(workItem(task, item.lines, ctx));
     }
     if (!records.length) list.append(element('p', 'feed-empty', works ? 'Пишите, что сделано и что важно. Время, километры и суммы станут строками отчёта.' : 'Записей пока нет.'));
     box.append(list);

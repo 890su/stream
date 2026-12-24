@@ -4,7 +4,7 @@ import { test } from 'node:test';
 // @ts-expect-error Browser modules are deliberately buildless JavaScript.
 import { cardTabKeys, tabOfFold, openingFold, CARD_TABS } from '../web/cardtabs.js';
 // @ts-expect-error Browser modules are deliberately buildless JavaScript.
-import { fieldChips } from '../web/cardfields.js';
+import { fieldChips, splitChips } from '../web/cardfields.js';
 // @ts-expect-error Browser modules are deliberately buildless JavaScript.
 import { taskMenuItems } from '../web/taskmenu.js';
 // @ts-expect-error Browser modules are deliberately buildless JavaScript.
@@ -40,6 +40,10 @@ test('the chips: what is set comes first with its value, the rest are icons; a l
   assert.deepEqual(set, ['start=вчера 14:00!', 'due=срок завтра', 'estimate=1 ч 30 мин', 'priority=Высокий', 'project=Выезды · Счёт', 'tags=wifi']);
   assert.deepEqual(chips.filter((chip: any) => chip.empty).map((chip: any) => chip.key), ['who', 'people', 'remind', 'repeat', 'context', 'client']);
   assert.ok(chips.findIndex((chip: any) => chip.empty) === set.length, 'the empty ones stand after');
+  const { shown, rest } = splitChips(chips);
+  assert.deepEqual(rest.map((chip: any) => chip.key), ['repeat', 'context', 'client'], 'the rare empty ones wait behind «Ещё поля»');
+  assert.equal(shown.length + rest.length, chips.length);
+  assert.equal(splitChips(chips, true).rest.length, 0);
   const plain = fieldChips(t(), { now });
   assert.equal(plain[0].text, 'Следующие', 'without a day — its box');
 });

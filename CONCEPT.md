@@ -754,7 +754,8 @@ several reminders delivered by the Android companion; 6 reviews (morning, evenin
 fields. **Rows and the card like Doit.im** (owner, 2026-11-30): a row is ⠿ (drag handle; on a touch screen hidden — the done mark drags the row, a tap still closes the task) · ○ · the title on a line
 of its own (up to two lines) · under it one quiet line: the date (the start: a time today, «завтра», a weekday, «4.12»;
 else «до» the due; a passed one orange — none when the group's head says it, only the time then), then the facts
-(project, ☑, people; my own tasks do not say «Я») · ⚡ at the end (2026-12-01: the date before the title squeezed it). **Manual order everywhere** (owner, 2026-11-30, overrides «only in a project»): one
+(project, ☑, people; my own tasks do not say «Я») · who else does it as a circle with their letters · ⚡ only on the task in work (owner, 2026-12-24;
+for the others it is in the row's window and beside ⋯ of the task). **Manual order everywhere** (owner, 2026-11-30, overrides «only in a project»): one
 `order` per task (Doit's `pos`); a list sorts each group by it, unordered tasks after the ordered; a drag writes it —
 the whole group once, then one task between its neighbours. A drag into another day of «Запланировано» moves the
 start, into «Сегодня» — the start today, into another section of a project — the section; onto a box or a project of
@@ -845,12 +846,12 @@ receiving tasks, a desktop capture hotkey, tasks by e-mail, native apps. Done in
 - **Subtasks in a manual order:** ⠿ on a checklist item drags it (↑ ↓ on the focused handle); `items_order` in a
   task change lists the items' ids, the rest follow as they were.
 - **The evening review** (Daily Review): after `review.evening_at` (20:00, `registry/tasks.json`) a tile «Обзор дня» on
-  top of «Чат» until today has one; also «Обзор дня» beside the load of «Сегодня». The window: what I did today, the time
+  top of «Чат» until today has one; also «Обзор дня» in the menu of «Сегодня». The window: what I did today, the time
   in work against the estimate, what is left of «Сегодня» — Завтра · Дата… · Когда-нибудь · Оставить, each a usual task
   change with «Вернуть» — then a rating 1–5 and a note. Saved as a `day_review` event (the newest of a day wins); never a
   message, outside the feed, the queue and the triage. Delivery to the phone without the app open waits for GTD stage 5.
 - **The morning planning** (GTD stage 6, owner 2026-12-07, spec §6.6): from `review.morning_at` (08:00) until the
-  evening a tile «План на день» on top of «Чат» until today has one; also «План на день» beside the load of «Сегодня».
+  evening a tile «План на день» on top of «Чат» until today has one; also «План на день» in the menu of «Сегодня».
   The window: «Входящие» one at a time — Сегодня · Завтра · Следующие · Когда-нибудь · Жду · Проект… · В корзину ·
   Пропустить; then «Сегодня» — the estimates against the free time in the calendar (`review.work_day`, 09:00–18:00,
   minus the timed Google events, from now on), each task Завтра · Когда-нибудь · Оставить. Saved as a `day_review`
@@ -1007,7 +1008,8 @@ money is for the whole line; every field is optional. This is the working form o
   comment in a task given to people — §2.16), offline too. When the words hold something measurable (the pattern `measure_hint` of
   `registry/works.json`) and the AI is on, the AI (`works-ai-v1`) lays them out into report lines that point at the record (`note`, the words in
   `said`); they show under it, «Вернуть» takes them away, the record stays. A record without lines has «✨ Разложить». A line added by hand
-  stands at its time. Between them stand the task's events (what the «Лог» tab showed), a run of more than three folded. «Отчёт» is the lines'
+  stands at its time. A record is plain words under «кто, когда», its lines a soft block (kind · how much · sum) that does not repeat them. Between them
+  stand the task's events (what the «Лог» tab showed), a run of more than two folded. «Отчёт» is the lines'
   table for checking and the act. Data stay apart: records are events, lines are `works_set`; only the view and the input are one.
 - **Words into report lines on the device (owner, 2026-12-24).** «Полтора часа, 36 км, купил кабель 45 zł» is read without the AI
   (`web/wordrows.js`): time, kilometres, and money when the words say whose it is (потратил / купил — my cost, получил / оплатил — a payment,
@@ -1313,9 +1315,15 @@ links: subtasks (the checklist) and the project go up and down, a shared project
 contact or chat, a note (an existing one or a new one), the project. «В проект» (make a project) stays only in «Ещё».
 **The task page (owner, 2026-12-24, stage 1 of `docs/plans/2026-12-24-task-module-rework-design.md`, replaces the four tabs of 2026-12-19).**
 Everything of a task stands on one page: what waits for me (an answer, an order, proposals), the **fields as chips** — what is set with its
-value, what is not only as an icon — the description, the subtasks, **«Ход работы»** (§2.14). A tap on a chip opens that field alone, a choice
+value; of the empty ones the daily (when, due, who, people, reminder, priority, project) as icons, the rest behind «Ещё поля» — the description, the subtasks, **«Ход работы»** (§2.14). A tap on a chip opens that field alone, a choice
 is saved at once with «Вернуть»; the description is edited in place. The head is one row: ☐, the title, ⚡ and ⋯ — the one menu of what is not
 a field: Принять, Жду, Переместить, Превратить в проект, Связать, Сверить с перепиской, Все поля сразу (Doit.im's window), Отменить, Удалить (to the bin).
+**People of a task (owner, 2026-12-24).** «Участники» is a list: each with their roles, a tap changes them or takes the person out, a field under it
+adds one. Whoever has a chat brings it to «Переписка». The role «Исполнитель» is the same as «Поручить»: they do it instead of me and I check; the
+last of them taken off — the task is mine again.
+**The input of the tasks (owner, 2026-12-24)** is «+», the words, then the microphone or «Отправить»; files and the AI are behind «+». A task chosen — open, or
+beside its list on a wide screen — takes the words like the field of a row's window: a subtask (Enter), work done, a note. No task chosen — a new task in the open
+list («Жду» — waiting, «Запланировано» — its first day, the day after tomorrow). On «Переписка» the words go to the person.
 **The actions of a row (2026-12-24):** on a computer a right click opens them beside the row — under it, above it near the bottom of the screen; on a
 phone a long press keeps the sheet at the bottom. «Удалить» is the last of «Ещё»: to the bin, with «Вернуть»; a task given to me has none.
 Over the actions stands a field: while it is empty the actions are there, with words — three icons: a subtask (Enter), work done, a note. Work and a

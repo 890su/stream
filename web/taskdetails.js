@@ -25,6 +25,7 @@ import { partyConversation, cardOrder, pagerOrder, readOrder, talkPane, lastSpea
 import { resultLine } from './taskpanes.js';
 import { COUNTED } from './reportsheet.js';
 import { familyWorks } from './family.js';
+import { writeHint } from './quickwrite.js';
 import { orderBlock, orderText } from './orderline.js';
 import { icon as drawIcon } from './icons.js';
 
@@ -123,14 +124,6 @@ function peopleStrip(task, { directory, conversations, views, save, onAdd, onOpe
 
 // The strip of interlocutors unfolded to every person (the choice lasts while the app is open).
 let stripOpen = false;
-
-// Everybody of the task with their roles, in the sheet «Участники и роли» (fieldsheet.js): an icon or a name opens the roles' menu.
-export function peopleRoles(task, { directory, conversations, views, save }) {
-  const { external, internal } = taskParties(task, views);
-  const block = participantsBlock(task, { views, nameOf: namer(directory, conversations, views), people: directory?.people ?? [], save, savePerson: directory?.savePerson, menuGroup: 'roles',
-    select: { order: [...internal, ...external], selected: null, onSelect: (party) => block.querySelector(`[data-party="${CSS.escape(party)}"] .person-tile-icon`)?.click() } });
-  return block;
-}
 
 // The people of a task beside its list: each opens their own chat in the centre; «Вся переписка» — the whole card.
 function sidePeople(task, parties, { nameOf, chatFor, ctx }) {
@@ -264,7 +257,7 @@ export function taskDetails(original, ctx) {
     }
     const result = resultLine(task);
     if (result) rest.push(result);
-    return taskPage(task, { top, fields: fieldRow(chips, (key) => ctx.onField?.(key)), contacts: contacts(), subtasks: subtasksBlock(task, { save, nameOf, now, onStep: ctx.onStep, onStepWho: ctx.onStepWho, onStepDone: ctx.onStepDone }), rest,
+    return taskPage(task, { top, fields: fieldRow(chips, (key) => ctx.onField?.(key), task.id), contacts: contacts(), subtasks: subtasksBlock(task, { save, nameOf, now, onStep: ctx.onStep, onStepWho: ctx.onStepWho, onStepDone: ctx.onStepDone }), rest,
       feed: feedInCentre ? null : processPane(task, { ...panes, form: paged }), save, onDate: panes.onDate, redraw });
   };
   const keys = cardTabKeys({ part, talk: talkable });
@@ -303,7 +296,7 @@ export function taskDetails(original, ctx) {
   const conversation = selected ? partyConversation(selected, conversations) : null;
   const chats = selected ? [chatFor(selected)].filter(Boolean) : [];
   const hint = selected ? recipientHint(selected, chats[0] ? conversation : null, nameOf(selected), chats[0] ?? null)
-    : commentsShared(task) ? `Комментарий — увидит ${watchersOf(task).join(', ')}` : 'Что сделано, что важно';
+    : isOpen(task) ? writeHint(task) : commentsShared(task) ? `Комментарий — увидит ${watchersOf(task).join(', ')}` : 'Заметка';
   const drawnTalk = selected ? { ...state, party: selected, chosen: [selected] } : state;
   return { node: box, headline: paged ? null : titleRow, tab: open, order, talk: drawnTalk, hint, chats, chatOf: chatFor, comments: !selected, conversation,
     parties: groups.external.filter((party) => !muted.includes(party)), name: nameOf };

@@ -116,6 +116,7 @@ test('the week: projects without a next step, long waits, someday, idle goals', 
 test('the list menu offers the weekly review', () => {
   const items = listMenuItems({ onGroup: () => {}, onTag: () => {}, onClearTags: () => {}, onWeek: () => {} });
   assert.ok(items.some((item: { label: string }) => item.label === 'Обзор недели'));
+  assert.deepEqual(listMenuItems({ onGroup: () => {}, onMorning: () => {}, onReview: () => {} }).slice(-2).map((item: { label: string }) => item.label), ['План на день', 'Обзор дня']);
 });
 
 test('the journal takes the morning and weekly reviews without a rating, the evening one needs it', () => {

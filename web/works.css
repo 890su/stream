@@ -68,9 +68,26 @@
 /* «Процесс» (processpane.js, owner 2026-12-19): the totals and «Всё · Работы» on top, the comments with their work lines
    under them, a line of its own at its time, one field at the bottom. */
 .task-process { display: flex; flex-direction: column; gap: 10px; }
-.process-list { display: flex; flex-direction: column; gap: 6px; }
-.process-comment { display: grid; gap: 2px; }
-.process-lines { gap: 0; margin: 0 0 0 14px; padding-left: 8px; border-left: 2px solid var(--line); }
-.process-lines .works-row:last-child { border-bottom: 0; }
-.process-comment .works-read { justify-self: start; margin: 2px 0 4px 14px; }
-.process-reading { margin: 2px 0 4px 14px; }
+.task-process .works-totals { display: grid; grid-template-columns: repeat(auto-fit, minmax(76px, 1fr)); gap: 8px 12px; padding: 0; background: none; }
+.task-process .works-total { align-content: start; }
+.task-process .works-total dt { order: 1; }
+.task-process .works-total dd { font-size: 17px; font-weight: 600; }
+.process-list { display: flex; flex-direction: column; gap: 12px; }
+.process-comment { display: grid; justify-items: start; gap: 2px; padding: 0; }
+.process-by { color: var(--muted); font-size: var(--fs-sm); }
+.process-words { padding: 0; color: inherit; font: inherit; line-height: 1.4; text-align: left; overflow-wrap: anywhere; }
+.process-words:disabled, .process-row:disabled { color: inherit; opacity: 1; }
+/* The message itself without its bubble: words on the page. */
+.process-comment > .bubble.bubble.bubble:not(.selected, .picked) { align-self: auto; max-width: 100%; padding: 0; border-radius: 0; background: none; box-shadow: none; line-height: 1.4; }
+.process-comment > .bubble .meta, .process-comment > .bubble .note-head > span:first-child, .process-comment > .bubble .comment-head { display: none; }
+.process-comment > .bubble .meta.error { display: inline-flex; }
+.process-rows { display: grid; justify-self: stretch; margin-top: 4px; padding: 0 12px; border-radius: 10px; background: color-mix(in srgb, var(--accent) 12%, var(--panel)); }
+.process-row { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: baseline; gap: 0; min-height: 40px; padding: 8px 0; color: inherit; font: inherit; font-size: var(--fs-md); text-align: left; font-variant-numeric: tabular-nums; }
+.process-row + .process-row { border-top: 1px solid var(--line); }
+.process-row-what { display: grid; gap: 1px; overflow-wrap: anywhere; }
+.process-row-more { color: var(--muted); font-size: var(--fs-sm); }
+.process-row-qty, .process-row-sum { padding-left: 12px; white-space: nowrap; }
+.process-row-sum { font-weight: 600; }
+.process-row-sum:empty, .process-row-qty:empty { display: none; }
+.process-comment .works-read { margin: 4px 0; }
+.process-reading { margin: 2px 0 4px; }

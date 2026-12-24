@@ -440,8 +440,9 @@ async function main() {
     return change === payload.data.task ? entry : { ...entry, event: { ...entry.event, payload: { ...payload, data: { task: change } } } };
   };
   const composer = setupComposer(config, {
-    prepare, commentTo: (id) => { const task = feed.task(id); return Boolean(task) && Boolean(details?.commenting()) && commentsShared(task); }, // only where the input says so
-    intent: () => feed.mode() === 'tasks' && !details?.taskOpen() ? 'task' : 'note',
+    prepare, commentTo: (id) => { const task = feed.task(id); return Boolean(task) && details?.writesTo() === id && commentsShared(task); }, // only where the input says so
+    chosenTask: () => feed.task(details?.writesTo() ?? '') ?? null, writeTask: (id, task, text) => writer[id](task, text),
+    intent: () => feed.mode() === 'tasks' && !details?.taskOpen() && !details?.side() ? 'task' : 'note', // no task chosen — a new one of the open list
     contextTags: () => feed.mode() === 'notes' ? feed.noteSelection().tags : [],
     noteTask: () => feed.mode() === 'notes' && feed.noteSelection().facet?.field === 'tasks' ? feed.noteSelection().facet.id : null,
     noteRefs: () => {
@@ -478,8 +479,8 @@ async function main() {
     } });
   composerRef = composer;
   // Dates in plain words of a new task, as chips over the input (foundrow.js, owner 2026-12-24).
-  const foundDates = setupFoundRow({ active: () => feed.mode() === 'tasks' && !details?.taskOpen(), read: (text) => quickFound(text.split('\n')[0], { projects: feed.projects(), contexts: feed.contexts() }),
-    recording: () => Boolean(details?.commenting()), measures: (text) => readRows(text).rows.map(rowWords) });
+  const foundDates = setupFoundRow({ active: () => feed.mode() === 'tasks' && !details?.taskOpen() && !details?.side(), read: (text) => quickFound(text.split('\n')[0], { projects: feed.projects(), contexts: feed.contexts() }),
+    recording: () => Boolean(details?.writesTo()), measures: (text) => readRows(text).rows.map(rowWords) });
   // «Поручить» to a person of the tasks app (givesheet.js, CONCEPT.md §2.16).
   giving.people = () => sharedData().people;
   giving.open = (task, user = null) => {
@@ -577,10 +578,13 @@ async function main() {
       conversation: feed.mode() === 'conversations' ? feed.conversationKey() : null }), onSaved: () => composer.taken(text) });
   };
   const taskFromInput = () => { const text = composer.draftText(); taskAdd.open({ text, onSaved: () => composer.taken(text) }); };
-  const creation = setupPlusMenu({ run: (id) => ({ ai: () => $('#magic-button').click(), schedule: () => composer.schedule(), recipients: () => composer.chooseRecipients(), task: taskFromInput, note: noteFromInput, ...sheets })[id](),
-    extra: () => [...(composer.canSchedule() ? [{ id: 'schedule', title: 'Отложенная отправка', icon: 'clock' }] : []), ...(composer.hasRecipients() ? [{ id: 'recipients', title: 'Кому отправить', icon: 'person' }] : [])] });
+  const creation = setupPlusMenu({ run: (id) => ({ attach: () => composer.openAttach(), ai: () => $('#magic-button').click(), schedule: () => composer.schedule(), recipients: () => composer.chooseRecipients(), task: taskFromInput, note: noteFromInput, ...sheets })[id](),
+    extra: () => [...(document.body.classList.contains('task-input') ? [{ id: 'attach', title: 'Фото или файл', icon: 'clip', first: true }] : []), ...(composer.canSchedule() ? [{ id: 'schedule', title: 'Отложенная отправка', icon: 'clock' }] : []), ...(composer.hasRecipients() ? [{ id: 'recipients', title: 'Кому отправить', icon: 'person' }] : [])] });
   composer.creationMenu(() => creation.open());
-  setupExpandedEditor({ input: $('#message'), action: $('#action-button'), aiButton: $('#magic-button'), attachButton: $('#attach-button'), rich: composer.rich(), config: config.composer });
+  // In the tasks the input is «+», the words, the microphone or «Отправить» (owner, 2026-12-24): files and the AI are behind «+».
+  const attachPress = $('#attach-button').onclick;
+  $('#attach-button').onclick = () => (document.body.classList.contains('task-input') && $('#attach-menu').hidden ? creation.open() : attachPress());
+  setupExpandedEditor({ writeHost: document.querySelector('.write-host'), input: $('#message'), action: $('#action-button'), aiButton: $('#magic-button'), attachButton: $('#attach-button'), rich: composer.rich(), config: config.composer });
   $('#note-new').onclick = () => { composer.closePanels(); noteFromInput(); };
   notesButton.onclick = async () => { const shown = feed.mode() === 'notes'; await clearPanels(); await goView?.(shown ? 'home' : 'notes'); };
   setupQuestions({ getView: (id) => feed.view(id), getTask: (id) => feed.task(id), queue: composer.queue, notify });

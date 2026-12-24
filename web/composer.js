@@ -19,13 +19,16 @@ import { setupRichInput } from './richinput.js';
 import { setupSendControl, askSendTime } from './composeractions.js';
 import { forwardMessage } from './forward.js';
 import { asComment } from './given.js';
+import { writeActions, writeButtons, writeHint } from './quickwrite.js';
 
 const $ = (selector) => document.querySelector(selector);
 
 // `recipientList()` — while a task card is open, the people to choose from by a long press on «Отправить» (details.js).
 // `prepare(entry)` — looks over every entry before it is queued (a task given by someone else, given.js); `commentTo(taskId)` — what is
-// written in this task is a comment its people see.
-export function setupComposer(config, { prepare = (entry) => entry, commentTo = () => false, notify, onSent, onNote = () => {}, getViews, linkContext, recipientList = () => null, intent = () => 'note', createTask = async () => false, noteRefs = () => null, contextTags = () => [], noteTask = () => null }) {
+// written in this task is a comment its people see. `chosenTask()` — the task the input writes to when nobody is chosen: the open one, or
+// the one beside its list; words for it are a subtask, work done or a note (owner, 2026-12-24) — three icons instead of «Отправить»,
+// `writeTask(id, task, text)` → saved.
+export function setupComposer(config, { prepare = (entry) => entry, commentTo = () => false, chosenTask = () => null, writeTask = async () => false, notify, onSent, onNote = () => {}, getViews, linkContext, recipientList = () => null, intent = () => 'note', createTask = async () => false, noteRefs = () => null, contextTags = () => [], noteTask = () => null }) {
   const form = $('#composer');
   // Keep the mobile keyboard/layout stable until a toolbar click opens its target.
   for (const button of form.querySelectorAll('button')) button.addEventListener('pointerdown', (event) => event.preventDefault());
@@ -59,13 +62,14 @@ export function setupComposer(config, { prepare = (entry) => entry, commentTo = 
   // After a message is queued: into the task chosen in «связь»; in an open task card a message that continues nothing
   // of it (the first comment) and every entry of a broadcast are added to the task itself (outsend.js idsForTask).
   // `continued` — the continuation the entries were made with.
+  const inTask = () => topic?.task ?? chosenTask()?.id ?? null;
   async function sent(entry, continued) {
     await link.sent(entry);
     const ids = idsForTask([entry].flat().map((item) => item.event.id), continued);
-    if (topic?.task && ids.length) await queue(makeTaskChange(topic.task, { op: 'update', add: ids }));
+    if (inTask() && ids.length) await queue(makeTaskChange(inTask(), { op: 'update', add: ids }));
   }
   // A note that went nowhere — not into a chat, a task or a reply (CONCEPT.md §2.13).
-  const freeNote = (entry, continued) => { if (!continued && !entry.event.reply_to && !topic?.task) onNote(entry.event); };
+  const freeNote = (entry, continued) => { if (!continued && !entry.event.reply_to && !inTask()) onNote(entry.event); };
   let linkWindow = null;
   let routeChanged;
   const rowChanged = () => { routeChanged?.(recipients.selected()); tagRow.render(); updateAction(); linkWindow?.refresh(); paintPlaceholder(); };
@@ -94,14 +98,49 @@ export function setupComposer(config, { prepare = (entry) => entry, commentTo = 
   let topicText = null;
   let hintText = null;
   function paintPlaceholder() {
-    text.placeholder = hintText ?? topicText ?? (recipients.selected() || many.length > 1 || mode?.type === 'reply' ? 'Сообщение' : intent() === 'task' ? 'Новая задача' : 'Заметка');
+    text.placeholder = hintText ?? topicText ?? (chosenTask() && !outgoingChats(recipients.selected(), many).length ? writeHint(chosenTask()) : null) ?? (recipients.selected() || many.length > 1 || mode?.type === 'reply' ? 'Сообщение' : intent() === 'task' ? 'Новая задача' : 'Заметка');
   }
 
   const hasDraft = () => Boolean(text.value.trim() || draftFiles.list().length);
   // What «Заметка» and «Задача» take with them: the typed words (an edit of a sent message is not a new text).
   const draftText = () => (mode?.type === 'edit' ? '' : text.value.trim());
 
+  // The three icons under the input: words alone for an open task of mine to write in — not an edit, an answer, a file or a voice.
+  const writeHost = document.createElement('div');
+  writeHost.className = 'write-host';
+  writeHost.hidden = true;
+  form.after(writeHost);
+  const writing = () => {
+    const task = !mode && text.value.trim() && !draftFiles.list().length && !recorder.active() && !pendingVoice && !outgoingChats(recipients.selected(), many).length ? chosenTask() : null;
+    return task && !['done', 'cancelled'].includes(task.status) && !task.filed ? task : null;
+  };
+  let drawnFor = '';
+  function drawWriting() {
+    const task = writing();
+    const key = task ? `${task.id}|${writeActions(task).length}|${task.share ? JSON.stringify(task.share) : ''}` : '';
+    if (key !== drawnFor) { drawnFor = key; writeHost.replaceChildren(...(task ? [writeButtons(task, (id) => void writeInto(id))] : [])); }
+    writeHost.hidden = !task;
+    document.body.classList.toggle('writes-task', Boolean(task)); // no «Отправить» beside them (composer.css)
+    document.body.classList.toggle('task-input', Boolean(inTask()) || intent() === 'task'); // «+» holds the files and the AI
+  }
+  // `id` — step, work or note (quickwrite.js); a note goes the way of every record: its formatting and tags stay.
+  async function writeInto(id) {
+    const task = writing();
+    if (!task || busy) return;
+    if (id === 'note') { await sendDraft({ note: true }); return; }
+    const words = text.value.trim();
+    busy = true;
+    try {
+      if (await writeTask(id, task, words) && text.value.trim() === words) {
+        text.value = ''; autosize(); resetTags(); closePanels();
+        document.dispatchEvent(new CustomEvent('composer:sent', { detail: { task: id === 'work' ? task.id : null } }));
+      }
+    } catch (error) { notify(`Не сохранено. ${error.message}`); }
+    finally { busy = false; updateAction(); }
+  }
+
   function updateAction() {
+    drawWriting();
     mailSubject.show(outgoingChats(recipients.selected(), many));
     const send = hasDraft() || recorder.active() || pendingVoice || mode?.type === 'edit' ;
     action.dataset.mode = send ? 'send' : 'create';
@@ -201,8 +240,9 @@ export function setupComposer(config, { prepare = (entry) => entry, commentTo = 
     setMode(null);
   }
 
-  async function sendDraft() {
+  async function sendDraft({ note = false } = {}) {
     if (busy) return;
+    if (!note && writing()) { await writeInto(writeActions(writing())[0].id); return; } // Enter
     if (mode?.type === 'edit') {
       busy = true;
       try { await sendEdit(); } catch (error) { notify(`Правка не сохранена. ${error.message}`); }
@@ -217,7 +257,7 @@ export function setupComposer(config, { prepare = (entry) => entry, commentTo = 
       return;
     }
     if (!hasDraft()) return;
-    if (intent() === 'task' && !topic?.task && !mode) {
+    if (intent() === 'task' && !inTask() && !mode) {
       busy = true;
       try {
         if (await createTask({ text: text.value.trim(), files: draftFiles.list(), tags: tagRow.active(), richText: rich.document() })) {
@@ -227,7 +267,7 @@ export function setupComposer(config, { prepare = (entry) => entry, commentTo = 
       finally { busy = false; updateAction(); }
       return;
     }
-    const comment = topic?.task && commentTo(topic.task) ? topic.task : null;
+    const comment = inTask() && commentTo(inTask()) ? inTask() : null;
     busy = true;
     const message = text.value.trim();
     const attached = draftFiles.list();
@@ -238,13 +278,13 @@ export function setupComposer(config, { prepare = (entry) => entry, commentTo = 
         replyTo: mode?.type === 'reply' ? mode.view.id : undefined, richText: rich.document() });
       const entry = comment ? asComment(made, comment) : made;
       await queue(entry);
-      const refs = !continued && !topic?.task ? noteRefs() : null;
+      const refs = !continued && !inTask() ? noteRefs() : null;
       if (refs) await queue(makeCorrection(entry.event.id, 'refs', refs));
-      const noteTaskId = !continued && !topic?.task ? noteTask() : null;
+      const noteTaskId = !continued && !inTask() ? noteTask() : null;
       if (noteTaskId) await queue(makeTaskChange(noteTaskId, { op: 'update', add: [entry.event.id] }));
       // `comment` — a record of the open task that went to no chat (its «Процесс», CONCEPT.md §2.14): workswire.js may read it into work lines.
-      const toTask = topic?.task && !outgoingChats(recipients.selected(), many).length && mode?.type !== 'reply' ? topic.task : null;
-      text.value = ''; draftFiles.clear(); document.dispatchEvent(new CustomEvent('composer:sent', { detail: { id: entry.event.id, text: message, task: toTask } }));
+      const toTask = !outgoingChats(recipients.selected(), many).length && mode?.type !== 'reply' ? inTask() : null;
+      text.value = ''; draftFiles.clear(); document.dispatchEvent(new CustomEvent('composer:sent', { detail: { id: entry.event.id, text: note ? '' : message, task: toTask } }));
       if (mode) setMode(null);
       if (!comment) { await sent(entry, continued); freeNote(entry, continued); }
       autosize(); resetTags(); closePanels();
@@ -256,7 +296,7 @@ export function setupComposer(config, { prepare = (entry) => entry, commentTo = 
     pendingVoice = recording;
     try {
       const replyTo = mode?.type === 'reply' ? mode.view.id : undefined;
-      const comment = topic?.task && !outgoingChats(recipients.selected(), many).length && commentTo(topic.task) ? topic.task : null;
+      const comment = inTask() && !outgoingChats(recipients.selected(), many).length && commentTo(inTask()) ? inTask() : null;
       const continued = comment ? undefined : continuation();
       const made = await makeEntry({ kind: 'voice', files: [recording.blob], duration: recording.duration, tags: tagRow.active(), tagging: tagRow.tagging(), continuation: continued, replyTo });
       const entry = comment ? asComment(made, comment) : made;

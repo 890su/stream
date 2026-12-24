@@ -30,6 +30,15 @@ test('a day in the words decides the box, whatever list is open; a date switched
   assert.deepEqual([kept.fields.title, kept.fields.start, kept.dated], ['Позвонить завтра', undefined, false]);
 });
 
+test('no task chosen: every box of the panel takes the new task into itself', () => {
+  for (const box of ['inbox', 'today', 'tomorrow', 'next', 'scheduled', 'someday', 'waiting']) {
+    const made = taskFromView('Проверить сеть', { view: { box }, config, now });
+    assert.equal(made.ambiguous, false, box);
+    validateEvent(event({ kind: 'task_change', payload: { ref: { type: 'task', id: contextId }, data: { task: made.fields } } }));
+  }
+  assert.equal(taskFromView('Проверить сеть', { view: { box: 'waiting' }, config, now }).fields.status, 'waiting');
+});
+
 test('a custom filter supplies equality fields; OR, unknown or conflicting constraints require review', () => {
   const base = { box: 'next', where: {} };
   const filter = { id: 'f', base, all: [{ field: 'priority', op: 'eq', value: 3 }, { field: 'tag', op: 'includes', value: '#ремонт' }] };

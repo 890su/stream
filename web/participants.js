@@ -27,7 +27,7 @@ const svg = (paths) => `<svg viewBox="0 0 24 24" aria-hidden="true">${paths}</sv
 export const roleIcons = (roles) => (roles.length ? roles.slice(0, 3) : ['members']);
 
 export const ROLE_TITLES = { members: 'Участник', author: 'Постановщик', counterparty: 'Контрагент', executors: 'Исполнитель', responsible: 'Ответственный', controller: 'Контролёр', watchers: 'Наблюдатель' };
-const ROLES = ['author', 'counterparty', 'executors', 'responsible', 'controller', 'watchers']; // the menu after «Участник»
+export const ROLES = ['author', 'counterparty', 'executors', 'responsible', 'controller', 'watchers']; // the menu after «Участник»
 const ALL = [...ROLES, 'members'];
 const has = (roles, role, party) => (LIST_ROLES.has(role) ? (roles?.[role] ?? []).includes(party) : roles?.[role] === party);
 
@@ -67,6 +67,7 @@ export function toggleRole(roles, party, role) {
   const members = roles?.members ?? [];
   const keep = (list, ...parties) => [...new Set([...list, ...parties.filter(Boolean)])];
   if (role === 'members') return { ...withoutRoles(roles, party), members: keep(members, party) };
+  if (role === 'executors') return { ...doerChange(roles, party), members: keep(members, party) };
   if (LIST_ROLES.has(role)) {
     const list = roles?.[role] ?? [];
     return { [role]: list.includes(party) ? list.filter((item) => item !== party) : [...list, party], members: keep(members, party) };
@@ -75,11 +76,22 @@ export function toggleRole(roles, party, role) {
   return { [role]: before === party ? null : party, members: keep(members, party, before !== party ? before : null) };
 }
 
+// «Исполнитель» switched for `party` (owner, 2026-12-24: the same as giving the task to them): with nobody but me doing it they do it
+// instead of me and I check; others are joined. The last of them taken off — the task is mine to do again.
+function doerChange(roles, party) {
+  const list = roles?.executors ?? [];
+  if (list.includes(party)) return lastDoer(roles, list.filter((item) => item !== party));
+  if (party !== 'me' && list.every((item) => item === 'me')) return { executors: [party], ...(roles?.controller ? {} : { controller: 'me' }) };
+  return { executors: [...list, party] };
+}
+const lastDoer = (roles, left) => (left.length ? { executors: left } : { executors: ['me'], ...(roles?.controller === 'me' ? { controller: null } : {}) });
+
 // Every role of `party` off (members kept as they are).
 function withoutRoles(roles, party) {
   const change = {};
   for (const role of ROLES) {
     if (!has(roles, role, party)) continue;
+    if (role === 'executors') { Object.assign(change, lastDoer(roles, roles.executors.filter((item) => item !== party))); continue; }
     change[role] = LIST_ROLES.has(role) ? roles[role].filter((item) => item !== party) : null;
   }
   return change;

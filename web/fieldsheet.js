@@ -16,6 +16,7 @@ import { contextList } from './contexts.js';
 import { counterpartyLine } from './counterpartyline.js';
 import { activeKinds, kindChange } from './kinds.js';
 import { canNestInto, nestChange, waitsFor } from './family.js';
+import { participants, toggleRole, removeParticipant, toggleMuted, roleLabel, ROLES, ROLE_TITLES } from './participants.js';
 import { icon } from './icons.js';
 
 const element = (tag, className, text) => { const node = document.createElement(tag); if (className) node.className = className; if (text !== undefined) node.textContent = text; return node; };
@@ -42,7 +43,7 @@ function pickList({ options, placeholder, onPick, onCreate = null, createLabel =
     const all = options();
     const found = typed ? matches(all, typed, 30) : all.slice(0, 60);
     const fresh = onCreate && typed && !all.some((item) => item.title.toLowerCase() === typed.toLowerCase());
-    list.replaceChildren(...found.map((item) => row(item, () => onPick(item))), ...(fresh ? [row({ title: createLabel(typed), className: 'create' }, () => { input.value = ''; onCreate(typed); })] : []));
+    list.replaceChildren(...found.map((item) => row(item, () => { input.value = ''; onPick(item); })), ...(fresh ? [row({ title: createLabel(typed), className: 'create' }, () => { input.value = ''; onCreate(typed); })] : []));
     if (!list.childNodes.length) list.append(element('p', 'link-empty', typed ? 'Ничего не найдено' : 'Пока пусто'));
   };
   input.oninput = draw;
@@ -51,6 +52,43 @@ function pickList({ options, placeholder, onPick, onCreate = null, createLabel =
   box.append(list);
   draw();
   return box;
+}
+
+// The people of the task (owner, 2026-12-24): each is a row, a tap opens their roles and «Убрать из задачи»; under them — who to add. The one
+// added opens at once: a role is the next thing to say. «Исполнитель» here is the same as «Поручить» (participants.js toggleRole).
+let openPerson = null; // `<task id>|<party>` whose roles are open
+function peopleNodes(task, { act, deps, close }) {
+  const nameOf = deps.nameOf(task);
+  const listed = participants(task);
+  const nodes = [];
+  const stay = { stay: true };
+  for (const { party, roles, muted } of listed) {
+    const name = nameOf(party);
+    const key = `${task.id}|${party}`;
+    if (party.startsWith('user:')) { // has the task in the app: given and taken back in «Поручить»
+      nodes.push(row({ title: name, sub: `${roleLabel(roles) || ROLE_TITLES.members} · в приложении «Задачи»`, mark: 'person' }, () => { close(); deps.openWho(task); }));
+      continue;
+    }
+    const isOpen = openPerson === key;
+    const head = row({ title: name, sub: [roleLabel(roles) || ROLE_TITLES.members, ...(muted ? ['не отвечать'] : [])].join(' · '), mark: 'person', className: 'person' }, () => { openPerson = isOpen ? null : key; deps.redrawSheet(); });
+    head.removeAttribute('aria-pressed');
+    head.setAttribute('aria-expanded', String(isOpen));
+    nodes.push(head);
+    if (!isOpen) continue;
+    const chips = element('div', 'chips field-roles');
+    const chip = (title, on, run, className = '') => { const node = element('button', `chip ${on ? 'on' : 'suggest'} ${className}`.trim(), title); node.type = 'button'; if (!className) node.setAttribute('aria-pressed', String(on)); node.onclick = run; chips.append(node); };
+    chip(ROLE_TITLES.members, !roles.length, () => { if (roles.length) act({ roles: toggleRole(task.roles, party, 'members') }, `${name}: участник`, stay); });
+    for (const role of ROLES) chip(ROLE_TITLES[role], roles.includes(role), () => act({ roles: toggleRole(task.roles, party, role) }, `${name}: ${roles.includes(role) ? 'не ' : ''}${ROLE_TITLES[role].toLowerCase()}`, stay));
+    if (!['me', 'ai', 'system'].includes(party)) chip(muted ? 'Отвечать' : 'Не отвечать', false, () => act({ muted: toggleMuted(task, party) }, name, stay), 'plain');
+    if (party !== 'me') chip('Убрать из задачи', false, () => { openPerson = null; act({ roles: removeParticipant(task.roles, party), ...(muted ? { muted: toggleMuted(task, party) } : {}) }, `Убран из задачи: ${name}`, stay); }, 'danger');
+    nodes.push(chips);
+  }
+  const known = new Set(listed.map((item) => item.party));
+  const add = (party, name) => { openPerson = `${task.id}|${party}`; act({ roles: { members: [...new Set([...(task.roles?.members ?? []), party])] } }, `Участник: ${name}`, stay); };
+  nodes.push(element('p', 'picker-section', 'Добавить участника'), pickList({ placeholder: 'Имя или телефон',
+    options: () => deps.assignOptions().filter((item) => !known.has(item.party)).map((item) => ({ id: item.party, title: item.title, sub: item.sub, mark: 'plus' })),
+    onPick: (item) => add(item.id, item.title), onCreate: (text) => { const party = personParty(text); if (party && !known.has(party)) add(party, text); }, createLabel: (text) => `Добавить: ${text}` }));
+  return nodes;
 }
 
 // Each field: (task, api) → nodes. api: { deps, act(change, message), close(), redraw(), now }.
@@ -132,7 +170,7 @@ const BODIES = {
       onPick: (item) => give(item.id, item.title), onCreate: (text) => { const party = personParty(text); if (party) give(party, text); }, createLabel: (text) => `Поручить: ${text}` }));
     return nodes;
   },
-  people: (task, { deps }) => [deps.peopleBlock(task)],
+  people: peopleNodes,
   client: (task, { act, deps }) => [counterpartyLine(task, { ...deps.directory(), picking: Boolean(task.counterparty), save: ({ op: _op, ...change }) => act(change, 'Контрагент выбран', { stay: true }) }),
     ...(task.counterparty ? [row({ title: 'Открыть карточку', mark: 'home' }, () => deps.openClient(task.counterparty)), row({ title: 'Убрать контрагента', mark: 'cross' }, () => act({ counterparty: null }, 'Без контрагента'))] : [])],
   kind: (task, { act, deps, close }) => {
@@ -153,7 +191,7 @@ const BODIES = {
 };
 
 // Opens a field of `task()` — read again on every draw. deps: { act(task, change, message), projects(), contexts(), knownTags(), assignOptions(),
-// durations, newContext, newProject, directory(), openClient(id), peopleBlock(task), pushHint, notify, ai }. → { redraw } or null.
+// durations, newContext, newProject, directory(), openClient(id), nameOf(task) → (party) => a name, openWho(task), redrawSheet(), pushHint, notify, ai }. → { redraw } or null.
 // `lead` — why it is asked, `skip` — { label, run } to go on without it.
 export function openFieldSheet(key, task, deps, { lead = '', skip = null } = {}) {
   if (!BODIES[key] || !task()) return null;

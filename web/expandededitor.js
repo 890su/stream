@@ -7,7 +7,7 @@ const button = (label, mark, run) => {
   node.setAttribute('aria-label', label); node.title = label; node.append(icon(mark)); node.onclick = run;
   node.addEventListener('pointerdown', (event) => event.preventDefault()); return node;
 };
-export function setupExpandedEditor({ input, action, aiButton, attachButton, rich, config }) {
+export function setupExpandedEditor({ input, action, aiButton, attachButton, writeHost, rich, config }) {
   const trigger = document.querySelector('#expand-button');
   const dialog = document.createElement('dialog'); dialog.className = 'expanded-editor'; dialog.setAttribute('aria-label', 'Редактор сообщения');
   const head = document.createElement('header'); head.className = 'expanded-head';
@@ -36,12 +36,12 @@ export function setupExpandedEditor({ input, action, aiButton, attachButton, ric
   ]));
   dialog.append(head, body, options, foot); document.body.append(dialog);
   const draft = document.querySelector('#draft');
-  const moving = [input, action, aiButton, attachButton, draft]; const slots = new Map();
+  const moving = [input, action, aiButton, attachButton, draft, writeHost]; const slots = new Map();
   let attachClick = null;
   for (const node of moving) { const marker = document.createComment('composer control'); node.before(marker); slots.set(node, marker); }
   const update = () => { undo.disabled = !rich.canUndo(); redo.disabled = !rich.canRedo(); };
   trigger.onclick = () => {
-    body.append(draft, input); foot.append(aiButton, emoji, format, list, table, attachButton, action);
+    body.append(draft, input); foot.append(aiButton, emoji, format, list, table, attachButton, action); foot.after(writeHost);
     attachClick = attachButton.onclick; attachButton.onclick = () => document.querySelector('#file-input').click();
     options.hidden = true; title.textContent = input.placeholder ?? 'Сообщение'; window_.show(); input.focus(); update();
   };

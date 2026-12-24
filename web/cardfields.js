@@ -67,15 +67,25 @@ export function fieldChips(task, { now = new Date(), projectTitle = null, sectio
   return [...shown.filter((chip) => !chip.empty), ...shown.filter((chip) => chip.empty)];
 }
 
-// The row of chips; `onOpen(key)`.
-export function fieldRow(chips, onOpen) {
+// What stands in the row (owner, 2026-12-24, as in the mock-up): every field with a value and the empty ones of every day; the other empty
+// ones wait behind «Ещё поля». Pure → { shown, rest }.
+const DAILY = new Set(['start', 'due', 'who', 'people', 'remind', 'priority', 'project']);
+export function splitChips(chips, all = false) {
+  const daily = (chip) => all || !chip.empty || DAILY.has(chip.key);
+  return { shown: chips.filter(daily), rest: chips.filter((chip) => !daily(chip)) };
+}
+const unfolded = new Set(); // ids of the tasks whose every field is shown
+
+// The row of chips; `onOpen(key)`; `id` — the task's.
+export function fieldRow(chips, onOpen, id = null) {
+  const { shown, rest } = splitChips(chips, unfolded.has(id));
   const row = document.createElement('div');
   row.className = 'task-fields';
   row.setAttribute('role', 'group');
   row.setAttribute('aria-label', 'Поля задачи');
-  for (const chip of chips) {
+  for (const chip of shown) {
     const node = document.createElement(chip.fixed ? 'span' : 'button');
-    node.className = `task-field${chip.empty ? ' empty' : ''}${chip.late ? ' late' : ''}`;
+    node.className = `task-field${chip.empty ? ' blank' : ''}${chip.late ? ' late' : ''}`;
     node.dataset.field = chip.key;
     if (!chip.fixed) { node.type = 'button'; node.onclick = () => onOpen(chip.key); }
     node.title = chip.title;
@@ -85,6 +95,17 @@ export function fieldRow(chips, onOpen) {
     node.append(mark);
     if (!chip.empty) { const text = document.createElement('span'); text.className = 'task-field-text'; text.textContent = chip.text; node.append(text); }
     row.append(node);
+  }
+  if (rest.length) {
+    const more = document.createElement('button');
+    more.type = 'button';
+    more.className = 'task-field blank';
+    more.title = `Ещё поля: ${rest.map((chip) => chip.title.toLowerCase()).join(', ')}`;
+    more.setAttribute('aria-label', more.title);
+    more.setAttribute('aria-expanded', 'false');
+    more.append(icon('more', 'ui-icon'));
+    more.onclick = () => { unfolded.add(id); const all = fieldRow(chips, onOpen, id); row.replaceWith(all); all.querySelector(`[data-field="${rest[0].key}"]`)?.focus({ preventScroll: true }); };
+    row.append(more);
   }
   return row;
 }

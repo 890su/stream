@@ -93,6 +93,27 @@ export function lineRow(task, line, ctx) {
   return row;
 }
 
+// A line under its record on the page (processpane.js): what · how much · the sum. What the record says already (`said`) is not said
+// again — the kind stands for it; all the rest is in the line's window.
+export function briefRow(task, line, ctx, said = '') {
+  const type = typeOf(line, ctx.types);
+  const title = type?.title ?? line.type_name ?? 'Без вида';
+  const theirs = Boolean(task.given) && line.by !== undefined && line.by !== 'me';
+  const words = (text) => text.toLowerCase().match(/[\p{L}\d]+/gu) ?? [];
+  const heard = new Set(words(said));
+  const own = line.text && line.text !== title && !words(line.text).every((word) => heard.has(word)) ? line.text : '';
+  const row = button('process-row', '', () => ctx.onLine(task, line), `${title}: ${line.text || 'без описания'}${theirs ? '' : ' — изменить'}`);
+  row.disabled = theirs;
+  const what = element('span', 'process-row-what', title);
+  const more = [own, ...paramWords(line, ctx.types)].filter(Boolean);
+  if (more.length) what.append(element('span', 'process-row-more', more.join(' · ')));
+  const busy = ctx.reading.has(line.id);
+  if (busy || line.ai) what.append(element('span', 'works-note', busy ? 'раскладываю…' : 'проверьте'));
+  const sum = line.price !== undefined && line.price !== null ? moneyText(line.price, line.currency) : line.cost !== undefined && line.cost !== null ? `мне ${moneyText(line.cost, line.currency)}` : '';
+  row.append(what, element('span', 'process-row-qty', qtyText(line, ctx.step)), element('b', 'process-row-sum', sum));
+  return row;
+}
+
 // → the block. ctx: { types, step, reading (ids of lines at the AI), onAdd(task, text) → Promise<boolean>, onLine(task, line | null),
 // onRead(task, line) | null — no AI here, onTypes(), onExpand(task) | null, form — the phrase's field (false: «Процесс» has its own) }.
 export function worksBlock(task, ctx) {

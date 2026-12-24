@@ -1,11 +1,13 @@
 // Writing to a task from its row (tasksheet.js; owner, 2026-12-24): one field over the action bar. Empty — the bar stands under it; with
 // words the bar gives way to three icons: a subtask (Enter), work done — a report line (CONCEPT.md §2.14), a note. The window stays
-// open for the next one, and words not sent wait for the task. `writeActions` is pure, tested in node.
+// open for the next one, and words not sent wait for the task. The main input does the same for a chosen task (composer.js `writing`):
+// `writeButtons`, `writeHint`. `writeActions` is pure, tested in node.
 import { makeTaskChange } from './shared.js';
 import { canHaveSteps } from './family.js';
 import { commentsShared, watchersOf } from './given.js';
 import { setIcon } from './icons.js';
 
+const STEP_CHARS = 200;
 const drafts = new Map(); // task id → words not sent
 
 // What the words may become, the first — by Enter. `seenBy` — who reads the task's comments besides me.
@@ -17,13 +19,37 @@ export function writeActions(task, seenBy = []) {
   ];
 }
 
+// What an empty field of the task says.
+export const writeHint = (task) => (canHaveSteps(task) ? 'Подзадача, работа или заметка' : 'Работа или заметка');
+
+// The icons of `writeActions`, each `onPick(id)`.
+export function writeButtons(task, onPick) {
+  const icons = document.createElement('div');
+  icons.className = 'task-bar-icons';
+  for (const action of writeActions(task, commentsShared(task) ? watchersOf(task) : [])) {
+    const node = document.createElement('button');
+    node.type = 'button';
+    node.className = `task-bar-button write-${action.id}`;
+    node.title = action.label;
+    node.setAttribute('aria-label', action.label);
+    const mark = document.createElement('span');
+    mark.className = 'task-bar-icon';
+    node.append(setIcon(mark, action.icon));
+    node.onpointerdown = (event) => event.preventDefault(); // the field keeps the focus and a phone its keyboard
+    node.onclick = () => onPick(action.id);
+    icons.append(node);
+  }
+  return icons;
+}
+
 // deps: { queue(entry), notify(text, action?), comment(task, text) → id | null, work(task, text) → Promise<boolean> }; each answers
 // whether the words are saved.
 export function taskWriter({ queue, notify, comment, work }) {
   const failed = (error) => { notify(error.message); return false; };
   return {
     async step(task, words) {
-      const text = words.replace(/\s+/g, ' ').trim().slice(0, 200);
+      const text = words.replace(/\s+/g, ' ').trim();
+      if (text.length > STEP_CHARS) { notify(`Подзадача — до ${STEP_CHARS} знаков. Длинный текст запишите заметкой`); return false; }
       const id = crypto.randomUUID();
       const write = (change) => queue(makeTaskChange(task.id, { op: 'update', ...change }));
       try { await write({ items_add: [{ id, text }] }); } catch (error) { return failed(error); }
@@ -46,10 +72,9 @@ export function writeRow(now, writer, { onWriting, onSaved }) {
   box.className = 'task-write';
   const input = document.createElement('textarea');
   Object.assign(input, { rows: 1, maxLength: 4000, enterKeyHint: 'done', className: 'task-write-input', value: drafts.get(task.id) ?? '',
-    placeholder: canHaveSteps(task) ? 'Подзадача, работа или заметка' : 'Работа или заметка' });
+    placeholder: writeHint(task) });
   input.setAttribute('aria-label', input.placeholder);
-  const icons = document.createElement('div');
-  icons.className = 'task-bar-icons';
+  const icons = writeButtons(task, (id) => void save(id));
   let busy = false;
   const shape = () => {
     const words = Boolean(input.value.trim());
@@ -70,25 +95,11 @@ export function writeRow(now, writer, { onWriting, onSaved }) {
     onSaved();
     shape();
   }
-  const actions = writeActions(task, commentsShared(task) ? watchersOf(task) : []);
-  for (const action of actions) {
-    const node = document.createElement('button');
-    node.type = 'button';
-    node.className = `task-bar-button write-${action.id}`;
-    node.title = action.label;
-    node.setAttribute('aria-label', action.label);
-    const mark = document.createElement('span');
-    mark.className = 'task-bar-icon';
-    node.append(setIcon(mark, action.icon));
-    node.onpointerdown = (event) => event.preventDefault(); // the field keeps the focus and a phone its keyboard
-    node.onclick = () => void save(action.id);
-    icons.append(node);
-  }
   input.oninput = () => { if (input.value.trim()) drafts.set(task.id, input.value); else drafts.delete(task.id); shape(); };
   input.onkeydown = (event) => {
     if (event.key !== 'Enter' || event.shiftKey || event.isComposing) return;
     event.preventDefault();
-    void save(actions[0].id);
+    void save(writeActions(task)[0].id);
   };
   box.append(input, icons);
   return { node: box, input, shape };

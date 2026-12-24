@@ -552,7 +552,8 @@ export function setupDetails({ feed, composer, notify, doneCards, config, quick,
   return { render, openTask, addToTask, openMessage, openPerson, openCounterparty, openPanel, editNote, contextChanged, openFor, createFrom, close, closeTask, leaveTask, reopen,
     current: () => (taskId ? { kind: 'task', id: taskId } : current), side: () => (taskId ? null : sideId), taskOpen: () => Boolean(taskId), screen,
     panel, isOpen: () => !isWide() && panel.classList.contains('open'), recipientsOfCard, replyIn,
-    commenting: () => Boolean(taskId) && cardTalk.commenting(), // what is typed is a comment of the task, not a word to someone
+    // The task the main input writes to when what is typed is not a word to someone: the open one, or the one beside its list.
+    writesTo: () => (taskId ? (cardTalk.commenting() ? taskId : null) : sideId),
     calendar, // the Google Calendar events and their window, for the boxes' lists too (boxevents.js)
     planEvents: async () => { await calendar.load(); return calendar.busy(); } }; // the morning planning's free time (morningreview.js)
 }
