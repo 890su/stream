@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Задачи Stream: подробности под катом — макет</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+/* Clickable prototype (owner, 2026-12-24): one page of a task instead of three tabs — the title, the description, a cut line with the
+   short facts (subtasks, people, the doer, the due, the reminder) and a round button that unfolds «Когда · Люди · Подзадачи · Ещё»;
+   «Ход работы» under it; the chat behind an icon of the head; the head names where you are and opens the way back. Fictional data. */
+:root{color-scheme:light dark;
+ --bg:light-dark(#efeeea,#121211);--paper:light-dark(#fbfaf8,#1a1a18);--panel:light-dark(#f6f5f1,#1e1e1c);--ink:light-dark(#1c1b18,#ecebe6);
+ --muted:light-dark(#66635c,#a09d95);--line:light-dark(#e4e1da,#2e2e2a);--chip:light-dark(#edeae4,#282826);--accent:light-dark(#185a62,#72c4ca);
+ --fill:light-dark(#185a62,#26838c);--soft:light-dark(#dfecea,#1d2e30);--bolt:light-dark(#c98a00,#f2c14e);--guide:light-dark(#dfe7e5,#0e1413);
+ --mine:light-dark(#dcefe9,#1f3a36);--their:light-dark(#ffffff,#262624);--note:light-dark(#fff3c4,#4a3f17);--bad:light-dark(#b3261e,#f2a09b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.4 system-ui,"Segoe UI",sans-serif;display:flex;flex-direction:column}
+button,input,textarea{font:inherit;color:inherit}
+button{border:0;background:none;padding:0;cursor:pointer;text-align:start}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.guide{flex:none;display:flex;flex-wrap:wrap;align-items:center;gap:8px 18px;padding:10px 18px;background:var(--guide);border-bottom:1px solid var(--line)}
+.guide h1{margin:0;font-size:16px}.guide p{margin:0;color:var(--muted);font-size:13px;flex:1 1 420px}
+.switch{display:flex;gap:4px}.switch button{min-height:32px;padding:0 12px;border-radius:16px;background:var(--paper);font-size:13px}
+.switch button[aria-pressed=true]{background:var(--fill);color:#fff}
+.app{flex:1;min-height:0;display:grid;grid-template-columns:240px minmax(0,1fr) 440px}
+.app.phone{grid-template-columns:1fr;justify-items:center;padding:16px 0}
+.app.phone .left,.app.phone .centre{display:none}
+.app.phone .right{width:375px;border:1px solid var(--line);border-radius:24px;overflow:hidden}
+.ib{width:34px;height:34px;display:grid;place-items:center;border-radius:8px;color:var(--muted);flex:none}
+.ib:hover{background:var(--chip);color:var(--ink)}.ib[aria-pressed=true]{color:var(--accent);background:var(--soft)}
+.left{background:var(--panel);border-right:1px solid var(--line);padding:10px 8px}
+.left button{display:flex;width:100%;min-height:34px;padding:0 10px;border-radius:8px;align-items:center}.left button[aria-current=true]{background:var(--chip);font-weight:600}
+.centre{background:var(--paper);padding:10px 18px}
+.centre h2{margin:0 0 8px;font-size:18px}
+.row{display:flex;align-items:center;gap:10px;width:100%;min-height:52px;border-bottom:1px solid var(--line);padding:6px 8px;border-radius:8px}
+.row.on{background:var(--soft)}
+.ck{width:20px;height:20px;border:2px solid var(--muted);border-radius:6px;flex:none;display:grid;place-items:center}
+.ck.on{background:var(--fill);border-color:var(--fill)}
+.ck.on::after{content:"";width:9px;height:5px;border:solid #fff;border-width:0 0 2px 2px;transform:rotate(-45deg) translate(1px,-1px)}
+.right{background:var(--paper);border-left:1px solid var(--line);display:flex;flex-direction:column;min-height:0;position:relative}
+
+/* The head: ← when deeper, where you are (a tap — the way back), the chat icon, ⚡, ⋯, ×. */
+.head{display:flex;align-items:center;gap:2px;padding:8px 8px 6px 8px;border-bottom:1px solid var(--line);position:relative}
+.focus{flex:1;display:flex;align-items:center;gap:4px;min-height:34px;padding:0 8px;border-radius:8px;font-weight:600;overflow:hidden}
+.focus span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.focus:hover{background:var(--chip)}
+.focus small{color:var(--muted);font-weight:400}
+.trail{position:absolute;left:8px;right:8px;top:46px;z-index:6;background:var(--paper);border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 32px -12px #0005;padding:6px}
+.trail button{display:flex;gap:8px;width:100%;padding:8px 10px;border-radius:8px;align-items:center}.trail button:hover{background:var(--chip)}
+.trail small{color:var(--muted)}
+.trail .here{font-weight:600}
+.page{flex:1;overflow-y:auto;padding:8px 16px 16px}
+.trow{display:flex;gap:10px;align-items:flex-start}.trow .ck{margin-top:4px}
+.title{font-size:18px;font-weight:600;line-height:1.35}
+.desc{margin:2px 0 0 30px;font-size:13px;color:var(--muted)}
+.stages{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin:12px 0 6px}.stages i{height:4px;border-radius:2px;background:var(--line)}.stages i.on{background:var(--fill)}
+.snames{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;font-size:12px;color:var(--muted)}.snames b{color:var(--ink)}
+.next{display:block;width:100%;margin:10px 0 0;min-height:40px;border-radius:12px;background:var(--fill);color:#fff;font-weight:600;text-align:center}
+
+/* The cut: the short facts on one line, the round button unfolds the sections. */
+.cut{display:flex;align-items:center;gap:8px;width:100%;margin:12px 0 0;padding:8px 8px 8px 12px;border-radius:12px;background:var(--chip)}
+.facts{flex:1;display:flex;flex-wrap:wrap;gap:4px 12px;font-size:13px;color:var(--muted)}
+.facts span{display:inline-flex;align-items:center;gap:4px}
+.facts b{color:var(--ink);font-weight:500}
+.facts svg{width:15px;height:15px}
+.round{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:var(--paper);color:var(--accent);flex:none;transition:transform .15s}
+.cut[aria-expanded=true] .round{transform:rotate(180deg)}
+.sections{margin:6px 0 0}
+.sec{margin:14px 0 0}
+.sec h4{margin:0 0 4px;font-size:12px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.line{display:flex;align-items:center;gap:10px;width:100%;min-height:38px;padding:0 6px;border-radius:8px}
+.line:hover{background:var(--chip)}
+.line .k{width:22px;color:var(--muted);display:grid;place-items:center}
+.line .v{flex:1}
+.line .v small{color:var(--muted)}
+.line.empty .v{color:var(--muted)}
+/* People: one row each — the name, the roles as icons and words, ×; a tap opens the roles under it. */
+.person{border-radius:10px}
+.person.open{background:var(--soft)}
+.prow{display:flex;align-items:center;gap:10px;min-height:44px;padding:0 4px 0 6px}
+.prow .who{flex:1;display:flex;flex-direction:column;text-align:left}
+.prow .who small{color:var(--muted);font-size:12px;display:flex;gap:6px;align-items:center}
+.prow .who small svg{width:13px;height:13px}
+.av{width:30px;height:30px;border-radius:50%;background:var(--soft);color:var(--accent);display:grid;place-items:center;font-size:11px;font-weight:600;flex:none}
+.x{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;color:var(--muted)}
+.x:hover{color:var(--bad);background:var(--chip)}
+.roles{display:flex;flex-wrap:wrap;gap:6px;padding:2px 8px 10px 46px}
+.rc{display:inline-flex;align-items:center;gap:6px;min-height:30px;padding:0 10px;border-radius:15px;background:var(--paper);font-size:13px;box-shadow:inset 0 0 0 1px var(--line)}
+.rc[aria-pressed=true]{background:var(--fill);color:#fff;box-shadow:none}
+.rc svg{width:14px;height:14px}
+.add{color:var(--accent);padding:8px 6px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{display:inline-flex;align-items:center;gap:6px;min-height:30px;padding:0 12px;border-radius:15px;background:var(--chip);font-size:13px}
+.subs .line .v{display:flex;justify-content:space-between}
+.sub.done .v{text-decoration:line-through;color:var(--muted)}
+/* «Ход работы»: records, report lines and comments in one. */
+.log h3{display:flex;justify-content:space-between;margin:18px 0 6px;font-size:14px}
+.log h3 small{color:var(--muted);font-weight:400}
+.rec{margin:10px 0}.rec small{color:var(--muted);font-size:12px}.rec p{margin:2px 0 4px}
+.rec.comment p{background:var(--note);display:inline-block;padding:4px 10px;border-radius:10px}
+.lines{background:var(--soft);border-radius:10px;padding:6px 12px;display:flex;justify-content:space-between;font-size:13px}
+.chat{display:flex;flex-direction:column;gap:8px;padding-top:8px}
+.msg{max-width:84%;padding:7px 11px;border-radius:14px;background:var(--their);box-shadow:0 0 0 1px var(--line)}
+.msg.mine{align-self:flex-end;background:var(--mine);box-shadow:none}
+.msg .w{font-size:12px;font-weight:600;color:var(--accent)}
+.msg time{display:block;text-align:right;font-size:11px;color:var(--muted)}
+/* The input: three icons over it once there are words; the same by a long press on «Отправить». */
+.write{border-top:1px solid var(--line);padding:6px 12px 12px;position:relative}
+.three{display:flex;justify-content:space-around;padding:0 0 6px}
+.three button{width:44px;height:36px;display:grid;place-items:center;border-radius:10px;color:var(--accent)}
+.three button:hover{background:var(--soft)}
+.field{display:flex;align-items:center;gap:6px;padding:4px 4px 4px 12px;border:1px solid var(--line);border-radius:12px}
+.field input{flex:1;border:0;outline:0;background:none;min-height:34px}
+.send{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;color:var(--accent);user-select:none}
+.send:hover{background:var(--soft)}
+.pop{position:absolute;right:14px;bottom:62px;background:var(--paper);border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 32px -12px #0005;padding:6px;z-index:5}
+.pop button{display:flex;gap:10px;align-items:center;width:100%;padding:8px 12px;border-radius:8px}.pop button:hover{background:var(--chip)}
+.toast{position:absolute;left:50%;bottom:76px;transform:translateX(-50%);background:#1c1b18;color:#fff;padding:6px 12px;border-radius:10px;font-size:13px}
+</style>
+</head>
+<body>
+<div class="guide">
+  <h1>Подробности под катом — макет</h1>
+  <p>Строка-кат под описанием коротко говорит главное; круглая кнопка справа раскрывает «Когда · Люди · Подзадачи · Ещё». Люди — списком: нажмите на человека — роли, × — убрать. Значок 💬 в шапке — переписка. В шапке — раздел, откуда открыта задача: нажмите — путь обратно. Этапы — сразу под описанием. Начните писать внизу или удерживайте «Отправить».</p>
+  <div class="switch" role="group" aria-label="Экран"><button type="button" data-screen="wide" aria-pressed="true">Компьютер</button><button type="button" data-screen="phone">Телефон</button></div>
+  <div class="switch" role="group" aria-label="Тема"><button type="button" data-theme="light" aria-pressed="true">Светлая</button><button type="button" data-theme="dark">Тёмная</button></div>
+</div>
+<div class="app" id="app">
+  <nav class="left"><button type="button">Сегодня</button><button type="button" aria-current="true">Жду</button><button type="button">Следующие</button></nav>
+  <main class="centre"><h2>Жду</h2>
+    <div class="row on"><span class="ck"></span><span>Ромашка: настроить Wi-Fi в зале</span></div>
+    <div class="row"><span class="ck"></span><span>Купить кабель</span></div>
+  </main>
+  <aside class="right" id="right"></aside>
+</div>
+<script>
+const I = {
+  back: '<path d="M15 5l-7 7 7 7"/>', close: '<path d="M6 6l12 12M18 6 6 18"/>', bolt: '<path d="M13 3 4 14h7l-1 7 9-11h-7l1-7Z"/>',
+  more: '<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>', down: '<path d="m6 9 6 6 6-6"/>',
+  chat: '<path d="M20 14a3 3 0 0 1-3 3H9l-5 4V7a3 3 0 0 1 3-3h10a3 3 0 0 1 3 3Z"/>', task: '<rect x="4" y="4" width="16" height="16" rx="3"/><path d="m8.5 12 2.5 2.5 4.5-5"/>',
+  people: '<circle cx="9" cy="8.5" r="3"/><path d="M3.5 19a5.5 5.5 0 0 1 11 0"/><path d="M15.5 5.8a3 3 0 0 1 0 5.4M17.5 14.2A5.5 5.5 0 0 1 20.5 19"/>',
+  person: '<circle cx="12" cy="8.5" r="3.6"/><path d="M4.8 20a7.2 7.2 0 0 1 14.4 0"/>', flag: '<path d="M6 21V4"/><path d="M6 4h11l-2 4 2 4H6"/>',
+  bell: '<path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4Z"/><path d="M10 20a2 2 0 0 0 4 0"/>', cal: '<rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',
+  repeat: '<path d="M17 3l3 3-3 3"/><path d="M4 11V9a3 3 0 0 1 3-3h13M7 21l-3-3 3-3"/><path d="M20 13v2a3 3 0 0 1-3 3H4"/>',
+  edit: '<path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16v4Z"/>', note: '<path d="M5 4h10l4 4v12H5Z"/><path d="M15 4v4h4"/>',
+  send: '<path d="M4 12 20 4l-6 16-3-7Z"/>', plus: '<path d="M12 5v14M5 12h14"/>', eye: '<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/>',
+  check: '<path d="m5 12 4 4 10-10"/>', star: '<path d="m12 3.8 2.5 5.1 5.6.8-4 4 1 5.5-5.1-2.7-5.1 2.7 1-5.5-4-4 5.6-.8Z"/>',
+};
+const svg = (n) => `<svg viewBox="0 0 24 24">${I[n]}</svg>`;
+const ROLES = [['executor', 'Исполнитель', 'person'], ['controller', 'Контролёр', 'eye'], ['author', 'Постановщик', 'star'], ['members', 'Участник', 'people']];
+const state = {
+  title: 'Ромашка: настроить Wi-Fi в зале', desc: 'Два этажа, старый роутер в подсобке. Ключ — у охраны.',
+  open: false, chat: false, focusOpen: false, personOpen: null, pop: false, typed: '', toast: '',
+  trail: ['Жду'], // where it started; the task is the step shown
+  people: [{ id: 'me', name: 'Я', roles: ['author', 'controller'] }, { id: 'anna', name: 'Анна Тестовая', roles: ['executor'], ch: 'Viber' }, { id: 'petr', name: 'Пётр Монтажник', roles: ['members'], ch: 'Telegram' }],
+  subs: [{ t: 'Купить кабель, 40 м', done: true }, { t: 'Повесить точку доступа' }, { t: 'Настроить гостевую сеть' }, { t: 'Показать администратору' }],
+};
+const el = (h) => { const t = document.createElement('template'); t.innerHTML = h.trim(); return t.content.firstChild; };
+const right = document.querySelector('#right');
+const doer = () => state.people.find((p) => p.roles.includes('executor'));
+const flash = (t) => { state.toast = t; draw(); setTimeout(() => { state.toast = ''; draw(); }, 1600); };
+
+function draw() {
+  right.replaceChildren();
+  // The head: where you are; a tap — the way back.
+  const head = el(`<div class="head">${state.trail.length > 1 ? `<button class="ib" data-a="back" title="Назад">${svg('back')}</button>` : ''}
+    <button class="focus" data-a="focus" title="Раздел и путь обратно"><span>${state.trail[0]}${state.trail.length > 1 ? ` <small>› ${state.trail.length - 1}</small>` : ''}</span>${svg('down')}</button>
+    <button class="ib" data-a="chat" aria-pressed="${state.chat}" title="Переписка">${svg('chat')}</button>
+    <button class="ib" data-a="bolt" title="В работу сейчас">${svg('bolt')}</button><button class="ib" title="Ещё действия">${svg('more')}</button><button class="ib" title="Закрыть">${svg('close')}</button></div>`);
+  head.querySelector('[data-a=focus]').onclick = () => { state.focusOpen = !state.focusOpen; draw(); };
+  head.querySelector('[data-a=chat]').onclick = () => { state.chat = !state.chat; draw(); };
+  head.querySelector('[data-a=back]')?.addEventListener('click', () => { state.trail.pop(); draw(); });
+  right.append(head);
+  if (state.focusOpen) {
+    const t = el('<div class="trail"></div>');
+    state.trail.forEach((step, i) => { const b = el(`<button><small>${i ? '›' : 'Начало'}</small>${step}</button>`); b.onclick = () => { state.focusOpen = false; flash(`Назад: ${step}`); }; t.append(b); });
+    t.append(el(`<button class="here"><small>сейчас</small>${state.title}</button>`));
+    right.append(t);
+  }
+  const page = el('<div class="page"></div>');
+  right.append(page);
+  if (state.chat) {
+    page.append(el(`<div class="chat"><div class="msg"><div class="w">Анна Тестовая</div>Зал свободен до 14:00.<time>вчера 18:20</time></div>
+      <div class="msg mine">Будем в 10.<time>вчера 18:31</time></div><div class="msg"><div class="w">Анна Тестовая</div>Пароль на наклейке снизу.<time>09:12</time></div></div>`));
+  } else drawPage(page);
+  drawInput();
+  if (state.toast) right.append(el(`<div class="toast">${state.toast}</div>`));
+}
+
+function drawPage(page) {
+  page.append(el(`<div class="trow"><span class="ck"></span><div class="title">${state.title}</div></div>`), el(`<div class="desc">${state.desc}</div>`));
+  // The stages of the task's kind (§2.17): they stay on top — the board and the big button go by them.
+  page.append(el(`<div class="stages"><i class="on"></i><i class="on"></i><i></i><i></i></div>`), el(`<div class="snames"><span>Согласовать</span><b>Назначено</b><span>На месте</span><span>Счёт</span></div>`),
+    el(`<button class="next">Я на месте</button>`));
+  const d = doer();
+  const done = state.subs.filter((s) => s.done).length;
+  // The cut: the short facts, the round button.
+  const cut = el(`<button class="cut" aria-expanded="${state.open}" title="${state.open ? 'Свернуть' : 'Все подробности'}"><span class="facts">
+    <span>${svg('task')}<b>${done}/${state.subs.length}</b></span><span>${svg('people')}<b>${state.people.length}</b></span>
+    ${d ? `<span>${svg('person')}<b>${d.name.split(' ')[0]}</b></span>` : ''}<span>${svg('flag')}<b>до пн 28.12</b></span><span>${svg('bell')}<b>за час</b></span></span>
+    <span class="round">${svg('down')}</span></button>`);
+  cut.onclick = () => { state.open = !state.open; draw(); };
+  page.append(cut);
+  if (state.open) {
+    const s = el('<div class="sections"></div>');
+    // Когда.
+    s.append(el(`<div class="sec"><h4>Когда</h4>
+      <button class="line"><span class="k">${svg('cal')}</span><span class="v">Начало · <b>сб 26.12 10:00</b></span></button>
+      <button class="line"><span class="k">${svg('flag')}</span><span class="v">Срок · <b>пн 28.12</b></span></button>
+      <button class="line"><span class="k">${svg('bell')}</span><span class="v">Напомнить · <b>за час до начала</b></span></button>
+      <button class="line empty"><span class="k">${svg('repeat')}</span><span class="v">Повтор — нет</span></button></div>`));
+    // Люди.
+    const ppl = el('<div class="sec"><h4>Люди</h4></div>');
+    for (const p of state.people) {
+      const roleWords = p.roles.map((r) => ROLES.find((x) => x[0] === r)).filter(Boolean);
+      const box = el(`<div class="person${state.personOpen === p.id ? ' open' : ''}"><div class="prow"><span class="av">${p.id === 'me' ? 'Я' : p.name.split(' ').map((w) => w[0]).join('')}</span>
+        <button class="who" title="Роли">${p.name}<small>${roleWords.map((r) => `${svg(r[2])}${r[1]}`).join(' · ')}${p.ch ? ` · ${p.ch}` : ''}</small></button>
+        ${p.id === 'me' ? '' : `<button class="x" title="Убрать из задачи">${svg('close')}</button>`}</div></div>`);
+      box.querySelector('.who').onclick = () => { state.personOpen = state.personOpen === p.id ? null : p.id; draw(); };
+      box.querySelector('.x')?.addEventListener('click', () => { state.people = state.people.filter((x) => x !== p); flash(`Убран: ${p.name}`); });
+      if (state.personOpen === p.id) {
+        const roles = el('<div class="roles"></div>');
+        for (const [key, word, icon] of ROLES) {
+          const on = p.roles.includes(key);
+          const c = el(`<button class="rc" aria-pressed="${on}">${svg(icon)}${word}</button>`);
+          c.onclick = () => {
+            if (key === 'executor' && !on) state.people.forEach((x) => { x.roles = x.roles.filter((r) => r !== 'executor'); });
+            p.roles = on ? p.roles.filter((r) => r !== key) : [...p.roles.filter((r) => r !== 'members'), key];
+            if (!p.roles.length) p.roles = ['members'];
+            draw();
+          };
+          roles.append(c);
+        }
+        box.append(roles);
+      }
+      ppl.append(box);
+    }
+    ppl.append(el(`<button class="add">+ Добавить человека</button>`));
+    s.append(ppl);
+    // Подзадачи.
+    const subs = el('<div class="sec subs"><h4>Подзадачи</h4></div>');
+    for (const sub of state.subs) subs.append(el(`<button class="line sub${sub.done ? ' done' : ''}"><span class="k"><span class="ck${sub.done ? ' on' : ''}"></span></span><span class="v">${sub.t}</span></button>`));
+    subs.append(el('<button class="add">+ Подзадача</button>'));
+    s.append(subs);
+    s.append(el('<div class="sec"><h4>Ещё</h4><div class="chips"><span class="chip">Выезды PL</span><span class="chip">● Высокий</span><span class="chip">Выезд · Назначено</span><span class="chip">#wifi</span><span class="chip">◆ Кафе «Ромашка»</span></div></div>'));
+    page.append(s);
+  }
+  // «Ход работы»: records, report lines, comments.
+  page.append(el(`<div class="log"><h3>Ход работы <small>1 ч 30 мин · 36 км</small></h3>
+    <div class="rec"><small>Я, 24 дек., 10:20</small><p>Созвонился: зал закрыт до 14:00.</p></div>
+    <div class="rec"><small>Я, 24 дек., 12:05 · работа</small><p>Протянул кабель до подсобки</p><div class="lines"><span>Работа</span><span>1 ч 30 мин</span></div></div>
+    <div class="rec comment"><small>Я, 24 дек., 12:40 · комментарий</small><p>Ключ вернул охране</p></div></div>`));
+}
+
+function drawInput() {
+  const w = el('<div class="write"></div>');
+  if (state.typed && !state.chat) {
+    const three = el(`<div class="three"><button title="Подзадача">${svg('task')}</button><button title="Комментарий">${svg('note')}</button><button title="Ход работы — выполненная работа">${svg('edit')}</button></div>`);
+    three.querySelectorAll('button').forEach((b) => b.onclick = () => { flash(`${b.title}: «${state.typed}»`); state.typed = ''; draw(); });
+    w.append(three);
+  }
+  const f = el(`<div class="field"><input placeholder="${state.chat ? '→ Анна Тестовая · Viber' : 'Подзадача, комментарий или работа'}" value="${state.typed}"><span class="send" title="Отправить · удерживать — выбрать">${svg('send')}</span></div>`);
+  const input = f.querySelector('input');
+  input.oninput = () => { const had = Boolean(state.typed); state.typed = input.value; if (had !== Boolean(state.typed)) { draw(); const i = right.querySelector('.field input'); i.focus(); i.setSelectionRange(i.value.length, i.value.length); } };
+  // A long press on «Отправить»: the same three.
+  const send = f.querySelector('.send');
+  let timer;
+  send.onpointerdown = () => { timer = setTimeout(() => { state.pop = true; draw(); }, 450); };
+  send.onpointerup = () => { clearTimeout(timer); if (!state.pop && state.typed) { flash(state.chat ? 'Отправлено Анне' : `Подзадача: «${state.typed}»`); state.typed = ''; draw(); } };
+  w.append(f);
+  if (state.pop) {
+    const pop = el(`<div class="pop"><button>${svg('task')}Подзадача</button><button>${svg('note')}Комментарий</button><button>${svg('edit')}Ход работы</button></div>`);
+    pop.querySelectorAll('button').forEach((b) => b.onclick = () => { state.pop = false; flash(`${b.textContent}${state.typed ? `: «${state.typed}»` : ''}`); state.typed = ''; });
+    w.append(pop);
+  }
+  right.append(w);
+}
+document.addEventListener('click', (e) => { if (state.pop && !e.target.closest('.pop, .send')) { state.pop = false; draw(); } if (state.focusOpen && !e.target.closest('.trail, .focus')) { state.focusOpen = false; draw(); } });
+document.querySelectorAll('[data-theme]').forEach((b) => b.onclick = () => { document.documentElement.dataset.theme = b.dataset.theme; document.querySelectorAll('[data-theme]').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); });
+document.querySelectorAll('[data-screen]').forEach((b) => b.onclick = () => { document.querySelector('#app').classList.toggle('phone', b.dataset.screen === 'phone'); document.querySelectorAll('[data-screen]').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); });
+state.trail = ['Жду', 'Анна Тестовая'];
+draw();
+</script>
+</body>
+</html>
