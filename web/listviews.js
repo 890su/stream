@@ -16,7 +16,9 @@ export const COLUMNS = ['sections', 'status', 'stage', 'people', 'priority', 'du
 export const LANES = ['none', 'people', 'party', 'priority'];
 export const FIELDS = ['tags', 'due', 'state', 'items', 'comments', 'party', 'doer'];
 
-export const viewsOfList = (id) => LIST_VIEWS[id] ?? (String(id).startsWith('project:') ? ['list', 'board'] : ['list']);
+// `projectApp` — the app of shared projects (projectapp.js): a project is a list, a board or a calendar of its tasks; Stream has the
+// calendar as a section of its own (owner, 2026-12-24).
+export const viewsOfList = (id, { projectApp = false } = {}) => LIST_VIEWS[id] ?? (String(id).startsWith('project:') ? (projectApp ? ['list', 'board', 'calendar'] : ['list', 'board']) : ['list']);
 
 // The list a view of viewstate.js is: box:<box>, project:<id>, goal:<id>, context:<id>, when:<list>; null — an own
 // filter (it keeps its grouping in itself) or a narrowed list (a person, a counterparty, tags), whose choice lasts
@@ -31,7 +33,7 @@ export function listIdOf(view) {
   return null;
 }
 
-// The views as the journal says: Map id → { view?, group?, order?, columns?, lanes?, fields?, done_days? }.
+// The views as the journal says: Map id → { view?, group?, order?, columns?, lanes?, fields?, done_days?, seen? } (seen — notices.js).
 export function foldViews(events) {
   const views = new Map();
   const changes = events.filter((event) => event.kind === 'view_change' && event.payload?.ref?.type === 'view' && event.payload.data?.view)
@@ -39,7 +41,7 @@ export function foldViews(events) {
   for (const event of changes) {
     const id = event.payload.ref.id;
     const next = { ...views.get(id) };
-    for (const key of ['view', 'group', 'order', 'columns', 'lanes', 'fields', 'done_days', 'limits', 'stale_days']) if (Object.hasOwn(event.payload.data.view, key)) next[key] = event.payload.data.view[key];
+    for (const key of ['view', 'group', 'order', 'columns', 'lanes', 'fields', 'done_days', 'limits', 'stale_days', 'seen']) if (Object.hasOwn(event.payload.data.view, key)) next[key] = event.payload.data.view[key];
     views.set(id, next);
   }
   return views;
@@ -47,9 +49,10 @@ export function foldViews(events) {
 
 // One list's view with its defaults. `groups`, `orders` — the known ids (tasklist.js GROUPINGS, grouping.js SORTS);
 // group and order null — the list's own (by due, the manual order).
-export function listView(views, id, { groups = null, orders = null } = {}) {
+// `projectApp` — its project has no sections of its own: the board goes by status unless chosen otherwise.
+export function listView(views, id, { groups = null, orders = null, projectApp = false } = {}) {
   const stored = (id && views?.get(id)) || {};
-  const allowed = viewsOfList(id);
+  const allowed = viewsOfList(id, { projectApp });
   const known = (value, list) => (typeof value === 'string' && (!list || list.includes(value)) ? value : null);
   return {
     id,
@@ -57,7 +60,7 @@ export function listView(views, id, { groups = null, orders = null } = {}) {
     view: allowed.includes(stored.view) ? stored.view : allowed[0],
     group: known(stored.group, groups),
     order: known(stored.order, orders),
-    columns: COLUMNS.includes(stored.columns) ? stored.columns : COLUMNS[0],
+    columns: COLUMNS.includes(stored.columns) ? stored.columns : projectApp && String(id).startsWith('project:') ? 'status' : COLUMNS[0],
     // The board's lanes, the card's marks and how far «Готово» goes (board design 2026-12-15, stage 2).
     lanes: LANES.includes(stored.lanes) ? stored.lanes : 'none',
     fields: Array.isArray(stored.fields) ? FIELDS.filter((field) => stored.fields.includes(field)) : [...FIELDS],

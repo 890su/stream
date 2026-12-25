@@ -5,9 +5,9 @@ import { has } from './features.js';
 
 // The first stands nearest the button.
 export const PLUS_ITEMS = [
-  { id: 'task', title: 'Задача', icon: 'task' },
-  { id: 'note', title: 'Заметка', icon: 'note' },
-  { id: 'project', title: 'Проект', icon: 'folder' },
+  { id: 'task', title: 'Задача', icon: 'task', feature: 'own' },
+  { id: 'note', title: 'Заметка', icon: 'note', feature: 'own' },
+  { id: 'project', title: 'Проект', icon: 'folder', feature: 'own' },
   { id: 'contact', title: 'Контакт', icon: 'person', feature: 'chat' },
   { id: 'chat', title: 'Чат', icon: 'chat', feature: 'chat' },
 ];

@@ -25,7 +25,7 @@
 .people-link h2, .people-link p { margin: 0; }
 .people-link input { width: 100%; min-height: 44px; border: 0; border-bottom: 2px solid var(--accent); background: transparent; color: var(--bar-text); }
 /* Two sections stand at the bottom of the tasks app: the top bar leaves the room to the list's name. */
-[data-without~="chat"] body:has([data-nav="tasks"].on) #archive-toggle { display: none; }
+[data-without~="chat"] #archive-toggle { display: none; } /* the archive is of chats */
 [data-without~="chat"] .view-title { font-size: var(--fs-lg); margin-left: 12px; }
 /* A task given to a person (givesheet.js, sharedblock.js) and the notifications (push.js). */
 .give-sheet { display: flex; flex-direction: column; gap: 12px; }

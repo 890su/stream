@@ -143,3 +143,12 @@ test('the weekly review starts «Когда-нибудь» with what is meant fo
   const tasks = [t('free', { someday: true, createdAt: '2026-01-01' }), t('late', { someday: true, someday_year: 2026, createdAt: '2026-06-01' }), t('now', { someday: true, someday_year: 2027, createdAt: '2026-07-01' }), t('next', { someday: true, someday_year: 2028, createdAt: '2025-01-01' })];
   assert.deepEqual(weekData({ tasks, now }).someday.map((task: any) => task.id), ['late', 'now', 'next', 'free']);
 });
+
+test('a project of the project app has a calendar too, and its board goes by status unless chosen', () => {
+  assert.deepEqual(viewsOfList('project:given', { projectApp: true }), ['list', 'board', 'calendar']);
+  assert.deepEqual(viewsOfList('project:given'), ['list', 'board'], 'Stream keeps its calendar as a section of its own');
+  assert.equal(listView(new Map(), 'project:given', { projectApp: true }).columns, 'status');
+  assert.equal(listView(new Map([['project:given', { columns: 'due' }]]), 'project:given', { projectApp: true }).columns, 'due');
+  assert.equal(listView(new Map(), 'project:p1').columns, 'sections');
+  assert.equal(listView(new Map([['project:given', { view: 'calendar' }]]), 'project:given', { projectApp: true }).view, 'calendar');
+});

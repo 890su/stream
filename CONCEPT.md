@@ -1096,6 +1096,11 @@ screens and the five stages: `docs/plans/2026-12-14-tasks-app-design.md`.
   start of the text, one notice per chat; again after 1, 3, 7, 15 and 30 minutes while the chat stays unread (read, archived, put off or
   answered here or on any device stops it). Groups, letters and history a channel reads back do not ring; a repeat in the quiet hours is
   skipped. The app's icon carries the count of chats with unread messages. Stream becomes the one place that rings.
+- **An app of shared projects** (owner, 2026-12-25: «не менеджером задач а конкретно приложением под проект»; design
+  `docs/plans/2026-12-25-project-app-design.md`). Without the feature `own` a person has no personal layer: the sections are «Проект · Мои ·
+  Уведомления», the project and its view (list, board, calendar) are in the top bar; tasks given without a project stand in «Поручено мне».
+  Stage 1 done; members of a project (stage 2) and their messages in my «Чат» (stage 3) follow. What a person wrote before as their own
+  stays in their journal and download.
 - **Privacy.** The owner does not see personal tasks in Stream; the app says plainly that the data lie on the owner's server. A person
   downloads or deletes their data by themselves, even after the access is closed.
 

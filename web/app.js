@@ -81,6 +81,7 @@ import { openForwardSheet } from './forwardsheet.js';
 import { viewStore } from './viewstore.js';
 import { setupCalendarWire } from './calwire.js';
 import { setFeatures, markFeatures, has, rootView, signsInByLink, appTitle } from './features.js';
+import { PROJECT_ROOT_VIEW, MINE_VIEW, isMineView } from './projectapp.js';
 import { ensureEntered } from './join.js';
 import { setupAccount, watchAccess } from './account.js';
 import { setupPush, renewPush, tellZone } from './push.js';
@@ -93,6 +94,12 @@ import { isNote } from './notes.js';
 let details; // right panel «Подробности» (CONCEPT.md §5)
 let rowWriter = null; // a subtask, work or a note from a few words (quickwrite.js): a row's window and a task's view on a computer
 // «Календарь» of the bottom bar and the wide panel (owner, 2026-12-19): «Сегодня» as the calendar; pressed again — today.
+// The project app's sections (projectapp.js, design 2026-12-25): «Проект» — the project open last, «Мои» — my tasks everywhere, «Уведомления».
+let lastProjectView = PROJECT_ROOT_VIEW;
+viewStore.onChange(() => { const view = viewStore.get(); if (view.when === 'all' && view.where?.project) lastProjectView = view; });
+async function openProject(id = null) { viewStore.replace(id ? { ...PROJECT_ROOT_VIEW, where: { project: id } } : lastProjectView); await goView?.('tasks'); }
+async function openMine() { viewStore.replace(MINE_VIEW); await goView?.('tasks'); }
+async function openNotices() { await goView?.('notices'); }
 async function openCalendar(again) {
   if (again) { calendarScreen?.today(); return; }
   viewStore.replace(TODAY_VIEW);
@@ -125,7 +132,7 @@ let contactReach; // { openConversation(key), writeTo(chat) } — of the «+» s
 // map to the new ones (feed.js).
 function setupViews(feed) {
   const update = () => viewSwitch?.update();
-  if (rootView() === 'tasks') viewStore.replace(TODAY_VIEW); // the tasks app opens on «Сегодня» (features.js)
+  if (rootView() === 'tasks') viewStore.replace(has('own') ? TODAY_VIEW : PROJECT_ROOT_VIEW); // the tasks app opens on its project (projectapp.js)
   feed.setMode(rootView());
   // A reload (an app update) keeps the entry's old state — a panel, a conversation, a view: none of them is open now.
   if (history.state?.view || history.state?.drawer || history.state?.conversation || history.state?.details || history.state?.task) history.replaceState(null, '');
@@ -298,6 +305,7 @@ function setupMessageActions(feed, composer, config, openNote) {
     onTasks: () => goView?.('tasks'),
     onReports: () => showReports(),
     onCalendar: (again) => openCalendar(again),
+    onProject: (id) => openProject(id), onMine: () => openMine(), onNotices: () => openNotices(),
     calendarShown: () => feed.mode() === 'tasks' && feed.listViewShown() === 'calendar',
     onTasksHome: async () => { await goView?.('tasks'); if (feed.listViewShown() === 'calendar') await feed.setListView({ view: 'list' }); },
     onNow: () => goView?.('now'),
@@ -555,7 +563,7 @@ async function main() {
   // Чат · Задачи · Заметки at the bottom of a phone (bottomnav.js; «План» gave way to the right panel, 2026-12-06).
   const nav = setupBottomNav({
     state: () => ({ mode: feed.mode(), drawerOpen: Boolean(drawer?.isOpen()) && !isWide(), drawerMode: drawer?.mode() ?? null,
-      card: Boolean(details?.isOpen()), calendar: feed.mode() === 'tasks' && feed.listViewShown() === 'calendar' }), // the panels are set up a moment later
+      card: Boolean(details?.isOpen()), calendar: has('own') && feed.mode() === 'tasks' && feed.listViewShown() === 'calendar', mine: !has('own') && isMineView(viewStore.get()) }), // the panels are set up a moment later
     waiting: () => feed.waitingCount?.() ?? 0,
     given: () => unanswered(feed.tasks()).length,
     go: (view) => goView?.(view),
@@ -566,6 +574,7 @@ async function main() {
     closeRight: () => details?.close(),
     rightOpen: () => Boolean(details?.isOpen()),
     openCalendar: (again) => openCalendar(again),
+    openProject: () => openProject(), openMine, openNotices, notices: () => feed.noticesUnseen?.() ?? 0,
     // A long press on «Задачи»: the column of boxes; a pick puts that list in front (boxmenu.js).
     boxMenu: (anchor) => openBoxMenu(anchor, { items: boxMenuItems(boxShortcuts(feed.tasks().filter(feed.taskMatches()), { now: new Date(), projects: feed.projects(), people: feed.people() }), viewStore.get().box),
       onPick: async (item) => { viewStore.replace(item.view); await goView?.('tasks'); } }),

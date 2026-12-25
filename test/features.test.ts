@@ -17,22 +17,24 @@ const TASKS = { title: 'Задачи', signin: 'link', features: [] };
 afterEach(() => setFeatures(undefined));
 
 test('without a word from the server everything is on, as before', () => {
-  for (const name of ['chat', 'email', 'google', 'ai', 'system', 'orders']) assert.ok(has(name));
+  for (const name of ['chat', 'email', 'google', 'ai', 'system', 'orders', 'own']) assert.ok(has(name));
   assert.deepEqual([rootView(), signsInByLink(), appTitle()], ['home', false, 'Stream']);
   assert.deepEqual(navItems().map((item: any) => item.id), ['home', 'tasks', 'calendar', 'notes']);
 });
 
-test('the tasks app opens on the tasks: the system back ends there, no section, button or request of a chat', () => {
+test('the tasks app is an app of projects: «Проект · Мои · Уведомления», no section, button or request of a chat or one\'s own', () => {
   setFeatures(TASKS);
   assert.deepEqual([rootView(), signsInByLink(), appTitle()], ['tasks', true, 'Задачи']);
   assert.equal(backTarget('notes', null), 'tasks');
   assert.equal(backTarget('tasks', null), null, 'the root: the system leaves the app');
-  assert.deepEqual(navItems().map((item: any) => item.id), ['tasks', 'calendar', 'notes']);
+  assert.deepEqual(navItems().map((item: any) => [item.id, item.title]), [['tasks', 'Проект'], ['mine', 'Мои'], ['notices', 'Уведомления']]);
   assert.equal(navActive({ mode: 'tasks' }), 'tasks');
-  assert.deepEqual(plusItems().map((item: any) => item.id), ['task', 'note', 'project']);
+  assert.equal(navActive({ mode: 'tasks', mine: true }), 'mine');
+  assert.equal(navActive({ mode: 'notices' }), 'notices');
+  assert.deepEqual(plusItems().map((item: any) => item.id), [], 'nothing of one\'s own to make');
   const root = { dataset: {} as Record<string, string> };
   markFeatures(root as never);
-  assert.deepEqual(root.dataset.without!.split(' ').sort(), ['ai', 'chat', 'email', 'google', 'orders', 'system', 'token']);
+  assert.deepEqual(root.dataset.without!.split(' ').sort(), ['ai', 'chat', 'email', 'google', 'orders', 'own', 'system', 'token']);
 });
 
 test('«Обновить сейчас» without Google does not ask for a calendar and does not complain', async () => {

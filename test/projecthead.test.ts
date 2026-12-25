@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 // @ts-expect-error Browser modules are deliberately buildless JavaScript.
-import { nearProjects, projectUpLine } from '../web/projecthead.js';
+import { nearProjects, projectUpLine, projectBarHead } from '../web/projecthead.js';
+// @ts-expect-error Browser modules are deliberately buildless JavaScript.
+import { GIVEN_PROJECT } from '../web/projectapp.js';
 // @ts-expect-error Browser modules are deliberately buildless JavaScript.
 import { filterShown, toggleFilter, setFilter, filterOf, filterCount } from '../web/boardfilter.js';
 
@@ -57,4 +59,14 @@ test('the board filter shows when pressed or when something is chosen; pressing 
   assert.equal(filterCount(filterOf('p1')), 0);
   setFilter('p2', { due: 'today' });
   assert.equal(filterShown('p2'), true);
+});
+
+test('«Поручено мне» of the project app: no settings, no subproject, no closing; the views and the line above say what it is', () => {
+  const head = projectBarHead({ project: GIVEN_PROJECT, projects: [GIVEN_PROJECT], tasks: [], listView: { id: 'project:given', views: ['list', 'board', 'calendar'], view: 'board' }, today: '2026-12-25',
+    actions: null, origin: null, onView: () => {}, onOpenProject: () => {}, settings: { open: false, toggle: () => {}, subproject: () => {} }, filter: { shown: false, count: 0, toggle: () => {} }, look: null });
+  const ids = head.actions.map((action: any) => action.id);
+  assert.ok(!ids.includes('project-settings'));
+  assert.ok(ids.includes('view-calendar'));
+  assert.equal(head.up, 'задачи без проекта');
+  assert.equal(head.title, 'Поручено мне');
 });

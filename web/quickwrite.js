@@ -6,21 +6,25 @@ import { makeTaskChange } from './shared.js';
 import { canHaveSteps } from './family.js';
 import { commentsShared, watchersOf } from './given.js';
 import { setIcon } from './icons.js';
+import { has } from './features.js';
 
 const STEP_CHARS = 200;
 const drafts = new Map(); // task id → words not sent
 
 // What the words may become, the first — by Enter. `seenBy` — who reads the task's comments besides me.
 export function writeActions(task, seenBy = []) {
+  const step = canHaveSteps(task) ? [{ id: 'step', icon: 'task', label: 'Добавить подзадачу' }] : [];
+  // The project app (projectapp.js, design 2026-12-25): a message to the task's people first, then the report, then a step.
+  if (!has('own')) return [{ id: 'note', icon: 'chat', label: seenBy.length ? `Сообщение — увидит ${seenBy.join(', ')}` : 'Сообщение' }, { id: 'work', icon: 'edit', label: 'В отчёт: что сделано' }, ...step];
   return [
-    ...(canHaveSteps(task) ? [{ id: 'step', icon: 'task', label: 'Добавить подзадачу' }] : []),
+    ...step,
     { id: 'work', icon: 'edit', label: 'Записать выполненную работу' },
     { id: 'note', icon: 'note', label: seenBy.length ? `Комментарий — увидит ${seenBy.join(', ')}` : 'Комментарий' },
   ];
 }
 
 // What an empty field of the task says.
-export const writeHint = (task) => (canHaveSteps(task) ? 'Подзадача, работа или заметка' : 'Работа или заметка');
+export const writeHint = (task) => (!has('own') ? 'Сообщение или что сделано' : canHaveSteps(task) ? 'Подзадача, работа или заметка' : 'Работа или заметка');
 
 // The icons of `writeActions`, each `onPick(id)`.
 export function writeButtons(task, onPick) {

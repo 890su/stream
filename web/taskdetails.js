@@ -249,7 +249,8 @@ export function taskDetails(original, ctx) {
     const others = [...groups.external, ...groups.internal].filter((party) => party !== 'me' && !doing.includes(party));
     const chips = fieldChips(task, { now, projectTitle: project?.title ?? null, sectionTitle: project?.sections?.find((item) => item.id === task.section)?.title ?? null,
       contextTitle: task.context ? contexts.find((item) => item.id === task.context)?.title ?? null : null, clientTitle: counterparty?.title ?? null, nameOf, others,
-      without: directory && !task.filed ? [] : ['client'] });
+      // The project app has no personal layer (projectapp.js): no day of one's own, estimate, priority, project, context or tags.
+      without: [...(directory && !task.filed ? [] : ['client']), ...(has('own') ? [] : ['start', 'repeat', 'estimate', 'priority', 'project', 'context', 'tags'])] });
     return chips;
   };
   const pageRest = () => {

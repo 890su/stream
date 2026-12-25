@@ -22,6 +22,7 @@ import { foldAllReviews } from './reviews.js';
 import { conversationKeys } from './conversations.js';
 import { isNote } from './notes.js';
 import { rememberUsers } from './parties.js';
+import { GIVEN_PROJECT, isProjectApp, projectAppTasks } from './projectapp.js';
 
 // The model of `events` (the cached journal, an array) and `queued` (outbox entries, their events shown as pending).
 // `shared` — the tasks others gave me (sharedstore.js): their comments come as events, their state as the ground my own plans lie on.
@@ -46,7 +47,7 @@ export function buildModel(events, queued, limits = {}, shared = null) {
   // The AI triage switched off on «Система» (owner, 2026-12-01): what it made and I have not confirmed is not shown.
   const aiOff = limits.ai_triage === false;
   if (aiOff) tasks = tasks.filter((task) => !task.unconfirmed);
-  const projects = foldProjects(all);
+  let projects = foldProjects(all);
   const people = foldPeople(all);
   for (const { id, contact } of shared?.people ?? []) {
     const person = contact && people.find((item) => item.id === contact || item.sources?.some((source) => source.id === contact));
@@ -69,6 +70,8 @@ export function buildModel(events, queued, limits = {}, shared = null) {
   markKinds(tasks, kinds, projects); // the stage each task is on
   const goals = foldGoals(all);
   markGoals(tasks, goals, projects);
+  // The tasks app has no personal layer (projectapp.js): the given tasks in «Поручено мне», nothing of one's own.
+  if (isProjectApp(limits)) { tasks = projectAppTasks(tasks); projects = [GIVEN_PROJECT]; }
   const byMessage = tasksByMessage(tasks);
   const tasksById = new Map(tasks.map((task) => [task.id, task]));
   const questions = aiOff ? new Map() : questionsByMessage(all);
@@ -79,7 +82,7 @@ export function buildModel(events, queued, limits = {}, shared = null) {
   }
   const live = projected.filter((view) => !view.deleted);
   return {
-    pending, projected, aiOff, tasks, tasksById, projects, people, counterparties, contexts, workTypes, kinds, goals,
+    pending, projected, aiOff, projectApp: isProjectApp(limits), tasks, tasksById, projects, people, counterparties, contexts, workTypes, kinds, goals,
     reviews: foldReviews(all), parts: foldAllReviews(all), filters: foldFilters(all), listViews: foldViews(all), proposals,
     asked: aiOff ? new Map() : aiQuestionsByMessage(all), // the AI's questions (v21 `ask`) hold their conversations in the queue
     rechecks: recheckProposals(all),

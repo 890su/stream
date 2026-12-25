@@ -20,8 +20,9 @@ const dayOrder = (tasks) => [...tasks].map((task, index) => ({ task, index }))
 
 // The feed, pure (tested in node): [{ kind: 'month', title } | { kind: 'day', day, title, tasks, events, free }].
 // `events` — Map(day → [{ event, time }]) of boxevents.js for «Запланировано».
-export function agendaDays(tasks, events = new Map(), { now = new Date(), weeks = AGENDA_WEEKS } = {}) {
-  const first = addDays(localDay(now), 2);
+// `from` — days after today the feed begins: «Запланировано» from the day after tomorrow, a project's calendar (projectapp.js) from today.
+export function agendaDays(tasks, events = new Map(), { now = new Date(), weeks = AGENDA_WEEKS, from = 2 } = {}) {
+  const first = addDays(localDay(now), from);
   const whole = addDays(first, weeks * 7 - 1);
   const byDay = new Map();
   for (const task of tasks) {

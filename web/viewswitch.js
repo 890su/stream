@@ -5,9 +5,9 @@
 // (owner, 2026-12-03: no heading repeats the mode's name). backTarget, toHome and viewHead are pure.
 import { CONV_FILTERS, convFilter } from './convfilter.js';
 import { icon } from './icons.js';
-import { rootView } from './features.js';
+import { rootView, has } from './features.js';
 
-const TITLES = { now: 'Сейчас', notes: 'Заметки', feed: 'Лента' };
+const TITLES = { now: 'Сейчас', notes: 'Заметки', feed: 'Лента', notices: 'Уведомления' };
 const SECTIONS = { conversations: 'Чат', tasks: 'Задачи', notes: 'Заметки', plan: 'План' };
 
 // A menu dismissed above a task must leave its underlying conversation open.
@@ -29,6 +29,7 @@ export const toHome = (state) => (state?.view || state?.conversation ? 'back' : 
 // group of «Чат»; `list` — the head of the open list of Задачи (taskview.js). A conversation has a head of its own
 // (cardhead.js), so the top bar says nothing there.
 export function viewHead(mode, { section = null, group = null, list = null } = {}) {
+  if (section === 'tasks' && !has('own')) return { title: 'Проекты' }; // the project app's panel (apppanel.js)
   if (SECTIONS[section]) return { title: SECTIONS[section] };
   if (mode === 'home') return { title: CONV_FILTERS.find((item) => item.id === (group ?? 'all'))?.title ?? 'Все' };
   if (mode === 'tasks') return list ?? { title: 'Задачи' };

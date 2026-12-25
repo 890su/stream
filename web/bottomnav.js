@@ -6,16 +6,23 @@ import { has } from './features.js';
 export const NAV = [
   { id: 'home', title: 'Чат', feature: 'chat', icon: '<path d="M20 14a3 3 0 0 1-3 3h-6l-5 3v-3a3 3 0 0 1-2-3V7a3 3 0 0 1 3-3h10a3 3 0 0 1 3 3z"/><path d="M8 9h8m-8 4h5"/>' },
   { id: 'tasks', title: 'Задачи', icon: '<rect x="4.5" y="4.5" width="15" height="15" rx="2.5"/><path d="m8.5 12 2.5 2.5 4.5-5"/>' },
-  { id: 'calendar', title: 'Календарь', icon: '<rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 9.5h17M8 3v4M16 3v4"/><path d="M8 13.5h2m4 0h2m-8 3h2"/>' },
-  { id: 'notes', title: 'Заметки', icon: '<rect x="5" y="3" width="15" height="18" rx="2"/><path d="M9 3v18M3 7h4m-4 5h4m-4 5h4m5-9h5m-5 4h5"/>' },
+  { id: 'calendar', title: 'Календарь', feature: 'own', icon: '<rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 9.5h17M8 3v4M16 3v4"/><path d="M8 13.5h2m4 0h2m-8 3h2"/>' },
+  { id: 'notes', title: 'Заметки', feature: 'own', icon: '<rect x="5" y="3" width="15" height="18" rx="2"/><path d="M9 3v18M3 7h4m-4 5h4m-4 5h4m5-9h5m-5 4h5"/>' },
+  // The app of shared projects (projectapp.js, design 2026-12-25): «Проект · Мои · Уведомления», only without the personal layer.
+  { id: 'mine', title: 'Мои', app: true, icon: '<circle cx="12" cy="8" r="3.6"/><path d="M5 20a7 7 0 0 1 14 0"/>' },
+  { id: 'notices', title: 'Уведомления', app: true, icon: '<path d="M6 16v-5a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 20a2 2 0 0 0 4 0"/>' },
 ];
+const PROJECT = { title: 'Проект', icon: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>' };
 
-// The sections this copy of the app has (features.js).
-export const navItems = () => NAV.filter((item) => !item.feature || has(item.feature));
+// The sections this copy of the app has (features.js); without one's own tasks «Задачи» is the open project.
+export const navItems = () => NAV.filter((item) => (!item.feature || has(item.feature)) && (!item.app || !has('own')))
+  .map((item) => (item.id === 'tasks' && !has('own') ? { ...item, ...PROJECT } : item));
 
 // Which section is in front: a panel opened over the centre wins, then the centre's view.
-// `calendar` — the tasks show the calendar (calwire.js).
-export function navActive({ mode, drawerOpen = false, drawerMode = null, calendar = false }) {
+// `calendar` — the tasks show the calendar (calwire.js); `mine` — the person's «Мои» of the project app.
+export function navActive({ mode, drawerOpen = false, drawerMode = null, calendar = false, mine = false }) {
+  if (mode === 'notices') return 'notices';
+  if (mine && mode === 'tasks' && !drawerOpen) return 'mine';
   if (drawerOpen) return { conversations: 'home', tasks: 'tasks', notes: 'notes' }[drawerMode] ?? 'home';
   if (mode === 'notes') return 'notes';
   if (mode === 'tasks' && calendar) return 'calendar';
@@ -25,7 +32,8 @@ export function navActive({ mode, drawerOpen = false, drawerMode = null, calenda
 
 // deps: { state() → { mode, drawerOpen, drawerMode, card }, waiting() → the queue's count, go(view), openDrawer(mode),
 //   given() → tasks given to me and not answered, closeDrawer(), pressDrawer(mode, current), rightOpen(), closeRight() — the right panel slid out over the centre,
-//   boxMenu(anchor) — the long press on «Задачи», openCalendar(again) — «Календарь» (again: it is in front already) }
+//   boxMenu(anchor) — the long press on «Задачи», openCalendar(again) — «Календарь» (again: it is in front already),
+//   openProject(), openMine(), openNotices(), notices() → the count not seen yet — the project app's sections }
 export function setupBottomNav(deps) {
   const nav = document.querySelector('#bottom-nav');
   const buttons = new Map();
@@ -54,7 +62,7 @@ export function setupBottomNav(deps) {
     button.setAttribute('aria-label', item.title);
     button.innerHTML = `<span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true">${item.icon}</svg><span class="nav-badge" hidden></span></span>`;
     button.onclick = () => { if (held) { held = false; return; } pick(item.id); };
-    if (item.id === 'tasks' && deps.boxMenu) holdTab(button);
+    if (item.id === 'tasks' && deps.boxMenu && has('own')) holdTab(button);
     nav.append(button);
     buttons.set(item.id, button);
   }
@@ -71,7 +79,11 @@ export function setupBottomNav(deps) {
     const state = deps.state();
     const active = navActive(state);
     if (deps.rightOpen?.()) { deps.closeRight(); await settled(); } // the right panel gives the screen back first
-    if (id === 'calendar') {
+    if (!has('own') && ['tasks', 'mine', 'notices'].includes(id)) {
+      // The project app's sections replace the centre; the panel, if open, gives the screen back first.
+      if (state.drawerOpen) { deps.closeDrawer?.(); await settled(); }
+      await { tasks: deps.openProject, mine: deps.openMine, notices: deps.openNotices }[id]?.();
+    } else if (id === 'calendar') {
       if (state.drawerOpen) { deps.closeDrawer?.(); await settled(); }
       await deps.openCalendar?.(active === 'calendar');
     } else {
@@ -92,7 +104,7 @@ export function setupBottomNav(deps) {
       button.classList.toggle('on', on);
       if (on) button.setAttribute('aria-current', 'page'); else button.removeAttribute('aria-current');
     }
-    const counts = { home: deps.waiting(), tasks: deps.given?.() ?? 0 };
+    const counts = { home: deps.waiting(), tasks: deps.given?.() ?? 0, notices: deps.notices?.() ?? 0 };
     for (const [id, count] of Object.entries(counts)) {
       const badge = buttons.get(id)?.querySelector('.nav-badge');
       if (!badge) continue;

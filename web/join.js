@@ -6,7 +6,8 @@ import { appTitle } from './features.js';
 
 export const codeFromHash = (hash) => /^#join=([\w-]{20,100})$/.exec(hash ?? '')?.[1] ?? null;
 export const showCode = (code) => `${code.slice(0, 4)}-${code.slice(4)}`;
-export const PRIVACY = 'Ваши задачи и заметки хранятся на сервере того, кто вас пригласил. В своём приложении он их не видит. Как администратор сервера он технически имеет доступ к хранилищу.';
+// The app of shared projects (design 2026-12-25): what was written before as one's own stays on the server and in the download.
+export const PRIVACY = 'Задачи и переписка общих проектов хранятся на сервере того, кто вас пригласил. Как администратор сервера он технически имеет доступ к хранилищу. Ваши прежние личные задачи и заметки, если они были, остались там же: в приложении их нет, их можно скачать.';
 
 // How the app gets on the home screen: 'done' — it is there; 'prompt' — the browser can ask; 'ios' — by hand, and its entrance is its
 // own; 'menu' — the browser's menu.
@@ -108,7 +109,7 @@ export async function ensureEntered() {
     };
     if (code) {
       const press = button('primary', 'Войти', () => enter(code, press));
-      draw(title(appTitle()), element('p', '', 'Вас пригласили. Здесь можно вести свои задачи и заметки.'), element('p', 'hint', PRIVACY), error, press);
+      draw(title(appTitle()), element('p', '', 'Вас пригласили в общие проекты. Здесь — задачи, которые вам поручили, и переписка по ним.'), element('p', 'hint', PRIVACY), error, press);
     } else byCode();
     dialog.showModal();
   });

@@ -127,6 +127,7 @@ export function setupComposer(config, { prepare = (entry) => entry, commentTo = 
     writeHost.hidden = !task;
     document.body.classList.toggle('writes-task', Boolean(writing())); // no «Отправить» beside them when they are all there is (composer.css)
     document.body.classList.toggle('task-input', Boolean(inTask()) || intent() === 'task'); // «+» holds the files and the AI
+    document.body.classList.toggle('outside-task', !inTask() && !cardTask()); // the project app has no input there (panels.css)
   }
   // `id` — step, work or note (quickwrite.js); a note goes the way of every record: its formatting and tags stay.
   async function writeInto(id) {

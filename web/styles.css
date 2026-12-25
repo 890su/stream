@@ -210,4 +210,5 @@ dialog input { width: 100%; border: 0; border-bottom: 2px solid var(--accent); b
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
 @media (min-width: 720px) and (max-width: 1099px) { #messages, .composer-area > * { padding-left: max(8px, calc(50% - 360px)); padding-right: max(8px, calc(50% - 360px)); } }
 /* A feature this copy of the app does not have (features.js): never shown, whatever its module does with `hidden`. */
+[data-without~="own"] [data-feature="own"], :root:not([data-without~="own"]) [data-only="project-app"],
 [data-without~="chat"] [data-feature="chat"], [data-without~="ai"] [data-feature="ai"], [data-without~="token"] [data-feature="token"], [data-without~="link"] [data-feature="link"] { display: none !important; }

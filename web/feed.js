@@ -40,10 +40,13 @@ import { morningDue, weekDue } from './reviews.js';
 import { rowOnScreen, putBack } from './scrollpin.js';
 import { grow, shrink, reduced, play } from './motion.js';
 import { syncProjectSettings } from './projectsettings.js';
+import { noticeItems, noticeNodes, unseenCount, NOTICES_VIEW } from './notices.js';
+import { userOf } from './given.js';
+import { isProjectApp, isMineView } from './projectapp.js';
 
 const NEAR_BOTTOM = 120;
 const NEAR_TOP = 160;
-const MODES = ['home', 'now', 'conversations', 'tasks', 'notes', 'feed']; // home — the queue (queuehome.js), now — the dashboard
+const MODES = ['home', 'now', 'conversations', 'tasks', 'notes', 'feed', 'notices']; // home — the queue (queuehome.js), now — the dashboard; notices — the project app's (notices.js)
 const OLD_MODES = { cases: 'conversations', messages: 'feed' }; // views saved by earlier versions
 const DEFAULT_CONVERSATIONS = { queue: { since: '2026-11-13T00:00:00Z', snooze: { minutes: [15, 60, 180], noon: { hour: 12, until_hour: 11 }, evening: { hour: 18, until_hour: 17 },
   tomorrow_day: { hour: 13, from_hour: 17 }, morning: { hour: 9 } } } };
@@ -88,6 +91,9 @@ export function setupFeed({ notify, onQueue, limits, recipients = () => [], onRe
   const openSections = new Set(); // Задачи: folded sections («Дальше») the owner unfolded
   let showDone = false; // Лента: messages of finished tasks shown (drawer.js)
   let mode = 'home';
+  // «Уведомления» of the project app (notices.js): the items, how many are new, and the mark as it was when the section opened (what stands out).
+  let noticeList = []; let noticesUnseen = 0; let noticesSeenAtOpen = null;
+  const noticesSeen = () => listViewsAll.get(NOTICES_VIEW)?.seen ?? null;
   const taskFilters = limits.filters?.length ? limits.filters : [{ id: 'all', title: 'Все', all: [] }]; // saved filters (registry/filters.json)
   let taskFilterId = (() => { try { return localStorage.getItem('stream.taskFilter.v3'); } catch { return null; } })();
   const taskFilter = () => taskFilters.find((item) => item.id === taskFilterId) ?? taskFilters[0]; // the first one is the default
@@ -100,7 +106,7 @@ export function setupFeed({ notify, onQueue, limits, recipients = () => [], onRe
   const doerName = (party) => personOf(party, peopleList)?.name ?? partyConversation(party, convList)?.title ?? null;
   const shownList = () => {
     const id = listIdOf(viewStore.get());
-    return listView(id ? listViewsAll : sessionViews, id ?? 'session', { groups: Object.keys(GROUPINGS), orders: Object.keys(SORTS) });
+    return listView(id ? listViewsAll : sessionViews, id ?? 'session', { groups: Object.keys(GROUPINGS), orders: Object.keys(SORTS), projectApp: isProjectApp(limits) });
   };
   const setListView = async (fields) => {
     const id = listIdOf(viewStore.get());
@@ -116,7 +122,7 @@ export function setupFeed({ notify, onQueue, limits, recipients = () => [], onRe
   const clearTaskTags = () => { taskTags.clear(); return render({ top: true, quiet: true }); };
   // Lists and the dashboard read from the top (the most important on top); a conversation and the Лента read from the
   // bottom, like a chat.
-  const readsDown = () => ['tasks', 'notes', 'home', 'now'].includes(mode) || (mode === 'conversations' && !conversationKey);
+  const readsDown = () => ['tasks', 'notes', 'home', 'now', 'notices'].includes(mode) || (mode === 'conversations' && !conversationKey);
   const atQueue = () => mode === 'home' || (mode === 'conversations' && !conversationKey);
   let queuePin = null; // the queue's row on screen when a conversation or another view took the screen
   // The queue settings (registry/conversations.json); a cached registry of an older version has none.
@@ -154,6 +160,11 @@ export function setupFeed({ notify, onQueue, limits, recipients = () => [], onRe
     proposalList = model.proposals; asked = model.asked; rechecks = model.rechecks; views = model.views; viewList = projected; convKeys = model.convKeys;
     const proposals = model.proposals;
     const now = new Date();
+    if (model.projectApp) {
+      noticeList = noticeItems(taskList, projected.filter((view) => view.event.payload?.data?.comment).map((view) => view.event),
+        { nameOf: (author) => (author.startsWith('contact:user:') ? userOf(author.slice('contact:user:'.length)) : 'Система') });
+      noticesUnseen = unseenCount(noticeList, noticesSeen());
+    }
     const live = projected.filter((view) => !view.deleted);
     const inArchivedTopic = (view) => allChains.get(view.id)?.archived;
     const kept = live.filter((view) => showArchive || (!view.archived && !inArchivedTopic(view)));
@@ -245,6 +256,11 @@ export function setupFeed({ notify, onQueue, limits, recipients = () => [], onRe
       // The dashboard: in work on top, paused and next under it (dashboard.js).
       const viewsOf = (task) => task.messages.map((id) => views.get(id)).filter(Boolean);
       children.push(...dashboardNodes({ tasks: taskList, projects: projectList, viewsOf, now, quick, config: limits.pulse ?? PULSE_DEFAULTS, onOpen: onOpenTask, nameOf: doerName }));
+    } else if (mode === 'notices') {
+      // What others did in my tasks, the newest first; opening the section marks them seen (notices.js).
+      children.push(...noticeNodes(noticeList, { seen: noticesSeenAtOpen, now, onOpen: onOpenTask }));
+      const newest = noticeList[0]?.ts;
+      if (newest && newest > (noticesSeen() ?? '') && onViewChange) void onViewChange(NOTICES_VIEW, { seen: newest });
     } else if (mode === 'notes') {
       // Every note with what it is linked to and its reminder (notesview.js, CONCEPT.md §2.13).
       children.push(...notesList.nodes({ views: projected, now, node,
@@ -257,11 +273,12 @@ export function setupFeed({ notify, onQueue, limits, recipients = () => [], onRe
       const screen = calendarScreen();
       const shown = shownList();
       // The board and the matrix take the right column too until a task opens there (wide.css).
-      document.body.classList.toggle('wide-board', ['board', 'matrix'].includes(shown.view) && (shown.view !== 'board' || Boolean(currentProject())));
+      // In the project app the plan of one's own days has no place: the project takes the right column too (projectapp.js).
+      document.body.classList.toggle('wide-board', (['board', 'matrix'].includes(shown.view) && (shown.view !== 'board' || Boolean(currentProject()))) || isProjectApp(limits));
       const calendarNode = shown.view === 'calendar' ? screen?.nodeFor(viewStore.get(), taskList) ?? null : null;
       // Its head is read live (listHead): a swipe moves the calendar without redrawing the feed.
       if (calendarNode) { children.push(calendarNode); taskHead = { live: () => screen.head() }; }
-      else children.push(...taskViewNodes({ listView: shown, boxRow: isWide() ? null : boxRow(boxShortcuts(taskList.filter(taskMatches()), { now, projects: projectList, people: peopleList }), viewStore.get().box,
+      else children.push(...taskViewNodes({ listView: shown, title: isProjectApp(limits) && isMineView(viewStore.get()) ? 'Мои задачи' : null, boxRow: isWide() || isProjectApp(limits) ? null : boxRow(boxShortcuts(taskList.filter(taskMatches()), { now, projects: projectList, people: peopleList }), viewStore.get().box,
           { onPick: (box) => { viewStore.replace(box.view); void render({ top: true }); }, onProjects: onMoreLists, onReports }), onView: (view, columns) => setListView(columns ? { view, columns } : { view }), onBoardView: (fields) => setListView(fields), current: () => taskList.find((task) => task.status === 'doing' && task.roles?.executors?.includes('me')) ?? null,
         onClosed: (task) => onClosed?.(task), redraw: () => render({ quiet: true }), onAddTask, calendarAction: shown.views.includes('calendar') ? screen?.listAction(viewStore.get().box) ?? null : null, onHead: (head) => { taskHead = head; }, tasks: taskList, viewsOf, now, filters: taskFilters, filter: taskFilter(), matches: taskMatches(), grouping: shown.group ?? 'due', onGroup: setGrouping, sort: shown.order ?? 'manual', onSort: setSort, userFilters: filtersAll, filterActions, taskTags, onTaskTag: toggleTaskTag, onClearTaskTags: clearTaskTags,
         onPick: (id) => setTaskFilter(id), onBox: (box) => { viewStore.replace({ when: 'all', whose: 'all', where: {}, box }); void render({ top: true }); }, onInbox: () => { viewStore.replace({ when: 'all', whose: 'all', where: {}, box: 'inbox' }); void render({ top: true }); }, onMore: onMoreLists, onOpen: onOpenTask, quick, showDone, notify,
@@ -379,6 +396,7 @@ export function setupFeed({ notify, onQueue, limits, recipients = () => [], onRe
     const wanted = OLD_MODES[next] ?? next;
     if (atQueue()) queuePin = pinRow(); // the queue stays where it was read, and comes back there
     mode = MODES.includes(wanted) ? wanted : 'home';
+    if (mode === 'notices') noticesSeenAtOpen = noticesSeen();
     stick = !readsDown();
     const pin = atQueue() ? queuePin : null;
     if (!draw) return Promise.resolve();
@@ -415,7 +433,7 @@ export function setupFeed({ notify, onQueue, limits, recipients = () => [], onRe
     ];
   }
 
-  return { setListView, listViewShown: () => shownList().view, review: (day) => reviewsAll.get(day) ?? null, partReview: (part, day) => partsAll.get(`${part}|${day}`) ?? null, listHead: () => (mode === 'tasks' ? (taskHead?.live ? taskHead.live() : taskHead) : mode === 'notes' ? notesList.head() : null), noteFilter: notesList.show, noteSelection: notesList.selection, keyOf: (id) => convKeys.get(id), pulseCount: pulseTotal, refresh, loadOlder, hasOlder, render: draw, receive, jump, setShowArchive, setTagFilter, tagFilter: () => [...tagFilter], setMode, mode: () => mode, taskViews, setTaskFilter, taskFilter, taskFilters: () => taskFilters, taskMatches,
+  return { noticesUnseen: () => noticesUnseen, setListView, listViewShown: () => shownList().view, review: (day) => reviewsAll.get(day) ?? null, partReview: (part, day) => partsAll.get(`${part}|${day}`) ?? null, listHead: () => (mode === 'tasks' ? (taskHead?.live ? taskHead.live() : taskHead) : mode === 'notes' ? notesList.head() : null), noteFilter: notesList.show, noteSelection: notesList.selection, keyOf: (id) => convKeys.get(id), pulseCount: pulseTotal, refresh, loadOlder, hasOlder, render: draw, receive, jump, setShowArchive, setTagFilter, tagFilter: () => [...tagFilter], setMode, mode: () => mode, taskViews, setTaskFilter, taskFilter, taskFilters: () => taskFilters, taskMatches,
     task: (id) => taskList.find((task) => task.id === id),
     needsRefresh, openConversation, noteMode: () => noteMode, setNoteMode, chatList: () => convCache.threads?.list ?? [], chatByKey: (key) => convCache.threads?.byKey.get(key) ?? null, conversation: () => current, queueConfig, conversationKey: () => conversationKey, conversations: () => convList,
     questions: () => asked, proposals: () => proposalList, rechecks: (taskId) => rechecks.get(taskId) ?? [], waitingCount: () => waitingCount(convCache.threads?.list ?? []) + (dueReminders(viewList) ? 1 : 0),

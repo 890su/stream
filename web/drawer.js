@@ -13,6 +13,9 @@ export { panelMode, modePress, sectionMode } from './panelnav.js';
 import { favourites, searchConversations } from './favourites.js';
 import { convGroupNodes } from './convgroups.js';
 import { convFilter } from './convfilter.js';
+import { has } from './features.js';
+import { PROJECT_ROOT_VIEW, isMineView } from './projectapp.js';
+import { appPanelNodes } from './apppanel.js';
 
 const MODES = ['conversations', 'tasks', 'notes'];
 const TITLES = { conversations: 'Чат', notes: 'Заметки', tasks: 'Задачи' };
@@ -30,7 +33,7 @@ function element(tag, className, text) {
 // `onContact(key)` — open a conversation; `onPerson(id)` — a person's card on the right; `onTasks()` — show the list
 // of the chosen filter; `onTasksHome()` — the section's default list; `onCalendar(again)` — «Календарь» of the wide panel's
 // buttons, `calendarShown()` — it is in front; `onNow()` — the dashboard; `onGroups()` — show the chosen group of conversations (the queue).
-export function setupDrawer({ feed, onContact, onTask = () => {}, onPerson = () => {}, onTasks = () => {}, onTasksHome = null, onCalendar = null, calendarShown = () => false, onNow = () => {}, onReports = null, onNotes = () => {}, onGroups = () => {},
+export function setupDrawer({ feed, onProject = () => {}, onMine = () => {}, onNotices = () => {}, onContact, onTask = () => {}, onPerson = () => {}, onTasks = () => {}, onTasksHome = null, onCalendar = null, calendarShown = () => false, onNow = () => {}, onReports = null, onNotes = () => {}, onGroups = () => {},
   pinned = () => [], noteGroups = [], notePageSize, onFilterChange, onCreateProject = () => {}, onCreateGoal = () => {}, filterTools = null, section = () => null, onDuplicates, onRemind = null }) {
   const drawer = document.querySelector('#drawer');
   const backdrop = document.querySelector('#drawer-backdrop');
@@ -102,7 +105,7 @@ export function setupDrawer({ feed, onContact, onTask = () => {}, onPerson = () 
   }
   const openDefault = {
     conversations: () => { showGroup('all'); onGroups(); },
-    tasks: () => { viewStore.replace(TODAY_VIEW); (onTasksHome ?? onTasks)(); }, // «Сегодня» as a list: the calendar has its own button
+    tasks: () => { viewStore.replace(has('own') ? TODAY_VIEW : PROJECT_ROOT_VIEW); (onTasksHome ?? onTasks)(); }, // «Сегодня» as a list: the calendar has its own button
     notes: () => { feed.noteFilter('all'); onNotes(); },
   };
   // `current` — the section in front; the bottom bar passes the one it saw before closing «План».
@@ -116,6 +119,17 @@ export function setupDrawer({ feed, onContact, onTask = () => {}, onPerson = () 
   }
   for (const button of drawer.querySelectorAll('.panel-modes [data-panel]')) {
     button.onclick = () => press(button.dataset.panel);
+  }
+  // The project app (projectapp.js): «Задачи» is «Проект», and «Мои», «Уведомления» stand beside it.
+  if (!has('own')) {
+    const tasksButton = drawer.querySelector('.panel-modes [data-panel="tasks"]');
+    tasksButton?.setAttribute('aria-label', 'Проект'); tasksButton?.setAttribute('title', 'Проект');
+    const svg = tasksButton?.querySelector('svg');
+    if (svg) svg.innerHTML = '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>'; // a folder, as in the bottom bar
+    if (tasksButton) tasksButton.onclick = () => leaveFor(() => onProject(null));
+  }
+  for (const button of drawer.querySelectorAll('.panel-modes [data-app-section]')) {
+    button.onclick = () => leaveFor(() => (button.dataset.appSection === 'mine' ? onMine() : onNotices()));
   }
   // «Календарь» beside the sections (owner, 2026-12-19): the panel shows the tasks' lists, the centre the calendar.
   const calendarButton = drawer.querySelector('.panel-modes [data-calendar]');
@@ -198,6 +212,13 @@ export function setupDrawer({ feed, onContact, onTask = () => {}, onPerson = () 
 
   const chipRow = (chips) => { const row = element('div', 'chips'); row.append(...chips); return row; };
   function renderTaskFilters() {
+    if (!has('own')) { // the project app (apppanel.js): the projects, «Мои», «Уведомления»
+      const view = viewStore.get();
+      modeBox.replaceChildren(...appPanelNodes({ projects: feed.projects(), tasks: feed.tasks(), unseen: feed.noticesUnseen?.() ?? 0,
+        current: feed.mode() === 'notices' ? { notices: true } : feed.mode() === 'tasks' ? (isMineView(view) ? { mine: true } : { project: view.where?.project }) : {},
+        onProject: (id) => leaveFor(() => onProject(id)), onMine: () => leaveFor(() => onMine()), onNotices: () => leaveFor(() => onNotices()) }));
+      return;
+    }
     modeBox.replaceChildren(viewPanel({
       store: viewStore, tasks: feed.tasks().filter(feed.taskMatches()), projects: feed.projects(), counterparties: feed.counterparties(), people: feed.people(), contexts: feed.contexts(), goals: feed.goals(), filters: filterTools?.list() ?? [],
       onNewFilter: () => filterTools?.edit(null), onEditFilter: (filter) => filterTools?.edit(filter), onSaveFilter: (title, view) => filterTools?.saveView(title, view), onMigrateFilters: () => filterTools?.migrate(),
@@ -239,6 +260,15 @@ export function setupDrawer({ feed, onContact, onTask = () => {}, onPerson = () 
     const calendarOn = calendarShown();
     for (const button of drawer.querySelectorAll('.panel-modes [data-panel]')) button.setAttribute('aria-pressed', String(button.dataset.panel === mode && !(calendarOn && mode === 'tasks')));
     drawer.querySelector('.panel-modes [data-calendar]')?.setAttribute('aria-pressed', String(calendarOn));
+    if (!has('own')) {
+      const mine = feed.mode() === 'tasks' && isMineView(viewStore.get());
+      const on = { tasks: feed.mode() === 'tasks' && !mine, mine, notices: feed.mode() === 'notices' };
+      drawer.querySelector('.panel-modes [data-panel="tasks"]')?.setAttribute('aria-pressed', String(on.tasks));
+      for (const button of drawer.querySelectorAll('.panel-modes [data-app-section]')) button.setAttribute('aria-pressed', String(on[button.dataset.appSection]));
+      const badge = drawer.querySelector('.panel-modes [data-app-section="notices"] .nav-badge');
+      const unseen = feed.noticesUnseen?.() ?? 0;
+      if (badge) { badge.hidden = !unseen; badge.textContent = unseen > 99 ? '99+' : String(unseen || ''); }
+    }
     const inFeed = feed.mode() === 'feed';
     drawer.setAttribute('aria-label', mode === 'tasks' && inFeed ? 'Фильтры ленты' : TITLES[mode]);
     if (drawer.hidden) return; // drawn when it opens
@@ -261,7 +291,7 @@ export function setupDrawer({ feed, onContact, onTask = () => {}, onPerson = () 
         onSearch: (query) => { feed.noteFilter({ query }); if (feed.mode() === 'notes') feed.render({ quiet: true }); } }));
     } else {
       if (inFeed) renderSources(); else renderTaskFilters();
-      renderTags();
+      if (has('own')) renderTags(); else tagSection.hidden = true;
     }
   }
 

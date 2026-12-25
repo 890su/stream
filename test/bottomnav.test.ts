@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import { navActive, NAV, setupBottomNav } from '../web/bottomnav.js';
 
 test('four sections with «Календарь» after «Задачи»; a panel over the centre wins, then the view', () => {
-  assert.deepEqual(NAV.map((item: any) => item.title), ['Чат', 'Задачи', 'Календарь', 'Заметки']);
+  assert.deepEqual(NAV.filter((item: any) => !item.app).map((item: any) => item.title), ['Чат', 'Задачи', 'Календарь', 'Заметки']);
   assert.equal(navActive({ mode: 'tasks', calendar: true }), 'calendar');
   assert.equal(navActive({ mode: 'tasks', calendar: true, drawerOpen: true, drawerMode: 'tasks' }), 'tasks');
   assert.equal(navActive({ mode: 'home' }), 'home');

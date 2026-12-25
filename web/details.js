@@ -449,6 +449,12 @@ export function setupDetails({ writer = () => null, feed, composer, notify, done
   function clearHeadTools() { for (const node of closeButton.parentElement.querySelectorAll(':scope > .head-tool')) node.remove(); }
   // The box of a task in a head: where it is, a tap moves it (boxstep.js).
   function boxHead(id) {
+    if (!has('own')) { // the project app: the task's project, nothing to move it into (projectapp.js)
+      const title = document.createElement('span');
+      title.className = 'box-head task-head-project';
+      title.textContent = feed.projects().find((item) => item.id === feed.task(id)?.project)?.title ?? '';
+      return title;
+    }
     const nameOf = (party) => namer(directory(), feed.conversations(), feed.taskViews(id))(party);
     return boxButton(() => feed.task(id) ?? { id }, { act: (task, change, message) => (quick ? quick.act(task, change, message) : void save(task.id, { op: 'update', ...change })),
       projects: () => feed.projects(), goals: () => feed.goals?.() ?? [], nameOf,

@@ -6,6 +6,7 @@ import { isOpen } from './taskfold.js';
 import { answerChange, commentsShared, giving, setCommentsShared, takeBackChange, takeBackOne, userOf, watchersOf } from './given.js';
 import { openDeclineSheet } from './givesheet.js';
 import { sharedData } from './sharedstore.js';
+import { has } from './features.js';
 
 const element = (tag, className, text) => Object.assign(document.createElement(tag), { className: className ?? '', ...(text !== undefined ? { textContent: text } : {}) });
 const button = (className, text, onClick) => { const node = element('button', className, text); node.type = 'button'; node.onclick = onClick; return node; };
@@ -70,6 +71,8 @@ export function sharedBlock(task, { save, notify, give: offer = true }) {
 export function commentAudience(task, redraw) {
   const watchers = watchersOf(task);
   if (!watchers.length) return null;
+  // The project app keeps nothing of one's own (projectapp.js): what is written in a task is said to its people.
+  if (!has('own')) { const line = element('p', 'details-meta comment-audience', `Видно: ${watchers.join(', ')}`); return line; }
   const row = element('div', 'chips comment-audience');
   row.setAttribute('role', 'group');
   row.setAttribute('aria-label', 'Кто увидит комментарий');

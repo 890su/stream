@@ -44,12 +44,15 @@ export function projectUpLine(project, parent, today) {
 //   look: { open, toggle() } | null — the board's «Колонки и карточки» }
 export function projectBarHead(ctx) {
   const { project, listView } = ctx;
-  const near = nearProjects(project, ctx.projects, ctx.tasks);
+  // «Поручено мне» of the project app (projectapp.js) is nobody's project: no place among projects, no settings, no subprojects.
+  const virtual = Boolean(project.virtual);
+  const near = virtual ? { parent: null, beside: ctx.projects.map((item) => ({ id: item.id, title: item.title, open: ctx.tasks.filter((task) => task.project === item.id && isOpen(task)).length })), inside: [] }
+    : nearProjects(project, ctx.projects, ctx.tasks);
   const menu = (anchor) => popMenu(anchor, [
     ...(near.parent ? [{ icon: 'up', label: near.parent.title, hint: `выше · ${near.parent.open}`, run: () => ctx.onOpenProject(near.parent.id) }] : []),
     ...near.beside.map((item) => ({ icon: item.id === project.id ? 'check' : 'folder', label: item.title, hint: item.id === project.id ? 'сейчас' : String(item.open || ''), run: () => { if (item.id !== project.id) ctx.onOpenProject(item.id); } })),
     ...near.inside.map((item) => ({ icon: 'into', label: item.title, hint: `внутри · ${item.open}`, run: () => ctx.onOpenProject(item.id) })),
-    ...(ctx.actions?.addSubproject ? [{ icon: 'plus', label: 'Подпроект', hint: `в «${project.title.slice(0, 24)}»`, run: ctx.settings.subproject }] : []),
+    ...(ctx.actions?.addSubproject && !virtual ? [{ icon: 'plus', label: 'Подпроект', hint: `в «${project.title.slice(0, 24)}»`, run: ctx.settings.subproject }] : []),
     ...(ctx.origin ? [{ icon: 'task', label: `Из задачи «${ctx.origin.title}»`, run: ctx.origin.open }] : []),
     ...(ctx.actions?.leave ? [{ icon: 'cross', label: 'Закрыть проект', run: ctx.actions.leave }] : []),
   ]);
@@ -61,11 +64,21 @@ export function projectBarHead(ctx) {
     actions.push(
       { id: 'view-list', label: 'Список', icon: 'list', wide: true, pressed: listView.view === 'list', onClick: () => { if (listView.view !== 'list') ctx.onView('list'); } },
       { id: 'view-board', label: 'Канбан', icon: 'board', wide: true, pressed: board, onClick: () => { if (!board) ctx.onView('board'); } },
+      ...(listView.views.includes('calendar') ? [{ id: 'view-calendar', label: 'Календарь', icon: 'calendar', wide: true, pressed: listView.view === 'calendar', onClick: () => { if (listView.view !== 'calendar') ctx.onView('calendar'); } }] : []),
     );
     const phone = listSwitch(listView, { onView: ctx.onView });
     if (phone) {
       const open = phone.onClick;
       actions.push({ ...phone, narrow: true, onClick: (event) => {
+        if (virtual) { // no sections to go by: the three views and the filter
+          popMenu(event.currentTarget, [
+            ...[['list', 'Список', 'list'], ['board', 'Канбан', 'board'], ['calendar', 'Календарь', 'calendar']].filter(([id]) => listView.views.includes(id))
+              .map(([id, label, mark]) => ({ icon: mark, label, hint: listView.view === id ? 'сейчас' : undefined, run: () => { if (listView.view !== id) ctx.onView(id, id === 'board' ? 'status' : undefined); } })),
+            ...(board && ctx.filter ? [{ icon: 'filter', label: 'Фильтр', hint: ctx.filter.count ? `выбрано ${ctx.filter.count}` : undefined, run: ctx.filter.toggle }] : []),
+            ...(board && ctx.look ? [{ icon: 'gear', label: 'Колонки и карточки', run: ctx.look.toggle }] : []),
+          ]);
+          return;
+        }
         if (!board || !ctx.look) { open(event); return; }
         const anchor = event.currentTarget;
         popMenu(anchor, [
@@ -79,10 +92,10 @@ export function projectBarHead(ctx) {
   }
   if (board && ctx.filter) actions.push({ id: 'board-filter', label: 'Фильтр', icon: 'filter', wide: Boolean(ctx.look), pressed: ctx.filter.shown || ctx.filter.count > 0, badge: ctx.filter.count || null, onClick: ctx.filter.toggle });
   if (board && ctx.look) actions.push({ id: 'board-look', label: 'Колонки и карточки', icon: 'gear', wide: true, pressed: ctx.look.open, onClick: ctx.look.toggle });
-  actions.push({ id: 'project-settings', label: 'Настройки проекта', icon: 'edit', pressed: ctx.settings.open, onClick: ctx.settings.toggle });
+  if (!virtual) actions.push({ id: 'project-settings', label: 'Настройки проекта', icon: 'edit', pressed: ctx.settings.open, onClick: ctx.settings.toggle });
   return {
     title: project.title,
-    up: projectUpLine(project, near.parent, ctx.today),
+    up: virtual ? 'задачи без проекта' : projectUpLine(project, near.parent, ctx.today),
     count: ctx.tasks.filter((task) => task.project === project.id && isOpen(task)).length,
     onTitle: menu,
     titleLabel: `Проект «${project.title}»: проекты рядом`,

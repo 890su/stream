@@ -25,6 +25,7 @@ import { agendaDays, agendaNodes, periodGroups, dayPrefix } from './agendaview.j
 import { viewGroups, dropChange, QUADRANTS } from './horizons.js';
 import { listSwitch } from './listswitch.js';
 import { boardNodes } from './boardview.js';
+import { boardColumns } from './boardcols.js';
 
 function element(tag, className, text) {
   const node = document.createElement(tag);
@@ -84,25 +85,49 @@ export function taskViewNodes(ctx) {
     // The top bar carries the project (owner, 2026-12-24): its name and place, the views, the board's filter and look, its settings
     // (projecthead.js); the work field keeps the board or the list and «Нет следующего шага» when it is so.
     const project = ctx.project;
+    // «Поручено мне» of the project app (projectapp.js) is nobody's: nothing to set, rename or warn about.
+    const actions = project.virtual ? null : ctx.projectActions;
     const origin = originOf(project.id, ctx.tasks);
     const redraw = () => ctx.redraw?.();
     const listId = ctx.listView?.id ?? `project:${project.id}`;
-    ctx.onHead?.(projectBarHead({ project, projects: ctx.projects ?? [], tasks: ctx.tasks, listView: ctx.listView, today: localDay(now), actions: ctx.projectActions,
+    ctx.onHead?.(projectBarHead({ project, projects: ctx.projects ?? [], tasks: ctx.tasks, listView: ctx.listView, today: localDay(now), actions,
       origin: origin && { title: origin.title, open: () => ctx.onOpen(origin.id) }, onView: ctx.onView, onOpenProject: (id) => ctx.onOpenProject?.(id),
-      settings: ctx.projectActions ? { open: settingsOpenFor() === project.id, toggle: () => toggleProjectSettings(project, ctx.projectActions, redraw),
-        subproject: () => openProjectSettings(project, ctx.projectActions, { then: 'subproject', changed: redraw }) } : { open: false, toggle: () => {}, subproject: () => {} },
+      settings: actions ? { open: settingsOpenFor() === project.id, toggle: () => toggleProjectSettings(project, actions, redraw),
+        subproject: () => openProjectSettings(project, actions, { then: 'subproject', changed: redraw }) } : { open: false, toggle: () => {}, subproject: () => {} },
       filter: { shown: filterShown(project.id), count: filterCount(filterOf(project.id)), toggle: () => { toggleFilter(project.id); redraw(); } },
       look: ctx.onBoardView ? { open: boardLookOpen(listId), toggle: () => { toggleBoardLook(listId); redraw(); } } : null }));
-    const warn = projectWarn(project, shown, ctx.projectActions);
+    const warn = actions ? projectWarn(project, shown, actions) : null;
     if (warn) nodes.push(warn);
+    // The project app's calendar of a project: its days in a row — the start (a visit's time), else the term (agendaview.js).
+    if (ctx.listView?.view === 'calendar') {
+      nodes.push(...agendaNodes({ items: agendaDays(shown.filter((task) => task.status !== 'done'), new Map(), { now, from: 0 }), row: (task, key) => row(task, { showProject: false, group: key }),
+        keep: (key, list) => shownIn.set(key, list), eventNodes: () => [], load: () => null, onAdd: null }));
+      return nodes;
+    }
     if (ctx.listView?.view === 'board') {
       const all = applyView(tasks, { ...view, when: 'any' }, data); // the board shows what was closed in 30 days in «Готово»
       nodes.push(...boardNodes({ project: ctx.project, tasks: all, shown: ctx.listView, onBoardView: ctx.onBoardView, onPanelDrop: quick?.act ? panelDrop : null, now, viewsOf, onOpen: ctx.onOpen, quick, current: ctx.current,
-        actions: ctx.projectActions, notify: ctx.notify, onClosed: ctx.onClosed, redraw: ctx.redraw }));
+        actions, notify: ctx.notify, onClosed: ctx.onClosed, redraw: ctx.redraw }));
+      return nodes;
+    }
+    if (project.virtual) {
+      // No sections of its own: what waits for an answer first, then by status in the board's order (Сделать · В работе · Жду ·
+      // На проверке · Готово).
+      const asked = shown.filter((task) => task.given?.state === 'offered');
+      const columns = [{ id: 'col:asked', title: 'Ждут ответа', tasks: asked }, ...boardColumns(project, shown.filter((task) => !asked.includes(task)), { columns: 'status', now })];
+      for (const column of columns) {
+        if (!column.tasks.length) continue;
+        nodes.push(sectionHeader({ id: column.id, title: column.title, tasks: column.tasks }, { open: true, onToggle: () => {} }));
+        const key = `view:${column.id}`;
+        const list = byOrder(column.tasks);
+        shownIn.set(key, list);
+        nodes.push(...list.map((task) => row(task, { showProject: false, group: key })));
+      }
+      if (!shown.length) nodes.push(element('div', 'empty', 'Вам пока ничего не поручено. Задача придёт сюда с уведомлением.'));
       return nodes;
     }
     for (const section of projectSections(ctx.project, shown)) {
-      if (section.title) nodes.push(projectSectionHead(section, ctx.project, ctx.projectActions));
+      if (section.title) nodes.push(projectSectionHead(section, ctx.project, actions));
       const key = `section:${section.id}`;
       const list = byOrder(section.tasks);
       shownIn.set(key, list);
@@ -119,7 +144,7 @@ export function taskViewNodes(ctx) {
   const chosen = new Set([...(ctx.taskTags ?? [])].filter((tag) => usedTags.includes(tag)));
   const shown = chosen.size ? inView.filter((task) => [...chosen].every((tag) => task.tags?.includes(tag))) : inView;
   // A goal's page is named by its own head, any other list by the top bar.
-  const title = ctx.goal ? 'Цель' : viewTitle(view, { ...ctx, filters: data.filters });
+  const title = ctx.goal ? 'Цель' : ctx.title ?? viewTitle(view, { ...ctx, filters: data.filters });
   // The list's own view (listviews.js): the matrix, the years, the goals — groups of their own; the switch in the head.
   const special = ctx.listView && !ctx.goal ? viewGroups(ctx.listView.view, shown, { now, goals: data.goals }) : null;
   const switcher = ctx.listView && !ctx.goal ? listSwitch(ctx.listView, { onView: ctx.onView, calendarAction: ctx.calendarAction }) : ctx.calendarAction;

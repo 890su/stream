@@ -2,7 +2,8 @@
 // channels, Google, AI or «Система». The server names it in /capture-config.json (`app`); this module is the only place that
 // reads it — the rest asks `has(name)`. A feature that is off is not shown (`data-feature` in index.html, styles.css) and
 // asks the server for nothing. Without `app` in the answer everything is on. Pure but for markFeatures().
-const ALL = ['chat', 'email', 'google', 'ai', 'system', 'orders'];
+// `own` — the personal layer: one's own tasks, lists, notes, calendar (the tasks app has none, design 2026-12-25).
+const ALL = ['chat', 'email', 'google', 'ai', 'system', 'orders', 'own'];
 
 let current = { title: 'Stream', signin: 'token', on: new Set(ALL) };
 
