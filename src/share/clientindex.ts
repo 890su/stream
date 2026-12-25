@@ -6,15 +6,27 @@ import type { JournalEvent } from '../contracts/validate.ts';
 import type { Space } from '../people/spaces.ts';
 import { conversationOf } from '../tasks/sessions.ts';
 import type { PeopleReply } from '../ownersettings.ts';
-import { clientKeys, clientView, replyRoute, windowOf } from './clientchat.ts';
+import { clientKeys, clientView, isChannelMessage, replyRoute, windowOf } from './clientchat.ts';
+import { telegramConfig } from '../config.ts';
 import type { Notice } from './notices.ts';
 // @ts-expect-error One rule for the server and the app.
 import { foldTasks } from '../../web/taskfold.js';
 
 type Any = Record<string, any>;
 const MESSAGE_KINDS = new Set(['text', 'voice', 'photo', 'file', 'link', 'sms']);
-const BOT_WINDOW_MS = 24 * 3600_000; // a Telegram bot answers only within a day of the client's message
+const BOT_WINDOW_MS = (telegramConfig.reply_window_h ?? 24) * 3600_000; // a Telegram bot answers only within this of the client's message
 const isOpen = (task: Any) => !task.trashed && !['done', 'cancelled'].includes(task.status);
+// A message as the owner left it: deleted or hidden — gone; edited — the new text.
+function corrected(event: JournalEvent, corrections: JournalEvent[]): JournalEvent | null {
+  let current: JournalEvent | null = event;
+  for (const fix of corrections) {
+    const op = fix.payload.data?.op;
+    if (op === 'delete' || op === 'hide') current = null;
+    else if (op === 'restore') current = current ?? event;
+    else if (op === 'edit' && current) current = { ...current, payload: { ...current.payload, text: fix.payload.text ?? current.payload.text } };
+  }
+  return current;
+}
 const short = (text: string, size = 140) => (text.length > size ? `${text.slice(0, size - 1)}…` : text);
 
 export class ClientChats {
@@ -22,10 +34,17 @@ export class ClientChats {
   #reply: () => PeopleReply;
   #chats = new Map<string, Map<string, JournalEvent[]>>(); // keeper → conversation key → messages, oldest first
   #tasks = new Map<string, Any[]>();
+  #keys = new Map<string, Map<string, string[]>>(); // keeper → task id → its client's conversation
 
   constructor(space: (user: string) => Space | null, reply: () => PeopleReply = () => ({})) { this.#space = space; this.#reply = reply; }
 
-  forget(keeper: string): void { this.#tasks.delete(keeper); }
+  forget(keeper: string): void { this.#tasks.delete(keeper); this.#keys.delete(keeper); }
+  #keysOf(keeper: string, task: Any): string[] {
+    let byTask = this.#keys.get(keeper);
+    if (!byTask) { byTask = new Map(); this.#keys.set(keeper, byTask); }
+    if (!byTask.has(task.id)) byTask.set(task.id, clientKeys(task, this.#eventOf(keeper)));
+    return byTask.get(task.id)!;
+  }
   #tasksOf(keeper: string): Any[] {
     let tasks = this.#tasks.get(keeper);
     if (!tasks) { tasks = foldTasks(this.#space(keeper)?.store.triage.taskEvents() ?? []) as Any[]; this.#tasks.set(keeper, tasks); }
@@ -42,7 +61,8 @@ export class ClientChats {
     return chats;
   }
   #keyOf(keeper: string, event: JournalEvent): string | null {
-    if (!MESSAGE_KINDS.has(event.kind) || event.author === 'system' || event.payload.data?.comment) return null;
+    // Only what went through a channel: a note of the owner written in the client's chat is the owner's, not a message to the client.
+    if (!MESSAGE_KINDS.has(event.kind) || event.author === 'system' || event.payload.data?.comment || !isChannelMessage(event)) return null;
     return conversationOf(event, this.#eventOf(keeper));
   }
   #add(keeper: string, chats: Map<string, JournalEvent[]>, event: JournalEvent): void {
@@ -55,12 +75,16 @@ export class ClientChats {
   // The client of a task as `user` (its executor) sees it, or null: no chat of a client, or not theirs to see.
   #client(keeper: string, task: Any, user: string): { messages: JournalEvent[]; route: ReturnType<typeof replyRoute>; keys: string[] } | null {
     if (!((task.roles?.executors ?? []) as string[]).includes(`user:${user}`)) return null;
-    const eventOf = this.#eventOf(keeper);
-    const keys = clientKeys(task, eventOf);
+    // Offered and not taken yet: the client is not theirs (they may still decline).
+    const offer = ((task.share?.people ?? []) as Any[]).find((item) => item.user === user);
+    if (offer && offer.state !== 'accepted') return null;
+    const keys = this.#keysOf(keeper, task);
     if (!keys.length) return null;
-    const { from, to } = windowOf(task, this.#tasksOf(keeper), (other: Any) => clientKeys(other, eventOf));
+    const { from, to } = windowOf(task, this.#tasksOf(keeper), (other: Any) => this.#keysOf(keeper, other));
     const chats = this.#chatsOf(keeper);
+    const store = this.#space(keeper)?.store;
     const messages = keys.flatMap((key) => chats.get(key) ?? []).filter((event) => (!from || event.ts >= from) && (!to || event.ts <= to))
+      .map((event) => corrected(event, store?.triage.corrections(event.id) ?? [])).filter((event): event is JournalEvent => Boolean(event))
       .sort((a, b) => a.ts.localeCompare(b.ts));
     if (!messages.length) return null;
     return { messages, route: replyRoute(messages), keys };
@@ -86,31 +110,35 @@ export class ClientChats {
   // The owner's reply a person's answer to the client becomes (author me, `outbound.by`); throws why not.
   reply(keeper: string, task: Any, user: string, event: JournalEvent, name: string, now = Date.now()): JournalEvent {
     const client = this.#client(keeper, task, user);
-    if (!client) throw new HttpError(403, 'Клиенту этой задачи отвечает её исполнитель');
+    // Refused for good (410): the device keeps the words as a note and stops sending — a refusal kept in the queue would go out by itself later.
+    if (!client) throw new HttpError(410, 'Клиенту этой задачи отвечает её исполнитель');
     const why = this.#why(task, client.route, now);
-    if (why) throw new HttpError(task && isOpen(task) && !why.startsWith('Ответить') ? 409 : 403, why);
+    if (why) throw new HttpError(410, why);
     const text = (event.payload.text ?? '').trim();
     if (!text) throw new HttpError(400, 'Пустой ответ');
-    const route = client.route!;
+    const { last_in: _last, ...route } = client.route!;
     const sign = this.#reply()[route.connector]?.sign;
     const { received_at: _at, ...base } = event;
     return { ...base, source: 'app', author: 'me', kind: 'text', reply_to: null, topic_hint: null,
-      payload: { text: sign ? `${text}\n— ${name}` : text, data: { outbound: { connector: route.connector, chat_id: route.chat_id, chat_title: route.chat_title, by: `user:${user}` } } } } as JournalEvent;
+      payload: { text: sign ? `${text}\n— ${name}` : text, data: { outbound: { ...route, by: `user:${user}` } } } } as JournalEvent;
   }
 
   // A message came into the keeper's journal: kept in its conversation; a client's new message is told to the executors of their open tasks.
-  published(keeper: string, event: JournalEvent, users: (task: Any) => string[]): Notice[] {
-    if (event.kind === 'task_change') { this.forget(keeper); return []; }
-    const key = this.#keyOf(keeper, event);
-    if (!key) return [];
+  // `signal` — whose open app asks again (the executors of the client's open tasks, a colleague's answer too); `notices` — a client's new message.
+  published(keeper: string, event: JournalEvent, users: (task: Any) => string[]): { notices: Notice[]; signal: string[] } {
+    if (event.kind === 'task_change' || event.kind === 'correction') { this.forget(keeper); if (event.kind === 'task_change') return { notices: [], signal: [] }; }
+    const key = event.kind === 'correction' ? null : this.#keyOf(keeper, event);
+    if (!key) return { notices: [], signal: [] };
     if (this.#chats.has(keeper)) this.#add(keeper, this.#chats.get(keeper)!, event); // not read yet: it will be when someone asks
-    if (event.author === 'me') return [];
-    const eventOf = this.#eventOf(keeper);
     const notices: Notice[] = [];
+    const signal = new Set<string>();
     for (const task of this.#tasksOf(keeper)) {
-      if (!isOpen(task) || !clientKeys(task, eventOf).includes(key)) continue;
-      for (const user of users(task)) notices.push({ to: user, title: `Клиент · ${short(task.title, 60)}`, body: short((event.payload.text ?? '').trim() || 'Новое сообщение'), task: task.id });
+      if (!isOpen(task) || !this.#keysOf(keeper, task).includes(key)) continue;
+      for (const user of users(task)) {
+        signal.add(user);
+        if (event.author !== 'me') notices.push({ to: user, title: `Клиент · ${short(task.title, 60)}`, body: short((event.payload.text ?? '').trim() || 'Новое сообщение'), task: task.id });
+      }
     }
-    return notices;
+    return { notices, signal: [...signal] };
   }
 }

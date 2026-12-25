@@ -31,8 +31,8 @@ export interface HubDeps {
   ownName?: (user: string) => string; // '' — not given yet: the owner is asked at the first giving
   acquaintances: (user: string) => Acquaintance[]; // whom the user may give a task to
   tell?: (notice: Notice) => void;
-  ringsChats?: (user: string) => boolean;
-  peopleReply?: () => PeopleReply; // through which channels people answer a task's client (src/ownersettings.ts) // a person's comment rings this user as a chat (the owner's «Чат», src/push/chatnotices.ts), not here
+  ringsChats?: (user: string) => boolean; // a person's comment rings this user as a chat (the owner's «Чат», src/push/chatnotices.ts), not here
+  peopleReply?: () => PeopleReply; // through which channels people answer a task's client (src/ownersettings.ts)
   zoneOf?: (user: string) => string;
 }
 interface Given { keeper: string; id: string; users: string[] }
@@ -85,7 +85,9 @@ export class ShareHub {
     const actor = event.author === 'me' ? keeper : AUTHOR.exec(event.author)?.[1] ?? null;
     const { nameOf } = this.#deps;
     // A client's new message: told to the executors of their open tasks; their conversation kept up.
-    this.#tell(this.#clients.published(keeper, event, (task) => ((task.roles?.executors ?? []) as string[]).filter((party) => party.startsWith('user:')).map((party) => party.slice(5))));
+    const client = this.#clients.published(keeper, event, (task) => ((task.roles?.executors ?? []) as string[]).filter((party) => party.startsWith('user:')).map((party) => party.slice(5)));
+    if (client.signal.length) this.#signal(client.signal);
+    this.#tell(client.notices);
     if (['task_change', 'project_change', 'counterparty_change', 'task_kind_change', 'work_type_change', 'correction'].includes(event.kind) || dataOf(event, 'comment')) this.#members.forget(keeper);
     if (event.kind === 'project_change') {
       // Members came or left: they are told, and everyone concerned asks for their projects again.

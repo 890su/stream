@@ -3,13 +3,20 @@ import { listEntries, saveEntry, removeEntry, getSetting, cacheEvents } from './
 import { syncEntries } from './sync.js';
 import { refreshShared } from './sharedstore.js';
 import { asNote, commentOf } from './given.js';
+import { makeTaskChange } from './shared.js';
 
 let active;
 let requestTimeoutMs;
 let onContactConflict;
 async function onGone(entry, message) {
   const words = String(message).replace(/^\d{3} /, '');
-  if (commentOf(entry.event)) { await saveEntry(asNote(entry, crypto.randomUUID())); onContactConflict?.(`${words}. Он сохранён в ваших заметках`); } else onContactConflict?.(words);
+  const comment = commentOf(entry.event);
+  if (comment?.client) { // an answer to the client refused: the words stay in the task as a note only one sees (tasks app manager, stage 2)
+    const note = asNote(entry, crypto.randomUUID());
+    await saveEntry(note);
+    await saveEntry(makeTaskChange(comment.task, { op: 'update', add: [note.event.id] }));
+    onContactConflict?.(`Клиенту не отправлено: ${words}. Текст сохранён заметкой в задаче`);
+  } else if (comment) { await saveEntry(asNote(entry, crypto.randomUUID())); onContactConflict?.(`${words}. Он сохранён в ваших заметках`); } else onContactConflict?.(words);
   await refreshShared();
 }
 export async function enqueue(entry) {

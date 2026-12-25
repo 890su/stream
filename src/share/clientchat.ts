@@ -12,19 +12,20 @@ import { outboundData, phoneAnswerable } from '../../web/outbound.js';
 type Any = Record<string, any>;
 const PRIVATE = /^(tg:\d+|tel:\+\d{6,15}|mail:[^\s@]+@[^\s@]+)$/;
 const CHAT = /^(tg:\d+|tel:\+\d{6,15}|mail:.+|wa:.+|viber:.+)$/;
-const MESSENGER = (event: JournalEvent) => { const data = event.payload.data ?? {}; return Boolean(data.telegram || data.viber || data.whatsapp || data.email || data.outbound || event.kind === 'sms'); };
+// A message of a channel — the client's or a reply sent out; not a note of the owner written in a chat (it only continues one).
+export const isChannelMessage = (event: JournalEvent) => { const data = event.payload.data ?? {}; return Boolean(data.telegram || data.viber || data.whatsapp || data.email || data.outbound || event.kind === 'sms'); };
 
-// The client's conversation keys: the private parties of the task's roles (a chat tied by a role) and the chats of its messages.
+// The client's conversation — one, so an answer never goes to someone else beside the client (a supplier in the same task): the task's
+// counterparty when it is a private party; else the chat of the client's first message tied to the task (where it came from); else the only
+// private party of its roles. Nothing to tell the client by — none.
 export function clientKeys(task: Any, eventOf: (id: string) => JournalEvent | undefined): string[] {
-  const keys = new Set<string>();
-  for (const party of Object.values(task.roles ?? {}).flat()) if (typeof party === 'string' && PRIVATE.test(party)) keys.add(party);
-  for (const id of task.messages ?? []) {
-    const event = eventOf(id);
-    if (!event || !MESSENGER(event)) continue;
-    const key = conversationOf(event, eventOf);
-    if (CHAT.test(key)) keys.add(key);
-  }
-  return [...keys];
+  const counterparty = task.roles?.counterparty;
+  if (typeof counterparty === 'string' && PRIVATE.test(counterparty)) return [counterparty];
+  const first = (task.messages ?? []).map(eventOf).filter((event: JournalEvent | undefined): event is JournalEvent => Boolean(event && event.author !== 'me' && isChannelMessage(event)))
+    .sort((a: JournalEvent, b: JournalEvent) => a.ts.localeCompare(b.ts))[0];
+  if (first) { const key = conversationOf(first, eventOf); if (CHAT.test(key)) return [key]; }
+  const parties = [...new Set(Object.values(task.roles ?? {}).flat().filter((party): party is string => typeof party === 'string' && PRIVATE.test(party)))];
+  return parties.length === 1 ? parties : [];
 }
 
 const closed = (task: Any) => ['done', 'cancelled'].includes(task.status) && task.doneAt;
@@ -42,13 +43,13 @@ export function windowOf(task: Any, tasks: Any[], keysOf: (task: Any) => string[
 }
 
 // Where an answer goes: the chat of the client's latest message, as the owner's reply would (web/outbound.js). null — nothing to answer.
-export function replyRoute(messages: JournalEvent[]): { connector: string; chat_id: string; chat_title: string; last_in: string } | null {
-  const last = [...messages].reverse().find((event) => event.author !== 'me' && MESSENGER(event) && chatOf(event));
+export function replyRoute(messages: JournalEvent[]): { connector: string; chat_id: string; chat_title: string; last_in: string; subject?: string; in_reply_to?: string } | null {
+  const last = [...messages].reverse().find((event) => event.author !== 'me' && isChannelMessage(event) && chatOf(event));
   if (!last) return null;
   const chat = chatOf(last);
   if (!chat || chat.group || !phoneAnswerable(chat)) return null;
   const route = outboundData(chat, { event: last }, { telegram: { accounts: telegramConfig.accounts } });
-  return { connector: route.connector, chat_id: route.chat_id, chat_title: route.chat_title, last_in: last.ts };
+  return { ...route, last_in: last.ts }; // a letter keeps its «Re:» subject and thread
 }
 
 const NOTES: Record<string, string> = { photo: '📷 Фото', file: '📎 Файл', voice: '🎤 Голосовое' };

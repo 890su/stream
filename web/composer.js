@@ -19,6 +19,7 @@ import { setupRichInput } from './richinput.js';
 import { setupSendControl, askSendTime } from './composeractions.js';
 import { forwardMessage } from './forward.js';
 import { asComment, asClientReply } from './given.js';
+import { clientMode } from './clientplate.js';
 import { writeActions, writeButtons, writeHint } from './quickwrite.js';
 
 const $ = (selector) => document.querySelector(selector);
@@ -277,6 +278,9 @@ export function setupComposer(config, { prepare = (entry) => entry, commentTo = 
       finally { busy = false; updateAction(); }
       return;
     }
+    // The client's tile chosen (clientplate.js): only words go to the client; a file is not turned into a comment behind the person's back.
+    if (!client && clientMode(chosenTask()) && draftFiles.list().length) { notify('Клиенту отсюда уходит только текст. Файл — комментарием: выберите «Владелец»'); return; }
+    if (client && !inTask()) { notify('Откройте задачу, чтобы ответить клиенту'); return; }
     const comment = client ? inTask() : taskChat() ?? (inTask() && commentTo(inTask()) ? inTask() : null); // an answer to the client is a record of the task too
     busy = true;
     const message = text.value.trim();
@@ -306,6 +310,7 @@ export function setupComposer(config, { prepare = (entry) => entry, commentTo = 
 
   async function queueVoice(recording) {
     pendingVoice = recording;
+    if (clientMode(chosenTask())) notify('Голосовое — комментарием в задаче: клиенту отсюда уходит только текст'); // said, not hidden
     try {
       const replyTo = mode?.type === 'reply' ? mode.view.id : undefined;
       const comment = taskChat() ?? (inTask() && !outgoingChats(recipients.selected(), many).length && commentTo(inTask()) ? inTask() : null);

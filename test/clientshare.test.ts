@@ -33,13 +33,33 @@ test('the executor sees the client in the task\'s window; others do not; a task 
   assert.ok((await w.told()).some((line) => line === 'Анна ← Клиент · Камера не работает | Камера снова не работает'), 'the client\'s new message rings the executor');
 }));
 
+test('the owner\'s notes in the chat, deleted messages and an offer not taken stay out; a closed task is answered by no one, the words come back', () => world(async (w) => {
+  const anna = await w.person('Анна');
+  const id = await w.give(w.owner, anna, 'Камера не работает', { roles: { author: 'me', executors: ['me'], members: [`tg:${CHAT}`] } });
+  const first = incoming('Камера не работает');
+  w.store.appendEvent(first);
+  const note: JournalEvent = { ...textEvent('клиент тянет с оплатой, скидку не давать', { written_in: 'chat', continuation: { target: first.id, on: true } }) };
+  await w.owner.put(note);
+  const gone = incoming('Ошибся чатом');
+  w.store.appendEvent(gone);
+  await w.owner.put({ ...textEvent(''), kind: 'correction', payload: { ref: { type: 'event', id: gone.id }, data: { op: 'delete' } } } as JournalEvent);
+  assert.equal((await anna.shared()).tasks[0]!.client, undefined, 'offered, not taken: the client is not hers yet');
+  await anna.change(id, { share_set: [{ user: anna.id, state: 'accepted' }] });
+  assert.deepEqual((await anna.shared()).tasks[0]!.client.messages.map((item: Any) => item.text), ['Камера не работает'], 'no note of the owner, no deleted message');
+  w.reply.value = { telegram_by: { reply: true, sign: false } };
+  await w.owner.change(id, { status: 'done' }); // her «Готово» would go to the owner's check first
+  const late = await anna.put(textEvent('Поздно', { comment: { task: id, shared: true, client: true } }));
+  assert.equal(late.status, 410, 'refused for good: the device keeps the words and stops sending');
+  assert.match(late.body.error, /Задача закрыта/);
+}));
+
 test('an answer goes through the channel the owner opened, once, as the owner\'s reply in her name; not when closed or not hers', () => world(async (w) => {
   const anna = await w.person('Анна');
   const id = await w.give(w.owner, anna, 'Камера не работает', { roles: { author: 'me', executors: ['me'], members: [`tg:${CHAT}`] } });
   await anna.change(id, { share_set: [{ user: anna.id, state: 'accepted' }] });
   w.store.appendEvent(incoming('Когда приедете?'));
   const answer = textEvent('Завтра в 10:00', { comment: { task: id, shared: true, client: true } });
-  assert.equal((await anna.put(answer)).status, 403, 'no channel opened');
+  assert.equal((await anna.put(answer)).status, 410, 'no channel opened: refused for good, not kept to be sent later');
   w.reply.value = { telegram_by: { reply: true, sign: true } };
   assert.equal((await anna.put(answer)).status, 201);
   assert.equal((await anna.put(answer)).status, 201, 'a retry');
