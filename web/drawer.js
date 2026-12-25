@@ -15,6 +15,8 @@ import { convGroupNodes } from './convgroups.js';
 import { convFilter } from './convfilter.js';
 import { has } from './features.js';
 import { PROJECT_ROOT_VIEW, isMineView } from './projectapp.js';
+import { APP_TODAY, APP_BOXES } from './roleswitch.js';
+import { applyView } from './viewstate.js';
 import { appPanelNodes } from './apppanel.js';
 
 const MODES = ['conversations', 'tasks', 'notes'];
@@ -33,7 +35,7 @@ function element(tag, className, text) {
 // `onContact(key)` — open a conversation; `onPerson(id)` — a person's card on the right; `onTasks()` — show the list
 // of the chosen filter; `onTasksHome()` — the section's default list; `onCalendar(again)` — «Календарь» of the wide panel's
 // buttons, `calendarShown()` — it is in front; `onNow()` — the dashboard; `onGroups()` — show the chosen group of conversations (the queue).
-export function setupDrawer({ feed, onProject = () => {}, onMine = () => {}, onNotices = () => {}, onContact, onTask = () => {}, onPerson = () => {}, onTasks = () => {}, onTasksHome = null, onCalendar = null, calendarShown = () => false, onNow = () => {}, onReports = null, onNotes = () => {}, onGroups = () => {},
+export function setupDrawer({ feed, onProject = () => {}, onMine = () => {}, onNotices = () => {}, onToday = () => {}, onContact, onTask = () => {}, onPerson = () => {}, onTasks = () => {}, onTasksHome = null, onCalendar = null, calendarShown = () => false, onNow = () => {}, onReports = null, onNotes = () => {}, onGroups = () => {},
   pinned = () => [], noteGroups = [], notePageSize, onFilterChange, onCreateProject = () => {}, onCreateGoal = () => {}, filterTools = null, section = () => null, onDuplicates, onRemind = null }) {
   const drawer = document.querySelector('#drawer');
   const backdrop = document.querySelector('#drawer-backdrop');
@@ -105,7 +107,7 @@ export function setupDrawer({ feed, onProject = () => {}, onMine = () => {}, onN
   }
   const openDefault = {
     conversations: () => { showGroup('all'); onGroups(); },
-    tasks: () => { viewStore.replace(has('own') ? TODAY_VIEW : PROJECT_ROOT_VIEW); (onTasksHome ?? onTasks)(); }, // «Сегодня» as a list: the calendar has its own button
+    tasks: () => { viewStore.replace(has('own') ? TODAY_VIEW : has('focus') ? APP_TODAY : PROJECT_ROOT_VIEW); (onTasksHome ?? onTasks)(); }, // «Сегодня» as a list: the calendar has its own button
     notes: () => { feed.noteFilter('all'); onNotes(); },
   };
   // `current` — the section in front; the bottom bar passes the one it saw before closing «План».
@@ -127,6 +129,13 @@ export function setupDrawer({ feed, onProject = () => {}, onMine = () => {}, onN
     const svg = tasksButton?.querySelector('svg');
     if (svg) svg.innerHTML = '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>'; // a folder, as in the bottom bar
     if (tasksButton) tasksButton.onclick = () => leaveFor(() => onProject(null));
+    if (has('focus') && tasksButton) { // «Сегодня»; «Мои» are its «Делаю я» (roleswitch.js)
+      tasksButton.setAttribute('aria-label', 'Сегодня'); tasksButton.setAttribute('title', 'Сегодня');
+      if (svg) svg.innerHTML = '<path d="m12 3.8 2.5 5.1 5.6.8-4 3.9.9 5.6-5-2.6-5 2.6.9-5.6-4-3.9 5.6-.8z"/>';
+      tasksButton.onclick = () => leaveFor(() => onToday());
+      const mineButton = drawer.querySelector('.panel-modes [data-app-section="mine"]');
+      if (mineButton) mineButton.hidden = true;
+    }
   }
   for (const button of drawer.querySelectorAll('.panel-modes [data-app-section]')) {
     button.onclick = () => leaveFor(() => (button.dataset.appSection === 'mine' ? onMine() : onNotices()));
@@ -214,8 +223,11 @@ export function setupDrawer({ feed, onProject = () => {}, onMine = () => {}, onN
   function renderTaskFilters() {
     if (!has('own')) { // the project app (apppanel.js): the projects, «Мои», «Уведомления»
       const view = viewStore.get();
-      modeBox.replaceChildren(...appPanelNodes({ projects: feed.projects(), tasks: feed.tasks(), unseen: feed.noticesUnseen?.() ?? 0,
-        current: feed.mode() === 'notices' ? { notices: true } : feed.mode() === 'tasks' ? (isMineView(view) ? { mine: true } : { project: view.where?.project }) : {},
+      const tasks = feed.tasks();
+      const boxes = has('focus') ? APP_BOXES.map((box) => ({ ...box, count: applyView(tasks, { ...APP_TODAY, whose: view.box ? view.whose ?? 'all' : 'all', box: box.id }).length })) : null;
+      modeBox.replaceChildren(...appPanelNodes({ projects: feed.projects(), tasks, unseen: feed.noticesUnseen?.() ?? 0, boxes,
+        onBox: (box) => leaveFor(() => { viewStore.replace({ ...APP_TODAY, whose: viewStore.get().box ? viewStore.get().whose ?? 'all' : 'all', box }); onTasks(); }),
+        current: feed.mode() === 'notices' ? { notices: true } : feed.mode() === 'tasks' ? (view.box ? { box: view.box } : isMineView(view) ? { mine: true } : { project: view.where?.project }) : {},
         onProject: (id) => leaveFor(() => onProject(id)), onMine: () => leaveFor(() => onMine()), onNotices: () => leaveFor(() => onNotices()) }));
       return;
     }
@@ -262,7 +274,8 @@ export function setupDrawer({ feed, onProject = () => {}, onMine = () => {}, onN
     drawer.querySelector('.panel-modes [data-calendar]')?.setAttribute('aria-pressed', String(calendarOn));
     if (!has('own')) {
       const mine = feed.mode() === 'tasks' && isMineView(viewStore.get());
-      const on = { tasks: feed.mode() === 'tasks' && !mine, mine, notices: feed.mode() === 'notices' };
+      const boxed = Boolean(viewStore.get().box); // with «Сегодня и Фокус» the first button is «Сегодня»
+      const on = { tasks: feed.mode() === 'tasks' && !mine && !calendarOn && (!has('focus') || boxed), mine, notices: feed.mode() === 'notices' };
       drawer.querySelector('.panel-modes [data-panel="tasks"]')?.setAttribute('aria-pressed', String(on.tasks));
       for (const button of drawer.querySelectorAll('.panel-modes [data-app-section]')) button.setAttribute('aria-pressed', String(on[button.dataset.appSection]));
       const badge = drawer.querySelector('.panel-modes [data-app-section="notices"] .nav-badge');

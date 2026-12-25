@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { randomUUID } from 'node:crypto';
 // @ts-expect-error Buildless client module.
-import { foldViews, listView, listIdOf, viewsOfList } from '../web/listviews.js';
+import { foldViews, featuresOff, listView, listIdOf, viewsOfList } from '../web/listviews.js';
 // @ts-expect-error Buildless client module.
 import { matrixGroups, yearGroups, yearKey, goalGroups, dropChange, viewGroups } from '../web/horizons.js';
 // @ts-expect-error Buildless client module.
@@ -122,6 +122,20 @@ test('the year in «Когда-нибудь» of a given task is the task\'s, se
   assert.deepEqual(SHARE_FIELDS.someday_year, { see: 'yes', write: 'shared' });
 });
 
+test('a box kept as a calendar is a list once «Календарь» is switched off; a project\'s calendar stays the project\'s', () => {
+  const views = foldViews([viewEvent('box:today', { view: 'calendar' }, '2026-12-25T10:00:00Z'), viewEvent('project:p1', { view: 'calendar' }, '2026-12-25T10:00:00Z')]);
+  assert.equal(listView(views, 'box:today', { calendar: false }).view, 'list');
+  assert.ok(!listView(views, 'box:today', { calendar: false }).views.includes('calendar'));
+  assert.equal(listView(views, 'box:today').view, 'calendar');
+  assert.equal(listView(views, 'project:p1', { projectApp: true, calendar: false }).view, 'calendar');
+});
+
+test('what a person switched off is a view of the app in their journal', () => {
+  const views = foldViews([viewEvent('when:app', { features_off: ['calendar'] }, '2026-12-25T10:00:00Z'), viewEvent('when:app', { features_off: ['calendar', 'own_tasks'] }, '2026-12-25T11:00:00Z')]);
+  assert.deepEqual(featuresOff(views), ['calendar', 'own_tasks']);
+  assert.deepEqual(featuresOff(new Map()), []);
+});
+
 test('both servers take a view of a list and a year; a view names a list, not a record', () => world(async (w) => {
   const anna = await w.person('Анна');
   for (const user of [w.owner, anna]) {
@@ -129,6 +143,8 @@ test('both servers take a view of a list and a year; a view names a list, not a 
     assert.equal((await put('box:next', { view: 'matrix', group: null })).status, 201);
     assert.equal((await put(`project:${randomUUID()}`, { view: 'list', columns: 'status' })).status, 201);
     assert.equal((await put('box:next', { view: 'spiral' })).status, 400);
+    assert.equal((await put('when:app', { features_off: ['calendar'] })).status, 201);
+    assert.equal((await put('when:app', { features_off: ['own'] })).status, 400, 'only the person\'s features');
     assert.equal((await user.put({ ...viewEvent('x', { view: 'list' }, new Date().toISOString()), payload: { ref: { type: 'task', id: randomUUID() }, data: { view: { view: 'list' } } } } as never)).status, 400);
     const id = randomUUID();
     assert.equal((await user.put(taskEvent(id, { op: 'create', title: 'Выучить язык', status: 'todo', someday: true, someday_year: 2028 }))).status, 201);

@@ -29,7 +29,7 @@ export const toHome = (state) => (state?.view || state?.conversation ? 'back' : 
 // group of «Чат»; `list` — the head of the open list of Задачи (taskview.js). A conversation has a head of its own
 // (cardhead.js), so the top bar says nothing there.
 export function viewHead(mode, { section = null, group = null, list = null } = {}) {
-  if (section === 'tasks' && !has('own')) return { title: 'Проекты' }; // the project app's panel (apppanel.js)
+  if (section === 'tasks' && !has('own')) return { title: has('focus') ? 'Задачи' : 'Проекты' }; // the project app's panel (apppanel.js)
   if (SECTIONS[section]) return { title: SECTIONS[section] };
   if (mode === 'home') return { title: CONV_FILTERS.find((item) => item.id === (group ?? 'all'))?.title ?? 'Все' };
   if (mode === 'tasks') return list ?? { title: 'Задачи' };

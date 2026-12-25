@@ -48,6 +48,17 @@ test('a person\'s features: the owner\'s set less what they switched off; Stream
   assert.ok(['own', 'focus', 'calendar', 'own_tasks', 'chat'].every(has));
 });
 
+test('with «Сегодня и Фокус» the app\'s sections are «Сегодня · Проекты · Календарь · Уведомления»', () => {
+  setFeatures({ title: 'Задачи', signin: 'link', features: ['focus', 'calendar', 'own_tasks'] });
+  assert.deepEqual(navItems().map((item: any) => [item.id, item.title]), [['tasks', 'Сегодня'], ['projects', 'Проекты'], ['calendar', 'Календарь'], ['notices', 'Уведомления']]);
+  assert.equal(navActive({ mode: 'tasks', project: true }), 'projects');
+  assert.equal(navActive({ mode: 'tasks' }), 'tasks');
+  setPersonFeatures({ granted: null, off: ['calendar'] });
+  assert.deepEqual(navItems().map((item: any) => item.id), ['tasks', 'projects', 'notices'], 'a feature switched off has no button');
+  setPersonFeatures({ granted: null, off: ['focus', 'calendar'] });
+  assert.deepEqual(navItems().map((item: any) => item.id), ['tasks', 'mine', 'notices'], 'without «Сегодня и Фокус» — the project app as it was');
+});
+
 test('«Обновить сейчас» without Google does not ask for a calendar and does not complain', async () => {
   setFeatures(TASKS);
   const asked: string[] = [], said: string[] = [];

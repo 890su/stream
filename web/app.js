@@ -80,8 +80,11 @@ import { accountTitle } from './tgbubble.js';
 import { openForwardSheet } from './forwardsheet.js';
 import { viewStore } from './viewstore.js';
 import { setupCalendarWire } from './calwire.js';
-import { setFeatures, markFeatures, has, rootView, signsInByLink, appTitle } from './features.js';
+import { setFeatures, markFeatures, has, rootView, signsInByLink, appTitle, effectiveFeatures } from './features.js';
+import { startPersonFeatures, fetchGranted, reconcile } from './appfeatures.js';
+import { APP_VIEW, featuresOff } from './listviews.js';
 import { PROJECT_ROOT_VIEW, MINE_VIEW, isMineView } from './projectapp.js';
+import { APP_TODAY } from './roleswitch.js';
 import { ensureEntered } from './join.js';
 import { setupAccount, watchAccess } from './account.js';
 import { setupPush, renewPush, tellZone } from './push.js';
@@ -100,6 +103,7 @@ viewStore.onChange(() => { const view = viewStore.get(); if (view.when === 'all'
 async function openProject(id = null) { viewStore.replace(id ? { ...PROJECT_ROOT_VIEW, where: { project: id } } : lastProjectView); await goView?.('tasks'); }
 async function openMine() { viewStore.replace(MINE_VIEW); await goView?.('tasks'); }
 async function openNotices() { await goView?.('notices'); }
+async function openToday() { viewStore.replace(APP_TODAY); await goView?.('tasks'); } // the tasks app with «Сегодня и Фокус» (roleswitch.js)
 async function openCalendar(again) {
   if (again) { calendarScreen?.today(); return; }
   viewStore.replace(TODAY_VIEW);
@@ -132,7 +136,7 @@ let contactReach; // { openConversation(key), writeTo(chat) } — of the «+» s
 // map to the new ones (feed.js).
 function setupViews(feed) {
   const update = () => viewSwitch?.update();
-  if (rootView() === 'tasks') viewStore.replace(has('own') ? TODAY_VIEW : PROJECT_ROOT_VIEW); // the tasks app opens on its project (projectapp.js)
+  if (rootView() === 'tasks') viewStore.replace(has('own') ? TODAY_VIEW : has('focus') ? APP_TODAY : PROJECT_ROOT_VIEW); // the tasks app opens on «Сегодня» or its project
   feed.setMode(rootView());
   // A reload (an app update) keeps the entry's old state — a panel, a conversation, a view: none of them is open now.
   if (history.state?.view || history.state?.drawer || history.state?.conversation || history.state?.details || history.state?.task) history.replaceState(null, '');
@@ -305,8 +309,8 @@ function setupMessageActions(feed, composer, config, openNote) {
     onTasks: () => goView?.('tasks'),
     onReports: () => showReports(),
     onCalendar: (again) => openCalendar(again),
-    onProject: (id) => openProject(id), onMine: () => openMine(), onNotices: () => openNotices(),
-    calendarShown: () => feed.mode() === 'tasks' && feed.listViewShown() === 'calendar',
+    onProject: (id) => openProject(id), onMine: () => openMine(), onNotices: () => openNotices(), onToday: () => openToday(),
+    calendarShown: () => feed.mode() === 'tasks' && feed.listViewShown() === 'calendar' && (has('own') || Boolean(viewStore.get().box)), // a project's calendar view is the project's
     onTasksHome: async () => { await goView?.('tasks'); if (feed.listViewShown() === 'calendar') await feed.setListView({ view: 'list' }); },
     onNow: () => goView?.('now'),
     onNotes: () => goView?.('notes'),
@@ -399,11 +403,16 @@ async function main() {
   if (!response.ok) throw new Error('Не удалось загрузить настройки приложения. Повторите запуск');
   const config = await response.json();
   setFeatures(config.app); // Stream, or the tasks app of an invited person (CONCEPT.md §2.16)
+  if (config.app) {
+    startPersonFeatures(); // a person's own set (appfeatures.js): the owner's, less what they switched off
+    config.app = { ...config.app, features: effectiveFeatures() }; // what the pure modules read (projectapp.js); features.js keeps the server's
+  }
   markFeatures();
   if (signsInByLink()) {
     watchAccess({ notify });
-    setupAccount({ box: $('#account-box'), dialog: $('#settings'), notify });
+    setupAccount({ box: $('#account-box'), dialog: $('#settings'), notify, features: () => (feedRef ? { off: featuresOff(feedRef.listViews()), queue: (entry) => composerRef.queue(entry) } : null) });
     await ensureEntered();
+    void fetchGranted();
   }
   setAccounts(config.telegram?.accounts);
   setSmsDelay(config.sms_delay_s);
@@ -471,7 +480,7 @@ async function main() {
       openProject: (id) => feedRef.setProject(id),
       leave: () => { feedRef.setProject(null); drawer?.render(); },
     },
-    taskCard: (task) => (details?.current()?.id === task.id ? null : doneCards?.card(task)), onRender: () => { details?.render(); works?.render(); bulk?.repaint(); drawer?.render(); chatView?.sync(); composerRef?.refreshTags(); viewSwitch?.update(); updateAppBadge({ chats: feed.chatList(), byKey: feed.chatByKey }); } });
+    taskCard: (task) => (details?.current()?.id === task.id ? null : doneCards?.card(task)), onRender: () => { if (config.app && feed.listViews().has(APP_VIEW)) reconcile({ off: featuresOff(feed.listViews()) }); details?.render(); works?.render(); bulk?.repaint(); drawer?.render(); chatView?.sync(); composerRef?.refreshTags(); viewSwitch?.update(); updateAppBadge({ chats: feed.chatList(), byKey: feed.chatByKey }); } });
   feedRef = feed;
   // A change of a task someone gave me goes without what only they change; my own task handed on by hand leaves its holder (given.js).
   const prepare = (entry) => {
@@ -498,6 +507,7 @@ async function main() {
       const result = taskFromView(draft.text, { view: viewStore.get(), filters: feed.filters(), projects: feed.projects(), contexts: feed.contexts(), people: feed.people(), config: config.composer, off: foundDates.off() });
       if (result.ambiguous) { notify('У фильтра неоднозначные условия — проверьте новую задачу в форме'); taskFromInput(); return false; }
       const fields = result.fields;
+      if (fields.project === 'given') delete fields.project; // «Поручено мне» of the tasks app is no project: a task made there is one's own
       fields.tags_add = [...new Set([...(fields.tags_add ?? []), ...draft.tags])];
       if (draft.files.length || draft.richText) {
         const entry = await makeEntry({ kind: draft.files.length ? 'file' : 'text', text: draft.text, files: draft.files, tags: draft.tags, richText: draft.richText, writtenIn: 'task' });
@@ -572,7 +582,8 @@ async function main() {
   // Чат · Задачи · Заметки at the bottom of a phone (bottomnav.js; «План» gave way to the right panel, 2026-12-06).
   const nav = setupBottomNav({
     state: () => ({ mode: feed.mode(), drawerOpen: Boolean(drawer?.isOpen()) && !isWide(), drawerMode: drawer?.mode() ?? null,
-      card: Boolean(details?.isOpen()), calendar: has('own') && feed.mode() === 'tasks' && feed.listViewShown() === 'calendar', mine: !has('own') && isMineView(viewStore.get()) }), // the panels are set up a moment later
+      card: Boolean(details?.isOpen()), calendar: has('calendar') && feed.mode() === 'tasks' && feed.listViewShown() === 'calendar' && (has('own') || Boolean(viewStore.get().box)), mine: !has('own') && isMineView(viewStore.get()),
+      project: !has('own') && has('focus') && !viewStore.get().box && Boolean(viewStore.get().where?.project) }), // the panels are set up a moment later
     waiting: () => feed.waitingCount?.() ?? 0,
     given: () => unanswered(feed.tasks()).length,
     go: (view) => goView?.(view),
@@ -583,7 +594,7 @@ async function main() {
     closeRight: () => details?.close(),
     rightOpen: () => Boolean(details?.isOpen()),
     openCalendar: (again) => openCalendar(again),
-    openProject: () => openProject(), openMine, openNotices, notices: () => feed.noticesUnseen?.() ?? 0,
+    openProject: () => openProject(), openMine, openNotices, openToday, notices: () => feed.noticesUnseen?.() ?? 0,
     // A long press on «Задачи»: the column of boxes; a pick puts that list in front (boxmenu.js).
     boxMenu: (anchor) => openBoxMenu(anchor, { items: boxMenuItems(boxShortcuts(feed.tasks().filter(feed.taskMatches()), { now: new Date(), projects: feed.projects(), people: feed.people() }), viewStore.get().box),
       onPick: async (item) => { viewStore.replace(item.view); await goView?.('tasks'); } }),

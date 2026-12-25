@@ -34,6 +34,10 @@ export function listIdOf(view) {
 }
 
 // The views as the journal says: Map id → { view?, group?, order?, columns?, lanes?, fields?, done_days?, seen? } (seen — notices.js).
+// What a person of the tasks app switched off (design 2026-12-25-tasks-app-manager): the view `when:app` of their journal.
+export const APP_VIEW = 'when:app';
+export const featuresOff = (views) => views.get(APP_VIEW)?.features_off ?? [];
+
 export function foldViews(events) {
   const views = new Map();
   const changes = events.filter((event) => event.kind === 'view_change' && event.payload?.ref?.type === 'view' && event.payload.data?.view)
@@ -41,7 +45,7 @@ export function foldViews(events) {
   for (const event of changes) {
     const id = event.payload.ref.id;
     const next = { ...views.get(id) };
-    for (const key of ['view', 'group', 'order', 'columns', 'lanes', 'fields', 'done_days', 'limits', 'stale_days', 'seen']) if (Object.hasOwn(event.payload.data.view, key)) next[key] = event.payload.data.view[key];
+    for (const key of ['view', 'group', 'order', 'columns', 'lanes', 'fields', 'done_days', 'limits', 'stale_days', 'seen', 'features_off']) if (Object.hasOwn(event.payload.data.view, key)) next[key] = event.payload.data.view[key];
     views.set(id, next);
   }
   return views;
@@ -50,9 +54,10 @@ export function foldViews(events) {
 // One list's view with its defaults. `groups`, `orders` — the known ids (tasklist.js GROUPINGS, grouping.js SORTS);
 // group and order null — the list's own (by due, the manual order).
 // `projectApp` — its project has no sections of its own: the board goes by status unless chosen otherwise.
-export function listView(views, id, { groups = null, orders = null, projectApp = false } = {}) {
+// `calendar: false` — a person of the tasks app switched «Календарь» off: a box is not shown as one (a project's calendar is the project's).
+export function listView(views, id, { groups = null, orders = null, projectApp = false, calendar = true } = {}) {
   const stored = (id && views?.get(id)) || {};
-  const allowed = viewsOfList(id, { projectApp });
+  const allowed = viewsOfList(id, { projectApp }).filter((view) => calendar || view !== 'calendar' || String(id).startsWith('project:'));
   const known = (value, list) => (typeof value === 'string' && (!list || list.includes(value)) ? value : null);
   return {
     id,

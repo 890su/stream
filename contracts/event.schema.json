@@ -929,7 +929,8 @@
                 "done_days": { "enum": [7, 30], "description": "How many days back a board's «Готово» goes." },
                 "limits": { "type": "object", "maxProperties": 40, "propertyNames": { "maxLength": 160 }, "additionalProperties": { "type": "integer", "minimum": 1, "maximum": 99 }, "description": "A board's column limits by column id (web/boardcols.js): the head turns red above it." },
                 "stale_days": { "enum": [0, 7, 14, 30], "description": "After how many days without a change a board's card fades; 0 - never." },
-                "seen": { "type": "string", "maxLength": 40, "pattern": "^\\d{4}-\\d{2}-\\d{2}T", "description": "On the list when:notices of the project app (web/notices.js, 2026-12-25): the notices are seen up to this time." }
+                "seen": { "type": "string", "maxLength": 40, "pattern": "^\\d{4}-\\d{2}-\\d{2}T", "description": "On the list when:notices of the project app (web/notices.js, 2026-12-25): the notices are seen up to this time." },
+                "features_off": { "type": "array", "maxItems": 10, "items": { "enum": ["focus", "calendar", "own_tasks"] }, "description": "On when:app of a person of the tasks app (design 2026-12-25-tasks-app-manager): the features they switched off." }
               }
             },
             "context": {

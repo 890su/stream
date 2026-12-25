@@ -17,6 +17,7 @@ import { isOpen, taskMembers } from './taskfold.js';
 import { GROUPINGS } from './tasklist.js';
 import { SORTS } from './grouping.js';
 import { taskViewNodes } from './taskview.js';
+import { has } from './features.js';
 import { listView, listIdOf } from './listviews.js';
 import { aiDecisionsList } from './archivesheet.js';
 import { pulseBlocks, pulseCount, PULSE_DEFAULTS } from './pulse.js';
@@ -108,7 +109,7 @@ export function setupFeed({ notify, onQueue, limits, recipients = () => [], onRe
   const doerName = (party) => personOf(party, peopleList)?.name ?? partyConversation(party, convList)?.title ?? null;
   const shownList = () => {
     const id = listIdOf(viewStore.get());
-    return listView(id ? listViewsAll : sessionViews, id ?? 'session', { groups: Object.keys(GROUPINGS), orders: Object.keys(SORTS), projectApp: isProjectApp(limits) });
+    return listView(id ? listViewsAll : sessionViews, id ?? 'session', { groups: Object.keys(GROUPINGS), orders: Object.keys(SORTS), projectApp: isProjectApp(limits), calendar: has('calendar') });
   };
   const setListView = async (fields) => {
     const id = listIdOf(viewStore.get());
@@ -290,7 +291,10 @@ export function setupFeed({ notify, onQueue, limits, recipients = () => [], onRe
       const calendarNode = shown.view === 'calendar' ? screen?.nodeFor(viewStore.get(), taskList) ?? null : null;
       // Its head is read live (listHead): a swipe moves the calendar without redrawing the feed.
       if (calendarNode) { children.push(calendarNode); taskHead = { live: () => screen.head() }; }
-      else children.push(...taskViewNodes({ listView: shown, title: isProjectApp(limits) && isMineView(viewStore.get()) ? 'Мои задачи' : null, boxRow: isWide() || isProjectApp(limits) ? null : boxRow(boxShortcuts(taskList.filter(taskMatches()), { now, projects: projectList, people: peopleList }), viewStore.get().box,
+      else children.push(...taskViewNodes({ listView: shown, title: isProjectApp(limits) && isMineView(viewStore.get()) ? 'Мои задачи' : null,
+        // The tasks app with «Сегодня и Фокус»: the role switch over a box (roleswitch.js), the boxes in a row on a phone.
+        onRole: isProjectApp(limits) && has('focus') ? (next) => { viewStore.replace(next); void render({ top: true }); } : null,
+        boxRow: isWide() || (isProjectApp(limits) && !(has('focus') && viewStore.get().box)) ? null : boxRow(boxShortcuts(taskList.filter(taskMatches()), { now, projects: projectList, people: peopleList }), viewStore.get().box,
           { onPick: (box) => { viewStore.replace(box.view); void render({ top: true }); }, onProjects: onMoreLists, onReports }), onView: (view, columns) => setListView(columns ? { view, columns } : { view }), onBoardView: (fields) => setListView(fields), current: () => taskList.find((task) => task.status === 'doing' && task.roles?.executors?.includes('me')) ?? null,
         onClosed: (task) => onClosed?.(task), redraw: () => render({ quiet: true }), onAddTask, calendarAction: shown.views.includes('calendar') ? screen?.listAction(viewStore.get().box) ?? null : null, onHead: (head) => { taskHead = head; }, tasks: taskList, viewsOf, now, filters: taskFilters, filter: taskFilter(), matches: taskMatches(), grouping: shown.group ?? 'due', onGroup: setGrouping, sort: shown.order ?? 'manual', onSort: setSort, userFilters: filtersAll, filterActions, taskTags, onTaskTag: toggleTaskTag, onClearTaskTags: clearTaskTags,
         onPick: (id) => setTaskFilter(id), onBox: (box) => { viewStore.replace({ when: 'all', whose: 'all', where: {}, box }); void render({ top: true }); }, onInbox: () => { viewStore.replace({ when: 'all', whose: 'all', where: {}, box: 'inbox' }); void render({ top: true }); }, onMore: onMoreLists, onOpen: onOpenTask, quick, showDone, notify,
@@ -445,7 +449,7 @@ export function setupFeed({ notify, onQueue, limits, recipients = () => [], onRe
     ];
   }
 
-  return { noticesUnseen: () => noticesUnseen, setListView, listViewShown: () => shownList().view, review: (day) => reviewsAll.get(day) ?? null, partReview: (part, day) => partsAll.get(`${part}|${day}`) ?? null, listHead: () => (mode === 'tasks' ? (taskHead?.live ? taskHead.live() : taskHead) : mode === 'notes' ? notesList.head() : null), noteFilter: notesList.show, noteSelection: notesList.selection, keyOf: (id) => convKeys.get(id), pulseCount: pulseTotal, refresh, loadOlder, hasOlder, render: draw, receive, jump, setShowArchive, setTagFilter, tagFilter: () => [...tagFilter], setMode, mode: () => mode, taskViews, setTaskFilter, taskFilter, taskFilters: () => taskFilters, taskMatches,
+  return { noticesUnseen: () => noticesUnseen, listViews: () => listViewsAll, setListView, listViewShown: () => shownList().view, review: (day) => reviewsAll.get(day) ?? null, partReview: (part, day) => partsAll.get(`${part}|${day}`) ?? null, listHead: () => (mode === 'tasks' ? (taskHead?.live ? taskHead.live() : taskHead) : mode === 'notes' ? notesList.head() : null), noteFilter: notesList.show, noteSelection: notesList.selection, keyOf: (id) => convKeys.get(id), pulseCount: pulseTotal, refresh, loadOlder, hasOlder, render: draw, receive, jump, setShowArchive, setTagFilter, tagFilter: () => [...tagFilter], setMode, mode: () => mode, taskViews, setTaskFilter, taskFilter, taskFilters: () => taskFilters, taskMatches,
     task: (id) => taskList.find((task) => task.id === id),
     needsRefresh, openConversation, noteMode: () => noteMode, setNoteMode, chatList: () => convCache.threads?.list ?? [], chatByKey: (key) => convCache.threads?.byKey.get(key) ?? null, conversation: () => current, queueConfig, conversationKey: () => conversationKey, conversations: () => convList,
     questions: () => asked, proposals: () => proposalList, rechecks: (taskId) => rechecks.get(taskId) ?? [], waitingCount: () => waitingCount(convCache.threads?.list ?? []) + (dueReminders(viewList) ? 1 : 0),

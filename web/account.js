@@ -2,6 +2,7 @@
 // screen, the download and the deletion of their data. Also what happens when the server no longer lets this device in.
 import { getSetting, setSetting, forgetJournal, forgetQueue } from './db.js';
 import { callApi, deviceCodeNode, installNodes, PRIVACY } from './join.js';
+import { featuresBlock } from './appfeatures.js';
 
 const element = (tag, className, text) => Object.assign(document.createElement(tag), { className: className ?? '', ...(text !== undefined ? { textContent: text } : {}) });
 const button = (className, text, onClick) => { const node = element('button', className, text); node.type = 'button'; node.onclick = onClick; return node; };
@@ -32,7 +33,8 @@ function dataNodes(notify) {
 }
 
 // Fills the box in «Настройки»; drawn anew each time the settings open.
-export function setupAccount({ box, dialog, notify }) {
+// `features()` — { off, queue } once the journal is read: «Возможности» (appfeatures.js).
+export function setupAccount({ box, dialog, notify, features = () => null }) {
   async function draw() {
     let me;
     try { me = await callApi('/api/me'); } catch (error) { box.replaceChildren(element('p', 'hint', error.message)); return; }
@@ -52,7 +54,8 @@ export function setupAccount({ box, dialog, notify }) {
     });
     const label = Object.assign(element('label', '', 'Ваше имя'), { htmlFor: 'account-name' });
     const install = installNodes({ onDone: draw });
-    box.replaceChildren(label, name, element('h4', 'account-title', 'Устройства'), ...devices, deviceCodeNode('Подключить устройство'),
+    const switches = features();
+    box.replaceChildren(label, name, ...(switches ? [featuresBlock({ ...switches, notify })] : []), element('h4', 'account-title', 'Устройства'), ...devices, deviceCodeNode('Подключить устройство'),
       ...(install.length ? [element('h4', 'account-title', 'На главный экран'), ...install] : []),
       element('h4', 'account-title', 'Мои данные'), element('p', 'hint', PRIVACY), ...dataNodes(notify));
   }

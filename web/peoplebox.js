@@ -1,6 +1,7 @@
 // The owner's side of the tasks app (CONCEPT.md §2.16): «Пригласить в приложение» on a contact and «Люди в приложении» on «Система» — a
 // one-time link to send, devices, closing the access. The owner sees who uses the app, not what they write there.
 import { popup } from './plusmenu.js';
+import { PERSON_FEATURES, FEATURE_TITLES } from './features.js';
 
 const element = (tag, className, text) => Object.assign(document.createElement(tag), { className: className ?? '', ...(text !== undefined ? { textContent: text } : {}) });
 const button = (className, text, onClick) => { const node = element('button', className, text); node.type = 'button'; node.onclick = onClick; return node; };
@@ -53,11 +54,31 @@ export function inviteButton({ name, id, ids = [id] }, { call, notify }) {
 }
 
 // The block on «Система».
+// «Приложение»: what the person's app has (design 2026-12-25-tasks-app-manager); they can switch off what they do not use, not switch on more.
+function featureSwitches(person, defaults, call, notify) {
+  const box = element('div', 'people-features');
+  box.append(element('span', 'system-detail', 'Приложение:'));
+  let on = person.features ?? defaults;
+  for (const name of PERSON_FEATURES) {
+    const label = element('label', 'feature-row');
+    const input = Object.assign(document.createElement('input'), { type: 'checkbox', checked: on.includes(name) });
+    input.onchange = async () => {
+      const next = input.checked ? [...new Set([...on, name])] : on.filter((item) => item !== name);
+      try { ({ features: on } = await call(`/api/people/${person.id}/features`, { method: 'PUT', body: JSON.stringify({ features: next }) })); notify('Сохранено: человек увидит при следующем открытии'); }
+      catch (error) { input.checked = !input.checked; errorOf(notify, error); }
+    };
+    label.append(input, document.createTextNode(` ${FEATURE_TITLES[name]}`));
+    box.append(label);
+  }
+  return box;
+}
+
 export async function peopleBlock({ call, notify, rerender }) {
   const head = element('p', 'picker-section', 'Люди в приложении «Задачи»');
   let people;
   let owner;
-  try { ({ people, owner } = await call('/api/people')); } catch (error) { return [head, element('p', 'system-empty', error.message)]; }
+  let features = [];
+  try { ({ people, owner, features = [] } = await call('/api/people')); } catch (error) { return [head, element('p', 'system-empty', error.message)]; }
   const act = (run, done) => async () => { try { await run(); if (done) notify(done); rerender(); } catch (error) { errorOf(notify, error); } };
   const rows = people.map((person) => {
     const row = element('details', 'app-person');
@@ -71,7 +92,7 @@ export async function peopleBlock({ call, notify, rerender }) {
       if (confirm(`Закрыть доступ: ${person.name}? Задачи человека сохранятся, он сможет их скачать.`)) await act(() => call(`/api/people/${person.id}/state`, { method: 'POST', body: JSON.stringify({ state: 'closed' }) }), 'Доступ закрыт')();
     }));
     if (person.state === 'invited' && !person.devices.length) actions.append(button('link-button danger', 'Отменить приглашение', act(() => call(`/api/people/${person.id}`, { method: 'DELETE' }), 'Приглашение отменено')));
-    row.append(title, actions);
+    row.append(title, featureSwitches(person, features, call, notify), actions);
     return row;
   });
   // The name they see on what the owner gives them (CONCEPT.md §2.16).

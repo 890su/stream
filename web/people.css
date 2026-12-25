@@ -63,3 +63,11 @@
 .comment-task:hover { text-decoration: underline; }
 .comment-rows { font-size: var(--fs-xs); color: var(--muted); margin-top: 4px; }
 .given-waiting { display: block; width: 100%; min-height: 48px; margin: 8px 0; padding: 10px 14px; text-align: left; font-weight: 600; border-radius: 12px; color: var(--link); background: color-mix(in srgb, var(--link) 12%, transparent); overflow-wrap: anywhere; }
+/* The tasks app as a task manager (design 2026-12-25-tasks-app-manager): the role switch over a box, the switches of features. */
+.role-switch { margin: 4px 0 10px; flex-wrap: wrap; }
+.features-block { display: grid; gap: 6px; margin-bottom: 8px; }
+.feature-row { display: flex; align-items: center; gap: 6px; width: 100%; max-width: none; font-size: var(--fs-sm); white-space: nowrap; cursor: pointer; }
+.people-features .feature-row { width: auto; }
+.account-box > .features-block { justify-self: stretch; width: 100%; }
+.feature-row input { flex: none; width: auto; margin: 0; }
+.people-features { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; margin: 6px 0; }

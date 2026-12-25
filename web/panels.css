@@ -613,7 +613,7 @@ button.day-plan-event { text-align: left; width: 100%; }
 
 /* The project app (projectapp.js, design 2026-12-25): no input outside a task (nothing of one's own to make), the left panel's short list,
    «Уведомления». */
-[data-without~="own"] body.outside-task .composer-area { display: none; }
+[data-without~="own_tasks"] body.outside-task .composer-area { display: none; } /* with «Свои задачи» the input makes one's own task */
 .app-panel-cap { font-size: 12px; color: var(--muted); padding: 10px 10px 4px; }
 .app-panel-row { display: flex; align-items: center; justify-content: flex-start; gap: 8px; width: 100%; min-height: 40px; padding: 0 10px; border-radius: 8px; text-align: start; }
 .app-panel-row:hover { background: var(--chip); }

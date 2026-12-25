@@ -3,6 +3,7 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { HttpError } from './errors.ts';
 import { json, readBody } from './body.ts';
+import { peopleConfig } from '../config.ts';
 import type { AccessStore } from '../people/access.ts';
 import type { Spaces } from '../people/spaces.ts';
 
@@ -15,7 +16,7 @@ export async function peopleAdmin(request: IncomingMessage, response: ServerResp
   };
   // The code stands after `#`: browsers do not send that part to any server, so it is in no log on the way.
   const invitation = ({ person, code, expires_at }: ReturnType<AccessStore['link']>) => ({ id: person.id, name: person.name, link: `${url}/#join=${code}`, expires_at });
-  if (rest === '' && method === 'GET') { json(response, 200, { url, owner: access.ownerName(), people: access.list().map((person) => ({ ...person, bytes: spaces.bytes(person.id), features: access.featuresOf(person.id) })) }); return; }
+  if (rest === '' && method === 'GET') { json(response, 200, { url, owner: access.ownerName(), features: peopleConfig.app.features, people: access.list().map((person) => ({ ...person, bytes: spaces.bytes(person.id), features: access.featuresOf(person.id) })) }); return; }
   if (rest === '' && method === 'POST') { const { name, contact } = await body(); json(response, 201, invitation(access.invite({ name, contact }))); return; }
   // The name people see on what the owner gives them.
   if (rest === '/owner' && method === 'PUT') { const owner = access.setOwnerName((await body()).name); changed(); json(response, 200, { owner }); return; }

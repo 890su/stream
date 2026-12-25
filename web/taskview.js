@@ -17,6 +17,7 @@ import { eventsByDay, eventRow } from './boxevents.js';
 import { byOrder, reorder, groupDrop } from './taskorder.js';
 import { openListMenu } from './listmenu.js';
 import { goalHead } from './goalview.js';
+import { roleChips } from './roleswitch.js';
 import { goalPage } from './goals.js';
 import { sortTasks, closedDays } from './grouping.js';
 import { emptyBin } from './taskactions.js';
@@ -161,6 +162,7 @@ export function taskViewNodes(ctx) {
     empty.onclick = () => quick?.many?.(emptyBin(shown), byId, `Корзина очищена: ${shown.length}`);
     nodes.push(empty);
   }
+  if (ctx.onRole && view.box) nodes.push(roleChips(view, ctx.onRole)); // «Всё · Делаю я · Поручил я · Участвую» (the tasks app)
   const waiting = view.box === 'inbox' ? [] : unanswered(ctx.tasks);
   if (waiting.length) {
     const open = element('button', 'given-waiting', `Вам поручили: ${waiting.length === 1 ? waiting[0].title : waiting.length}`);
