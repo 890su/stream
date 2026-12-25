@@ -59,6 +59,9 @@ test('what a member may change goes into the owner\'s journal in their name; wha
     assert.equal((written.payload.data!.task as Any).due, '2027-01-15');
     assert.equal((await anna.change(hers, { due: '2027-01-20' })).status, 403, '«Только свои» does not change the term of the owner\'s task');
     assert.equal((await anna.change(hers, { status: 'doing' })).status, 201);
+    assert.equal((await anna.change(hers, { priority: 3, someday: true, someday_year: 2027 })).status, 201, 'her task: priority and «когда-нибудь» are the task\'s');
+    assert.deepEqual(['priority', 'someday', 'someday_year'].map((key) => (w.store.triage.taskEvents(hers).at(-1)!.payload.data!.task as Any)[key]), [3, true, 2027]);
+    assert.equal((await anna.change(theirs, { priority: 1 })).status, 410, 'nor of a task she does not see');
     assert.equal((await anna.change(theirs, { status: 'doing' })).status, 410, 'a task she does not see');
     assert.equal((await piotr.change(theirs, { project: other })).status, 403, 'a task is not moved out by a member');
     assert.equal((await piotr.change(theirs, { trashed: true })).status, 403, 'nor deleted');

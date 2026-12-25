@@ -63,7 +63,7 @@ function historyFor(task: Any, since: string, works: Any[], input: ViewInput): A
   for (const { ts, author, change } of task.history as Any[]) {
     if (ts < since) continue;
     const next: Any = {};
-    for (const key of ['title', 'status', 'due', 'note', 'items_add', 'items_set', 'items_remove', 'items_order', ...(input.access ? ['stage', 'start', 'section'] : [])]) if (change[key] !== undefined && change.op !== 'create') next[key] = change[key];
+    for (const key of ['title', 'status', 'due', 'note', 'items_add', 'items_set', 'items_remove', 'items_order', 'start', 'someday', 'someday_year', 'priority', ...(input.access ? ['stage', 'section'] : [])]) if (change[key] !== undefined && change.op !== 'create') next[key] = change[key];
     const set = (change.works_set ?? []).filter((line: Any) => texts.has(line.id)).map((line: Any) => ({ id: line.id, text: texts.get(line.id) }));
     if (set.length) next.works_set = set;
     if (typeof change.report?.note === 'string') next.report = { note: change.report.note };
@@ -110,7 +110,9 @@ export function viewFor(input: ViewInput): Any | null {
     items: task.items, works, ...(Object.keys(report).length ? { report } : {}), roles, assignee: 'me', filed: false, messages: [], ownerTitled: false,
     history: historyFor(task, person.since, works, input), createdBy: access ? authorFor(task.createdBy ?? 'me', input) : userAuthor(keeper), // a member's own new task is theirs createdAt: person.since, updatedAt: task.updatedAt, ...(task.doneAt ? { doneAt: task.doneAt } : {}),
     // A task of a project the person is a member of (project app stage 2): its place, stage and time are the project's, seen by all its people.
-    ...(access ? { project: task.project ?? null, section: task.section ?? null, ...(task.kind_id ? { kind_id: task.kind_id } : {}), ...(task.stage ? { stage: task.stage } : {}), ...(task.start ? { start: task.start } : {}) } : {}),
+    // When to take it on — the task's, for everyone who sees it (design 2026-12-25-tasks-app-manager).
+    ...(task.start ? { start: task.start } : {}), ...(task.someday ? { someday: true, ...(task.someday_year ? { someday_year: task.someday_year } : {}) } : {}), ...(task.priority ? { priority: task.priority } : {}),
+    ...(access ? { project: task.project ?? null, section: task.section ?? null, ...(task.kind_id ? { kind_id: task.kind_id } : {}), ...(task.stage ? { stage: task.stage } : {}) } : {}),
     given: given ? { keeper, state: person.state, at: person.at, client: task.share.client ?? null, mode: task.share.mode ?? 'one',
       // «Кто первый»: how many more were offered it, without their names until someone takes it.
       ...(task.share.mode === 'first' ? { others: (task.share.people as Any[]).filter((item) => item.user !== user && ['offered', 'accepted'].includes(item.state)).length } : {}),

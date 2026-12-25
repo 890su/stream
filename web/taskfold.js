@@ -92,8 +92,12 @@ export function itemsProgress(task) {
 
 // `filedTemplates` — names of templates marked `filed` in the config: such tasks are filed away, not worked on.
 // `given` — tasks other people gave me, as the server shows them (given.js): my own changes — a day, a context — lie over them.
-export function foldTasks(events, { filedTemplates = [], given = [] } = {}) {
+// When to take a given task on is the task's (design 2026-12-25-tasks-app-manager): the keeper's view says it; a plan of mine lies over it only
+// while it waits to be sent (`pending` — ids of queued events), an older one from when it was mine alone does not.
+const KEEPERS_WHEN = new Set(['start', 'someday', 'someday_year', 'priority']);
+export function foldTasks(events, { filedTemplates = [], given = [], pending = new Set() } = {}) {
   const tasks = new Map(given.map((task) => [task.id, structuredClone(task)]));
+  const givenIds = new Set(tasks.keys());
   const hasRoles = new Set(tasks.keys());
   const filedGiven = new Set();
   for (const event of events.filter((item) => item.kind === 'task_change').sort(order)) {
@@ -106,7 +110,8 @@ export function foldTasks(events, { filedTemplates = [], given = [] } = {}) {
       tasks.set(id, task);
     }
     for (const key of ['title', 'status', 'assignee', 'person', 'template', 'due', 'confidence', 'processor', 'note', 'proposed', 'report', 'plan', 'promise', 'project', 'section', 'parent', 'after', 'kind_id', 'stage', 'project_options', 'counterparty', 'counterparty_options', 'counterparty_hint', 'muted', 'repeat', 'repeat_of', 'reminders', 'draft', 'start', 'someday', 'order', 'estimate_min', 'priority', 'context', 'goal', 'trashed', 'remote', 'someday_year']) {
-      if (change[key] !== undefined) task[key] = change[key];
+      if (change[key] === undefined || (KEEPERS_WHEN.has(key) && givenIds.has(id) && !pending.has(event.id))) continue;
+      task[key] = change[key];
     }
     if (change.waiting_for !== undefined) task.waitingFor = change.waiting_for;
     if (change.remind_at !== undefined) task.remindAt = change.remind_at;

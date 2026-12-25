@@ -9,10 +9,12 @@ export const SHARE_FIELDS = {
   ...fields('title note due', 'yes', 'no'),
   ...fields('status items_add items_set items_remove items_order', 'yes', 'shared'),
   ...fields('works_set works_remove report share_set', 'part', 'shared'),
+  // When to take it on is the task's, seen by both (owner, 2026-12-25: everything of a given task is shared; design 2026-12-25-tasks-app-manager).
+  ...fields('start someday someday_year priority', 'yes', 'shared'),
   ...fields('share', 'part', 'no'),
   ...fields('roles', 'part', 'drop'),
   // The person's own: when and where they take it, what they link to it. The keeper's are the keeper's.
-  ...fields('start someday someday_year order priority context goal plan remind_at reminders estimate_min tags_add tags_remove project section parent after add remove keep resume_note waiting_for', 'no', 'own'),
+  ...fields('order context goal plan remind_at reminders estimate_min tags_add tags_remove project section parent after add remove keep resume_note waiting_for', 'no', 'own'),
   // The keeper's affairs.
   ...fields('trashed repeat counterparty template remote', 'no', 'no'),
   ...fields('op assignee person confidence processor reason proposal repeat_of kind offer draft unconfirmed proposed project_options alternatives counterparty_options counterparty_hint muted promise filed kind_id stage', 'no', 'drop'),
@@ -29,7 +31,7 @@ const rules = (names, write) => Object.fromEntries(names.split(' ').map((name) =
 export const PROJECT_FIELDS = {
   ...rules('title note due', 'maker'),
   ...rules('section', 'all'),
-  ...rules('kind_id stage start status items_add items_set items_remove items_order works_set works_remove report', 'doer'),
+  ...rules('kind_id stage start someday someday_year priority status items_add items_set items_remove items_order works_set works_remove report', 'doer'),
   ...rules('remind_at reminders', 'own'),
   ...rules('roles', 'roles'),
 };

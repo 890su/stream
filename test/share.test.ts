@@ -94,22 +94,24 @@ test('nothing of the keeper leaks: marks in every field, the history, the notes,
 
   for (const path of ['/api/shared', '/api/events', '/api/directory', '/api/me', '/api/push']) {
     const text = await (await anna.call(path)).text();
-    for (const secret of ['СЕКРЕТ', 'секрет', 'secret', '7770', '375290000077', '2031-01-01', note.id, own.id, ...Object.values(ids)]) assert.ok(!text.includes(secret), `${path} shows ${secret}: …${text.slice(Math.max(0, text.indexOf(secret) - 80), text.indexOf(secret) + 40)}`);
+    for (const secret of ['СЕКРЕТ', 'секрет', 'secret', '7770', '375290000077', note.id, own.id, ...Object.values(ids)]) assert.ok(!text.includes(secret), `${path} shows ${secret}: …${text.slice(Math.max(0, text.indexOf(secret) - 80), text.indexOf(secret) + 40)}`);
   }
   const [seen] = (await anna.shared()).tasks as [Any];
   assert.deepEqual([seen.title, seen.note, seen.items[0].text, seen.report.note, seen.given.client.phone], ['видно: название', 'видно: новое описание', 'видно: пункт', 'видно: итог', 'видно: +375290000088']);
+  assert.deepEqual([seen.start, seen.priority], [{ date: '2031-01-01', time: null }, 3], 'the day and the priority are the task\'s, seen by both (design 2026-12-25-tasks-app-manager)');
   assert.deepEqual(seen.works.map((item: Any) => [item.text, item.type_name ?? null, item.fields?.model ?? null]), [['видно: монтаж', null, null], ['видно: кабель', 'Видно: свой вид', 'видно: UTP'], ['видно: коннекторы', null, null]]);
   assert.deepEqual(seen.comments.map((item: Any) => item.payload.text), ['видно: общий комментарий']);
   assert.ok((await w.told()).every((line2) => !/СЕКРЕТ|7770|375290/.test(line2)));
 }));
 
-test('the person\'s own plans stay theirs; the title, the term and another\'s lines are not theirs to change', () => world(async (w) => {
+test('the day, someday and priority are the task\'s, the reminder stays theirs; the title, the term and another\'s lines are not theirs to change', () => world(async (w) => {
   const anna = await w.person('Анна');
   const id = await w.give(w.owner, anna, 'Поставить камеру', { works_set: [{ id: 'mine', at: '2026-12-14T10:00:00Z', type: typeId('Работа'), text: 'Осмотр', price: 100, currency: 'PLN' }], report: { cost: 500, currency: 'PLN' } });
-  const day = await anna.change(id, { start: { date: '2027-03-03', time: null }, priority: 2, status: 'todo' });
-  assert.deepEqual(Object.keys(day.body.event.payload.data.task).sort(), ['op', 'priority', 'start'], 'the device keeps the personal part');
-  const ownerSees = await (await w.owner.call('/api/directory')).text();
-  assert.ok(!ownerSees.includes('2027-03-03'), 'the day she planned is hers');
+  const day = await anna.change(id, { start: { date: '2027-03-03', time: null }, priority: 2, someday: false, status: 'todo', remind_at: '2027-03-02T08:00:00.000Z' });
+  assert.deepEqual(Object.keys(day.body.event.payload.data.task).sort(), ['op', 'remind_at'], 'the device keeps only the reminder');
+  const written = w.store.triage.taskEvents(id).at(-1)!.payload.data!.task as Any;
+  assert.deepEqual([written.start, written.priority, written.someday, written.remind_at], [{ date: '2027-03-03', time: null }, 2, false, undefined], 'the owner has the day she planned');
+  assert.deepEqual([(await anna.shared()).tasks[0]!.start, (await anna.shared()).tasks[0]!.priority], [{ date: '2027-03-03', time: null }, 2]);
   assert.equal((await anna.shared()).tasks[0]!.given.state, 'accepted', 'planning a task is accepting it');
 
   for (const [change, words] of [[{ title: 'x' }, /название/], [{ due: '2027-01-01' }, /срок/], [{ status: 'cancelled' }, /отказаться/], [{ roles: { executors: ['name:Пётр'] } }, /Поручить другому/], [{ share: { mode: 'one' } }, /кто поручил/],
@@ -122,9 +124,9 @@ test('the person\'s own plans stay theirs; the title, the term and another\'s li
   await anna.change(id, { works_set: [{ id: 'hers', at: '2026-12-14T12:00:00Z', type: typeId('Расходники'), text: 'Коннекторы', cost: 40, currency: 'BYN' }], report: { note: 'Поставила', currency: 'BYN' } });
   const lines = (await anna.shared()).tasks[0]!.works as Any[];
   assert.deepEqual(lines.map((line) => [line.text, line.cost ?? null, line.price ?? null, line.by]), [['Осмотр', null, null, `user:${w.owner.id}`], ['Коннекторы', 40, null, 'me']]);
-  const written = w.store.triage.taskEvents(id).at(-1)!.payload.data!.task as Any;
-  assert.equal(written.works_set[0].by, `user:${anna.id}`);
-  assert.deepEqual(written.report, { note: 'Поставила', currency: 'PLN', cost: 500 }, 'the amounts she does not see are not lost');
+  const last = w.store.triage.taskEvents(id).at(-1)!.payload.data!.task as Any;
+  assert.equal(last.works_set[0].by, `user:${anna.id}`);
+  assert.deepEqual(last.report, { note: 'Поставила', currency: 'PLN', cost: 500 }, 'the amounts she does not see are not lost');
 }));
 
 test('a comment goes to both with its photo; private notes and others\' comments stay as they are', () => world(async (w) => {
@@ -172,7 +174,7 @@ test('a retry after a lost answer writes nothing twice; the other journals are t
   const id = await w.give(w.owner, anna);
   const live = await anna.call('/api/live');
   const heard = readUntil(live, (text) => text.includes('event: shared'));
-  const event = taskEvent(id, { op: 'update', status: 'doing', start: { date: '2027-01-05', time: null } });
+  const event = taskEvent(id, { op: 'update', status: 'doing', start: { date: '2027-01-05', time: null }, remind_at: '2027-01-05T07:00:00.000Z' });
   const first = await anna.put(event);
   const again = await anna.put(event);
   assert.deepEqual([first.status, again.status, again.body.event.id], [201, 201, event.id]);
@@ -224,5 +226,5 @@ test('without control «Готово» closes the task; a money field of the rep
   const split = (change: Any) => splitChange({ change: { op: 'update', ...change }, task, user: 'a', types: [], own: [] });
   assert.equal(split({ status: 'done' }).shared!.status, 'done');
   assert.deepEqual(split({ report: { cost: 7 } }).shared!.report, { cost: 7 });
-  assert.deepEqual(split({ status: 'inbox', someday: true }), { shared: null, personal: { someday: true } });
+  assert.deepEqual(split({ status: 'inbox', someday: true }), { shared: { someday: true }, personal: null }, '«когда-нибудь» is the task\'s now');
 });

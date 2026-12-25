@@ -35,7 +35,7 @@ export function buildModel(events, queued, limits = {}, shared = null) {
   for (const entry of queued) byId.set(entry.event.id, entry.event);
   const all = [...byId.values()];
   const projected = project(all, new Set(pending.keys()));
-  let tasks = foldTasks(all, { filedTemplates: limits.tasks?.filed_templates ?? [], given: given.map(({ comments: _comments, ...task }) => task) });
+  let tasks = foldTasks(all, { filedTemplates: limits.tasks?.filed_templates ?? [], given: given.map(({ comments: _comments, ...task }) => task), pending: new Set(pending.keys()) });
   const commented = new Map(tasks.map((task) => [task.id, task]));
   for (const event of all) {
     const comment = event.payload?.data?.comment;

@@ -9,6 +9,8 @@ import { buildModel, modelKey } from '../web/feedmodel.js';
 // @ts-expect-error Browser modules are deliberately buildless JavaScript.
 import { boxOf } from '../web/boxes.js';
 // @ts-expect-error Browser modules are deliberately buildless JavaScript.
+import { foldTasks } from '../web/taskfold.js';
+// @ts-expect-error Browser modules are deliberately buildless JavaScript.
 import { partyName, partyOf, rememberUsers } from '../web/parties.js';
 import { partyOf as serverPartyOf } from '../src/tasks/parties.ts';
 // @ts-expect-error Browser modules are deliberately buildless JavaScript.
@@ -34,12 +36,14 @@ const given = (extra = {}) => ({ id: TASK, title: 'Поставить камер
   assignee: 'me', filed: false, messages: [], history: [], createdBy: `contact:user:${OLEG}`, createdAt: '2026-12-14T09:00:00.000Z', updatedAt: '2026-12-14T09:00:00.000Z', given: { keeper: OLEG, state: 'offered', at: '', client: null }, comments: [], ...extra });
 const shared = (tasks: object[]) => ({ me: ANNA, name: 'Анна', people: [{ id: OLEG, name: 'Олег' }], tasks });
 
-test('a given task lies in «Входящие»; my own day and context lie over what the keeper wrote', () => {
+test('a given task lies in «Входящие»; the day I set shows at once and then is the task\'s', () => {
   const now = new Date('2026-12-14T12:00:00');
   const offered = buildModel([], [], {}, shared([given()])).tasks[0];
   assert.deepEqual([boxOf(offered, now), sharePart(offered), offered.comments, unanswered([offered]).length], ['inbox', 'от: Олег · новая', undefined, 1]);
   const accepted = given({ status: 'todo', given: { keeper: OLEG, state: 'accepted', at: '', client: null } });
-  const planned = buildModel([change({ op: 'update', start: { date: '2026-12-14', time: null }, priority: 2 })], [], {}, shared([accepted])).tasks[0];
+  const planned = buildModel([], [{ event: change({ op: 'update', start: { date: '2026-12-14', time: null }, priority: 2 }) }], {}, shared([accepted])).tasks[0];
+  const sent = buildModel([], [], {}, shared([{ ...accepted, start: { date: '2026-12-14', time: null }, priority: 2 }])).tasks[0];
+  assert.deepEqual([sent.priority, boxOf(sent, now)], [2, 'today'], 'the keeper\'s view carries it once sent');
   assert.deepEqual([planned.title, planned.priority, boxOf(planned, now)], ['Поставить камеру', 2, 'today']);
   assert.equal(boxOf({ ...planned, status: 'review' }, now), 'waiting', 'shown to the keeper: their turn');
   // What waits in the queue shows at once; a task taken back is gone with my plans for it.
@@ -60,6 +64,16 @@ test('a shared comment is in its task and in the conversation with its writer, n
   const entry = asComment({ event: event('text', { text: 'Завтра', tags: ['#дом'], data: { continuation: { target: 'x', on: true } } }, { reply_to: 'y' }), files: [] }, TASK);
   assert.deepEqual([entry.event.payload, entry.event.reply_to], [{ text: 'Завтра', data: { comment: { task: TASK, shared: true } } }, undefined]);
   assert.deepEqual(asNote(entry, 'new').event.payload, { text: 'Завтра' });
+});
+
+test('the day and priority of a given task are the keeper\'s view; an old plan of mine does not cover it, one not sent yet does', () => {
+  const old = event('task_change', { ref: { type: 'task', id: TASK }, data: { task: { op: 'update', start: { date: '2026-01-01', time: null }, priority: 1, remind_at: '2026-12-31T08:00:00.000Z' } } });
+  const fresh = event('task_change', { ref: { type: 'task', id: TASK }, data: { task: { op: 'update', priority: 3 } } });
+  const base = given({ start: { date: '2027-02-02', time: null }, priority: 2 });
+  const [kept] = foldTasks([old], { given: [base] });
+  assert.deepEqual([kept.start, kept.priority, kept.remindAt], [{ date: '2027-02-02', time: null }, 2, '2026-12-31T08:00:00.000Z']);
+  const [queued] = foldTasks([old, fresh], { given: [base], pending: new Set([fresh.id]) });
+  assert.equal(queued.priority, 3, 'what I set and the server has not seen yet shows at once');
 });
 
 test('what only the keeper changes is taken out of my change, and said', () => {
