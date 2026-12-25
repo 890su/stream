@@ -1099,7 +1099,9 @@ screens and the five stages: `docs/plans/2026-12-14-tasks-app-design.md`.
 - **An app of shared projects** (owner, 2026-12-25: «не менеджером задач а конкретно приложением под проект»; design
   `docs/plans/2026-12-25-project-app-design.md`). Without the feature `own` a person has no personal layer: the sections are «Проект · Мои ·
   Уведомления», the project and its view (list, board, calendar) are in the top bar; tasks given without a project stand in «Поручено мне».
-  Stage 1 done; members of a project (stage 2) and their messages in my «Чат» (stage 3) follow. What a person wrote before as their own
+  Stage 1 done. **Members** (stage 2, done): ✎ → «Участники» opens a project to people of the app — «Все задачи» or «Только свои», «Видит деньги»,
+  «Видит клиентов» (an executor sees their task's client anyway), «И вложенные». The tasks stay in my journal; a member sees, changes and adds them by
+  their rights, in their name; a member set as executor has the task at once. Their messages in my «Чат» (stage 3) follow. What a person wrote before as their own
   stays in their journal and download.
 - **Privacy.** The owner does not see personal tasks in Stream; the app says plainly that the data lie on the owner's server. A person
   downloads or deletes their data by themselves, even after the access is closed.

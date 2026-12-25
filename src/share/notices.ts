@@ -44,3 +44,27 @@ export function commentNotices({ text, media, task, actor, keeper, nameOf }: { t
   return [keeper, ...people].filter((user) => user !== actor)
     .map((to) => ({ to, title: `${nameOf(actor)} · ${short(task.title, 60)}`, body: short(text.trim() || (media ? 'Фото или файл' : 'Комментарий')), task: task.id }));
 }
+
+// Members of a project (project app stage 2): added or taken out of a project; a task of it given to them; a comment to the people of the task.
+export function projectNotices({ before, after, keeper, nameOf }: { before: Any[]; after: Any[]; keeper: string; nameOf: NameOf }): Notice[] {
+  const notices: Notice[] = [];
+  const old = new Map(before.map((project) => [project.id, new Set(((project.members ?? []) as Any[]).map((member) => member.user as string))]));
+  for (const project of after) {
+    const was = old.get(project.id) ?? new Set<string>();
+    const now = new Set(((project.members ?? []) as Any[]).map((member) => member.user as string));
+    for (const user of now) if (!was.has(user)) notices.push({ to: user, title: `${nameOf(keeper)}: вы в проекте`, body: short(project.title), tag: `project-${project.id}` });
+    for (const user of was) if (!now.has(user)) notices.push({ to: user, title: 'Вас убрали из проекта', body: short(project.title), tag: `project-${project.id}` });
+  }
+  return notices;
+}
+export function memberTaskNotices({ before, after, actor, keeper, nameOf, users }: { before: Any | null; after: Any; actor: string | null; keeper: string; nameOf: NameOf; users: string[] }): Notice[] {
+  const had = new Set<string>((before?.roles?.executors ?? []) as string[]);
+  return ((after.roles?.executors ?? []) as string[]).filter((party) => party.startsWith('user:') && !had.has(party)).map((party) => party.slice(5))
+    .filter((user) => user !== actor && users.includes(user)).map((to) => ({ to, title: `${nameOf(actor ?? keeper)}: новая задача`, body: short(after.title), task: after.id }));
+}
+export function memberCommentNotices({ text, media, task, actor, keeper, nameOf, users }: { text: string; media: boolean; task: Any; actor: string; keeper: string; nameOf: NameOf; users: string[] }): Notice[] {
+  const roles = task.roles ?? {};
+  const people = [...(roles.executors ?? []), roles.controller, roles.author, ...(roles.watchers ?? [])].filter((party): party is string => typeof party === 'string' && party.startsWith('user:')).map((party) => party.slice(5));
+  return [...new Set([keeper, ...people.filter((user) => users.includes(user))])].filter((user) => user !== actor)
+    .map((to) => ({ to, title: `${nameOf(actor)} · ${short(task.title, 60)}`, body: short(text.trim() || (media ? 'Фото или файл' : 'Сообщение')), task: task.id }));
+}

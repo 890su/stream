@@ -5,7 +5,7 @@ import { test } from 'node:test';
 // @ts-expect-error Browser modules are deliberately buildless JavaScript.
 import { buildModel } from '../web/feedmodel.js';
 // @ts-expect-error Browser modules are deliberately buildless JavaScript.
-import { GIVEN_PROJECT, isProjectApp, projectAppTasks } from '../web/projectapp.js';
+import { GIVEN_PROJECT, isProjectApp, projectAppTasks, projectAppModel } from '../web/projectapp.js';
 
 const at = '2026-12-25T08:00:00Z';
 const event = (kind: string, ref: Record<string, string>, data: Record<string, unknown>) => ({ id: crypto.randomUUID(), schema_version: 1, source: 'app', author: 'me', ts: at, kind,
@@ -21,7 +21,7 @@ const TASKS_APP = { app: { title: 'Задачи', features: [] } };
 test('the tasks app shows only the tasks given to the person, in «Поручено мне»', () => {
   const model = buildModel([ownProject, ownTask, ownPlace], [], TASKS_APP, { tasks: [given], people: [] });
   assert.deepEqual(model.tasks.map((task: any) => [task.id, task.project]), [['g1', 'given']]);
-  assert.deepEqual(model.projects, [GIVEN_PROJECT]);
+  assert.deepEqual(model.projects.map((project: any) => [project.id, project.title, project.virtual]), [[GIVEN_PROJECT.id, 'Поручено мне', true]]);
 });
 
 test('Stream keeps everything as before', () => {
@@ -36,4 +36,25 @@ test('which copy is the project app, and what it keeps of a task', () => {
   assert.equal(isProjectApp({}), false, 'Stream is told no `app`');
   assert.deepEqual(projectAppTasks([{ id: 'a', project: 'p1', section: 's1', given: { state: 'offered' } }, { id: 'b', project: 'p1' }]),
     [{ id: 'a', project: 'given', section: null, given: { state: 'offered' } }]);
+});
+
+test('the projects the person is a member of hold their tasks; «Поручено мне» only when it has some or there is nothing else', () => {
+  const site = { id: 'p9', title: 'Сайт', keeper: 'u1', lead: 'Сергей', people: 3, sees: 'all', money: false, can_add: true, sections: [] };
+  const inSite = { ...given, id: 'm1', project: 'p9', given: { ...given.given, via: 'project', project: 'p9' } };
+  const both = projectAppModel([inSite, given], { projects: [site] });
+  assert.deepEqual(both.tasks.map((task: any) => [task.id, task.project]), [['m1', 'p9'], ['g1', 'given']]);
+  assert.deepEqual(both.projects.map((project: any) => [project.id, project.shared ?? false, project.virtual ?? false]), [['p9', true, false], ['given', false, true]]);
+  const draft = { id: 'n1', project: 'p9', title: 'Не отправлено' }; // a new task in the project, not sent yet
+  const only = projectAppModel([inSite, draft], { projects: [site] });
+  assert.deepEqual(only.projects.map((project: any) => project.id), ['p9']);
+  assert.deepEqual(only.tasks.map((task: any) => task.id), ['m1', 'n1']);
+  assert.equal(only.projects[0].lead, 'Сергей');
+});
+
+test('a task of the project done by someone else stands in the project for a member with «Все задачи»', async () => {
+  // @ts-expect-error Browser modules are deliberately buildless JavaScript.
+  const { applyView } = await import('../web/viewstate.js');
+  const theirs = { ...given, id: 'o1', project: 'p9', roles: { author: 'user:u1', executors: ['user:u1'] }, given: { ...given.given, via: 'project', project: 'p9' } };
+  const projects = [{ id: 'p9', parent: null }];
+  assert.deepEqual(applyView([theirs], { when: 'any', whose: 'all', where: { project: 'p9' } }, { projects }).map((task: any) => task.id), ['o1']);
 });

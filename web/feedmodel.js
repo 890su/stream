@@ -22,7 +22,7 @@ import { foldAllReviews } from './reviews.js';
 import { conversationKeys } from './conversations.js';
 import { isNote } from './notes.js';
 import { rememberUsers } from './parties.js';
-import { GIVEN_PROJECT, isProjectApp, projectAppTasks } from './projectapp.js';
+import { isProjectApp, projectAppModel, withKinds } from './projectapp.js';
 
 // The model of `events` (the cached journal, an array) and `queued` (outbox entries, their events shown as pending).
 // `shared` — the tasks others gave me (sharedstore.js): their comments come as events, their state as the ground my own plans lie on.
@@ -66,12 +66,17 @@ export function buildModel(events, queued, limits = {}, shared = null) {
   const workTypes = foldWorkTypes(all, limits.works?.types ?? []);
   markFamily(tasks); // subtasks with their tasks, before the boxes and the lists read them
   markNext(tasks, projects); // next actions of projects for «Сегодня»; project titles for rows
-  const kinds = foldKinds(all, limits.kinds ?? []);
+  let kinds = foldKinds(all, limits.kinds ?? []);
   markKinds(tasks, kinds, projects); // the stage each task is on
   const goals = foldGoals(all);
   markGoals(tasks, goals, projects);
   // The tasks app has no personal layer (projectapp.js): the given tasks in «Поручено мне», nothing of one's own.
-  if (isProjectApp(limits)) { tasks = projectAppTasks(tasks); projects = [GIVEN_PROJECT]; }
+  if (isProjectApp(limits)) {
+    ({ tasks, projects } = projectAppModel(tasks, shared));
+    kinds = withKinds(kinds, shared);
+    markNext(tasks, projects); // the projects' titles on the rows
+    markKinds(tasks, kinds, projects); // the stages by the keeper's kinds
+  }
   const byMessage = tasksByMessage(tasks);
   const tasksById = new Map(tasks.map((task) => [task.id, task]));
   const questions = aiOff ? new Map() : questionsByMessage(all);

@@ -20,3 +20,16 @@ export const SHARE_FIELDS = {
 // What the person may set the shared status to; the rest is the keeper's (cancelled) or a place in one's own lists.
 export const PERSON_STATUSES = ['todo', 'doing', 'waiting', 'review', 'done'];
 export const REFUSED_WORDS = { title: 'название', note: 'описание', due: 'срок', repeat: 'повтор', counterparty: 'контрагента' };
+
+// A task the person sees as a member of its project (project app design 2026-12-25, stage 2): who may change what, into the keeper's journal.
+//   'maker' — a member with «Все задачи», or the one who made the task · 'all' — a member with «Все задачи» · 'doer' — its executor or «Все задачи»
+//   'own' — into the person's own journal · 'roles' — the executors: members of the project (or oneself with «Только свои»). Not here — refused,
+//   but for what SHARE_FIELDS drops silently. `project` and `trashed` stay the keeper's: a task is not moved out or deleted by a member.
+const rules = (names, write) => Object.fromEntries(names.split(' ').map((name) => [name, write]));
+export const PROJECT_FIELDS = {
+  ...rules('title note due', 'maker'),
+  ...rules('section', 'all'),
+  ...rules('kind_id stage start status items_add items_set items_remove items_order works_set works_remove report', 'doer'),
+  ...rules('remind_at reminders', 'own'),
+  ...rules('roles', 'roles'),
+};

@@ -16,6 +16,8 @@ export interface ViewInput {
   user: string; keeper: string;
   comments: { event: JournalEvent; corrections: JournalEvent[] }[];
   types: Any[]; // the keeper's types of work lines
+  // A task seen as a member of its project (members.ts, project app stage 2) instead of given: from when, the sums, the client.
+  access?: { project: string; since: string; sees: 'all' | 'own'; money: boolean; client: Any | null } | null;
 }
 
 // The keeper is `me` in their journal; for the person the keeper is `user:<id>` and they themselves are `me`. Anyone who is not
@@ -37,6 +39,7 @@ function lineFor(line: Any, input: ViewInput): Any | null {
   const type = typeOf(line, input.types) as Any | null;
   const named = type && !REGISTRY_TYPES.has(type.id) ? { type: null, type_name: type.title } : {};
   if (line.by === userParty(input.user)) return { ...line, ...named, by: 'me' };
+  if (input.access?.money) return { ...line, ...named, by: partyFor(line.by ?? 'me', input) }; // «Видит деньги»
   if ((!type && !line.type_name) || roleOf(line, input.types) !== 'line') return null;
   const plain = new Set((type?.params ?? []).filter((param: Any) => param.kind !== 'money').map((param: Any) => param.id));
   const fields = Object.fromEntries(Object.entries(line.fields ?? {}).filter(([key]) => plain.has(key)));
@@ -50,7 +53,7 @@ export function reportAuthor(task: Any, key: string): string | null {
 }
 export const isMoney = (key: string): boolean => key === 'currency' || tasksConfig.report_fields[key]?.type === 'money';
 function reportFor(task: Any, input: ViewInput): Any {
-  return Object.fromEntries(Object.entries(task.report ?? {}).filter(([key]) => key !== 'missing' && (!isMoney(key) || reportAuthor(task, key) === userAuthor(input.user))));
+  return Object.fromEntries(Object.entries(task.report ?? {}).filter(([key]) => key !== 'missing' && (!isMoney(key) || input.access?.money || reportAuthor(task, key) === userAuthor(input.user))));
 }
 
 // The log begins with the giving; of every change only what the person sees.
@@ -60,7 +63,7 @@ function historyFor(task: Any, since: string, works: Any[], input: ViewInput): A
   for (const { ts, author, change } of task.history as Any[]) {
     if (ts < since) continue;
     const next: Any = {};
-    for (const key of ['title', 'status', 'due', 'note', 'items_add', 'items_set', 'items_remove', 'items_order']) if (change[key] !== undefined && change.op !== 'create') next[key] = change[key];
+    for (const key of ['title', 'status', 'due', 'note', 'items_add', 'items_set', 'items_remove', 'items_order', ...(input.access ? ['stage', 'start', 'section'] : [])]) if (change[key] !== undefined && change.op !== 'create') next[key] = change[key];
     const set = (change.works_set ?? []).filter((line: Any) => texts.has(line.id)).map((line: Any) => ({ id: line.id, text: texts.get(line.id) }));
     if (set.length) next.works_set = set;
     if (typeof change.report?.note === 'string') next.report = { note: change.report.note };
@@ -89,9 +92,11 @@ function commentFor({ event, corrections }: ViewInput['comments'][number], input
 }
 
 export function viewFor(input: ViewInput): Any | null {
-  const { task, user, keeper } = input;
-  const person = task.share?.people.find((item: Any) => item.user === user);
-  if (!person || !['offered', 'accepted'].includes(person.state) || task.trashed) return null;
+  const { task, user, keeper, access } = input;
+  const given = task.share?.people.find((item: Any) => item.user === user && ['offered', 'accepted'].includes(item.state));
+  // Given to them wins (its answer, its client); else a member of the project sees it from the day they came.
+  const person = given ?? (access ? { user, state: 'accepted', since: access.since, at: access.since } : null);
+  if (!person || task.trashed) return null;
   const roles: Any = { author: null, responsible: null, executors: [], controller: null, watchers: [], counterparty: null, members: [] };
   for (const role of SEEN_ROLES) {
     const value = task.roles?.[role];
@@ -103,10 +108,14 @@ export function viewFor(input: ViewInput): Any | null {
   return {
     id: task.id, title: task.title, status: person.state === 'offered' ? 'inbox' : task.status, due: task.due ?? null, ...(task.note ? { note: task.note } : {}),
     items: task.items, works, ...(Object.keys(report).length ? { report } : {}), roles, assignee: 'me', filed: false, messages: [], ownerTitled: false,
-    history: historyFor(task, person.since, works, input), createdBy: userAuthor(keeper), createdAt: person.since, updatedAt: task.updatedAt, ...(task.doneAt ? { doneAt: task.doneAt } : {}),
-    given: { keeper, state: person.state, at: person.at, client: task.share.client ?? null, mode: task.share.mode ?? 'one',
+    history: historyFor(task, person.since, works, input), createdBy: access ? authorFor(task.createdBy ?? 'me', input) : userAuthor(keeper), // a member's own new task is theirs createdAt: person.since, updatedAt: task.updatedAt, ...(task.doneAt ? { doneAt: task.doneAt } : {}),
+    // A task of a project the person is a member of (project app stage 2): its place, stage and time are the project's, seen by all its people.
+    ...(access ? { project: task.project ?? null, section: task.section ?? null, ...(task.kind_id ? { kind_id: task.kind_id } : {}), ...(task.stage ? { stage: task.stage } : {}), ...(task.start ? { start: task.start } : {}) } : {}),
+    given: given ? { keeper, state: person.state, at: person.at, client: task.share.client ?? null, mode: task.share.mode ?? 'one',
       // «Кто первый»: how many more were offered it, without their names until someone takes it.
-      ...(task.share.mode === 'first' ? { others: (task.share.people as Any[]).filter((item) => item.user !== user && ['offered', 'accepted'].includes(item.state)).length } : {}) },
+      ...(task.share.mode === 'first' ? { others: (task.share.people as Any[]).filter((item) => item.user !== user && ['offered', 'accepted'].includes(item.state)).length } : {}),
+      ...(access ? { project: access.project, sees: access.sees, money: access.money } : {}) }
+      : { keeper, state: 'accepted', at: person.at, client: access!.client ?? null, mode: 'one', via: 'project', project: access!.project, sees: access!.sees, money: access!.money },
     // What was said before this person came was said to someone else.
     comments: input.comments.filter(({ event }) => event.ts >= person.since).map((item) => commentFor(item, input)).filter(Boolean),
   };

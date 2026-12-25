@@ -19,7 +19,9 @@ export function sharedBlock(task, { save, notify, give: offer = true }) {
   box.setAttribute('aria-label', 'Кому поручено');
   if (task.given) {
     const { keeper, state, client } = task.given;
-    box.append(element('p', 'shared-who', `Поручение от: ${userOf(keeper)}`));
+    // A task of a project the person is a member of (project app stage 2): whose project it is; nothing to accept or refuse.
+    const member = task.given.via === 'project';
+    box.append(element('p', 'shared-who', member ? `Проект ведёт: ${userOf(keeper)}` : `Поручение от: ${userOf(keeper)}`));
     // Given to several (stage 3): «кто первый» says how many more may take it, «вместе» — with whom.
     if (task.given.mode === 'first' && state === 'offered' && task.given.others) box.append(element('p', 'hint', `Предложено ещё ${task.given.others} — возьмёт первый, кто примет`));
     const along = (task.roles?.executors ?? []).filter((party) => party.startsWith('user:'));
@@ -41,7 +43,7 @@ export function sharedBlock(task, { save, notify, give: offer = true }) {
       const row = element('div', 'shared-actions');
       row.append(button('primary', 'Принять', async () => { if (await save(answerChange(me, 'accepted'))) notify('Принято'); }), decline);
       box.append(row);
-    } else if (isOpen(task)) box.append(decline);
+    } else if (isOpen(task) && !member) box.append(decline);
     return box;
   }
   const people = (task.share?.people ?? []).filter((item) => item.state !== 'revoked');

@@ -632,3 +632,7 @@ button.day-plan-event { text-align: left; width: 100%; }
 .notice-time { flex: none; }
 .task-head-project { font-weight: 600; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 0 6px; }
 .box-head.task-head-project:hover { background: none; }
+.project-member { padding: 6px 0 10px; border-bottom: 1px solid var(--line); }
+.project-member-head { display: flex; align-items: center; gap: 6px; }
+.project-member-name { flex: 1; font-weight: 600; }
+.project-members .chips { margin-top: 4px; }

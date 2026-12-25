@@ -99,7 +99,8 @@ function whoseMatch(task, whose) {
     case 'watch': return task.status === 'waiting' || (delegated && task.status !== 'review');
     case 'review': return task.status === 'review' && task.roles?.controller === 'me';
     case 'team': return !involvesMe(task);
-    default: return involvesMe(task);
+    // A task of a project I am a member of with «Все задачи» (project app stage 2) is the team's: it stands in the project whoever does it.
+    default: return involvesMe(task) || task.given?.via === 'project';
   }
 }
 

@@ -85,8 +85,11 @@ export function taskViewNodes(ctx) {
     // The top bar carries the project (owner, 2026-12-24): its name and place, the views, the board's filter and look, its settings
     // (projecthead.js); the work field keeps the board or the list and «Нет следующего шага» when it is so.
     const project = ctx.project;
-    // «Поручено мне» of the project app (projectapp.js) is nobody's: nothing to set, rename or warn about.
-    const actions = project.virtual ? null : ctx.projectActions;
+    // «Поручено мне» of the project app (projectapp.js) is nobody's: nothing to set, rename or warn about. A project someone else keeps
+    // (a member's, stage 2): a task may be added to it if allowed; its columns and settings are the keeper's.
+    const actions = project.virtual ? null : project.shared
+      ? (project.can_add && ctx.projectActions ? { addTask: ctx.projectActions.addTask, saveProject: () => ctx.notify?.('Колонки меняет тот, кто ведёт проект') } : null)
+      : ctx.projectActions;
     const origin = originOf(project.id, ctx.tasks);
     const redraw = () => ctx.redraw?.();
     const listId = ctx.listView?.id ?? `project:${project.id}`;
@@ -96,7 +99,7 @@ export function taskViewNodes(ctx) {
         subproject: () => openProjectSettings(project, actions, { then: 'subproject', changed: redraw }) } : { open: false, toggle: () => {}, subproject: () => {} },
       filter: { shown: filterShown(project.id), count: filterCount(filterOf(project.id)), toggle: () => { toggleFilter(project.id); redraw(); } },
       look: ctx.onBoardView ? { open: boardLookOpen(listId), toggle: () => { toggleBoardLook(listId); redraw(); } } : null }));
-    const warn = actions ? projectWarn(project, shown, actions) : null;
+    const warn = actions && !project.shared ? projectWarn(project, shown, actions) : null;
     if (warn) nodes.push(warn);
     // The project app's calendar of a project: its days in a row — the start (a visit's time), else the term (agendaview.js).
     if (ctx.listView?.view === 'calendar') {

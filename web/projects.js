@@ -28,10 +28,18 @@ export function foldProjects(events) {
     let project = projects.get(id);
     if (!project) {
       if (change.op !== 'create') continue;
-      project = { id, title: change.title, parent: null, kind: 'stream', status: 'active', sections: [], sources: [], scope: '', goal: null, start: null, due: null, someday: false, context: null, handler: null, task_kind: null, createdAt: event.ts, updatedAt: event.ts };
+      project = { id, title: change.title, parent: null, kind: 'stream', status: 'active', sections: [], sources: [], scope: '', goal: null, start: null, due: null, someday: false, context: null, handler: null, task_kind: null, members: [], memberSince: {}, createdAt: event.ts, updatedAt: event.ts };
       projects.set(id, project);
     }
     for (const key of ['title', 'parent', 'kind', 'status', 'sections', 'sources', 'scope', 'goal', 'start', 'due', 'someday', 'context', 'handler', 'task_kind']) if (change[key] !== undefined) project[key] = change[key];
+    // People of the tasks app in the project (project app design 2026-12-25, stage 2): the whole list each time; since when each stands
+    // in it without a break — what they see of the tasks' talk and log begins there.
+    if (Array.isArray(change.members)) {
+      const since = {};
+      for (const member of change.members) since[member.user] = project.memberSince[member.user] ?? event.ts;
+      project.members = change.members;
+      project.memberSince = since;
+    }
     project.updatedAt = event.ts;
   }
   // A parent that does not exist (or a loop) puts the project at the top.

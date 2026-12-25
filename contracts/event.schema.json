@@ -726,6 +726,17 @@
                 "someday": { "type": "boolean", "description": "Someday / maybe: an inactive project with no start." },
                 "context": { "type": ["string", "null"], "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$", "description": "The context new tasks of the project get by default." },
                 "task_kind": { "type": ["string", "null"], "description": "The kind the project's tasks are by default (CONCEPT.md 2.17).", "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$" },
+                "members": {
+                  "type": "array", "maxItems": 50,
+                  "description": "People of the tasks app in the project, the whole list each time (project app design 2026-12-25, stage 2): sees - every task or only theirs; money - the sums of others; clients - the client of every task (an executor sees their task's client anyway); nested - the projects inside too.",
+                  "items": { "type": "object", "additionalProperties": false, "required": ["user", "sees", "money"], "properties": {
+                    "user": { "type": "string", "pattern": "^[0-9a-f-]{8,40}$" },
+                    "sees": { "enum": ["all", "own"] },
+                    "money": { "type": "boolean" },
+                    "clients": { "type": "boolean" },
+                    "nested": { "type": "boolean" }
+                  } }
+                },
                 "handler": {
                   "type": ["object", "null"],
                   "description": "Where the project's tasks go (CONCEPT.md 2.15, 2026-12-14): an order bot of registry/orders.json. take - its orders become tasks here; works - the work log goes to its table, costs - with what the works cost the owner.",

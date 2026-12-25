@@ -31,6 +31,7 @@ export function nearProjects(project, projects, tasks) {
 }
 
 const dayWord = (day) => day.split('-').reverse().join('.');
+const peopleWord = (count) => (count % 10 === 1 && count % 100 !== 11 ? 'участник' : [2, 3, 4].includes(count % 10) && ![12, 13, 14].includes(count % 100) ? 'участника' : 'участников');
 const STATE_WORDS = { paused: 'на паузе', done: 'завершён', archived: 'в архиве' };
 
 // The small line above the name: the parent and what is unusual about the project (paused, not begun, a due).
@@ -92,10 +93,12 @@ export function projectBarHead(ctx) {
   }
   if (board && ctx.filter) actions.push({ id: 'board-filter', label: 'Фильтр', icon: 'filter', wide: Boolean(ctx.look), pressed: ctx.filter.shown || ctx.filter.count > 0, badge: ctx.filter.count || null, onClick: ctx.filter.toggle });
   if (board && ctx.look) actions.push({ id: 'board-look', label: 'Колонки и карточки', icon: 'gear', wide: true, pressed: ctx.look.open, onClick: ctx.look.toggle });
-  if (!virtual) actions.push({ id: 'project-settings', label: 'Настройки проекта', icon: 'edit', pressed: ctx.settings.open, onClick: ctx.settings.toggle });
+  if (!virtual && !project.shared) actions.push({ id: 'project-settings', label: 'Настройки проекта', icon: 'edit', pressed: ctx.settings.open, onClick: ctx.settings.toggle });
   return {
     title: project.title,
-    up: virtual ? 'задачи без проекта' : projectUpLine(project, near.parent, ctx.today),
+    // A project someone else keeps (project app stage 2): who leads it and how many are in it.
+    up: virtual ? 'задачи без проекта' : project.shared ? [near.parent ? `${near.parent.title} ›` : '', `ведёт ${project.lead}`, project.people ? `${project.people} ${peopleWord(project.people)}` : ''].filter(Boolean).join(' · ')
+      : projectUpLine(project, near.parent, ctx.today),
     count: ctx.tasks.filter((task) => task.project === project.id && isOpen(task)).length,
     onTitle: menu,
     titleLabel: `Проект «${project.title}»: проекты рядом`,

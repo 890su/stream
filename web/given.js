@@ -2,7 +2,7 @@
 // answered); my own task given to someone — `share`. What I may change, what is added to a change, who sees a comment. Pure.
 import { sharedWith } from './taskfold.js';
 import { partyName } from './parties.js';
-import { SHARE_FIELDS, PERSON_STATUSES, REFUSED_WORDS } from './sharefields.js';
+import { SHARE_FIELDS, PERSON_STATUSES, REFUSED_WORDS, PROJECT_FIELDS } from './sharefields.js';
 
 // Set once by app.js, as taskReports and taskMoves are: the people I can give a task to and the window «Поручить» (givesheet.js).
 export const giving = { people: () => [], open: null };
@@ -21,6 +21,19 @@ export function prepareChange(task, change) {
   }
   const next = {};
   const refused = [];
+  // A task of a project the person is a member of (project app stage 2): by the project's table; the server checks it again.
+  if (task.given.via === 'project' || task.given.sees) {
+    const all = task.given.sees === 'all';
+    const doer = all || (task.roles?.executors ?? []).includes('me');
+    const maker = all || task.createdBy === 'me';
+    for (const [key, value] of Object.entries(change)) {
+      if (key === 'op') { next.op = value; continue; }
+      const rule = PROJECT_FIELDS[key];
+      if (rule === 'own' || (rule === 'maker' && maker) || (rule === 'all' && all) || (rule === 'doer' && doer) || (rule === 'roles' && (all || value.executors?.every((party) => party === 'me')))) next[key] = value;
+      else if (rule || SHARE_FIELDS[key]?.write !== 'drop') refused.push(REFUSED_WORDS[key] ?? (key === 'roles' ? 'исполнителя' : 'это'));
+    }
+    return { change: Object.keys(next).some((key) => key !== 'op') ? next : null, refused };
+  }
   for (const [key, value] of Object.entries(change)) {
     if (key === 'op') { next.op = value; continue; }
     if (key === 'roles') { if (value.executors && value.executors.some((party) => party !== 'me')) refused.push('исполнителя'); continue; }
@@ -71,6 +84,8 @@ export const answerChange = (me, state, reason = '') => ({ op: 'update', share_s
 // «Анна · ждёт ответа», «от Олег · новая» — a word under the title in a list.
 const STATES = { offered: 'ждёт ответа', accepted: 'принято', declined: 'отказ' };
 export function sharePart(task) {
+  // A task of a project the person is a member of: the project says whose it is; under the title — who does it, if not me.
+  if (task.given?.via === 'project') return (task.roles?.executors ?? []).filter((party) => party.startsWith('user:')).map((party) => userOf(party.slice(5))).join(', ');
   if (task.given) return `от: ${userOf(task.given.keeper)}${task.given.state === 'offered' ? ' · новая' : ''}`;
   const people = (task.share?.people ?? []).filter((item) => item.state !== 'revoked');
   const open = people.filter((item) => ['offered', 'accepted'].includes(item.state));

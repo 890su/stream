@@ -3,6 +3,7 @@
 // projects.js; every change goes through `actions` (feed → app: saving project and task changes).
 import { KINDS, PROJECT_STATUSES, SOURCE_TITLES, projectSections, isInactive, parentChoices } from './projects.js';
 import { localDay } from './boxes.js';
+import { membersBlock } from './projectmembers.js';
 import { accountTitle, accountKeys } from './tgbubble.js';
 import { isOpen } from './taskfold.js';
 import { handlerBlock } from './orderline.js';
@@ -97,6 +98,8 @@ export function projectEditNodes(project, actions, host) {
   const nodes = [name];
   // A project inside another (owner, 2026-12-24: sites under «Сайты»): where it lies, and a new one inside it. Its tasks go with it.
   if (actions.projects) nodes.push(parentBlock(project, actions));
+  // People of the tasks app the project is open to (project app stage 2, projectmembers.js).
+  if (actions.appPeople) nodes.push(membersBlock(project, actions));
   nodes.push(labelled('Вид проекта', chips(KINDS, project.kind, 'kind')), labelled('Статус', chips(PROJECT_STATUSES, project.status, 'status')),
     scopeBlock(project, actions), ...beginBlock(project, actions), sourcesBlock(project, actions),
     ...[handlerBlock(project, actions.bots?.(), (handler) => actions.saveProject({ handler }))].filter(Boolean));
@@ -182,6 +185,7 @@ function sourcesBlock(project, actions) {
 export function projectSectionHead(section, project, actions) {
   const head = element('div', `task-section project-section${section.role ? ` ${section.role}` : ''}`);
   head.append(element('span', 'task-section-title', section.title), element('span', 'task-section-count', String(section.tasks.length)));
+  if (!actions) return head; // a project nothing may be done to here (a member's without adding, project app)
   const tools = element('span', 'project-section-tools');
   tools.append(button('icon-button', '+', () => head.after(inlineForm(`Задача в «${section.title}»`, (title) => actions.addTask(title, section.id === 'loose' ? null : section.id))), `Задача в «${section.title}»`));
   if (section.id !== 'loose') {

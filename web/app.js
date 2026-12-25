@@ -447,6 +447,8 @@ async function main() {
         } catch (error) { notify(error.message); }
       },
       projects: () => feedRef.projects(),
+      // «Участники» (projectmembers.js): the people of the tasks app, and the tasks to count what each will see.
+      appPeople: () => giving.people(), tasks: () => feedRef.tasks(),
       // «+ Подпроект»: a project inside the open one, of its kind; it opens.
       addSubproject: async (title) => {
         const parent = feedRef.project();
@@ -527,6 +529,13 @@ async function main() {
   giving.people = () => sharedData().people;
   giving.open = (task, user = null) => {
     const people = giving.people();
+    // A member of the task's project gets it at once (project app stage 2): they are in the team, nothing to accept or to show first.
+    const members = new Set((feed.projects().find((item) => item.id === task.project)?.members ?? []).map((member) => member.user));
+    if (user && members.has(user)) {
+      const name = people.find((person) => person.id === user)?.name ?? '';
+      composer.queue(makeTaskChange(task.id, { op: 'update', roles: { executors: [`user:${user}`] } })).then(() => notify(`Исполнитель: ${name}`), (error) => notify(error.message));
+      return;
+    }
     const views = feed.taskViews(task.id);
     const notes = views.filter((view) => isNote(view) && !view.deleted).length;
     const counterparty = task.counterparty ? feed.counterparties().find((item) => item.id === task.counterparty) : null;

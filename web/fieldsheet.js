@@ -182,7 +182,11 @@ const BODIES = {
     const app = giving.open ? giving.people() : [];
     if (app.length) {
       nodes.push(element('p', 'picker-section', 'Увидят задачу в приложении «Задачи»'));
-      nodes.push(...app.map((person) => row({ title: person.name, mark: 'forward', on: doing.includes(`user:${person.id}`) }, () => { close(); giving.open(task, person.id); })));
+      // A member of the task's project gets it at once (project app stage 2): they are in the team, nothing to accept.
+      const members = new Set((deps.projects().find((item) => item.id === task.project)?.members ?? []).map((member) => member.user));
+      nodes.push(...app.map((person) => row({ title: person.name, sub: members.has(person.id) ? 'участник проекта' : undefined, mark: 'forward', on: doing.includes(`user:${person.id}`) }, () => {
+        close(); giving.open(task, person.id); // a member of the project gets it at once there (app.js)
+      })));
       if (app.length > 1) nodes.push(row({ title: 'Нескольким…', mark: 'group' }, () => { close(); giving.open(task); }));
     }
     nodes.push(element('p', 'picker-section', app.length ? 'Отметить для себя' : 'Кому'));

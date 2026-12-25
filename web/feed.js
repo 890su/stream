@@ -156,6 +156,11 @@ export function setupFeed({ notify, onQueue, limits, recipients = () => [], onRe
     const model = modelCache.get(journal.events, journal.generation, queued, limits, await sharedNow());
     const { pending, projected, tasksById, aiOff, allChains } = model;
     taskList = model.tasks; projectList = model.projects; counterpartyList = model.counterparties;
+    // The project app: a project no longer open (taken out of it, «Поручено мне» empty) gives way to the first one there is.
+    if (model.projectApp && mode === 'tasks') {
+      const shownView = viewStore.get();
+      if (shownView.where?.project && projectList.length && !projectList.some((item) => item.id === shownView.where.project)) viewStore.replace({ ...shownView, where: { project: projectList[0].id } });
+    }
     contextsAll = model.contexts; workTypesAll = model.workTypes; kindsAll = model.kinds; goalsAll = model.goals; reviewsAll = model.reviews; partsAll = model.parts; filtersAll = model.filters; listViewsAll = model.listViews;
     proposalList = model.proposals; asked = model.asked; rechecks = model.rechecks; views = model.views; viewList = projected; convKeys = model.convKeys;
     const proposals = model.proposals;
