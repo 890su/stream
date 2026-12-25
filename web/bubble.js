@@ -221,7 +221,7 @@ function topicLine(chain, jump) {
   return line;
 }
 
-export function createBubble(view, queued, { load, notify, jump, chain, limits, next, faded, notebook = false }) {
+export function createBubble(view, queued, { load, notify, jump, chain, limits, next, faded, notebook = false, taskLine = null }) {
   const event = view.event;
   const payload = event.payload ?? {};
   const media = payload.media ?? [];
@@ -261,6 +261,14 @@ export function createBubble(view, queued, { load, notify, jump, chain, limits, 
   if (note) bubble.append(noteHead(view));
   // A shared comment (CONCEPT.md §2.16) says whose it is; my own is marked apart from the notes only I see.
   if (payload.data?.comment) bubble.append(element('div', 'comment-head', event.author === 'me' ? 'Видно участникам' : partyName(partyOf(event.author))));
+  // In a conversation with a person of the tasks app: the task the comment is of (project app stage 3), a tap opens it.
+  if (taskLine) {
+    const line = element('button', 'comment-task', taskLine.text);
+    line.type = 'button';
+    line.setAttribute('aria-label', `Открыть задачу: ${taskLine.text}`);
+    line.onclick = (clickEvent) => { clickEvent.stopPropagation(); taskLine.open(); };
+    bubble.append(line);
+  }
   if (payload.data?.outbound && payload.ref?.type === 'event') {
     const origin = element('button', 'link-button forward-origin', 'Пересланное сообщение'); origin.type = 'button';
     origin.onclick = (event) => { event.stopPropagation(); jump(payload.ref.id); }; bubble.append(origin);
@@ -276,6 +284,7 @@ export function createBubble(view, queued, { load, notify, jump, chain, limits, 
   if (isPhoneEvent(event)) bubble.append(phoneBlock(view));
   if (isMessenger(event)) bubble.append(messengerBlock(view));
   appendContent(bubble, view, { load, notify, media, photos, limits });
+  if (taskLine?.rows) bubble.append(element('div', 'comment-rows', taskLine.rows)); // a record «в отчёт»: its lines in «Ход работы»
   const onlyPhoto = photos.length && !view.text && !payload.url && !view.tags.length && !view.replyTo && !chain;
   // Under the message only what needs the owner (not sent, waits, a countdown, a scheduled time); sent / delivered / read — the mark.
   if (view.delivery && view.delivery.status !== 'done') bubble.append(deliveryLine(view));

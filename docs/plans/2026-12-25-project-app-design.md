@@ -1,7 +1,7 @@
 <!-- Design: the tasks app of other people becomes an app of shared projects — no personal tasks, the project and its view in the top bar, the talk with the owner by task in Stream's «Чат». Awaits the owner's approval. -->
 # «Задачи» — приложение проекта: дизайн
 
-Статус: **согласовано владельцем 2026-12-25**. Этап 1 — [план](2026-12-25-project-app-stage1-plan.md), этап 2 — [план](2026-12-25-project-app-stage2-plan.md), оба сделаны 2026-12-25. Макет — [2026-12-25-project-app-prototype/index.html](2026-12-25-project-app-prototype/index.html).
+Статус: **согласовано владельцем 2026-12-25**. Этап 1 — [план](2026-12-25-project-app-stage1-plan.md), этап 2 — [план](2026-12-25-project-app-stage2-plan.md), этап 3 — [план](2026-12-25-project-app-stage3-plan.md), все три сделаны 2026-12-25. Макет — [2026-12-25-project-app-prototype/index.html](2026-12-25-project-app-prototype/index.html).
 Меняет [дизайн приложения задач](2026-12-14-tasks-app-design.md): вместо личного менеджера задач — приложение совместных проектов.
 Вторая часть его этапа 3 («общие проекты, деньги по разрешению») делается по этому документу.
 

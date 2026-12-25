@@ -4,7 +4,7 @@
 // `writeButtons`, `writeHint`. `writeActions` is pure, tested in node.
 import { makeTaskChange } from './shared.js';
 import { canHaveSteps } from './family.js';
-import { commentsShared, watchersOf } from './given.js';
+import { commentsShared, readersOf } from './given.js';
 import { setIcon } from './icons.js';
 import { has } from './features.js';
 
@@ -30,7 +30,7 @@ export const writeHint = (task) => (!has('own') ? 'Сообщение или ч�
 export function writeButtons(task, onPick) {
   const icons = document.createElement('div');
   icons.className = 'task-bar-icons';
-  for (const action of writeActions(task, commentsShared(task) ? watchersOf(task) : [])) {
+  for (const action of writeActions(task, commentsShared(task) ? readersOf(task) : [])) {
     const node = document.createElement('button');
     node.type = 'button';
     node.className = `task-bar-button write-${action.id}`;

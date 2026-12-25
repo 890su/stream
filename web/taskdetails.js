@@ -17,7 +17,7 @@ import { offerRow } from './foundrow.js';
 import { recheckList } from './recheck.js';
 import { has } from './features.js';
 import { sharedBlock } from './sharedblock.js';
-import { commentsShared, watchersOf } from './given.js';
+import { commentsShared, readersOf } from './given.js';
 import { draftCard } from './taskdraft.js';
 import { accountInfo, channelBadge } from './channels.js';
 import { recipientHint, talkResolve, cardChat, openingParties } from './tasktalk.js';
@@ -342,7 +342,7 @@ export function taskDetails(original, ctx) {
   const conversation = selected ? partyConversation(selected, conversations) : null;
   const chats = selected && !state.off ? [chatFor(selected)].filter(Boolean) : [];
   const hint = selected && state.off ? `Заметка в чате · ${nameOf(selected)}` : selected ? recipientHint(selected, chats[0] ? conversation : null, nameOf(selected), chats[0] ?? null)
-    : isOpen(task) ? writeHint(task) : commentsShared(task) ? `Комментарий — увидит ${watchersOf(task).join(', ')}` : 'Заметка';
+    : isOpen(task) ? writeHint(task) : commentsShared(task) ? `Комментарий — увидит ${readersOf(task).join(', ')}` : 'Заметка';
   const drawnTalk = selected ? { ...state, party: selected, chosen: state.off ? [] : [selected] } : state;
   return { node: box, headline: paged ? null : titleRow, tab: open, order, talk: drawnTalk, hint, chats, chatOf: chatFor, comments: !selected, conversation,
     parties: groups.external.filter((party) => !muted.includes(party)), name: nameOf };

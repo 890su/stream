@@ -30,6 +30,11 @@ export function sourceKey(event) {
 // A Viber chat (account 'viber') is answered by its phone: chat_id is the phone, empty when Viber hides it.
 export function chatOf(event) {
   const data = event?.payload?.data ?? {};
+  // A person's comment in a task of the tasks app (project app stage 3): answered by a comment in that task, channel «Задачи».
+  if (data.comment && String(event.author ?? '').startsWith('contact:user:')) {
+    const user = event.author.slice(13);
+    return { key: `tasks|${user}|${data.comment.task}`, account: 'tasks', chat_id: user, task: data.comment.task, title: data.comment.name || 'Человек', group: false };
+  }
   if (data.viber) {
     const v = data.viber;
     return { key: `viber|${v.phone ?? v.chat}`, account: 'viber', chat_id: v.phone ?? '', title: v.chat, group: Boolean(v.group) };

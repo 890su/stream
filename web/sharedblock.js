@@ -3,7 +3,7 @@
 import { icon } from './icons.js';
 import { contactLinks } from './taskcard.js';
 import { isOpen } from './taskfold.js';
-import { answerChange, commentsShared, giving, setCommentsShared, takeBackChange, takeBackOne, userOf, watchersOf } from './given.js';
+import { answerChange, commentsShared, giving, readersOf, setCommentsShared, takeBackChange, takeBackOne, userOf, watchersOf } from './given.js';
 import { openDeclineSheet } from './givesheet.js';
 import { sharedData } from './sharedstore.js';
 import { has } from './features.js';
@@ -71,7 +71,7 @@ export function sharedBlock(task, { save, notify, give: offer = true }) {
 
 // «Видно: Анна» · «Только мне» over the comments of a shared task; null — the task is only mine.
 export function commentAudience(task, redraw) {
-  const watchers = watchersOf(task);
+  const watchers = readersOf(task);
   if (!watchers.length) return null;
   // The project app keeps nothing of one's own (projectapp.js): what is written in a task is said to its people.
   if (!has('own')) { const line = element('p', 'details-meta comment-audience', `Видно: ${watchers.join(', ')}`); return line; }

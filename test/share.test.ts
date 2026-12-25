@@ -140,7 +140,7 @@ test('a comment goes to both with its photo; private notes and others\' comments
   comment.payload.media = [{ media_id: media, mime: 'image/png' }];
   const put = await anna.put(comment as JournalEvent);
   assert.deepEqual([put.status, put.body], [201, { routed: true, event: null }]);
-  assert.deepEqual(await w.told(), ['Олег ← Анна · Поставить камеру | Готово, смотрите']);
+  assert.deepEqual(await w.told(), ['Олег ← Анна · Задачи | Готово, смотрите'], 'once, as her chat «Задачи» (project app stage 3)');
   assert.equal((await w.owner.call(`/api/media/${media}`)).status, 200);
   const stored = w.store.getEvent(comment.id)!;
   assert.deepEqual([stored.author, (stored.payload.data!.comment as Any).name], [`contact:user:${anna.id}`, 'Анна']);

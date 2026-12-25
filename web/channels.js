@@ -14,6 +14,7 @@ const GLYPHS = {
   call: '<path transform="translate(4.6 4.6) scale(.62)" d="M6.5 3.5h3l1.5 4-2 1.5a11 11 0 0 0 6 6l1.5-2 4 1.5v3a2 2 0 0 1-2 2A16 16 0 0 1 4.5 5.5a2 2 0 0 1 2-2Z"/>',
   sms: '<path transform="translate(4.6 4.8) scale(.62)" d="M20 14a3 3 0 0 1-3 3h-6l-5 3v-3a3 3 0 0 1-2-3V7a3 3 0 0 1 3-3h10a3 3 0 0 1 3 3z"/>',
   mail: '<path transform="translate(4.6 4.6) scale(.62)" d="M3.5 6h17v12h-17Z M3.5 6.5 12 13l8.5-6.5"/>',
+  tasks: '<path transform="translate(4.8 4.8) scale(.6)" d="M5 5h14v14H5Z M8.5 12l2.5 2.5 4.5-5"/>',
   note: '<path transform="translate(4.8 4.8) scale(.6)" d="M5 4h10l4 4v12H5Z M15 4v4h4M8.5 12h7M8.5 15.5h5"/>',
 };
 
@@ -25,6 +26,7 @@ export const CHANNELS = [
   { key: 'viber', title: 'Viber', glyph: 'viber', color: '#7360f2', label: '' },
   { key: 'phone', title: 'Телефон и SMS', glyph: 'call', color: '#f59e0b', label: '' },
   { key: 'email', title: 'Почта', glyph: 'mail', color: '#d9534f', label: '' },
+  { key: 'tasks', title: 'Задачи (приложение)', glyph: 'tasks', color: '#4f7fd9', label: '' },
   { key: 'me', title: 'Заметки', glyph: 'note', color: '#8a8f98', label: '' },
 ];
 const FAMILY_COLOR = { telegram: '#229ed9', whatsapp: '#25d366' };
@@ -36,6 +38,7 @@ export function channelInfo(event) {
   if (data.whatsapp) return { key: `whatsapp_${data.whatsapp.account}`, glyph: 'whatsapp' };
   if (data.viber) return { key: 'viber', glyph: 'viber' };
   if (data.email) return { key: 'email', glyph: 'mail' }; // every mailbox one channel (CONCEPT.md §8.5)
+  if (data.comment) return { key: 'tasks', glyph: 'tasks' }; // a comment in a task of the tasks app (project app stage 3)
   const connector = data.outbound?.connector ?? '';
   if (connector.startsWith('telegram_')) return { key: connector, glyph: 'telegram' };
   if (connector.startsWith('whatsapp_')) return { key: connector, glyph: 'whatsapp' };
@@ -58,6 +61,7 @@ export function accountInfo(account) {
   const name = String(account);
   if (name === 'viber') return { key: 'viber', glyph: 'viber' };
   if (name === 'sms') return { key: 'phone', glyph: 'sms' };
+  if (name === 'tasks') return { key: 'tasks', glyph: 'tasks' };
   if (name.startsWith('whatsapp_')) return { key: name, glyph: 'whatsapp' };
   if (name.startsWith('email_')) return { key: 'email', glyph: 'mail' };
   return { key: `telegram_${name}`, glyph: 'telegram' };

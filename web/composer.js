@@ -103,6 +103,9 @@ export function setupComposer(config, { prepare = (entry) => entry, commentTo = 
   }
 
   const hasDraft = () => Boolean(text.value.trim() || draftFiles.list().length);
+  // The channel «Задачи» chosen (a person of the tasks app, taskchat.js): what is written is a comment in the route's task (the line over
+  // the input names it, another is chosen there). Its people see it; nothing goes out.
+  const taskChat = () => { const chats = outgoingChats(recipients.selected(), many); return chats.length === 1 && chats[0].account === 'tasks' ? chats[0].task : null; };
   // What «Заметка» and «Задача» take with them: the typed words (an edit of a sent message is not a new text).
   const draftText = () => (mode?.type === 'edit' ? '' : text.value.trim());
 
@@ -256,7 +259,7 @@ export function setupComposer(config, { prepare = (entry) => entry, commentTo = 
       return;
     }
     const chats = outgoingChats(recipients.selected(), many);
-    if (chats.length) {
+    if (chats.length && !taskChat()) {
       busy = true;
       try { await sendOutbound(chats); } catch (error) { notify(`Сообщение не сохранено. ${error.message}`); }
       finally { busy = false; updateAction(); }
@@ -273,7 +276,7 @@ export function setupComposer(config, { prepare = (entry) => entry, commentTo = 
       finally { busy = false; updateAction(); }
       return;
     }
-    const comment = inTask() && commentTo(inTask()) ? inTask() : null;
+    const comment = taskChat() ?? (inTask() && commentTo(inTask()) ? inTask() : null);
     busy = true;
     const message = text.value.trim();
     const attached = draftFiles.list();
@@ -286,9 +289,9 @@ export function setupComposer(config, { prepare = (entry) => entry, commentTo = 
         replyTo: mode?.type === 'reply' ? mode.view.id : undefined, richText: rich.document() });
       const entry = comment ? asComment(made, comment) : made;
       await queue(entry);
-      const refs = !continued && !inTask() ? noteRefs() : null;
+      const refs = !comment && !continued && !inTask() ? noteRefs() : null;
       if (refs) await queue(makeCorrection(entry.event.id, 'refs', refs));
-      const noteTaskId = !continued && !inTask() ? noteTask() : null;
+      const noteTaskId = !comment && !continued && !inTask() ? noteTask() : null;
       if (noteTaskId) await queue(makeTaskChange(noteTaskId, { op: 'update', add: [entry.event.id] }));
       // `comment` — a record of the open task that went to no chat (its «Процесс», CONCEPT.md §2.14): workswire.js may read it into work lines.
       const toTask = !outgoingChats(recipients.selected(), many).length && mode?.type !== 'reply' ? inTask() : null;
@@ -304,7 +307,7 @@ export function setupComposer(config, { prepare = (entry) => entry, commentTo = 
     pendingVoice = recording;
     try {
       const replyTo = mode?.type === 'reply' ? mode.view.id : undefined;
-      const comment = inTask() && !outgoingChats(recipients.selected(), many).length && commentTo(inTask()) ? inTask() : null;
+      const comment = taskChat() ?? (inTask() && !outgoingChats(recipients.selected(), many).length && commentTo(inTask()) ? inTask() : null);
       const continued = comment ? undefined : continuation();
       const writtenIn = topic?.chatNote?.() || (!inTask() && (continued || replyTo)) ? 'chat' : inTask() ? 'task' : 'note';
       const made = await makeEntry({ kind: 'voice', files: [recording.blob], duration: recording.duration, writtenIn, tags: tagRow.active(), tagging: tagRow.tagging(), continuation: continued, replyTo });

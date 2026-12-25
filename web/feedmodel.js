@@ -23,6 +23,7 @@ import { conversationKeys } from './conversations.js';
 import { isNote } from './notes.js';
 import { rememberUsers } from './parties.js';
 import { isProjectApp, projectAppModel, withKinds } from './projectapp.js';
+import { projectReaders } from './projectaccess.js';
 
 // The model of `events` (the cached journal, an array) and `queued` (outbox entries, their events shown as pending).
 // `shared` — the tasks others gave me (sharedstore.js): their comments come as events, their state as the ground my own plans lie on.
@@ -76,6 +77,9 @@ export function buildModel(events, queued, limits = {}, shared = null) {
     kinds = withKinds(kinds, shared);
     markNext(tasks, projects); // the projects' titles on the rows
     markKinds(tasks, kinds, projects); // the stages by the keeper's kinds
+  } else if (projects.some((item) => item.members?.length)) {
+    const projectById = new Map(projects.map((item) => [item.id, item]));
+    for (const task of tasks) task.readers = projectReaders(task, projectById); // who of the app reads my comments in it (given.js readerIds)
   }
   const byMessage = tasksByMessage(tasks);
   const tasksById = new Map(tasks.map((task) => [task.id, task]));

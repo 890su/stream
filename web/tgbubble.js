@@ -14,7 +14,7 @@ export function setAccounts(map) { accounts = map ?? {}; }
 export function setSmsDelay(seconds) { if (Number.isFinite(seconds) && seconds >= 0) smsDelay = seconds; }
 export function onCancelSend(fn) { cancelSend = fn; }
 // A WhatsApp account is named by its connector, `whatsapp_<account>` → «WhatsApp PL».
-export const accountTitle = (account) => account === 'viber' ? 'Viber' : account === 'sms' ? 'SMS'
+export const accountTitle = (account) => account === 'viber' ? 'Viber' : account === 'sms' ? 'SMS' : account === 'tasks' ? 'Задачи'
   : String(account).startsWith('email_') ? 'Почта'
   : String(account).startsWith('whatsapp_') ? `WhatsApp ${String(account).slice(9).toUpperCase()}`
   : accounts[account]?.title ?? `Telegram ${String(account).toUpperCase()}`;

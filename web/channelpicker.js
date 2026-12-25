@@ -7,8 +7,10 @@ import { answerable } from './participants.js';
 import { replyChats, conversationTask } from './peoplerow.js';
 import { isMail, phoneAnswerable } from './outbound.js';
 import { mailboxes } from './mailbox.js';
+import { personTasks, taskRoute } from './taskchat.js';
 
-export function routesFor(thread, people, known = [], boxes = []) {
+// `tasks` — my tasks: a person of the tasks app is answered in one of theirs (taskchat.js), the one they wrote in last first.
+export function routesFor(thread, people, known = [], boxes = [], tasks = []) {
   const routes = new Map();
   const person = thread.person;
   const owners = chatOwners(people);
@@ -29,11 +31,14 @@ export function routesFor(thread, people, known = [], boxes = []) {
   if (person) for (const chat of known) {
     if (['by', 'pl'].includes(chat.account) && own('tg:' + chat.chat_id)) add(chat);
   }
+  const user = person?.user ?? (thread.key?.startsWith('user:') ? thread.key.slice(5) : null);
+  if (user) for (const task of personTasks(user, tasks, thread.views ?? [])) add(taskRoute(user, task, person?.name || thread.title));
   return [...routes.values()];
 }
 
 export function defaultRoute(thread, routes, preferred) {
-  return routes.find((r) => r.key === preferred) ?? routes.find((r) => r.key === thread.reply?.key) ?? null;
+  return routes.find((r) => r.key === preferred) ?? routes.find((r) => r.key === thread.reply?.key)
+    ?? (thread.reply?.account === 'tasks' ? routes.find((r) => r.account === 'tasks') : null) ?? null; // their task closed: another of theirs
 }
 
 const storageKey = (person) => 'stream.preferredRoute.' + person.id;
@@ -53,10 +58,11 @@ function sender(chat) {
   const box = mailboxes().find((b) => b.key === chat.account);
   if (box) return box.address;
   if (isMail(chat.account)) return 'Почта · ' + chat.account;
-  return chat.account === 'sms' ? 'SMS · SIM авто' : accountTitle(chat.account);
+  return chat.account === 'sms' ? 'SMS · SIM авто' : chat.account === 'tasks' ? 'Задачи' : accountTitle(chat.account);
 }
 
 function destination(chat) {
+  if (chat.account === 'tasks') return chat.taskTitle ?? 'задача'; // the task the answer goes to
   return ['by', 'pl'].includes(chat.account) ? chat.title + ' · ' + chat.chat_id : chat.chat_id;
 }
 
@@ -133,8 +139,8 @@ export function setupChatRoutes({ feed, composer, notify, sync, topic }) {
   // The chat chosen in the line per conversation: a chat, or null — switched off. Not chosen yet — the default.
   const picked = new Map();
   let routes = [];
-  const personal = (thread) => thread && !thread.group && /^(tg|tel|mail|wa|viber):/.test(thread.key);
-  const options = (thread) => routesFor(thread, feed.people(), composer.knownRecipients(), mailboxes());
+  const personal = (thread) => thread && !thread.group && /^(tg|tel|mail|wa|viber|user):/.test(thread.key);
+  const options = (thread) => routesFor(thread, feed.people(), composer.knownRecipients(), mailboxes(), feed.tasks());
   composer.onRoute((chat) => paintChannel(document.querySelector('#people-row .channel-trigger'), chat));
   // The default: the chat of the latest incoming message, unless its participant is switched off in the task.
   const chosen = (conversation) => {

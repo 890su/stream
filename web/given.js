@@ -10,6 +10,16 @@ export const giving = { people: () => [], open: null };
 export const userOf = (id) => partyName(`user:${id}`);
 // Who sees the shared comments besides me: the keeper of a task given to me, the people mine is given to.
 export const watchersOf = (task) => (task?.given ? [userOf(task.given.keeper)] : sharedWith(task).map((item) => userOf(item.user)));
+// The people of the tasks app who read my comment in a task of mine (project app stage 3): those it is given to, the ones in its roles and
+// the members of its project it is open to (`readers`, feedmodel.js). Ids. A task given to me — its keeper.
+export function readerIds(task) {
+  if (!task) return [];
+  if (task.given) return [task.given.keeper];
+  const parties = [...Object.values(task.roles ?? {}).flat(), String(task.createdBy ?? '').replace(/^contact:/, '')];
+  const users = [...sharedWith(task).map((item) => item.user), ...(task.readers ?? []), ...parties.filter((party) => typeof party === 'string' && party.startsWith('user:')).map((party) => party.slice(5))];
+  return [...new Set(users)];
+}
+export const readersOf = (task) => readerIds(task).map(userOf);
 
 // The change as it may be sent: { change, refused } — `refused` names what only the keeper changes; `change` is null when nothing is left.
 export function prepareChange(task, change) {
@@ -105,7 +115,7 @@ export const unanswered = (tasks) => tasks.filter((task) => task.given?.state ==
 
 // A comment of a shared task is seen by its people unless «Только мне» was chosen; the choice holds while the app is open.
 const privately = new Set();
-export const commentsShared = (task) => watchersOf(task).length > 0 && !privately.has(task.id);
+export const commentsShared = (task) => readerIds(task).length > 0 && !privately.has(task.id);
 export const setCommentsShared = (taskId, shared) => { if (shared) privately.delete(taskId); else privately.add(taskId); };
 // The record of what was written (shared.js makeEntry) as a shared comment: it stands by itself, linked to nothing of mine.
 export function asComment(entry, taskId) {

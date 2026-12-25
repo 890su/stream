@@ -57,4 +57,9 @@
 .quiet-hours input { width: auto; min-height: 44px; color: var(--bar-text); }
 .people-owner input { display: block; margin-top: 6px; min-height: 44px; color: var(--bar-text); }
 .comment-head { font-size: var(--fs-xs); color: var(--muted); font-weight: 550; margin-bottom: 2px; }
+/* The task a comment is of, in a conversation with a person of the tasks app (project app stage 3). */
+.comment-task { display: block; max-width: 100%; margin: 0 0 4px; padding: 0; border: 0; background: none; color: var(--accent); font: inherit;
+  font-size: var(--fs-xs); text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; }
+.comment-task:hover { text-decoration: underline; }
+.comment-rows { font-size: var(--fs-xs); color: var(--muted); margin-top: 4px; }
 .given-waiting { display: block; width: 100%; min-height: 48px; margin: 8px 0; padding: 10px 14px; text-align: left; font-weight: 600; border-radius: 12px; color: var(--link); background: color-mix(in srgb, var(--link) 12%, transparent); overflow-wrap: anywhere; }

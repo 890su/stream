@@ -18,7 +18,9 @@ function keyOfEvent(event) {
   const data = event?.payload?.data ?? {};
   if (event?.kind === 'system' || event?.kind === 'day_review' || event?.kind === 'receipt' || event?.kind === 'correction' || event?.kind === 'triage_result' || event?.kind === 'task_change' || event?.kind === 'project_change'
     || event?.kind === 'contact_change' || event?.kind === 'counterparty_change' || event?.kind === 'context_change' || event?.kind === 'work_type_change' || event?.kind === 'task_kind_change' || event?.kind === 'goal_change' || event?.kind === 'filter_change' || event?.kind === 'view_change') return null;
-  if (data.comment) return `task:${data.comment.task}`; // a shared comment lives in its task (CONCEPT.md §2.16)
+  // A shared comment (CONCEPT.md §2.16): a person's is their conversation with me in «Чат» (project app stage 3), mine lives in its task
+  // (conversations.js shows it in the conversations of the task's people too).
+  if (data.comment) return String(event.author ?? '').startsWith('contact:user:') ? `user:${event.author.slice(13)}` : `task:${data.comment.task}`;
   // A letter: the conversation of the other side's address (CONCEPT.md §8.5).
   if (data.email) return `mail:${data.email.address}`;
   if (data.outbound?.connector?.startsWith('email_')) return `mail:${data.outbound.chat_id}`;

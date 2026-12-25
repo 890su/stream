@@ -1101,7 +1101,10 @@ screens and the five stages: `docs/plans/2026-12-14-tasks-app-design.md`.
   Уведомления», the project and its view (list, board, calendar) are in the top bar; tasks given without a project stand in «Поручено мне».
   Stage 1 done. **Members** (stage 2, done): ✎ → «Участники» opens a project to people of the app — «Все задачи» or «Только свои», «Видит деньги»,
   «Видит клиентов» (an executor sees their task's client anyway), «И вложенные». The tasks stay in my journal; a member sees, changes and adds them by
-  their rights, in their name; a member set as executor has the task at once. Their messages in my «Чат» (stage 3) follow. What a person wrote before as their own
+  their rights, in their name; a member set as executor has the task at once. **Their messages in my «Чат»** (stage 3, done): a person's comments in my
+  tasks are one conversation with them, channel «Задачи» (`user:<id>`), with a line of the task under each message; it rings like a private chat. My comment
+  in a task stands in the conversations of everyone who reads it (its roles, the members it is open to, those who wrote in it) — a view, not a copy. An answer
+  from the conversation is a comment in the task chosen over the input (by default the one of their latest message). What a person wrote before as their own
   stays in their journal and download.
 - **Privacy.** The owner does not see personal tasks in Stream; the app says plainly that the data lie on the owner's server. A person
   downloads or deletes their data by themselves, even after the access is closed.

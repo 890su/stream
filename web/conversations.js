@@ -6,10 +6,13 @@ import { conversationOf } from './conversationkey.js';
 export { conversationOf };
 import { ownerLinked, queueOf } from './queue.js';
 import { fromV21 } from './questions.js';
+import { partyName } from './parties.js';
+import { readerIds } from './given.js';
 
 const channelOf = (event, key) => {
   if (key === 'me' || key.startsWith('task:')) return 'me';
   if (key.startsWith('split:')) return channelOf(event, conversationOf(event) ?? 'me');
+  if (key.startsWith('user:')) return 'tasks'; // a person of the tasks app: their comments and mine in their tasks
   if (event?.payload?.data?.viber || event?.payload?.data?.outbound?.connector === 'viber') return 'viber';
   if (event?.payload?.data?.whatsapp || event?.payload?.data?.outbound?.connector?.startsWith('whatsapp_')) return 'whatsapp';
   if (key.startsWith('tel:')) return 'phone';
@@ -49,6 +52,7 @@ const titleOf = (view, key, taskById = new Map(), views = []) => {
     }
     return key.slice(4);
   }
+  if (key.startsWith('user:')) return chatOf(event)?.title ?? partyName(key);
   return chatOf(event)?.title ?? 'Чат';
 };
 
@@ -67,7 +71,7 @@ export function latestReply(views) {
   return incoming ? chatOf(incoming.event) : null;
 }
 
-const incomingChat = (view) => isIncoming(view) && (view.event.payload?.data?.email || view.event.payload?.data?.telegram || view.event.payload?.data?.viber || view.event.payload?.data?.whatsapp || (view.event.payload?.data?.sms && chatOf(view.event)));
+const incomingChat = (view) => isIncoming(view) && (view.event.payload?.data?.email || view.event.payload?.data?.telegram || view.event.payload?.data?.viber || view.event.payload?.data?.whatsapp || (view.event.payload?.data?.sms && chatOf(view.event)) || (view.event.payload?.data?.comment && chatOf(view.event)));
 
 // The latest message with the archive mark (`answered`, CONCEPT.md §2.5), or null.
 const archiveMark = (views) => views.filter((view) => view.answered).reduce((a, b) => (!a || b.event.ts >= a.event.ts ? b : a), null);
@@ -158,6 +162,10 @@ export function conversations(views, tasks, { now = new Date(), config, question
     groups.get(key).push(view); // deleted views stay, so a read mark on one still covers the conversation (queue.js)
   }
   const taskById = new Map(tasks.map((task) => [task.id, task]));
+  for (const [key, group] of mineInTasks(views, taskById, keys)) {
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(...group);
+  }
   const owner = ownerLinked(tasks);
   const list = [];
   for (const [key, group] of groups) {
@@ -176,6 +184,30 @@ export function conversations(views, tasks, { now = new Date(), config, question
     list.push({ ...conversation, queue: queueOf({ ...conversation, views: sorted }, { now, config, owner, questions, proposals, tasksById: taskById }), archived: isArchived(conversation) });
   }
   return list.sort((a, b) => Date.parse(b.last) - Date.parse(a.last));
+}
+
+// My comments in tasks (project app stage 3) in the conversations of the task's people: those it is open to (given.js readerIds) and
+// those who wrote in it. A view of the same message, not a copy. Returns `user:<id>` -> views.
+export function mineInTasks(views, taskById, keys) {
+  const writers = new Map(); // task id -> the people who commented in it
+  for (const view of views) {
+    const key = keys.get(view.id);
+    const task = view.event.payload?.data?.comment?.task;
+    if (!task || !key?.startsWith('user:')) continue;
+    if (!writers.has(task)) writers.set(task, new Set());
+    writers.get(task).add(key.slice(5));
+  }
+  const out = new Map();
+  for (const view of views) {
+    const comment = view.event.payload?.data?.comment;
+    if (!comment || view.event.author !== 'me') continue;
+    for (const user of new Set([...readerIds(taskById.get(comment.task)), ...(writers.get(comment.task) ?? [])])) {
+      const key = `user:${user}`;
+      if (!out.has(key)) out.set(key, []);
+      out.get(key).push(view);
+    }
+  }
+  return out;
 }
 
 // With whom: chat titles and phone contacts of the messages, in order of appearance (task rows).

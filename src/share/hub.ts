@@ -29,6 +29,7 @@ export interface HubDeps {
   ownName?: (user: string) => string; // '' — not given yet: the owner is asked at the first giving
   acquaintances: (user: string) => Acquaintance[]; // whom the user may give a task to
   tell?: (notice: Notice) => void;
+  ringsChats?: (user: string) => boolean; // a person's comment rings this user as a chat (the owner's «Чат», src/push/chatnotices.ts), not here
   zoneOf?: (user: string) => string;
 }
 interface Given { keeper: string; id: string; users: string[] }
@@ -73,6 +74,8 @@ export class ShareHub {
   #find(user: string, id: string): Given | undefined { return this.#givenTo(user).find((given) => given.id === id); }
   #signal(users: string[]): void { for (const user of new Set(users)) this.#deps.space(user)?.live.signal('shared'); }
   #tell(notices: Notice[]): void { for (const notice of notices) this.#deps.tell?.(notice); }
+  // A comment in a journal whose keeper gets people's comments as chats (the owner, project app stage 3) is not told to the keeper twice.
+  #notChats(notices: Notice[], keeper: string): Notice[] { return notices.filter((notice) => notice.to !== keeper || !this.#deps.ringsChats?.(keeper)); }
 
   #published(keeper: string, space: Space, event: JournalEvent): void {
     const actor = event.author === 'me' ? keeper : AUTHOR.exec(event.author)?.[1] ?? null;
@@ -102,7 +105,7 @@ export class ShareHub {
     if (!given) { if (comment) this.#memberComment(keeper, space, comment.task, event, actor); return; }
     this.#signal(given.users);
     const task = event.kind === 'correction' ? null : this.#task(space, given.id);
-    if (task && actor) this.#tell(commentNotices({ text: event.payload.text ?? '', media: Boolean(event.payload.media?.length), task, actor, keeper, nameOf }));
+    if (task && actor) this.#tell(this.#notChats(commentNotices({ text: event.payload.text ?? '', media: Boolean(event.payload.media?.length), task, actor, keeper, nameOf }), keeper));
   }
 
   // A task of a project with members changed: its people ask again; one it is newly given to is told.
@@ -120,7 +123,7 @@ export class ShareHub {
     const users = task ? this.#members.usersOf(keeper, task.project) : [];
     if (!users.length) return;
     this.#signal(users);
-    if (task && actor && event.kind !== 'correction') this.#tell(memberCommentNotices({ text: event.payload.text ?? '', media: Boolean(event.payload.media?.length), task, actor, keeper, nameOf: this.#deps.nameOf, users }));
+    if (task && actor && event.kind !== 'correction') this.#tell(this.#notChats(memberCommentNotices({ text: event.payload.text ?? '', media: Boolean(event.payload.media?.length), task, actor, keeper, nameOf: this.#deps.nameOf, users }), keeper));
   }
 
   // Everything given to a user, whole: what is no longer there is gone from their device too.

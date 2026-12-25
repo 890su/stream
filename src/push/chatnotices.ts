@@ -1,7 +1,8 @@
 // Notices of new messages for the owner (owner, 2026-12-19): a private chat's incoming message rings at once, then again after 1, 3, 7,
 // 15 and 30 minutes while the chat stays unread. One notice per chat on the screen (the tag), the newest message in it. A chat stops
 // ringing when the owner reads it (a `read` mark, or the archive, a snooze, «answered» on its newest message) or writes into it. Groups,
-// my own messages, calls and letters do not ring; history a channel reads back (an old message) does not either. The count of chats
+// my own messages, calls and letters do not ring; a person's comment in a task of the tasks app rings as their chat «Задачи» and my comment
+// in that task stops it; history a channel reads back (an old message) does not either. The count of chats
 // rung and not read yet goes with every notice to the icon of the app (sw.js). Kept in memory: a restart forgets what is waiting.
 import type { JournalEvent } from '../contracts/validate.ts';
 import type { JournalStore } from '../store/store.ts';
@@ -22,11 +23,11 @@ const MESSAGE_KINDS = new Set(['text', 'voice', 'photo', 'file', 'link', 'sms'])
 const KIND_WORDS: Record<string, string> = { voice: '🎤 Голосовое', photo: '📷 Фото', file: '📎 Файл', link: '🔗 Ссылка' };
 
 export interface ChatNotice { title: string; body: string; tag: string; chat: string; badge: number; urgent: boolean }
-interface Waiting { title: string; body: string; last: number; at: number; step: number }
+interface Waiting { title: string; body: string; last: number; at: number; step: number; task?: string }
 
 type Any = Record<string, any>;
 const short = (text: string, size = 140) => (text.length > size ? `${text.slice(0, size - 1)}…` : text);
-const CHANNEL: Record<string, string> = { viber: 'Viber', sms: 'SMS' };
+const CHANNEL: Record<string, string> = { viber: 'Viber', sms: 'SMS', tasks: 'Задачи' };
 const channelOf = (event: JournalEvent, account: string) => CHANNEL[account] ?? (account.startsWith('whatsapp_') ? 'WhatsApp' : event.payload.data?.telegram ? 'Telegram' : '');
 function bodyOf(event: JournalEvent): string {
   const text = (event.payload.text ?? '').trim();
@@ -53,20 +54,30 @@ export class ChatNotices {
   stop(): void { clearInterval(this.#timer); this.#timer = undefined; }
   get unread(): number { return this.#waiting.size; }
 
-  #key(event: JournalEvent): string { return conversationOf(event, (id) => this.#store.getEvent(id)); }
+  // A person's comment in a task of the tasks app is their conversation with me (web/conversationkey.js, project app stage 3).
+  #key(event: JournalEvent): string {
+    if (event.payload.data?.comment && event.author.startsWith('contact:user:')) return `user:${event.author.slice(13)}`;
+    return conversationOf(event, (id) => this.#store.getEvent(id));
+  }
 
   published(event: JournalEvent): void {
     if (event.kind === 'correction') return this.#corrected(event);
     if (!MESSAGE_KINDS.has(event.kind)) return;
     const key = this.#key(event);
-    if (directionOf(event) === 'out') { if (event.payload.data?.outbound || event.kind === 'sms' || chatOf(event)) this.#waiting.delete(key); return; }
+    // My comment in a task answers the people who wrote in it (their conversations wait on that task).
+    const task = (event.payload.data?.comment as Any | undefined)?.task as string | undefined;
+    if (directionOf(event) === 'out') {
+      if (task) { for (const [other, waiting] of [...this.#waiting]) if (waiting.task === task) this.#waiting.delete(other); return; }
+      if (event.payload.data?.outbound || event.kind === 'sms' || chatOf(event)) this.#waiting.delete(key);
+      return;
+    }
     const chat = chatOf(event) as Any | null;
     if (!chat || chat.group || event.payload.data?.email) return;
     const now = this.#now();
     const came = Date.parse(event.received_at ?? event.ts);
     if (came - Date.parse(event.ts) > FRESH_MS) return;
     const channel = channelOf(event, chat.account);
-    this.#waiting.set(key, { title: channel ? `${chat.title} · ${channel}` : chat.title, body: bodyOf(event), last: Date.parse(event.ts), at: now, step: 0 });
+    this.#waiting.set(key, { title: channel ? `${chat.title} · ${channel}` : chat.title, body: bodyOf(event), last: Date.parse(event.ts), at: now, step: 0, ...(task ? { task } : {}) });
     this.#ring(key, false);
   }
 

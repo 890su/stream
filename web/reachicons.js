@@ -16,7 +16,7 @@ const telegram = (account) => accountInfo(account).glyph === 'telegram';
 // One channel to one address, whatever way the number is written.
 const routeId = (chat) => `${chat.account}|${digits(chat.chat_id) || chat.chat_id}`;
 
-// { rows: [{ number | null, title, items: [{ kind: 'call', number } | { kind: 'write', chat, used } | { kind: 'telegram', id }] }] }.
+// { rows: [{ number | null, title, items: [{ kind: 'call', number } | { kind: 'write', chat, used } | { kind: 'telegram', id } | { kind: 'tasks', user, used }] }] }.
 // A person not in the directory yet (`virtual`) owns its own points.
 export function reachRows(person, { conversations = [], people = [], known = [], lookups = {} } = {}) {
   const owners = chatOwners(people.length ? people : [person]);
@@ -67,6 +67,8 @@ export function reachRows(person, { conversations = [], people = [], known = [],
   // Whatever else the conversation went by (a Viber chat known only by its name).
   const rest = [...chats.values()].filter((chat) => !placed.has(routeId(chat)) && !String(chat.account).startsWith('email_')).map(write);
   if (rest.length) rows.push({ number: null, title: 'Другие каналы', items: rest });
+  // The tasks app (project app stage 3): their comments in my tasks and my answers, one conversation `user:<id>`.
+  if (person.user) rows.push({ number: null, title: 'Задачи', items: [{ kind: 'tasks', user: person.user, used: conversations.some((c) => c.key === `user:${person.user}` || c.parts?.some((part) => part.key === `user:${person.user}`)) }] });
   return { rows };
 }
 
@@ -103,6 +105,11 @@ export function reachIcons(person, ctx) {
         const node = icon('button', { key: 'telegram', glyph: 'telegram' }, `Telegram ID ${item.id}`);
         node.classList.add('idle');
         node.onclick = () => ctx.notify?.('Переписки в Telegram ещё нет: напишите ему из Telegram, и чат появится здесь');
+        icons.append(node);
+      } else if (item.kind === 'tasks') {
+        const node = icon('button', { key: 'tasks', glyph: 'tasks' }, 'Задачи · переписка в приложении', item.used);
+        if (!item.used) node.classList.add('idle');
+        node.onclick = () => (item.used && ctx.openChat ? ctx.openChat(`user:${item.user}`) : ctx.notify?.('Переписки в «Задачах» ещё нет: напишите в задаче, которую он видит'));
         icons.append(node);
       } else {
         const name = item.chat.account === 'sms' ? 'SMS' : accountTitle(item.chat.account);

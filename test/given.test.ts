@@ -49,13 +49,13 @@ test('a given task lies in «Входящие»; my own day and context lie over
   assert.notEqual(modelKey(1, [], {}, 'd', 1), modelKey(1, [], {}, 'd', 2));
 });
 
-test('a shared comment is in its task and nowhere else: not a note, not a chat', () => {
+test('a shared comment is in its task and in the conversation with its writer, not a note (project app stage 3)', () => {
   const theirs = event('text', { text: 'Когда сможете?', data: { comment: { task: TASK, shared: true } } }, { author: `contact:user:${OLEG}` });
   const model = buildModel([], [], {}, shared([given({ comments: [theirs] })]));
   assert.deepEqual([partyName(partyOf(theirs.author)), serverPartyOf(theirs.author)], ['Олег', `user:${OLEG}`], 'by name, not by a code');
   assert.deepEqual(taskLog({ history: [{ ts: theirs.ts, author: theirs.author, change: { op: 'update', status: 'todo' } }] }, { nameOf: partyName })[0].who, 'Олег');
   assert.deepEqual(model.tasks[0].messages, [theirs.id]);
-  assert.equal(model.convKeys.get(theirs.id), `task:${TASK}`);
+  assert.equal(model.convKeys.get(theirs.id), `user:${OLEG}`);
   assert.deepEqual(commentViews(model.projected).map((view: { id: string }) => view.id), [theirs.id]);
   const entry = asComment({ event: event('text', { text: 'Завтра', tags: ['#дом'], data: { continuation: { target: 'x', on: true } } }, { reply_to: 'y' }), files: [] }, TASK);
   assert.deepEqual([entry.event.payload, entry.event.reply_to], [{ text: 'Завтра', data: { comment: { task: TASK, shared: true } } }, undefined]);

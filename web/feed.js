@@ -11,6 +11,7 @@ import { createModelCache } from './feedmodel.js';
 import { sharedNow } from './sharedstore.js';
 import { createMediaLoader, createPager } from './feedpage.js';
 import { createBubble, bubbleSignature } from './bubble.js';
+import { commentLine } from './taskchat.js';
 import { bursts, chains, sourceKey } from './projection.js';
 import { isOpen, taskMembers } from './taskfold.js';
 import { GROUPINGS } from './tasklist.js';
@@ -66,6 +67,7 @@ export function setupFeed({ notify, onQueue, limits, recipients = () => [], onRe
   let tagFilter = new Set(); // messages carrying every selected tag (drawer.js)
   let sourceFilter = null; // 'me' | 'telegram:by' | 'phone' | 'system'… (drawer.js)
   let currentKeys = new Set();
+  let currentViews = new Set();
   let noteMode = 'all'; // «Заметки N» of the open conversation: all · only · none (notes.js)
   let conversationKey = null; // the open conversation (Чат) or the contact filter (Задачи, Лента) — chatview.js
   let taskHead = null; // the name, count and menu of the open list of Задачи, for the top bar (viewswitch.js)
@@ -177,7 +179,8 @@ export function setupFeed({ notify, onQueue, limits, recipients = () => [], onRe
     const inSource = (view) => !sourceFilter || sourceKey(view.event) === sourceFilter;
     // Deleted messages stay in the queue's input: a read mark on one still covers what came before it (queue.js).
     const forQueue = projected.filter((view) => showArchive || (!view.archived && !inArchivedTopic(view)));
-    const inConversation = (view) => !conversationKey || currentKeys.has(convKeys.get(view.id));
+    // My comments in a person's tasks stand in their conversation too (conversations.js mineInTasks).
+    const inConversation = (view) => !conversationKey || currentKeys.has(convKeys.get(view.id)) || currentViews.has(view.id);
     // Лента: context-only messages and all-finished tasks show with «Завершённые».
     const finished = (view) => view.taskIds.length ? view.taskIds.every((id) => !isOpen(tasksById.get(id) ?? { status: 'todo' })) : view.conversationOnly;
     // The queue moves with the clock (snoozes, quiet days): rebuilt once a minute, or when the journal, the queue
@@ -193,6 +196,7 @@ export function setupFeed({ notify, onQueue, limits, recipients = () => [], onRe
     convList = convCache.list;
     current = conversationKey ? convCache.threads.byKey.get(conversationKey) ?? null : null;
     currentKeys = new Set(current?.parts?.map((part) => part.key) ?? [conversationKey]);
+    currentViews = new Set((current?.views ?? []).map((view) => view.id));
     const inside = mode === 'conversations' && Boolean(conversationKey);
     const visible = inside ? showNotes(kept.filter(inConversation), noteMode)
       : kept.filter((view) => tagged(view) && inSource(view) && inConversation(view) && (showDone || !finished(view)));
@@ -213,11 +217,14 @@ export function setupFeed({ notify, onQueue, limits, recipients = () => [], onRe
       const next = nextOf.get(view.id); // the message that continues this one, for "unlink" under it
       const faded = Boolean(view.archived || inArchivedTopic(view));
       const notebook = mode === 'notes';
-      const signature = bubbleSignature(view, queuedEntry, chain) + (next ?? '') + faded + notebook;
+      // In a conversation, a comment says which task it is of (project app stage 3); a tap opens the task.
+      const taskOfComment = inside && tasksById.get(view.event.payload?.data?.comment?.task);
+      const taskLine = taskOfComment ? { ...commentLine(taskOfComment, projectList, view.id), open: () => onOpenTask(taskOfComment.id) } : null;
+      const signature = bubbleSignature(view, queuedEntry, chain) + (next ?? '') + faded + notebook + (taskLine ? taskLine.text + taskLine.rows : '');
       let cached = nodes.get(view.id);
       if (!cached && rendered) newcomers.push(view.id);
       if (!cached || cached.signature !== signature) {
-        cached = { signature, node: createBubble(view, queuedEntry, { load: (reference) => load(reference, queuedEntry), notify, jump, chain, limits, next, faded, notebook }) };
+        cached = { signature, node: createBubble(view, queuedEntry, { load: (reference) => load(reference, queuedEntry), notify, jump, chain, limits, next, faded, notebook, taskLine }) };
         nodes.set(view.id, cached);
       }
       return cached.node;

@@ -40,7 +40,7 @@ export function personThreads(chats, people) {
   const byKey = new Map();
   const list = [];
   for (const chat of chats) {
-    const person = !chat.group && /^(tg:\d+|tel:.+|mail:.+|wa:.+|viber:.+)$/.test(chat.key) && owners.get(chat.key);
+    const person = !chat.group && /^(tg:\d+|tel:.+|mail:.+|wa:.+|viber:.+|user:.+)$/.test(chat.key) && owners.get(chat.key);
     if (!person) {
       list.push(chat);
       byKey.set(chat.key, chat);

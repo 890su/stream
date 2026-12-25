@@ -28,6 +28,7 @@ export function createShare({ access, spaces, url, owner, dataDir, send }: { acc
     acquaintances: (user) => (user === me ? access.list().filter((person) => person.state === 'active').map(({ id, name, contact }) => ({ id, name, contact })) : [{ id: me, name: ownerName() }]),
     zoneOf,
     tell: (notice) => { if (notice.to === me || access.get(notice.to)?.state === 'active') pusher.tell(notice); },
+    ringsChats: (user) => user === me, // the owner's people's comments ring as chats (ChatNotices below)
   });
   hub.start();
   pusher.start();
