@@ -91,16 +91,21 @@ function whenMatch(task, when, now, working) {
   }
 }
 
-function whoseMatch(task, whose) {
+// I gave it: I made it or check it, and someone else does it (the tasks app's «Поручил я», roleswitch.js).
+const gaveIt = (task) => (task.roles?.author === 'me' || task.createdBy === 'me' || task.roles?.controller === 'me') && (task.roles?.executors?.length ?? 0) > 0 && !task.roles.executors.includes('me');
+function whoseMatch(task, whose, { box = false } = {}) {
   const delegated = task.roles?.controller === 'me' && (task.roles.executors?.length ?? 0) > 0 && !task.roles.executors.includes('me');
   switch (whose) {
+    case 'gave': return gaveIt(task);
+    case 'part': return involvesMe(task) && !isMineToDo(task) && !gaveIt(task);
     case 'mine': return isMineToDo(task);
     case 'control': return delegated && task.status !== 'waiting';
     case 'watch': return task.status === 'waiting' || (delegated && task.status !== 'review');
     case 'review': return task.status === 'review' && task.roles?.controller === 'me';
     case 'team': return !involvesMe(task);
-    // A task of a project I am a member of with «Все задачи» (project app stage 2) is the team's: it stands in the project whoever does it.
-    default: return involvesMe(task) || task.given?.via === 'project';
+    // A task of a project I am a member of with «Все задачи» (project app stage 2) is the team's: it stands in the project whoever does it —
+    // but not in my boxes, where only what I have a role in is (design 2026-12-25-tasks-app-manager).
+    default: return involvesMe(task) || (!box && task.given?.via === 'project');
   }
 }
 
@@ -144,7 +149,7 @@ export function applyView(tasks, view, ctx = {}) {
   const working = new Set(focus ? [focus.current, ...focus.paused].filter(Boolean).map((task) => task.id) : []);
   if (view.box) {
     // A box: open tasks I take part in, in Doit.im's order for that box (taskorder.js doitSort).
-    return doitSort(tasks.filter((task) => !task.filed && boxOf(task, now) === view.box && whoseMatch(task, view.whose) && whereMatch(task, where, ctx)), view.box);
+    return doitSort(tasks.filter((task) => !task.filed && boxOf(task, now) === view.box && whoseMatch(task, view.whose, { box: true }) && whereMatch(task, where, ctx)), view.box);
   }
   const shown = tasks.filter((task) => !task.filed && whenMatch(task, view.when, now, working) && whoseMatch(task, view.whose) && whereMatch(task, where, ctx));
   if (view.when === 'upcoming') return shown.sort((a, b) => String(a.due).localeCompare(String(b.due)));

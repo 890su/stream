@@ -118,8 +118,8 @@ test('a task stands beside a list, the dashboard or an open chat of a wide scree
   assert.equal(neighbour(['a', 'b', 'c'], 'gone', 1), 'a');
 });
 
-test('a person\'s year in «Когда-нибудь» is their own on a given task', () => {
-  assert.deepEqual(SHARE_FIELDS.someday_year, { see: 'no', write: 'own' });
+test('the year in «Когда-нибудь» of a given task is the task\'s, seen by both (owner, 2026-12-25)', () => {
+  assert.deepEqual(SHARE_FIELDS.someday_year, { see: 'yes', write: 'shared' });
 });
 
 test('both servers take a view of a list and a year; a view names a list, not a record', () => world(async (w) => {

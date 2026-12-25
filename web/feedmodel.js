@@ -73,7 +73,7 @@ export function buildModel(events, queued, limits = {}, shared = null) {
   markGoals(tasks, goals, projects);
   // The tasks app has no personal layer (projectapp.js): the given tasks in «Поручено мне», nothing of one's own.
   if (isProjectApp(limits)) {
-    ({ tasks, projects } = projectAppModel(tasks, shared));
+    ({ tasks, projects } = projectAppModel(tasks, shared, { ownTasks: (limits.app.features ?? []).includes('own_tasks') })); // app.js keeps it the effective list
     kinds = withKinds(kinds, shared);
     markNext(tasks, projects); // the projects' titles on the rows
     markKinds(tasks, kinds, projects); // the stages by the keeper's kinds

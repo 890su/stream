@@ -17,12 +17,14 @@ export const projectAppTasks = (tasks) => tasks.filter((task) => task.given).map
 
 // The projects the person is a member of (stage 2, `/api/shared` → projects): nobody's to change here, the keeper's; their tasks stand in
 // them — a new one not sent yet too —, the rest given to the person in «Поручено мне», shown when it has tasks or there is nothing else.
-export function projectAppModel(tasks, shared) {
+// `ownTasks` — the person's own tasks outside projects come back (design 2026-12-25-tasks-app-manager): without their old personal projects.
+export function projectAppModel(tasks, shared, { ownTasks = false } = {}) {
   const projects = (shared?.projects ?? []).map((item) => ({ id: item.id, title: item.title, parent: item.parent ?? null, kind: 'stream', status: item.status ?? 'active',
     sections: item.sections ?? [], sources: [], scope: '', goal: null, start: null, due: null, someday: false, context: null, handler: null, task_kind: item.task_kind ?? null,
     members: [], memberSince: {}, shared: true, keeper: item.keeper, lead: item.lead, people: item.people, sees: item.sees, money: Boolean(item.money), clients: Boolean(item.clients), can_add: Boolean(item.can_add) }));
   const ids = new Set(projects.map((item) => item.id));
-  const shown = tasks.filter((task) => task.given || ids.has(task.project)).map((task) => (ids.has(task.project) ? task : { ...task, project: GIVEN_PROJECT.id, section: null }));
+  const isShared = (task) => task.given || ids.has(task.project);
+  const shown = tasks.filter((task) => isShared(task) || ownTasks).map((task) => (ids.has(task.project) ? task : task.given ? { ...task, project: GIVEN_PROJECT.id, section: null } : { ...task, project: null, section: null }));
   const loose = shown.some((task) => task.project === GIVEN_PROJECT.id);
   return { tasks: shown, projects: [...projects, ...(loose || !projects.length ? [{ ...GIVEN_PROJECT, sections: [] }] : [])] }; // a copy: the marks go on it
 }

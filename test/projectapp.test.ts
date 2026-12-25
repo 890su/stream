@@ -51,6 +51,19 @@ test('the projects the person is a member of hold their tasks; «Поручен�
   assert.equal(only.projects[0].lead, 'Сергей');
 });
 
+test('own tasks come back with own_tasks, without their old personal projects', () => {
+  const site = { id: 'p9', title: 'Сайт', keeper: 'u1', sections: [] };
+  const own1 = { id: 'own1', title: 'Купить кабель', project: null };
+  const own2 = { id: 'own2', title: 'Покрасить', project: 'p-old', section: 's-old' };
+  const inSite = { ...given, id: 't1', project: 'p9', given: { ...given.given, via: 'project', project: 'p9' } };
+  const withOwn = projectAppModel([own1, own2, given, inSite], { projects: [site] }, { ownTasks: true });
+  assert.deepEqual(withOwn.tasks.map((task: any) => [task.id, task.project, task.section ?? null]), [['own1', null, null], ['own2', null, null], ['g1', 'given', null], ['t1', 'p9', null]]);
+  assert.deepEqual(projectAppModel([own1, own2, given], { projects: [site] }).tasks.map((task: any) => task.id), ['g1']);
+  const model = buildModel([ownProject, ownTask], [], { app: { title: 'Задачи', features: ['own_tasks'] } }, { tasks: [given], people: [] });
+  assert.deepEqual(model.tasks.map((task: any) => [task.id, task.project]).sort(), [['g1', 'given'], ['t1', null]]);
+  assert.ok(!model.projects.some((project: any) => project.id === 'p1'), 'one\'s own projects do not come back');
+});
+
 test('a task of the project done by someone else stands in the project for a member with «Все задачи»', async () => {
   // @ts-expect-error Browser modules are deliberately buildless JavaScript.
   const { applyView } = await import('../web/viewstate.js');
