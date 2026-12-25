@@ -5,6 +5,7 @@
 import { icon } from './icons.js';
 import { channelInfo, channelBadge } from './channels.js';
 import { applyReceipt } from './receipts.js';
+import { partyName } from './parties.js';
 
 let accounts = {}; // account -> { title }, from /capture-config.json
 let smsDelay = 60; // s an SMS reply waits before the phone takes it (registry/capture.json `sms_delay_s`)
@@ -41,7 +42,8 @@ export function messengerLabel(event) {
   const data = event?.payload?.data ?? {};
   if (data.outbound) {
     const account = data.outbound.connector.replace(/^telegram_/, '');
-    return { head: `→ ${accountTitle(account)} · ${data.outbound.chat_title || 'чат'}`, lead: '→ ', rest: data.outbound.chat_title || 'чат', incoming: false, outbound: true, forward: null, skipped: null };
+    // `by` — a person of the tasks app wrote this answer to a task's client (tasks app manager, stage 2).
+    return { head: `→ ${accountTitle(account)} · ${data.outbound.chat_title || 'чат'}`, lead: '→ ', rest: data.outbound.chat_title || 'чат', incoming: false, outbound: true, forward: null, skipped: null, by: data.outbound.by ? partyName(data.outbound.by) : null };
   }
   if (data.viber) {
     const v = data.viber;
@@ -94,6 +96,7 @@ export function messengerBlock(view) {
   head.setAttribute('aria-label', `Показать переписку: ${label.head}`);
   head.dataset.channel = label.head.replace(/^→\s*/, ''); // a series shows it once (chathead.js seriesHeads)
   box.append(head);
+  if (label.by) box.append(element('div', 'tg-by', `Ответ: ${label.by}`));
   if (label.forward) box.append(element('div', 'tg-forward', label.forward));
   if (label.skipped) box.append(element('div', 'tg-skipped', label.skipped));
   return box;

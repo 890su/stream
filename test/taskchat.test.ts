@@ -25,6 +25,10 @@ import { defaultRoute, routesFor } from '../web/channelpicker.js';
 import { personThreads } from '../web/personthreads.js';
 // @ts-expect-error Browser modules are deliberately buildless JavaScript.
 import { reachRows } from '../web/reachicons.js';
+// @ts-expect-error Browser modules are deliberately buildless JavaScript.
+import { messengerLabel } from '../web/tgbubble.js';
+// @ts-expect-error Browser modules are deliberately buildless JavaScript.
+import { rememberUsers } from '../web/parties.js';
 
 const ANNA = '5301e4ca-6f5d-45e6-8892-009886a4c928';
 const PETR = '7a1b2c3d-1111-4222-8333-944455556666';
@@ -129,4 +133,11 @@ test('a person with the app: the conversation joins their card, and the card has
   const rows = reachRows(person, { conversations: list, people: [person] }).rows;
   assert.deepEqual(rows.at(-1), { number: null, title: 'Задачи', items: [{ kind: 'tasks', user: ANNA, used: true }] });
   assert.deepEqual(reachRows(person, { conversations: [], people: [person] }).rows.at(-1).items[0].used, false);
+});
+
+test('an answer a person of the app wrote to a client says whose it is (tasks app manager, stage 2)', () => {
+  rememberUsers([{ id: ANNA, name: 'Анна' }]);
+  const answer = { id: 'o1', author: 'me', kind: 'text', payload: { text: 'Завтра в 10', data: { outbound: { connector: 'viber', chat_id: '+48500000077', chat_title: 'Иван', by: `user:${ANNA}` } } } };
+  assert.equal(messengerLabel(answer).by, 'Анна');
+  assert.equal(messengerLabel({ ...answer, payload: { text: 'x', data: { outbound: { connector: 'viber', chat_id: '+48500000077' } } } }).by, null, 'the owner\'s own answer');
 });

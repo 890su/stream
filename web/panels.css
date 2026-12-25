@@ -135,6 +135,7 @@ body:has(#task-screen:not([hidden])) #list-menu { visibility: hidden; } /* a car
 .tg-head .chan-label, .person-tile-channel .chan-label, .chat-channel .chan-label { font-size: 10px; }
 .bubble.incoming .tg-head { color: var(--link); }
 .tg-forward { font-size: var(--fs-sm); font-style: italic; color: var(--bubble-meta); }
+.tg-by { font-size: var(--fs-xs); color: var(--bubble-meta); font-weight: 550; } /* whose answer to a client it was (tasks app manager, stage 2) */
 .bubble.incoming .tg-forward, .bubble.incoming .tg-skipped { color: var(--muted); }
 .tg-skipped { font-size: var(--fs-md); color: var(--bubble-meta); }
 .tg-delivery { font-size: var(--fs-sm); color: var(--bubble-meta); padding-top: 2px; }
