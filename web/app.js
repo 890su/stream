@@ -85,6 +85,7 @@ import { startPersonFeatures, fetchGranted, reconcile } from './appfeatures.js';
 import { APP_VIEW, featuresOff } from './listviews.js';
 import { PROJECT_ROOT_VIEW, MINE_VIEW, isMineView } from './projectapp.js';
 import { APP_TODAY } from './roleswitch.js';
+import { setReplyRules } from './peoplebox.js';
 import { ensureEntered } from './join.js';
 import { setupAccount, watchAccess } from './account.js';
 import { setupPush, renewPush, tellZone } from './push.js';
@@ -417,6 +418,7 @@ async function main() {
   setAccounts(config.telegram?.accounts);
   setSmsDelay(config.sms_delay_s);
   setChannelLooks(config.channel_looks);
+  setReplyRules(config.people_reply); // through which channels people answer clients (peoplebox.js)
   const onQueue = setupStatus();
   let taskMoves = null; // «Переместить», «Сделать проектом» and the edit mode of a list (taskmovewire.js)
   let quick = null; // task actions where a task is seen (taskquick.js), once the composer's queue exists

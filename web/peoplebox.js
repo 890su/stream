@@ -2,6 +2,41 @@
 // one-time link to send, devices, closing the access. The owner sees who uses the app, not what they write there.
 import { popup } from './plusmenu.js';
 import { PERSON_FEATURES, FEATURE_TITLES } from './features.js';
+import { accountKeys, accountTitle } from './tgbubble.js';
+import { numberAccounts } from './contactacts.js';
+import { mailboxes } from './mailbox.js';
+
+// Through which channels people answer a task's client (design 2026-12-25-tasks-app-manager, stage 2): the owner's settings, set at start (app.js).
+let replyRules = {};
+export const setReplyRules = (rules) => { replyRules = rules ?? {}; };
+function replyChannels() {
+  const telegram = accountKeys().map((account) => ({ key: `telegram_${account}`, title: `${accountTitle(account)} — бот и личный аккаунт` }));
+  const phone = numberAccounts('+1').map((key) => ({ key, title: key === 'sms' ? 'SMS с телефона' : accountTitle(key) }));
+  const mail = mailboxes().map((box) => ({ key: box.key, title: `Почта · ${box.address}` }));
+  return [...telegram, ...phone, ...mail];
+}
+function replyBlock(call, notify) {
+  const box = element('div', 'people-reply');
+  box.append(element('p', 'picker-section', 'Отвечают клиентам через'), element('p', 'system-empty', 'Исполнитель задачи пишет клиенту из приложения через выбранный канал; клиент видит ваш аккаунт или бота. Подпись — его имя в конце.'));
+  const save = async (next) => {
+    try { await call('/api/settings/people-reply', { method: 'POST', body: JSON.stringify({ value: next }) }); replyRules = next; notify('Сохранено'); }
+    catch (error) { errorOf(notify, error); }
+  };
+  for (const channel of replyChannels()) {
+    const rule = replyRules[channel.key] ?? { reply: false, sign: false };
+    const row = element('div', 'people-features');
+    row.append(element('span', 'system-detail', channel.title));
+    for (const [field, title] of [['reply', 'отвечают'], ['sign', 'подпись']]) {
+      const label = element('label', 'feature-row');
+      const input = Object.assign(document.createElement('input'), { type: 'checkbox', checked: Boolean(rule[field]) });
+      input.onchange = () => void save({ ...replyRules, [channel.key]: { ...{ reply: false, sign: false }, ...replyRules[channel.key], [field]: input.checked } });
+      label.append(input, document.createTextNode(` ${title}`));
+      row.append(label);
+    }
+    box.append(row);
+  }
+  return box;
+}
 
 const element = (tag, className, text) => Object.assign(document.createElement(tag), { className: className ?? '', ...(text !== undefined ? { textContent: text } : {}) });
 const button = (className, text, onClick) => { const node = element('button', className, text); node.type = 'button'; node.onclick = onClick; return node; };
@@ -100,5 +135,5 @@ export async function peopleBlock({ call, notify, rerender }) {
   const label = element('label', 'people-owner', 'Ваше имя для людей');
   label.append(name);
   name.onchange = async () => { try { await call('/api/people/owner', { method: 'PUT', body: JSON.stringify({ name: name.value }) }); notify('Имя сохранено'); } catch (error) { errorOf(notify, error); } };
-  return [head, ...(rows.length ? [label] : []), ...(rows.length ? rows : [element('p', 'system-empty', 'Пока никого. Пригласить можно из карточки контакта: «Связи и управление» → «Пригласить в приложение».')])];
+  return [head, ...(rows.length ? [label] : []), ...(rows.length ? [...rows, replyBlock(call, notify)] : [element('p', 'system-empty', 'Пока никого. Пригласить можно из карточки контакта: «Связи и управление» → «Пригласить в приложение».')])];
 }

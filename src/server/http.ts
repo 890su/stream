@@ -139,6 +139,15 @@ export function createApp({ store, ownerToken, phoneToken, viberToken, telegram,
           json(response, 200, { ok: true });
           return;
         }
+        // Through which channels people of the tasks app answer clients (design 2026-12-25-tasks-app-manager, stage 2).
+        if (url.pathname === '/api/settings/people-reply' && request.method === 'POST') {
+          if (!settings) throw new HttpError(404, 'Настройки недоступны');
+          let body: { value?: unknown };
+          try { body = JSON.parse((await readBody(request, 16 * 1024)).toString('utf8') || '{}'); } catch { throw new HttpError(400, 'Некорректный JSON'); }
+          try { settings.setPeopleReply(body.value); } catch (error) { throw new HttpError(400, error instanceof Error ? error.message : 'Не удалось сохранить'); }
+          json(response, 200, { ok: true });
+          return;
+        }
         // How channels look in the conversation list (2026-12-02): caption, colour, own icon per channel; the whole set at once.
         if (url.pathname === '/api/settings/channel-looks' && request.method === 'POST') {
           if (!settings) throw new HttpError(404, 'Настройки недоступны');

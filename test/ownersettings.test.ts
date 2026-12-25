@@ -66,3 +66,15 @@ test('channel looks are checked, kept and sent with the config; a bad one is ref
     assert.deepEqual(new OwnerSettings(join(f.directory, 'settings.json')).channelLooks(), {});
   } finally { await f.stop(); }
 });
+
+test('people answer clients through no channel until the owner switches it on, with a signature or not', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'settings-'));
+  try {
+    const settings = new OwnerSettings(join(dir, 'settings.json'));
+    assert.deepEqual(settings.peopleReply(), {});
+    settings.setPeopleReply({ viber: { reply: true, sign: true }, telegram_by: { reply: false, sign: false } });
+    assert.deepEqual(new OwnerSettings(join(dir, 'settings.json')).peopleReply(), { viber: { reply: true, sign: true }, telegram_by: { reply: false, sign: false } });
+    assert.throws(() => settings.setPeopleReply({ 'Bad Key': { reply: true, sign: false } }), /канал/);
+    assert.throws(() => settings.setPeopleReply({ viber: { reply: 'yes' } }), /reply/);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});

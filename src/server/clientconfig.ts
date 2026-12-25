@@ -14,7 +14,7 @@ const common = (archiveReadDays: number) => ({ ...captureConfig, composer: compo
 
 export function ownerClientConfig({ settings, aiTriage }: { settings?: OwnerSettings; aiTriage: boolean }): Record<string, unknown> {
   return { ...common(settings?.archiveReadDays() ?? 3),
-    order_bots: Object.entries(ordersConfig.connectors).map(([id, item]) => ({ id, title: item.title, currency: item.currency })), ai_triage: aiTriage, channel_looks: settings?.channelLooks() ?? {},
+    order_bots: Object.entries(ordersConfig.connectors).map(([id, item]) => ({ id, title: item.title, currency: item.currency })), ai_triage: aiTriage, channel_looks: settings?.channelLooks() ?? {}, people_reply: settings?.peopleReply() ?? {},
     telegram: { accounts: Object.fromEntries(Object.entries(telegramConfig.accounts).map(([key, account]) => [key, { title: account.title, connector: account.connector }])), address_book: telegramConfig.address_book } };
 }
 

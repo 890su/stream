@@ -16,14 +16,20 @@ const LOOK_COLOR = /^#[0-9a-fA-F]{6}$/;
 const LOOK_ICON = /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/;
 const LOOK_ICON_MAX = 40_000;
 const MODES: readonly TriageNewTasks[] = ['unconfirmed', 'confirmed'];
+// Through which of the owner's channels people of the tasks app answer a task's client (design 2026-12-25-tasks-app-manager, stage 2), and
+// whether the client sees their name under it. None by default: a reply to a Telegram chat goes by one connector whether the chat is the bot's
+// or the owner's own account, and through an own account the client believes the owner writes — the owner switches each on.
+export type PeopleReply = Record<string, { reply: boolean; sign: boolean }>;
+const REPLY_KEY = /^[a-z][a-z0-9_]{1,40}$/;
+const DEFAULT_REPLY: PeopleReply = {};
 
 export class OwnerSettings {
   #file: string;
-  #data: { triage_new_tasks?: TriageNewTasks; archive_read_days?: number; channel_looks?: ChannelLooks };
+  #data: { triage_new_tasks?: TriageNewTasks; archive_read_days?: number; channel_looks?: ChannelLooks; people_reply?: PeopleReply };
 
   constructor(file: string) {
     this.#file = file;
-    let saved: { triage_new_tasks?: TriageNewTasks; archive_read_days?: number; channel_looks?: ChannelLooks } = {};
+    let saved: { triage_new_tasks?: TriageNewTasks; archive_read_days?: number; channel_looks?: ChannelLooks; people_reply?: PeopleReply } = {};
     try { if (existsSync(file)) saved = JSON.parse(readFileSync(file, 'utf8')); } catch { console.error('Settings: the file is unreadable, defaults'); }
     this.#data = saved;
   }
@@ -87,6 +93,27 @@ export class OwnerSettings {
 
   setChannelLooks(value: unknown): void {
     this.#data = { ...this.#data, channel_looks: OwnerSettings.checkLooks(value) };
+    this.#save();
+  }
+
+  peopleReply(): PeopleReply {
+    try { return this.#data.people_reply ? OwnerSettings.checkPeopleReply(this.#data.people_reply) : { ...DEFAULT_REPLY }; } catch { return { ...DEFAULT_REPLY }; }
+  }
+  static checkPeopleReply(value: unknown): PeopleReply {
+    if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error('Нужен объект каналов');
+    const entries = Object.entries(value as Record<string, unknown>);
+    if (entries.length > 30) throw new Error('Слишком много каналов');
+    const out: PeopleReply = {};
+    for (const [key, raw] of entries) {
+      if (!REPLY_KEY.test(key)) throw new Error(`Неизвестный канал: ${key}`);
+      const { reply, sign } = (raw ?? {}) as Record<string, unknown>;
+      if (typeof reply !== 'boolean' || typeof sign !== 'boolean') throw new Error(`У канала ${key} нужны reply и sign — да или нет`);
+      out[key] = { reply, sign };
+    }
+    return out;
+  }
+  setPeopleReply(value: unknown): void {
+    this.#data = { ...this.#data, people_reply: OwnerSettings.checkPeopleReply(value) };
     this.#save();
   }
 
