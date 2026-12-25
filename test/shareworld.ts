@@ -36,7 +36,8 @@ export async function shareWorld() {
   const spaces = new Spaces(join(dir, 'people'));
   const url = 'https://tasks.example';
   const sent: { to: string; title: string; body: string }[] = [];
-  const share = createShare({ access, spaces, url, owner: { store, live }, dataDir: dir, send: async (subscription, payload) => { sent.push({ to: subscription.person, ...JSON.parse(payload) }); } });
+  const reply: { value: Record<string, { reply: boolean; sign: boolean }> } = { value: {} }; // the owner's channels for people's answers to clients
+  const share = createShare({ access, spaces, url, owner: { store, live }, dataDir: dir, settings: { peopleReply: () => reply.value }, send: async (subscription, payload) => { sent.push({ to: subscription.person, ...JSON.parse(payload) }); } });
   const people = { access, spaces, url };
   const app = createPeopleApp({ ...people, share });
   const main = createApp({ store, ownerToken, people, giving: share, live });
@@ -73,7 +74,7 @@ export async function shareWorld() {
   }
   // What was pushed since the last look.
   async function told(): Promise<string[]> { await share.pusher.flush(); await share.pusher.flush(); return sent.splice(0).map((item) => `${item.to === share.owner ? 'Олег' : access.get(item.to)?.name} ← ${item.title} | ${item.body}`); }
-  return { dir, store, live, access, spaces, share, owner, person, give, told,
+  return { dir, store, live, access, spaces, share, owner, person, give, told, reply,
     async stop() {
       share.reminders.stop();
       share.chats.stop();

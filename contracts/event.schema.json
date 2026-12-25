@@ -584,6 +584,7 @@
                 },
                 "subject": { "type": "string", "maxLength": 500, "description": "E-mail (connectors email_*): the subject of the letter." },
                 "in_reply_to": { "type": "string", "maxLength": 500, "description": "E-mail: the Message-ID of the letter this one answers." },
+                "by": { "type": "string", "pattern": "^user:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$", "description": "A person of the tasks app who wrote this answer to a task's client (design 2026-12-25-tasks-app-manager, stage 2); set by the server." },
                 "chat_title": {
                   "type": "string"
                 },
@@ -640,7 +641,8 @@
               "properties": {
                 "task": { "type": "string", "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$" },
                 "shared": { "const": true },
-                "name": { "type": "string", "maxLength": 80 }
+                "name": { "type": "string", "maxLength": 80 },
+                "client": { "type": "boolean", "description": "An answer to the task's client (design 2026-12-25-tasks-app-manager, stage 2): the server sends it through the owner's channel as the owner's reply." }
               }
             },
             "receipt": {

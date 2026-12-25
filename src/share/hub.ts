@@ -8,6 +8,8 @@ import type { LiveFeed } from '../server/live.ts';
 import { worksConfig } from '../config.ts';
 import { splitChange, splitProjectChange } from './split.ts';
 import { userAuthor, userParty, viewFor } from './view.ts';
+import { ClientChats } from './clientindex.ts';
+import type { PeopleReply } from '../ownersettings.ts';
 import { commentNotices, taskNotices, projectNotices, memberTaskNotices, memberCommentNotices, type Notice } from './notices.ts';
 import { MemberIndex, type Reach } from './memberindex.ts';
 // @ts-expect-error The same buildless folds run on both sides.
@@ -29,7 +31,8 @@ export interface HubDeps {
   ownName?: (user: string) => string; // '' — not given yet: the owner is asked at the first giving
   acquaintances: (user: string) => Acquaintance[]; // whom the user may give a task to
   tell?: (notice: Notice) => void;
-  ringsChats?: (user: string) => boolean; // a person's comment rings this user as a chat (the owner's «Чат», src/push/chatnotices.ts), not here
+  ringsChats?: (user: string) => boolean;
+  peopleReply?: () => PeopleReply; // through which channels people answer a task's client (src/ownersettings.ts) // a person's comment rings this user as a chat (the owner's «Чат», src/push/chatnotices.ts), not here
   zoneOf?: (user: string) => string;
 }
 interface Given { keeper: string; id: string; users: string[] }
@@ -42,7 +45,8 @@ export class ShareHub {
   #given = new Map<string, Given>(); // `${keeper}|${task}`
   #watched = new Set<string>();
   #members: MemberIndex; // the projects with members (project app stage 2)
-  constructor(deps: HubDeps) { this.#deps = deps; this.#members = new MemberIndex((user) => deps.space(user), deps.users); }
+  #clients: ClientChats; // the client's correspondence of a task (tasks app manager, stage 2)
+  constructor(deps: HubDeps) { this.#deps = deps; this.#members = new MemberIndex((user) => deps.space(user), deps.users); this.#clients = new ClientChats((user) => deps.space(user), deps.peopleReply); }
 
   // Reads every journal once and watches it from now on.
   start(): void { for (const user of this.#deps.users()) this.watch(user); }
@@ -80,6 +84,8 @@ export class ShareHub {
   #published(keeper: string, space: Space, event: JournalEvent): void {
     const actor = event.author === 'me' ? keeper : AUTHOR.exec(event.author)?.[1] ?? null;
     const { nameOf } = this.#deps;
+    // A client's new message: told to the executors of their open tasks; their conversation kept up.
+    this.#tell(this.#clients.published(keeper, event, (task) => ((task.roles?.executors ?? []) as string[]).filter((party) => party.startsWith('user:')).map((party) => party.slice(5))));
     if (['task_change', 'project_change', 'counterparty_change', 'task_kind_change', 'work_type_change', 'correction'].includes(event.kind) || dataOf(event, 'comment')) this.#members.forget(keeper);
     if (event.kind === 'project_change') {
       // Members came or left: they are told, and everyone concerned asks for their projects again.
@@ -162,14 +168,19 @@ export class ShareHub {
     if (!space) return null;
     const comments = space.store.triage.comments(reach.task.id).map((event) => ({ event, corrections: space.store.triage.corrections(event.id) }));
     const client = reach.access.executor || reach.access.clients ? this.#members.client(reach.keeper, reach.task) : null;
-    return viewFor({ task: reach.task, user, keeper: reach.keeper, comments, types: this.#types(space), access: { ...reach.access, client } });
+    return this.#withClient(viewFor({ task: reach.task, user, keeper: reach.keeper, comments, types: this.#types(space), access: { ...reach.access, client } }), reach.keeper, reach.task, user);
   }
   #view(given: Given, user: string): Any | null {
     const space = this.#deps.space(given.keeper);
     const task = space && this.#task(space, given.id);
     if (!space || !task) return null;
     const comments = space.store.triage.comments(given.id).map((event) => ({ event, corrections: space.store.triage.corrections(event.id) }));
-    return viewFor({ task, user, keeper: given.keeper, comments, types: this.#types(space) });
+    return this.#withClient(viewFor({ task, user, keeper: given.keeper, comments, types: this.#types(space) }), given.keeper, task, user);
+  }
+  // The client's correspondence in the window of the task, for its executor (clientindex.ts).
+  #withClient(view: Any | null, keeper: string, task: Any, user: string): Any | null {
+    const client = view && this.#clients.view(keeper, task, user);
+    return client ? { ...view, client } : view;
   }
   // A task as this user has it: their own, or one given to them with their own fields — a day, reminders — over it. null — not theirs (any more).
   taskOf(user: string, id: string): Any | null {
@@ -217,7 +228,9 @@ export class ShareHub {
       const given = this.#find(user, comment.task);
       const reach = given ? null : this.#members.reach(user, comment.task);
       if (!given && !reach) throw new HttpError(410, 'Задача больше не у вас: комментарий не отправлен');
-      return this.#comment(user, own, given ?? { keeper: reach!.keeper, id: comment.task, users: [] }, event);
+      const place = given ?? { keeper: reach!.keeper, id: comment.task, users: [] };
+      if (comment.client) return this.#clientReply(user, place, event);
+      return this.#comment(user, own, place, event);
     }
     if (event.kind === 'correction' && COMMENT_OPS.has(String(event.payload.data?.op)) && !own.store.getEvent(event.payload.ref!.id)) return this.#correct(user, event);
     return null;
@@ -312,6 +325,15 @@ export class ShareHub {
     this.#append(keeper, { ...base, source: 'app', author: userAuthor(user), reply_to: null, topic_hint: null,
       payload: { ...(text !== undefined ? { text } : {}), ...(media ? { media } : {}),
         data: { ...(data?.rich_text ? { rich_text: data.rich_text } : {}), comment: { task: given.id, shared: true, name: this.#deps.nameOf(user).slice(0, 80) } } } });
+    return { event: null };
+  }
+  // An answer to the task's client: the owner's reply through the channel, in the person's name (clientindex.ts checks who, where, whether).
+  #clientReply(user: string, given: Given, event: JournalEvent): { event: null } {
+    const keeper = this.#deps.space(given.keeper)!;
+    if (keeper.store.getEvent(event.id)) return { event: null };
+    const task = this.#task(keeper, given.id);
+    if (!task) throw new HttpError(410, 'Задача больше не у вас');
+    this.#append(keeper, this.#clients.reply(given.keeper, task, user, event, this.#deps.nameOf(user)));
     return { event: null };
   }
   #correct(user: string, event: JournalEvent): { event: null } | null {

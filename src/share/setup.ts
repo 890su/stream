@@ -7,11 +7,12 @@ import { Pusher, pushKeys } from '../push/pusher.ts';
 import { Reminders } from '../push/reminders.ts';
 import { ChatNotices } from '../push/chatnotices.ts';
 import { ShareHub } from './hub.ts';
+import type { PeopleReply } from '../ownersettings.ts';
 
 export interface Share { hub: ShareHub; pusher: Pusher; reminders: Reminders; chats: ChatNotices; owner: string }
 
 // `send` — a fake push service in tests.
-export function createShare({ access, spaces, url, owner, dataDir, send }: { access: AccessStore; spaces: Spaces; url: string; owner: Space; dataDir: string; send?: ConstructorParameters<typeof Pusher>[0]['send'] }): Share {
+export function createShare({ access, spaces, url, owner, dataDir, send, settings }: { access: AccessStore; spaces: Spaces; url: string; owner: Space; dataDir: string; send?: ConstructorParameters<typeof Pusher>[0]['send']; settings?: { peopleReply(): PeopleReply } }): Share {
   const me = access.ownerId();
   const pusher = new Pusher({ store: new PushStore(join(dataDir, 'access.db')), keys: pushKeys(join(dataDir, 'push.json')), subject: url, send });
   const zoneOf = (user: string) => pusher.store.quiet(user).tz;
@@ -29,6 +30,7 @@ export function createShare({ access, spaces, url, owner, dataDir, send }: { acc
     zoneOf,
     tell: (notice) => { if (notice.to === me || access.get(notice.to)?.state === 'active') pusher.tell(notice); },
     ringsChats: (user) => user === me, // the owner's people's comments ring as chats (ChatNotices below)
+    peopleReply: () => settings?.peopleReply() ?? {}, // through which channels people answer clients
   });
   hub.start();
   pusher.start();
