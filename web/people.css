@@ -71,3 +71,11 @@
 .account-box > .features-block { justify-self: stretch; width: 100%; }
 .feature-row input { flex: none; width: auto; margin: 0; }
 .people-features { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; margin: 6px 0; }
+/* The client's tile of a task (tasks app manager, stage 2). */
+.client-tabs { margin: 4px 0 8px; flex-wrap: wrap; }
+.client-talk { display: flex; flex-direction: column; gap: 6px; }
+.client-message { align-self: flex-start; max-width: 85%; display: grid; gap: 2px; padding: 6px 10px; border-radius: 12px; background: var(--surface-2, rgba(127,127,127,.12)); }
+.client-message.out { align-self: flex-end; background: var(--accent-soft, rgba(80,130,220,.16)); }
+.client-who { font-size: var(--fs-xs); color: var(--muted); }
+.client-text { white-space: pre-wrap; overflow-wrap: anywhere; }
+.client-media { font-size: var(--fs-sm); color: var(--muted); }

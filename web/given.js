@@ -123,6 +123,11 @@ export function asComment(entry, taskId) {
   const { reply_to: _reply, ...event } = entry.event;
   return { ...entry, event: { ...event, payload: { ...(text !== undefined ? { text } : {}), ...(media ? { media } : {}), data: { ...(data?.rich_text ? { rich_text: data.rich_text } : {}), comment: { task: taskId, shared: true } } } } };
 }
+// An answer to the task's client (tasks app manager, stage 2): a comment marked for the client; the server sends it through the owner's channel.
+export function asClientReply(entry, taskId) {
+  const made = asComment(entry, taskId);
+  return { ...made, event: { ...made.event, payload: { ...made.event.payload, data: { ...made.event.payload.data, comment: { task: taskId, shared: true, client: true } } } } };
+}
 export const commentOf = (event) => event?.payload?.data?.comment ?? null;
 // A comment the server no longer takes (the task was taken back): the words stay with the writer as a note.
 export function asNote(entry, id) {

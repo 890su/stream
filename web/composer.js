@@ -18,7 +18,7 @@ import { conceal, toggleHidden } from './motion.js';
 import { setupRichInput } from './richinput.js';
 import { setupSendControl, askSendTime } from './composeractions.js';
 import { forwardMessage } from './forward.js';
-import { asComment } from './given.js';
+import { asComment, asClientReply } from './given.js';
 import { writeActions, writeButtons, writeHint } from './quickwrite.js';
 
 const $ = (selector) => document.querySelector(selector);
@@ -136,6 +136,7 @@ export function setupComposer(config, { prepare = (entry) => entry, commentTo = 
   async function writeInto(id) {
     const task = writable();
     if (!task || busy) return;
+    if (id === 'client') { await sendDraft({ client: true }); return; } // an answer to the task's client (clientplate.js)
     if (id === 'note' && !toChat()) { await sendDraft({ note: true }); return; } // a person chosen: the comment goes by the writer, not to them
     const words = text.value.trim();
     busy = true;
@@ -249,9 +250,9 @@ export function setupComposer(config, { prepare = (entry) => entry, commentTo = 
     setMode(null);
   }
 
-  async function sendDraft({ note = false } = {}) {
+  async function sendDraft({ note = false, client = false } = {}) {
     if (busy) return;
-    if (!note && writing()) { await writeInto(writeActions(writing())[0].id); return; } // Enter
+    if (!note && !client && writing()) { await writeInto(writeActions(writing())[0].id); return; } // Enter
     if (mode?.type === 'edit') {
       busy = true;
       try { await sendEdit(); } catch (error) { notify(`Правка не сохранена. ${error.message}`); }
@@ -276,7 +277,7 @@ export function setupComposer(config, { prepare = (entry) => entry, commentTo = 
       finally { busy = false; updateAction(); }
       return;
     }
-    const comment = taskChat() ?? (inTask() && commentTo(inTask()) ? inTask() : null);
+    const comment = client ? inTask() : taskChat() ?? (inTask() && commentTo(inTask()) ? inTask() : null); // an answer to the client is a record of the task too
     busy = true;
     const message = text.value.trim();
     const attached = draftFiles.list();
@@ -287,7 +288,7 @@ export function setupComposer(config, { prepare = (entry) => entry, commentTo = 
       const writtenIn = topic?.chatNote?.() || (!inTask() && (continued || mode?.type === 'reply')) ? 'chat' : inTask() ? 'task' : 'note';
       const made = await makeEntry({ kind, text: message, files: attached, writtenIn, tags: [...new Set([...tagRow.active(), ...contextTags()])], tagging: tagRow.tagging(), continuation: continued,
         replyTo: mode?.type === 'reply' ? mode.view.id : undefined, richText: rich.document() });
-      const entry = comment ? asComment(made, comment) : made;
+      const entry = client && comment ? asClientReply(made, comment) : comment ? asComment(made, comment) : made;
       await queue(entry);
       const refs = !comment && !continued && !inTask() ? noteRefs() : null;
       if (refs) await queue(makeCorrection(entry.event.id, 'refs', refs));

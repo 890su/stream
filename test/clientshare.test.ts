@@ -47,7 +47,7 @@ test('an answer goes through the channel the owner opened, once, as the owner\'s
   assert.deepEqual([sent.author, sent.payload.text, (sent.payload.data!.outbound as Any).connector, (sent.payload.data!.outbound as Any).chat_id, (sent.payload.data!.outbound as Any).by],
     ['me', 'Завтра в 10:00\n— Анна', 'telegram_by', CHAT, `user:${anna.id}`]);
   assert.equal(w.store.triage.comments(id).length, 0, 'not a comment of the task');
-  assert.deepEqual((await anna.shared()).tasks[0]!.client.messages.at(-1).from, `user:${anna.id}`);
+  assert.deepEqual((await anna.shared()).tasks[0]!.client.messages.at(-1).from, 'me', 'her own answer is hers');
   await w.owner.change(id, { roles: { executors: ['me'] }, share_set: [{ user: anna.id, state: 'revoked' }] });
   assert.equal((await anna.put(textEvent('Ещё', { comment: { task: id, shared: true, client: true } }))).status, 410, 'taken back: not hers');
 }));

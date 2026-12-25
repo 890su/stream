@@ -5,6 +5,7 @@
 import { makeTaskChange } from './shared.js';
 import { canHaveSteps } from './family.js';
 import { commentsShared, readersOf } from './given.js';
+import { clientMode, channelName } from './clientplate.js';
 import { setIcon } from './icons.js';
 import { has } from './features.js';
 
@@ -18,6 +19,8 @@ const appShared = (task) => !has('own') && Boolean(task?.given);
 export function writeActions(task, seenBy = []) {
   const step = canHaveSteps(task) ? [{ id: 'step', icon: 'task', label: 'Добавить подзадачу' }] : [];
   // The tasks app (design 2026-12-25): in a shared task a message to its people first, then the report, then a step; one's own — as in Stream.
+  // With the client's tile chosen (clientplate.js): the answer to the client first, then a comment of the task.
+  if (appShared(task) && clientMode(task)) return [...(task.client.can_reply ? [{ id: 'client', icon: 'chat', label: `Ответить клиенту${channelName(task.client.channel) ? ` через ${channelName(task.client.channel)}` : ''}` }] : []), { id: 'note', icon: 'note', label: seenBy.length ? `Комментарий — увидит ${seenBy.join(', ')}` : 'Заметка' }];
   if (appShared(task)) return [{ id: 'note', icon: 'chat', label: seenBy.length ? `Сообщение — увидит ${seenBy.join(', ')}` : 'Сообщение' }, { id: 'work', icon: 'edit', label: 'В отчёт: что сделано' }, ...step];
   return [
     ...step,
@@ -27,7 +30,7 @@ export function writeActions(task, seenBy = []) {
 }
 
 // What an empty field of the task says.
-export const writeHint = (task) => (appShared(task) ? 'Сообщение или что сделано' : canHaveSteps(task) ? 'Подзадача, работа или заметка' : 'Работа или заметка');
+export const writeHint = (task) => (appShared(task) && clientMode(task) ? (task.client.can_reply ? 'Ответ клиенту' : 'Комментарий в задаче') : appShared(task) ? 'Сообщение или что сделано' : canHaveSteps(task) ? 'Подзадача, работа или заметка' : 'Работа или заметка');
 
 // The icons of `writeActions`, each `onPick(id)`.
 export function writeButtons(task, onPick) {

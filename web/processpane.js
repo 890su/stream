@@ -6,6 +6,7 @@
 // (owner, 2026-12-24: as in the mock-up); the message's bubble stays under the look, with its menu, photos and voice.
 import { icon } from './icons.js';
 import { commentAudience } from './sharedblock.js';
+import { clientMode, clientNodes, clientTabs } from './clientplate.js';
 import { commentViews } from './cardtalk.js';
 import { processItems, feedItems, joinWork, measurable, commentText } from './process.js';
 import { worksBlock, totalsRow, briefRow } from './worksview.js';
@@ -141,7 +142,14 @@ export function processPane(task, ctx) {
     tabs.append(chip);
   }
   head.append(tabs);
-  box.append(head);
+  const clientRow = clientTabs(task, ctx.redraw); // «Владелец · Клиент» of the tasks app (clientplate.js)
+  box.append(...(clientRow ? [clientRow] : []), head);
+  if (clientMode(task)) { // the client's correspondence instead of the records; a note stays a comment of the task
+    head.hidden = true;
+    box.append(...clientNodes(task));
+    if (ctx.form) box.append(inputForm(task, ctx));
+    return box;
+  }
   const totals = works ? totalsRow(familyWorks(task), works) : null; // the subtasks' lines count too
   if (totals) box.append(totals);
   if (mode === 'works' && works) {

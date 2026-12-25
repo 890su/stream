@@ -80,7 +80,7 @@ export class ClientChats {
     const client = this.#client(keeper, task, user);
     if (!client) return undefined;
     const why = this.#why(task, client.route, now);
-    return { title: client.route?.chat_title ?? 'Клиент', channel: client.route?.connector ?? null, can_reply: !why, ...(why ? { why } : {}), messages: clientView(client.messages) };
+    return { title: client.route?.chat_title ?? 'Клиент', channel: client.route?.connector ?? null, can_reply: !why, ...(why ? { why } : {}), messages: clientView(client.messages).map((item) => (item.from === `user:${user}` ? { ...item, from: 'me' } : item)) }; // one's own answer — `me`
   }
 
   // The owner's reply a person's answer to the client becomes (author me, `outbound.by`); throws why not.
