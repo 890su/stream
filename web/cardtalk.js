@@ -71,6 +71,9 @@ export function messageParties(task, conversations) {
 // outbound), a call, an SMS, the AI's or the system's record: a note is what conversationOf puts in «Я» (notes.js).
 // A shared comment (CONCEPT.md §2.16) is one too, whoever wrote it.
 export const commentViews = (views) => views.filter((view) => isNote(view) || Boolean(view.event.payload?.data?.comment));
+// What a new record of the task may continue: not a shared comment — it lies in its writer's journal (the keeper's for a given task), and a
+// note of one's own pointing there is refused by one's own server.
+export const continuable = (view) => (view && !view.event?.payload?.data?.comment ? view : null);
 
 // After a swipe the chosen tile moves leftmost only once the owner starts typing (design 2026-11-21).
 export function frontOrder(order, party, typed) {

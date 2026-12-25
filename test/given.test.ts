@@ -20,7 +20,7 @@ import { syncEntries } from '../web/sync.js';
 // @ts-expect-error Browser modules are deliberately buildless JavaScript.
 import { pushWay } from '../web/push.js';
 // @ts-expect-error Browser modules are deliberately buildless JavaScript.
-import { commentViews } from '../web/cardtalk.js';
+import { commentViews, continuable } from '../web/cardtalk.js';
 // @ts-expect-error Browser modules are deliberately buildless JavaScript.
 import { taskParties } from '../web/participants.js';
 
@@ -74,6 +74,14 @@ test('the day and priority of a given task are the keeper\'s view; an old plan o
   assert.deepEqual([kept.start, kept.priority, kept.remindAt], [{ date: '2027-02-02', time: null }, 2, '2026-12-31T08:00:00.000Z']);
   const [queued] = foldTasks([old, fresh], { given: [base], pending: new Set([fresh.id]) });
   assert.equal(queued.priority, 3, 'what I set and the server has not seen yet shows at once');
+});
+
+test('a shared comment is not continued by a note: it lives in its writer\'s journal (found 2026-12-25, «Только мне» stuck at 422)', () => {
+  const theirs = { id: 'c1', event: event('text', { text: 'Ключ у охраны', data: { comment: { task: TASK, shared: true } } }, { author: `contact:user:${OLEG}` }) };
+  const mine = { id: 'n1', event: event('text', { text: 'Заметка', data: { written_in: 'task' } }) };
+  assert.equal(continuable(theirs), null);
+  assert.equal(continuable(mine), mine);
+  assert.equal(continuable(null), null);
 });
 
 test('what only the keeper changes is taken out of my change, and said', () => {

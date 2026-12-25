@@ -24,7 +24,7 @@ import { openTaskEditor } from './taskeditor.js';
 import { askRepeatMove } from './repeatmove.js';
 import { reminderHint } from './push.js';
 import { partyName } from './parties.js';
-import { bindTalkSwipe, commentViews, messageParties, partyConversation } from './cardtalk.js';
+import { bindTalkSwipe, commentViews, continuable, messageParties, partyConversation } from './cardtalk.js';
 import { setupCardTalk } from './cardpick.js';
 import { openingFold } from './cardtabs.js';
 import { setupCardPage } from './cardpagewire.js';
@@ -321,7 +321,7 @@ export function setupDetails({ writer = () => null, feed, composer, notify, done
     const views = feed.taskViews(id);
     const notes = new Set(commentViews(views));
     if (cardTalk.chatNote()) return cardTalk.noteTarget();
-    return (cardTalk.commenting() ? [...notes] : views.filter((view) => !notes.has(view))).at(-1) ?? null;
+    return continuable((cardTalk.commenting() ? [...notes] : views.filter((view) => !notes.has(view))).at(-1) ?? null);
   }
 
   function showTask(id) {
@@ -452,7 +452,7 @@ export function setupDetails({ writer = () => null, feed, composer, notify, done
     if (!has('own')) { // the project app: the task's project, nothing to move it into (projectapp.js)
       const title = document.createElement('span');
       title.className = 'box-head task-head-project';
-      title.textContent = feed.projects().find((item) => item.id === feed.task(id)?.project)?.title ?? '';
+      title.textContent = feed.projects().find((item) => item.id === feed.task(id)?.project)?.title ?? (feed.task(id)?.given ? '' : 'Свои задачи');
       return title;
     }
     const nameOf = (party) => namer(directory(), feed.conversations(), feed.taskViews(id))(party);

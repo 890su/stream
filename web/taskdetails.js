@@ -249,8 +249,9 @@ export function taskDetails(original, ctx) {
     const others = [...groups.external, ...groups.internal].filter((party) => party !== 'me' && !doing.includes(party));
     const chips = fieldChips(task, { now, projectTitle: project?.title ?? null, sectionTitle: project?.sections?.find((item) => item.id === task.section)?.title ?? null,
       contextTitle: task.context ? contexts.find((item) => item.id === task.context)?.title ?? null : null, clientTitle: counterparty?.title ?? null, nameOf, others,
-      // The project app has no personal layer (projectapp.js): no day of one's own, estimate, priority, project, context or tags.
-      without: [...(directory && !task.filed ? [] : ['client']), ...(has('own') ? [] : ['start', 'repeat', 'estimate', 'priority', 'project', 'context', 'tags'])] });
+      // The tasks app (design 2026-12-25-tasks-app-manager): no project, context or tags; the day and priority with «Сегодня и Фокус», shared ones
+      // without a repeat or estimate of one's own.
+      without: [...(directory && !task.filed ? [] : ['client']), ...(has('own') ? [] : ['project', 'context', 'tags', ...(task.given ? ['repeat', 'estimate'] : []), ...(has('focus') ? [] : ['start', 'priority'])])] });
     return chips;
   };
   const pageRest = () => {

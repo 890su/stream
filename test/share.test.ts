@@ -227,4 +227,5 @@ test('without control «Готово» closes the task; a money field of the rep
   assert.equal(split({ status: 'done' }).shared!.status, 'done');
   assert.deepEqual(split({ report: { cost: 7 } }).shared!.report, { cost: 7 });
   assert.deepEqual(split({ status: 'inbox', someday: true }), { shared: { someday: true }, personal: null }, '«когда-нибудь» is the task\'s now');
+  assert.deepEqual(split({ add: ['n1'] }), { shared: null, personal: { add: ['n1'] } }, '«Только мне»: the note joins the task in the person\'s own journal, nothing to the keeper');
 });
