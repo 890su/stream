@@ -1110,6 +1110,10 @@ screens and the five stages: `docs/plans/2026-12-14-tasks-app-design.md`.
   they have a role in (own, given, of a project; a project's task they only see stays on its board), with «Всё · Делаю я · Поручил я · Участвую»;
   `calendar`; `own_tasks` — their own tasks outside projects, the only personal thing besides notes «Только мне». Of a given or project task the day,
   «когда-нибудь» and priority are the task's, seen by the owner; reminders stay personal. No notes section: notes are records in tasks and chats.
+  **Answering the client** (stage 2, done): the executor of a task sees the correspondence of its client (the chats tied to it by a role or a message) from
+  the close of the client's previous task to the close of this one, and answers through the owner's channel if the owner opened it («Люди в приложении» →
+  «Отвечают клиентам через»; none by default — a Telegram reply goes by one connector for the bot and the own account). The answer is the owner's reply
+  (`outbound.by`), «Ответ: Анна» on it in Stream; the client sees the owner's account or bot, with the person's name under it if the owner chose so.
 - **Privacy.** The owner does not see personal tasks in Stream; the app says plainly that the data lie on the owner's server. A person
   downloads or deletes their data by themselves, even after the access is closed.
 
