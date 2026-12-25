@@ -6,7 +6,7 @@
     { "id": "6f0f1d3e-5a55-5c0b-9d3f-2b1a7c9e0002", "key": "visit", "title": "Выезд", "status": "active", "pos": 1, "stages": [
       { "id": "agree", "title": "Согласовать", "base": "todo", "next": "Назначить время" },
       { "id": "planned", "title": "Назначено", "base": "todo", "need": "start", "remind_min": 60, "next": "Я на месте" },
-      { "id": "onsite", "title": "На месте", "base": "doing", "next": "Работы закончены" },
+      { "id": "onsite", "title": "В работе", "base": "doing", "next": "Работы закончены" },
       { "id": "bill", "title": "Счёт", "base": "waiting", "need": "rows", "next": "Оплачено" }
     ] },
     { "id": "6f0f1d3e-5a55-5c0b-9d3f-2b1a7c9e0003", "key": "purchase", "title": "Закупка", "status": "archived", "pos": 2, "stages": [

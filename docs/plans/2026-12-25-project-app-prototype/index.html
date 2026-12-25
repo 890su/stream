@@ -199,14 +199,14 @@ const PROJECTS = [
   { id:'visits', title:'Выезды PL', lead:'Сергей', people:4, sees:'own', mine:3 },
   { id:'given', title:'Поручено мне', lead:'без проекта', people:0, sees:'own', mine:1 },
 ];
-const COLS = { site:['Сделать','В работе','Жду','На проверке'], visits:['Согласовать','Назначено','На месте','Счёт'], given:['Сделать','В работе','На проверке'] };
+const COLS = { site:['Сделать','В работе','Жду','На проверке'], visits:['Согласовать','Назначено','В работе','Счёт'], given:['Сделать','В работе','На проверке'] };
 const TASKS = [
   { id:1, p:'site', col:'В работе', title:'Тексты для раздела «Услуги»', who:'А', due:'пт 27', mine:true },
   { id:2, p:'site', col:'Сделать', title:'Фото мастерской для главной', who:'П', due:'пн 30' },
   { id:3, p:'site', col:'Сделать', title:'Проверить форму заявки на телефоне', who:'А', due:'', mine:true },
   { id:4, p:'site', col:'Жду', title:'Логотип в векторе от клиента', who:'С', due:'' },
   { id:5, p:'site', col:'На проверке', title:'Цены на ремонт ноутбуков', who:'П', due:'ср 25' },
-  { id:6, p:'visits', col:'На месте', title:'Камера на складе, Wola', who:'А', due:'сегодня 10:00', mine:true, open:true },
+  { id:6, p:'visits', col:'В работе', title:'Камера на складе, Wola', who:'А', due:'сегодня 10:00', mine:true, open:true },
   { id:7, p:'visits', col:'Назначено', title:'Роутер в офисе, Mokotów', who:'А', due:'пт 27 14:00', mine:true },
   { id:8, p:'visits', col:'Согласовать', title:'Wi-Fi на даче, Piaseczno', who:'А', due:'', mine:true },
   { id:9, p:'given', col:'Сделать', title:'Забрать кабели на складе', who:'А', due:'чт 26', mine:true },
@@ -264,7 +264,7 @@ function notices() {
   return `<div class="bar"><div class="who"><span class="name"><span>Уведомления</span></span></div></div><div class="work">${NOTICES.map(([a, b, c]) => `<button class="row" data-task="6"><span class="tx"><b>${a}</b><small>${b}</small></span><small style="color:var(--muted)">${c}</small></button>`).join('')}</div>`;
 }
 
-const STAGES = ['Согласовать','Назначено','На месте','Счёт'];
+const STAGES = ['Согласовать','Назначено','В работе','Счёт'];
 function taskPage() {
   const t = TASKS.find((x) => x.id === S.task); if (!t) return '';
   const p = PROJECTS.find((x) => x.id === t.p); const st = COLS[t.p]; const at = st.indexOf(t.col);
@@ -324,7 +324,7 @@ function owner() {
   ];
   const chat = `<div class="olist"><div class="bar"><div class="who"><span class="name"><span>Чат</span></span></div></div>${tiles.map(([n, ch, tx, c, here]) => `<button class="tile ${here ? 'here' : ''}"><span class="av">${n[0]}</span><span class="tx"><b>${n}<em>${ch}</em></b><small>${tx}</small></span>${c ? `<span class="n">${c}</span>` : ''}</button>`).join('')}</div>
     <div class="main"><div class="bar"><button class="ib">${ic('back')}</button><div class="who"><span class="up">канал «Задачи» · приложение</span><span class="name"><span>Анна</span></span></div></div>
-      <div class="taskline">${ic('task')}<span>Камера на складе, Wola · Выезды PL · <b>На месте</b></span><button class="ib" title="Открыть задачу">${ic('up')}</button></div>
+      <div class="taskline">${ic('task')}<span>Камера на складе, Wola · Выезды PL · <b>В работе</b></span><button class="ib" title="Открыть задачу">${ic('up')}</button></div>
       <div class="work"><div class="talk">
         <div class="msg"><small>Анна · 09:40</small>Я на месте, начинаю.</div>
         <div class="msg rep"><small>Анна · в отчёт · 11:05</small>полтора часа монтаж, 36 км, кабель 45 zł<br><small>→ 3 строки в ходе работы</small></div>

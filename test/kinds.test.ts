@@ -86,7 +86,7 @@ test('a board by stages: columns of the project\'s kind, the others in «Без 
   const tasks = [t({ project: 'p', stage: 'onsite', status: 'doing' }), t({ project: 'p' }), t({ project: 'p', kind_id: plain.id })];
   markKinds(tasks, kinds, [project]);
   const columns = boardColumns(project, tasks, { columns: 'stage', now });
-  assert.deepEqual(columns.map((column: any) => [column.title, column.tasks.length]), [['Без этапов', 1], ['Согласовать', 1], ['Назначено', 0], ['На месте', 1], ['Счёт', 0], ['Готово', 0]]);
+  assert.deepEqual(columns.map((column: any) => [column.title, column.tasks.length]), [['Без этапов', 1], ['Согласовать', 1], ['Назначено', 0], ['В работе', 1], ['Счёт', 0], ['Готово', 0]]);
   assert.equal(columnOf(tasks[0], project, 'stage', now), 'col:stage:onsite');
   assert.equal(columnMove(tasks[1], 'col:stage:bill', project, 'stage', now).stage.id, 'bill');
   assert.equal(columnMove(tasks[1], 'col:stage:agree', project, 'stage', now), null);
