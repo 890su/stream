@@ -1,5 +1,6 @@
 {
-  "app": { "title": "Задачи", "features": [] },
+  "app": { "title": "Задачи", "features": ["focus", "calendar", "own_tasks"] },
+  "person_features": ["focus", "calendar", "own_tasks"],
   "invite_days": 3,
   "device_code_minutes": 10,
   "wrong_codes": { "max": 5, "minutes": 10, "max_everywhere": 60 },

@@ -4,6 +4,7 @@ import type { IncomingMessage, ServerResponse } from 'node:http';
 import { HttpError } from '../errors.ts';
 import { json, readBody } from '../body.ts';
 import { exportOf } from '../../people/export.ts';
+import { peopleConfig } from '../../config.ts';
 import type { AccessStore, Person } from '../../people/access.ts';
 import type { Spaces } from '../../people/spaces.ts';
 import type { ShareOptions } from '../shareroutes.ts';
@@ -15,7 +16,7 @@ const bodyOf = async (request: IncomingMessage): Promise<Record<string, unknown>
 export async function me(request: IncomingMessage, response: ServerResponse, rest: string, { access, spaces, share, person, device }: { access: AccessStore; spaces: Spaces; share?: ShareOptions; person: Person; device: string }): Promise<void> {
   const { method } = request;
   if (rest === '' && method === 'GET') {
-    json(response, 200, { name: person.name, state: person.state, bytes: spaces.bytes(person.id), devices: access.devices(person.id).map((item) => ({ ...item, current: item.id === device })) });
+    json(response, 200, { name: person.name, state: person.state, features: access.featuresOf(person.id) ?? peopleConfig.app.features, bytes: spaces.bytes(person.id), devices: access.devices(person.id).map((item) => ({ ...item, current: item.id === device })) });
     return;
   }
   if (rest === '' && method === 'DELETE') {

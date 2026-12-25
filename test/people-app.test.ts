@@ -93,13 +93,25 @@ test('only tasks, notes and their dictionaries in one\'s own name are written', 
 
 test('the app\'s settings tell which parts are on and nothing of the owner', () => world(async (w) => {
   const config = await (await w.anyone('/capture-config.json')).json() as Record<string, any>;
-  assert.deepEqual(config.app, { title: 'Задачи', features: [], signin: 'link' });
+  assert.deepEqual(config.app, { title: 'Задачи', features: ['focus', 'calendar', 'own_tasks'], signin: 'link' });
   assert.deepEqual([config.order_bots, config.telegram.accounts, config.channel_looks], [[], {}, {}]);
   const page = await (await w.anyone('/')).text();
   assert.match(page, /<title>Задачи<\/title>/);
   assert.equal((await (await w.anyone('/manifest.json')).json() as { short_name: string }).short_name, 'Задачи');
   const own = await (await w.asOwner('/capture-config.json')).json() as Record<string, unknown>;
   assert.equal(own.app, undefined, 'Stream is as it was');
+}));
+
+test('the owner sets what a person\'s app has; the person learns it from /api/me', () => world(async (w) => {
+  const anna = await w.person('Анна');
+  const features = async () => (await (await anna.call('/api/me')).json() as { features: string[] }).features;
+  assert.deepEqual(await features(), ['focus', 'calendar', 'own_tasks'], 'the app\'s set at first');
+  const put = await w.asOwner(`/api/people/${anna.id}/features`, 'PUT', { features: ['calendar'] });
+  assert.deepEqual([put.status, await put.json()], [200, { features: ['calendar'] }]);
+  assert.deepEqual(await features(), ['calendar']);
+  assert.equal((await w.asOwner(`/api/people/${anna.id}/features`, 'PUT', { features: ['chat'] })).status, 422);
+  const list = await (await w.asOwner('/api/people')).json() as { people: { id: string; features: string[] | null }[] };
+  assert.deepEqual(list.people.find((item) => item.id === anna.id)!.features, ['calendar']);
 }));
 
 test('closing the access ends the live feed and everything but one\'s own data', () => world(async (w) => {

@@ -15,14 +15,16 @@ export async function peopleAdmin(request: IncomingMessage, response: ServerResp
   };
   // The code stands after `#`: browsers do not send that part to any server, so it is in no log on the way.
   const invitation = ({ person, code, expires_at }: ReturnType<AccessStore['link']>) => ({ id: person.id, name: person.name, link: `${url}/#join=${code}`, expires_at });
-  if (rest === '' && method === 'GET') { json(response, 200, { url, owner: access.ownerName(), people: access.list().map((person) => ({ ...person, bytes: spaces.bytes(person.id) })) }); return; }
+  if (rest === '' && method === 'GET') { json(response, 200, { url, owner: access.ownerName(), people: access.list().map((person) => ({ ...person, bytes: spaces.bytes(person.id), features: access.featuresOf(person.id) })) }); return; }
   if (rest === '' && method === 'POST') { const { name, contact } = await body(); json(response, 201, invitation(access.invite({ name, contact }))); return; }
   // The name people see on what the owner gives them.
   if (rest === '/owner' && method === 'PUT') { const owner = access.setOwnerName((await body()).name); changed(); json(response, 200, { owner }); return; }
-  const match = /^\/([0-9a-f-]{36})(?:\/(link|state|devices\/([0-9a-f-]{36})))?$/.exec(rest);
+  const match = /^\/([0-9a-f-]{36})(?:\/(link|state|features|devices\/([0-9a-f-]{36})))?$/.exec(rest);
   if (!match) throw new HttpError(404, 'Маршрут не найден');
   const [, id, action, device] = match as unknown as [string, string, string | undefined, string | undefined];
   if (action === 'link' && method === 'POST') { json(response, 201, invitation(access.link(id))); return; }
+  // What the person's app has (design 2026-12-25-tasks-app-manager): null — the app's set.
+  if (action === 'features' && method === 'PUT') { json(response, 200, { features: access.setFeatures(id, (await body()).features ?? null) }); return; }
   if (action === 'state' && method === 'POST') {
     const person = access.setState(id, (await body()).state);
     if (person.state === 'closed') spaces.hangUp(id);

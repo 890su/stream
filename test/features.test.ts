@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test, afterEach } from 'node:test';
 import { readdirSync, readFileSync } from 'node:fs';
 // @ts-expect-error Browser modules are deliberately buildless JavaScript.
-import { setFeatures, has, rootView, signsInByLink, appTitle, markFeatures } from '../web/features.js';
+import { setFeatures, setPersonFeatures, effectiveFeatures, grantedFeatures, has, rootView, signsInByLink, appTitle, markFeatures } from '../web/features.js';
 // @ts-expect-error Browser modules are deliberately buildless JavaScript.
 import { backTarget } from '../web/viewswitch.js';
 // @ts-expect-error Browser modules are deliberately buildless JavaScript.
@@ -14,7 +14,7 @@ import { refreshNow } from '../web/refreshnow.js';
 
 // The same client as Stream and as the tasks app (CONCEPT.md §2.16).
 const TASKS = { title: 'Задачи', signin: 'link', features: [] };
-afterEach(() => setFeatures(undefined));
+afterEach(() => { setFeatures(undefined); setPersonFeatures({ granted: null, off: [] }); });
 
 test('without a word from the server everything is on, as before', () => {
   for (const name of ['chat', 'email', 'google', 'ai', 'system', 'orders', 'own']) assert.ok(has(name));
@@ -34,7 +34,18 @@ test('the tasks app is an app of projects: «Проект · Мои · Увед�
   assert.deepEqual(plusItems().map((item: any) => item.id), [], 'nothing of one\'s own to make');
   const root = { dataset: {} as Record<string, string> };
   markFeatures(root as never);
-  assert.deepEqual(root.dataset.without!.split(' ').sort(), ['ai', 'chat', 'email', 'google', 'orders', 'own', 'system', 'token']);
+  assert.deepEqual(root.dataset.without!.split(' ').sort(), ['ai', 'calendar', 'chat', 'email', 'focus', 'google', 'orders', 'own', 'own_tasks', 'system', 'token']);
+});
+
+test('a person\'s features: the owner\'s set less what they switched off; Stream keeps everything', () => {
+  setFeatures({ title: 'Задачи', features: ['focus', 'calendar', 'own_tasks'] });
+  setPersonFeatures({ granted: ['focus', 'own_tasks'], off: ['own_tasks'] });
+  assert.deepEqual([has('focus'), has('calendar'), has('own_tasks'), has('own')], [true, false, false, false]);
+  assert.deepEqual(grantedFeatures(), ['focus', 'own_tasks']);
+  setPersonFeatures({ granted: null, off: [] });
+  assert.deepEqual(effectiveFeatures().sort(), ['calendar', 'focus', 'own_tasks']);
+  setFeatures(undefined); setPersonFeatures({ granted: ['focus'], off: ['focus'] });
+  assert.ok(['own', 'focus', 'calendar', 'own_tasks', 'chat'].every(has));
 });
 
 test('«Обновить сейчас» without Google does not ask for a calendar and does not complain', async () => {

@@ -81,6 +81,19 @@ test('the file holds no link, code or token as it is', () => store((access, _clo
   for (const secret of [code, token, device]) assert.ok(!bytes.includes(secret));
 }));
 
+test('the owner\'s features of a person: only the ones the app has, gone with the person', () => store((access) => {
+  const { person } = access.invite({ name: 'Анна', contact: CONTACT });
+  assert.equal(access.featuresOf(person.id), null);
+  assert.deepEqual(access.setFeatures(person.id, ['calendar']), ['calendar']);
+  assert.deepEqual(access.featuresOf(person.id), ['calendar']);
+  assert.throws(() => access.setFeatures(person.id, ['own']), /Нет такой возможности/);
+  assert.equal(access.setFeatures(person.id, null), null);
+  assert.equal(access.featuresOf(person.id), null);
+  access.setFeatures(person.id, ['focus']);
+  access.remove(person.id);
+  assert.throws(() => access.featuresOf(person.id));
+}));
+
 test('a device is named by its system and browser', () => {
   assert.equal(deviceTitle('Mozilla/5.0 (iPhone; CPU iPhone OS 19_0 like Mac OS X) Version/19.0 Mobile Safari/604.1'), 'iPhone · Safari');
   assert.equal(deviceTitle(''), 'Устройство');

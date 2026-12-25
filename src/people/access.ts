@@ -58,6 +58,20 @@ export class AccessStore {
     return value;
   }
   ownerId(): string { return this.#meta('owner_id', randomUUID); }
+  // What the owner gave a person of the app (design 2026-12-25-tasks-app-manager): null — the app's set (registry/people.json).
+  featuresOf(id: string): string[] | null {
+    this.#person(id);
+    const row = this.#db.prepare('SELECT value FROM meta WHERE key = ?').get(`features:${id}`) as { value: string } | undefined;
+    return row ? JSON.parse(row.value) as string[] : null;
+  }
+  setFeatures(id: string, list: unknown): string[] | null {
+    this.#person(id);
+    if (list === null) { this.#db.prepare('DELETE FROM meta WHERE key = ?').run(`features:${id}`); return null; }
+    if (!Array.isArray(list) || list.some((name) => !peopleConfig.person_features.includes(name))) throw new HttpError(422, 'Нет такой возможности');
+    const value = [...new Set(list as string[])];
+    this.#db.prepare('INSERT INTO meta (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value').run(`features:${id}`, JSON.stringify(value));
+    return value;
+  }
   ownerName(): string { return (this.#db.prepare("SELECT value FROM meta WHERE key = 'owner_name'").get() as { value: string } | undefined)?.value ?? ''; }
   setOwnerName(name: unknown): string {
     this.#db.prepare("INSERT INTO meta (key, value) VALUES ('owner_name', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value").run(cleanName(name));
@@ -169,5 +183,5 @@ export class AccessStore {
   dropDevice(person: string, device: string): void {
     if (!this.#db.prepare('DELETE FROM devices WHERE id = ? AND person = ?').run(device, person).changes) throw new HttpError(404, 'Устройство не найдено');
   }
-  remove(id: string): void { this.#person(id); this.#db.prepare('DELETE FROM people WHERE id = ?').run(id); }
+  remove(id: string): void { this.#person(id); this.#db.prepare('DELETE FROM people WHERE id = ?').run(id); this.#db.prepare('DELETE FROM meta WHERE key = ?').run(`features:${id}`); }
 }
