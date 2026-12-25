@@ -112,6 +112,13 @@ question to the owner, not a deletion here. **Which tasks go where is decided by
 project may have a mirror, a task without a project or in a project without one stays only in Stream. Personal
 mirrors (Google Tasks, Calendar) may also select by saved filters (§5).
 
+**Odoo is one more mirror connector** (owner 2026-12-25: «Одоо это как доп коннектор. Давай стрим главный для себя. Остальное
+синхронизируем с тем что надо»). A project is tied to one Odoo base — Poland `crm.itbiz.pl`, Belarus `crm.890.by` — and syncs both
+ways only the fields that project needs; Stream keeps the whole task, and works without Odoo as Odoo works without Stream. Leads,
+offers, clients, works and invoices are in the CRM for running the business; Stream is the low-friction window to it for the owner
+and the executors, next to every message channel. Other projects may mirror to other systems (TickTick, a Google Sheet) through the
+same mechanism — one per real need.
+
 - **Now:** title, source messages, roles (§2.8), statuses, due, plan, reminder, promise, a checklist (§2.8),
   one project (§2.11); a start and «someday» — the boxes of §2.12.
 - **Repeats:** finishing an occurrence creates the next one with the same roles, project, description and unchecked checklist.
