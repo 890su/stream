@@ -29,6 +29,12 @@ function applyPerson() {
   const base = (app.features ?? ALL).filter((name) => !PERSON_FEATURES.includes(name));
   current.on = new Set([...base, ...grantedFeatures().filter((name) => !person.off.includes(name))]);
 }
+// What a new word of the owner or the person changes: `merged` — to keep, `changed` — whether the app would show another set (then it reloads).
+export function personChange(known, next) {
+  const merged = { granted: next.granted === undefined ? known.granted : next.granted, off: next.off ?? known.off };
+  const shown = ({ granted, off }) => (granted ?? app?.features ?? ALL).filter((name) => PERSON_FEATURES.includes(name) && !off.includes(name)).sort().join();
+  return { merged, changed: shown(merged) !== shown(known) };
+}
 export const grantedFeatures = () => (person.granted ?? app?.features ?? ALL).filter((name) => PERSON_FEATURES.includes(name));
 export const effectiveFeatures = () => [...current.on];
 export const has = (name) => current.on.has(name);

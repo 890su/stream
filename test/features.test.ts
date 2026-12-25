@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test, afterEach } from 'node:test';
 import { readdirSync, readFileSync } from 'node:fs';
 // @ts-expect-error Browser modules are deliberately buildless JavaScript.
-import { setFeatures, setPersonFeatures, effectiveFeatures, grantedFeatures, has, rootView, signsInByLink, appTitle, markFeatures } from '../web/features.js';
+import { setFeatures, setPersonFeatures, personChange, effectiveFeatures, grantedFeatures, has, rootView, signsInByLink, appTitle, markFeatures } from '../web/features.js';
 // @ts-expect-error Browser modules are deliberately buildless JavaScript.
 import { backTarget } from '../web/viewswitch.js';
 // @ts-expect-error Browser modules are deliberately buildless JavaScript.
@@ -57,6 +57,15 @@ test('with «Сегодня и Фокус» the app\'s sections are «Сегод
   assert.deepEqual(navItems().map((item: any) => item.id), ['tasks', 'projects', 'notices'], 'a feature switched off has no button');
   setPersonFeatures({ granted: null, off: ['focus', 'calendar'] });
   assert.deepEqual(navItems().map((item: any) => item.id), ['tasks', 'mine', 'notices'], 'without «Сегодня и Фокус» — the project app as it was');
+});
+
+test('a reload only when what the app shows would change: the app\'s own set given by name is no change (review 2026-12-25, I1)', () => {
+  setFeatures({ title: 'Задачи', features: ['focus', 'calendar', 'own_tasks'] });
+  const start = { granted: null, off: [] };
+  assert.deepEqual(personChange(start, { granted: ['focus', 'calendar', 'own_tasks'] }), { merged: { granted: ['focus', 'calendar', 'own_tasks'], off: [] }, changed: false });
+  assert.equal(personChange(start, { granted: ['focus'] }).changed, true);
+  assert.equal(personChange({ granted: ['focus'], off: [] }, { off: ['focus'] }).changed, true);
+  assert.equal(personChange({ granted: ['focus'], off: ['calendar'] }, { off: [] }).changed, false, 'switching on what was not given changes nothing');
 });
 
 test('«Обновить сейчас» without Google does not ask for a calendar and does not complain', async () => {

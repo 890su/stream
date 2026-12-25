@@ -1,7 +1,7 @@
 // The features of a person of the tasks app on this device (design docs/plans/2026-12-25-tasks-app-manager-design.md): the owner's set (/api/me)
 // less what they switched off (their journal, the view `when:app`), kept in the browser too, so the app starts as it was left. The sections are
 // drawn once, so a change reloads the app. «Возможности» in the person's settings switches them; nothing here for Stream.
-import { setPersonFeatures, grantedFeatures, FEATURE_TITLES } from './features.js';
+import { setPersonFeatures, personChange, grantedFeatures, FEATURE_TITLES } from './features.js';
 import { callApi } from './join.js';
 import { makeViewChange } from './shared.js';
 import { APP_VIEW } from './listviews.js';
@@ -17,11 +17,15 @@ export function startPersonFeatures() {
 }
 
 // Whether the owner's set or what the person switched off differs from what the app started with; if so it is kept and the app reloads.
+// A reload only when what the app shows would change, and only once it is kept: a browser that keeps nothing would reload at every start.
 export function reconcile(next) {
-  const merged = { granted: next.granted === undefined ? known.granted : next.granted, off: next.off ?? known.off };
+  const { merged, changed } = personChange(known, next);
   if (JSON.stringify(merged) === JSON.stringify(known)) return false;
   known = merged;
-  try { localStorage.setItem(KEY, JSON.stringify(known)); } catch { /* private mode: the app asks again at the next start */ }
+  let kept = true;
+  try { localStorage.setItem(KEY, JSON.stringify(known)); } catch { kept = false; }
+  if (!changed) return false;
+  if (!kept) { setPersonFeatures(known); return false; } // shown at the next start, from the server and the journal again
   location.reload();
   return true;
 }

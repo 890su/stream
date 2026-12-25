@@ -108,7 +108,8 @@ export function viewFor(input: ViewInput): Any | null {
   return {
     id: task.id, title: task.title, status: person.state === 'offered' ? 'inbox' : task.status, due: task.due ?? null, ...(task.note ? { note: task.note } : {}),
     items: task.items, works, ...(Object.keys(report).length ? { report } : {}), roles, assignee: 'me', filed: false, messages: [], ownerTitled: false,
-    history: historyFor(task, person.since, works, input), createdBy: access ? authorFor(task.createdBy ?? 'me', input) : userAuthor(keeper), // a member's own new task is theirs createdAt: person.since, updatedAt: task.updatedAt, ...(task.doneAt ? { doneAt: task.doneAt } : {}),
+    history: historyFor(task, person.since, works, input), createdBy: access ? authorFor(task.createdBy ?? 'me', input) : userAuthor(keeper), // a member's own new task is theirs
+    createdAt: person.since, updatedAt: task.updatedAt, ...(task.doneAt ? { doneAt: task.doneAt } : {}),
     // A task of a project the person is a member of (project app stage 2): its place, stage and time are the project's, seen by all its people.
     // When to take it on — the task's, for everyone who sees it (design 2026-12-25-tasks-app-manager).
     ...(task.start ? { start: task.start } : {}), ...(task.someday ? { someday: true, ...(task.someday_year ? { someday_year: task.someday_year } : {}) } : {}), ...(task.priority ? { priority: task.priority } : {}),

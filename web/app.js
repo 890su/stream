@@ -103,7 +103,7 @@ viewStore.onChange(() => { const view = viewStore.get(); if (view.when === 'all'
 async function openProject(id = null) { viewStore.replace(id ? { ...PROJECT_ROOT_VIEW, where: { project: id } } : lastProjectView); await goView?.('tasks'); }
 async function openMine() { viewStore.replace(MINE_VIEW); await goView?.('tasks'); }
 async function openNotices() { await goView?.('notices'); }
-async function openToday() { viewStore.replace(APP_TODAY); await goView?.('tasks'); } // the tasks app with «Сегодня и Фокус» (roleswitch.js)
+async function openToday() { viewStore.replace(APP_TODAY); await goView?.('tasks'); if (feedRef?.listViewShown() === 'calendar') await feedRef.setListView({ view: 'list' }); } // «Календарь» is its own button (review 2026-12-25) // the tasks app with «Сегодня и Фокус» (roleswitch.js)
 async function openCalendar(again) {
   if (again) { calendarScreen?.today(); return; }
   viewStore.replace(TODAY_VIEW);

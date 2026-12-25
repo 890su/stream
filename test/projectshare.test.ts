@@ -62,6 +62,13 @@ test('what a member may change goes into the owner\'s journal in their name; wha
     assert.equal((await anna.change(hers, { priority: 3, someday: true, someday_year: 2027 })).status, 201, 'her task: priority and «когда-нибудь» are the task\'s');
     assert.deepEqual(['priority', 'someday', 'someday_year'].map((key) => (w.store.triage.taskEvents(hers).at(-1)!.payload.data!.task as Any)[key]), [3, true, 2027]);
     assert.equal((await anna.change(theirs, { priority: 1 })).status, 410, 'nor of a task she does not see');
+    // «Только мне» in a task of the project: the note joins it in her own journal, nothing to the owner (review 2026-12-25, C1).
+    const added = await anna.change(hers, { add: [randomUUID()] });
+    assert.equal(added.status, 201, JSON.stringify(added.body));
+    assert.ok(!w.store.triage.taskEvents(hers).some((event) => (event.payload.data!.task as Any).add), 'the owner gets nothing of it');
+    // The view carries when the task was made and changed: lists of closed tasks sort by it (review 2026-12-25).
+    const seen = (await anna.shared()).tasks.find((task: Any) => task.id === hers)!;
+    assert.ok(seen.createdAt && seen.updatedAt, JSON.stringify([seen.createdAt, seen.updatedAt]));
     assert.equal((await anna.change(theirs, { status: 'doing' })).status, 410, 'a task she does not see');
     assert.equal((await piotr.change(theirs, { project: other })).status, 403, 'a task is not moved out by a member');
     assert.equal((await piotr.change(theirs, { trashed: true })).status, 403, 'nor deleted');

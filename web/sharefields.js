@@ -32,6 +32,6 @@ export const PROJECT_FIELDS = {
   ...rules('title note due', 'maker'),
   ...rules('section', 'all'),
   ...rules('kind_id stage start someday someday_year priority status items_add items_set items_remove items_order works_set works_remove report', 'doer'),
-  ...rules('remind_at reminders', 'own'),
+  ...rules('remind_at reminders add remove', 'own'), // `add`/`remove` — a note «Только мне» joins the task in one's own journal
   ...rules('roles', 'roles'),
 };

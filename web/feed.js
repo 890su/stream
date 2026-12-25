@@ -413,6 +413,7 @@ export function setupFeed({ notify, onQueue, limits, recipients = () => [], onRe
     if (atQueue()) queuePin = pinRow(); // the queue stays where it was read, and comes back there
     mode = MODES.includes(wanted) ? wanted : 'home';
     if (mode === 'notices') noticesSeenAtOpen = noticesSeen();
+    document.body.classList.toggle('in-notices', mode === 'notices'); // the tasks app has no input there (panels.css)
     stick = !readsDown();
     const pin = atQueue() ? queuePin : null;
     if (!draw) return Promise.resolve();

@@ -84,6 +84,19 @@ test('a shared comment is not continued by a note: it lives in its writer\'s jou
   assert.equal(continuable(null), null);
 });
 
+test('an old plan of mine stays while the task\'s own day was never set; once it was, the task\'s wins (review 2026-12-25, I3)', () => {
+  const old = event('task_change', { ref: { type: 'task', id: TASK }, data: { task: { op: 'update', start: { date: '2026-12-20', time: null }, priority: 2 } } });
+  const [kept] = foldTasks([old], { given: [given({ history: [] })] });
+  assert.deepEqual([kept.start, kept.priority], [{ date: '2026-12-20', time: null }, 2], 'nothing shared yet: my old plan is not lost');
+  const cleared = given({ start: null, history: [{ ts: '2026-12-25T10:00:00Z', author: `contact:user:${OLEG}`, change: { op: 'update', start: null } }] });
+  assert.equal(foldTasks([old], { given: [cleared] })[0].start, null, 'the day was set and taken away: the old plan does not come back');
+});
+
+test('a member\'s «Только мне» in a task of the project is theirs (review 2026-12-25, C1)', () => {
+  const member = given({ given: { keeper: OLEG, state: 'accepted', via: 'project', project: 'p1', sees: 'own' } });
+  assert.deepEqual(prepareChange(member, { op: 'update', add: ['n1'] }), { change: { op: 'update', add: ['n1'] }, refused: [] });
+});
+
 test('what only the keeper changes is taken out of my change, and said', () => {
   const task = given();
   assert.deepEqual(prepareChange(task, { op: 'update', due: '2026-12-20', start: null, status: 'todo', proposed: null }), { change: { op: 'update', start: null, status: 'todo' }, refused: ['срок'] });
