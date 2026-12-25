@@ -5,6 +5,18 @@
 
 > Superseded decisions are moved to `archive/decisions-superseded.md` (local, outside git).
 
+## 2026-12-25 — «Задачи» снова менеджер задач: возможности, роли, общие поля «когда»
+
+Этап 1 дизайна `docs/plans/2026-12-25-tasks-app-manager-design.md`. Меняет «без личного слоя» этапа 1 приложения проекта: свои задачи вне проектов возвращаются.
+
+- Возможности человека `focus`, `calendar`, `own_tasks` (`web/features.js`): набор владельца — `features:<id>` в `access.db` (по умолчанию — `registry/people.json`),
+  выключенное человеком — вид `when:app` в его журнале (`features_off`). Устройство помнит итог в браузере (`web/appfeatures.js`), изменение перезапускает приложение.
+- В ящиках — задачи, где у человека есть роль; задача проекта, которую он только видит, — только на доске (`whoseMatch` с `box`). Роли — `whose`: `all`, `mine`, `gave`, `part`.
+- У поручённых и проектных задач `start`, `someday`, `someday_year`, `priority` — общие (`web/sharefields.js`); старые личные значения в журнале человека их
+  не перекрывают — только ещё не отправленные (`foldTasks` `pending`). `remind_at`, `reminders` — личные.
+- Своя задача — без проекта (личные проекты не возвращаются); «Только мне» в общей задаче снова есть; общий комментарий не продолжается заметкой (`continuable`).
+- Откат — тег `before-2026-12-25-tasks-manager`.
+
 ## 2026-12-25 — Переписка людей приложения в «Чате» Stream
 
 Этап 3 дизайна `docs/plans/2026-12-25-project-app-design.md`. Запись не меняется: комментарий — `payload.data.comment: { task, shared: true }` в журнале владельца.

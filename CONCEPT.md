@@ -1104,8 +1104,12 @@ screens and the five stages: `docs/plans/2026-12-14-tasks-app-design.md`.
   their rights, in their name; a member set as executor has the task at once. **Their messages in my «Чат»** (stage 3, done): a person's comments in my
   tasks are one conversation with them, channel «Задачи» (`user:<id>`), with a line of the task under each message; it rings like a private chat. My comment
   in a task stands in the conversations of everyone who reads it (its roles, the members it is open to, those who wrote in it) — a view, not a copy. An answer
-  from the conversation is a comment in the task chosen over the input (by default the one of their latest message). What a person wrote before as their own
-  stays in their journal and download.
+  from the conversation is a comment in the task chosen over the input (by default the one of their latest message).
+- **A task manager again** (owner, 2026-12-25; design `docs/plans/2026-12-25-tasks-app-manager-design.md`, stage 1 done). Features of a person, each given
+  by the owner (the person's card in Stream) and switched off by the person («Настройки» → «Возможности»): `focus` — «Сегодня» and «Фокус» over every task
+  they have a role in (own, given, of a project; a project's task they only see stays on its board), with «Всё · Делаю я · Поручил я · Участвую»;
+  `calendar`; `own_tasks` — their own tasks outside projects, the only personal thing besides notes «Только мне». Of a given or project task the day,
+  «когда-нибудь» and priority are the task's, seen by the owner; reminders stay personal. No notes section: notes are records in tasks and chats.
 - **Privacy.** The owner does not see personal tasks in Stream; the app says plainly that the data lie on the owner's server. A person
   downloads or deletes their data by themselves, even after the access is closed.
 
