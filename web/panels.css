@@ -328,9 +328,6 @@ dialog.plus-menu { position: fixed; inset: 0; width: 100%; max-width: 100%; heig
 dialog.plus-menu::backdrop { background: rgb(0 0 0 / 55%); }
 .plus-list { position: absolute; right: calc(var(--center-right, 0px) + 16px); bottom: calc(var(--drawer-bottom, 130px) + 12px); display: flex; flex-direction: column-reverse; align-items: flex-end; gap: 12px; }
 .plus-item { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 0 4px 0 0; border-radius: 24px; font-size: var(--fs-md); font-weight: 600; }
-.plus-item-label { padding: 8px 14px; border-radius: 10px; background: var(--panel); color: var(--bar-text); box-shadow: var(--lift); }
-.plus-item-icon { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 50%; background: var(--panel); color: var(--link); box-shadow: var(--lift); }
-.plus-item-icon svg { width: 24px; height: 24px; }
 .plus-form { display: flex; flex-direction: column; gap: 10px; padding: 14px 16px 12px; }
 .plus-form .details-input { min-height: 48px; font-size: var(--fs-md); }
 .plus-form .chips .chip { min-height: 44px; }

@@ -34,7 +34,6 @@ import { readReport } from '../tasks/reportread.ts';
 import { createOrders, type OrdersOptions } from './orders.ts';
 import { readWorks } from '../tasks/workread.ts';
 import { draftAssist } from '../tasks/draft.ts';
-import { composerConfig } from '../config.ts';
 import { directiveAdded, ownerAnswerOf } from '../tasks/directive.ts';
 
 const bearer = (value: string) => createHash('sha256').update(`Bearer ${value}`).digest();
@@ -61,7 +60,7 @@ export function createApp({ store, ownerToken, phoneToken, viberToken, telegram,
   switches?: ConnectorSwitches;
   giving?: ShareOptions & { owner: string }; // tasks given both ways and notifications (CONCEPT.md §2.16); `owner` — the owner's user id
   people?: PeopleOptions; // the people of the tasks app (CONCEPT.md §2.16); absent — nobody can be invited
-  live?: LiveFeed; // shared with the start-up migration (src/tasks/topicsgone.ts); one is made when absent
+  live?: LiveFeed; // shared with the tasks app hub (main.ts); one is made when absent
   settings?: OwnerSettings; // the owner's settings from the System screen (src/ownersettings.ts)
 }) {
   if (!ownerToken || ownerToken.length < captureConfig.min_owner_token_length) throw new Error(`STREAM_OWNER_TOKEN должен содержать минимум ${captureConfig.min_owner_token_length} символа`);

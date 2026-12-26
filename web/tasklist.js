@@ -201,8 +201,3 @@ export function groupsOf(tasks, by, viewsOf) {
     .sort(([a, x], [b, y]) => Number(!a) - Number(!b) || (bySize ? y.length - x.length : 0) || a.localeCompare(b, 'ru'))
     .map(([key, list]) => ({ id: `${by}:${key}`, title: key ? (by === 'context' ? `@${key}` : by === 'project' ? `#${key}` : by === 'goal' ? `◎ ${key}` : key) : rest, tasks: list, folded: false }));
 }
-
-export function emptyTasks(filter) {
-  const texts = { today: 'На сегодня всё. Новое появится здесь само.', new: 'Разбирать нечего.', waiting: 'Ни от кого ничего не ждёте.', control: 'Поручений на контроле нет.' };
-  return element('div', 'empty', texts[filter.id] ?? `Задач в списке «${filter.title}» нет.`);
-}

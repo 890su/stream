@@ -100,13 +100,6 @@ export class AiLog {
     }
   }
 
-  // Decisions of kinds that no longer exist (topics were dropped 2026-11-24) that still wait → `replaced`. → how many.
-  replaceKinds(kinds: string[], at: string): number {
-    if (!kinds.length) return 0;
-    return Number(this.#db.prepare(`UPDATE ai_decisions SET status = 'replaced', resolved_at = ? WHERE status = 'pending' AND kind IN (${kinds.map(() => '?').join(',')})`)
-      .run(at, ...kinds).changes);
-  }
-
   // { kind: { status: count } } of decisions made since `since`.
   stats(since: string): Record<string, Record<string, number>> {
     const rows = this.#db.prepare('SELECT kind, status, COUNT(*) AS n FROM ai_decisions WHERE at >= ? GROUP BY kind, status ORDER BY kind, status').all(since) as { kind: string; status: string; n: number }[];

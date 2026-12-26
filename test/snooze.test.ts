@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 // @ts-expect-error Browser modules are deliberately buildless JavaScript.
-import { snoozeOptions, swipeChoices, composeUntil, timeSlots, turnIndex, turnDay } from '../web/snooze.js';
+import { snoozeOptions, swipeChoices, timeSlots, turnIndex, turnDay } from '../web/snooze.js';
 import { conversationsConfig } from '../src/config.ts';
 
 // «⏱ Отложить» (CONCEPT.md §5, design 2026-11-20): the choices depend on the time of day.
@@ -44,19 +44,6 @@ test('swipe dials: minutes, parts of the day, today and the next ten days', () =
   assert.deepEqual(days.slice(0, 2).map((item: any) => item.label), ['сегодня', 'завтра']);
   assert.match(days[2].label, /24/);
   assert.deepEqual(swipeChoices(now, { queue: {} }).minutes, [5, 15, 25, 55], 'defaults for an older registry');
-});
-
-test('the time the dials make: minutes from now; a part of the day today or, gone, tomorrow; a date at its part or the morning; nothing — null', () => {
-  const now = new Date(2026, 10, 22, 14, 30);
-  const choices = swipeChoices(now, swipe);
-  const at = (pick: Record<string, unknown>) => { const until = composeUntil(now, pick, choices); return until && new Date(until).getTime(); };
-  assert.equal(at({}), null, 'nothing dialled: the archive');
-  assert.equal(at({ minutes: 25 }), now.getTime() + 25 * 60_000);
-  assert.equal(at({ part: 'evening' }), new Date(2026, 10, 22, 18).getTime());
-  assert.equal(at({ part: 'morning' }), new Date(2026, 10, 23, 9).getTime(), 'the morning is gone: tomorrow');
-  assert.equal(at({ day: 3 }), new Date(2026, 10, 25, 9).getTime(), 'a date alone: its morning');
-  assert.equal(at({ day: 3, part: 'night' }), new Date(2026, 10, 25, 22).getTime());
-  assert.equal(at({ day: 0, part: 'day' }), new Date(2026, 10, 23, 13).getTime(), 'the day of today is gone: tomorrow');
 });
 
 // One wheel for the part of the day and the date (owner, 2026-11-22): it runs through the parts of the days ahead.

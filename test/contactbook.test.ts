@@ -4,7 +4,7 @@ import { test } from 'node:test';
 // @ts-expect-error Browser modules are deliberately buildless JavaScript.
 import { contactList } from '../web/contactspanel.js';
 // @ts-expect-error Browser modules are deliberately buildless JavaScript.
-import { contactWork, reachOptions } from '../web/contactacts.js';
+import { contactWork, numberAccounts } from '../web/contactacts.js';
 
 // People, companies and numbers are made up.
 const person = (id: string, name: string, extra: Record<string, unknown> = {}) =>
@@ -52,19 +52,9 @@ test('search by company, job, address and several words; ё is found as е; digi
   assert.deepEqual(ids('улица 001'), []);
 });
 
-test('ways to reach: every number with its channels, and the chats the contact already has', () => {
-  const item = person('p6', 'Анна', { points: ['tel:+48500000002', 'tg:501', 'tel:80290000000'] });
-  const conversations = [
-    { key: 'tg:501', title: 'Анна', last: '2026-11-20T10:00:00Z' },
-    { key: 'tel:+48500000002', title: 'Анна', last: '2026-11-21T10:00:00Z' },
-    { key: 'tg:900', title: 'Другой', last: '2026-11-22T10:00:00Z' },
-  ];
-  const reach = reachOptions(item, conversations);
-  assert.deepEqual(reach.numbers.map((entry: any) => entry.number), ['+48500000002', '80290000000']);
-  assert.deepEqual(reach.numbers[0].chats.map((chat: any) => chat.account), ['sms', 'whatsapp_pl', 'viber']);
-  assert.deepEqual(reach.numbers[0].chats[0], { key: 'sms|+48500000002', account: 'sms', chat_id: '+48500000002', title: 'Анна', group: false });
-  assert.deepEqual(reach.numbers[1].chats.map((chat: any) => chat.account), ['sms']);
-  assert.deepEqual(reach.conversations.map((chat: any) => chat.key), ['tel:+48500000002', 'tg:501']);
+test('the accounts a number can be written to: SMS, then the messengers of its country', () => {
+  assert.deepEqual(numberAccounts('+48500000002'), ['sms', 'whatsapp_pl', 'viber']);
+  assert.deepEqual(numberAccounts('80290000000'), ['sms'], 'a number without its country: SMS only');
 });
 
 test('a number-only contact is named by the name its Telegram account carries, found by the number (owner, 2026-12-15)', async () => {

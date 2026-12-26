@@ -45,7 +45,7 @@ test('the conversation modules ship and the feed of cases is gone (P14)', async 
   const { readFileSync } = await import('node:fs');
   const worker = list(readFileSync(new URL('../web/sw.js', import.meta.url), 'utf8'), 'VERSIONED');
   for (const files of [VERSIONED, worker]) {
-    for (const file of ['conversations.js', 'convlist.js', 'convtasks.js', 'filters.js', 'parties.js']) assert.ok(files.includes(file), file);
+    for (const file of ['conversations.js', 'convlist.js', 'filters.js', 'parties.js']) assert.ok(files.includes(file), file);
     for (const file of ['cases.js', 'caserow.js']) assert.ok(!files.includes(file), file);
   }
 });

@@ -2,7 +2,7 @@
 // already carries is not repeated), the accounts a number can be written to first, the contact's chats. All pure; the
 // card's icons are reachicons.js.
 import { CHANNELS } from './channels.js';
-import { chatOwners, jobsOf } from './contactlinks.js';
+import { jobsOf } from './contactlinks.js';
 
 const jobs = (person, counterparties) => {
   const byId = new Map(counterparties.map((item) => [item.id, item.title]));
@@ -31,14 +31,3 @@ export function contactWork(person, counterparties = []) {
 
 // The accounts a number can be written to first: SMS (the phone), and with a country code — Viber and WhatsApp.
 export const numberAccounts = (number) => ['sms', ...(number.startsWith('+') ? [...CHANNELS.map((item) => item.key).filter((key) => key.startsWith('whatsapp_')), 'viber'] : [])];
-
-// { numbers: [{ number, chats — to write to first }], conversations — the contact's existing ones, the newest first }.
-export function reachOptions(person, conversations, counterparties = [], people = [person]) {
-  const title = contactName(person, counterparties);
-  const numbers = person.points.filter((point) => point.startsWith('tel:')).map((point) => point.slice(4))
-    .map((number) => ({ number, chats: numberAccounts(number).map((account) => ({ key: `${account}|${number}`, account, chat_id: number, title, group: false })) }));
-  const owners = chatOwners(people.length ? people : [person]);
-  const known = conversations.filter((item) => !item.group && owners.get(item.key)?.id === person.id)
-    .sort((a, b) => String(b.last ?? '').localeCompare(String(a.last ?? '')));
-  return { numbers, conversations: known };
-}

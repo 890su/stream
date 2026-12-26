@@ -1,4 +1,3 @@
-import type { MediaRef } from '../contracts/validate.ts';
 
 // The narrow shapes the e-mail code works with (CONCEPT.md §8.5). Only src/email/transport.ts imports the mail
 // libraries (imapflow, nodemailer, mailparser); everything else — and every test — sees these instead.
@@ -31,12 +30,3 @@ export interface Mailbox {
 }
 
 export type MailboxFactory = (account: MailAccount) => Mailbox;
-
-// Where a letter's files go: the limit, the accepted types, keeping them.
-export interface MailFiles {
-  limit: number;
-  allowed(mime: string): boolean;
-  store(sha256: string, mime: string, bytes: Buffer): void;
-}
-
-export type MailMedia = MediaRef;

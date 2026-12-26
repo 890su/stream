@@ -6,7 +6,6 @@ import { createApp } from './server/http.ts';
 import { SecretStore } from './secrets.ts';
 import { ConnectorSwitches } from './switches.ts';
 import { LiveFeed } from './server/live.ts';
-import { migrateTopics } from './tasks/topicsgone.ts';
 import { OwnerSettings } from './ownersettings.ts';
 import { anthropicPlanner, anthropicNamer, anthropicRechecker, anthropicWriter, anthropicReportReader, anthropicWorkReader } from './tasks/anthropic.ts';
 import { AccessStore } from './people/access.ts';
@@ -23,8 +22,6 @@ if (ownerToken.length < captureConfig.min_owner_token_length) throw new Error(`Ð
 const dataDir = resolve(process.env.DATA_DIR || 'data');
 const store = new JournalStore(dataDir);
 const live = new LiveFeed();
-// Topics were dropped (2026-11-24): their records become tasks or close, once (writes nothing the second time).
-console.log('Topics migration', migrateTopics({ store, live, at: new Date().toISOString() }));
 // Optional: without it the phone companion cannot write; the owner token still opens /api/phone/*.
 const phoneToken = process.env.STREAM_PHONE_TOKEN || undefined;
 // Optional: the Viber bridge on the agent desktop (deploy/DESKTOP.md); without it only the owner token opens /api/viber/*.

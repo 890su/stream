@@ -11,12 +11,6 @@ export function headline(task, now = new Date()) {
   return [task.counterpartyTitle ? `◆ ${task.counterpartyTitle}` : '', due?.text ?? '', task.status === 'todo' ? '' : STATUSES[task.status] ?? task.status].filter(Boolean);
 }
 
-// What next: where I stopped (not the bare «в работе» of focus.js), else the first unticked item.
-export function nextStep(task) {
-  const note = task.resumeNote && task.resumeNote !== 'в работе' ? task.resumeNote : '';
-  return note || task.items?.find((item) => !item.done)?.text || '';
-}
-
 const MAPS = 'https://www.google.com/maps/search/?api=1&query=';
 
 // A call per phone of the person, a map per address of the person and the counterparty; the same address once.

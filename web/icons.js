@@ -72,7 +72,6 @@ const PATHS = {
   list:'<path d="M9 6.5h11M9 12h11M9 17.5h11"/><circle cx="4.8" cy="6.5" r=".9"/><circle cx="4.8" cy="12" r=".9"/><circle cx="4.8" cy="17.5" r=".9"/>',
 };
 
-export const ICON_NAMES = Object.keys(PATHS);
 export const isIcon = (value) => Object.hasOwn(PATHS, value);
 
 export function iconMarkup(name) {

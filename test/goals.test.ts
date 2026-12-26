@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 // @ts-expect-error Browser modules are deliberately buildless JavaScript.
-import { foldGoals, goalPage, goalCounts, goalTasks, goalByName, markGoals } from '../web/goals.js';
+import { foldGoals, goalPage, goalCounts, markGoals } from '../web/goals.js';
 // @ts-expect-error Browser modules are deliberately buildless JavaScript.
 import { foldProjects, markNext, isInactive, defaultSections, KINDS } from '../web/projects.js';
 import { temporaryStore, event } from './helpers.ts';
@@ -27,8 +27,6 @@ test('goals fold from changes: a change of an unknown goal is ignored, position 
     goalEvent(G2, { op: 'update', pos: 1 }),
   ]);
   assert.deepEqual(goals.map((goal: any) => [goal.title, goal.description, goal.due, goal.status]), [['Переехать', '', '2027-03-01', 'active'], ['Запустить сайт', 'К лету', null, 'active']]);
-  assert.equal(goalByName(goals, 'запуст')?.id, G1);
-  assert.equal(goalByName(goals, 'нет'), null);
 });
 
 test('a goal page: progress over the goal projects and its own tasks, a missing next step', () => {
@@ -47,7 +45,6 @@ test('a goal page: progress over the goal projects and its own tasks, a missing 
   assert.deepEqual(page.direct.map((item: any) => item.id), ['e', 'f']);
   assert.equal(page.rows[0].lacksNext, false);
   assert.equal(goalPage(goals[0], projects, tasks.filter((item) => item.id !== 'a')).rows[0].lacksNext, true, 'the «next» section is empty');
-  assert.deepEqual(goalTasks(goals[0], projects, tasks).map((item: any) => item.id).sort(), ['a', 'b', 'c', 'd', 'e', 'f', 'y']);
   assert.equal(goalCounts(goals, projects, tasks).get(G1), 3, 'open: a, c (a nested project), e; not the unconfirmed one');
   markGoals(tasks, goals, projects);
   assert.equal((tasks[2] as any).goalTitle, 'Запустить сайт', 'a task takes the goal of its project');

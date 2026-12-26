@@ -86,18 +86,3 @@ export function goalCounts(goals, projects, tasks) {
   }
   return counts;
 }
-
-// A goal's tasks as a list: direct ones and those of its projects (with nested ones), for the goal's list.
-export function goalTasks(goal, projects, tasks) {
-  const scope = new Set(projects.filter((project) => project.goal === goal.id).flatMap((project) => [...projectScope(projects, project.id)]));
-  return tasks.filter((task) => task.goal === goal.id || (task.project && scope.has(task.project)));
-}
-
-// The goal a name means («#» in the move sheet's search): title in full, else its start; null if none.
-export function goalByName(goals, name) {
-  const flat = (text) => String(text ?? '').toLowerCase().replace(/\s+/g, '');
-  const wanted = flat(name);
-  if (!wanted) return null;
-  const list = goalList(goals);
-  return list.find((goal) => flat(goal.title) === wanted) ?? list.find((goal) => flat(goal.title).startsWith(wanted)) ?? null;
-}

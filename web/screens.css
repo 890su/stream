@@ -85,9 +85,6 @@ button.task-section[aria-expanded="true"]::after { transform: rotate(90deg); }
 .task-main { flex: 1 1 0; min-width: 0; display: flex; align-items: center; gap: 8px; padding: 9px 4px 9px 0; text-align: left; min-height: 52px; color: inherit; }
 .task-text { flex: 1 1 0; min-width: 0; display: grid; gap: 2px; }
 .task-main:active { opacity: .7; }
-.task-due-label { flex: none; margin-top: 2px; font-size: var(--fs-sm); font-weight: 600; color: var(--muted); }
-.task-due-label.today { color: var(--link); }
-.task-due-label.overdue { color: var(--danger); }
 .task-item.proposed .task-title { color: var(--link); }
 .task-item.done .task-title, .task-item.cancelled .task-title { opacity: .55; text-decoration: line-through; }
 .task-item.inbox .task-check-ring { border-style: dashed; }
@@ -100,7 +97,6 @@ button.task-section[aria-expanded="true"]::after { transform: rotate(90deg); }
 .task-when { flex-basis: 100%; gap: 6px; align-items: center; padding: 0 10px 10px 46px; }
 .task-when .chip { min-height: 40px; }
 .task-when .details-due { min-height: 40px; }
-.task-when-close { width: 40px; height: 40px; font-size: var(--fs-xl); }
 /* «Задача выполнена?» after a conversation's messages and in task details */
 .done-card { align-self: stretch; margin: 8px 6px 4px; padding: 12px 14px; border-radius: 14px; background: var(--panel); box-shadow: inset 0 0 0 1.5px var(--accent-strong), var(--shadow); }
 .done-card-title { margin: 0 0 4px; font-weight: 600; font-size: var(--fs-md); }
@@ -174,7 +170,6 @@ button.task-section[aria-expanded="true"]::after { transform: rotate(90deg); }
 .project-row .drawer-title { flex: 1; min-width: 0; }
 .project-row.muted .drawer-title { color: var(--muted); }
 .details-project { display: grid; gap: 6px; }
-.details-project-pick { justify-self: start; }
 .project-ask { align-items: center; }
 .details-counterparty { display: grid; gap: 6px; }
 .details-counterparty-line { display: flex; align-items: center; gap: 4px; }
@@ -352,11 +347,9 @@ body:has(.task-sheet:not(.beside)) .toast { top: calc(64px + env(safe-area-inset
 .card-description { display: block; width: 100%; margin: 0 0 4px; padding: 4px; border: 0; border-radius: 8px; background: none; color: var(--bar-text); font: inherit; font-size: var(--fs-md); line-height: 1.4; text-align: left; white-space: pre-wrap; }
 .card-description.empty { color: var(--muted); }
 .card-description:active, .card-description:hover { background: var(--press); }
-.card-description-form textarea { flex: 1; min-height: 72px; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--field); color: var(--bar-text); font: inherit; resize: vertical; }
 .task-screen .card-section { margin: 6px 0; }
 .task-people { margin: 8px 0 0; }
 .task-people .card-people.strip { padding: 4px 0; }
-.task-people .task-internal-people.strip { margin-bottom: 2px; }
 .task-external-people { border-top: 1px solid var(--line); }
 .task-external-people .drawer-empty { margin: 4px 0; }
 .task-people .person-tile-body { display: flex; align-items: center; min-width: 0; min-height: 36px; text-align: start; }
@@ -370,7 +363,6 @@ body:has(.task-sheet:not(.beside)) .toast { top: calc(64px + env(safe-area-inset
 .card-cuts { display: flex; align-items: center; gap: 4px; margin-top: 4px; }
 /* «✨ Сверить с перепиской» (recheck.js): the button and the AI's proposals with ✓ ✕ */
 .card-recheck { margin-top: 4px; }
-.card-recheck-run { font-size: var(--fs-md); }
 /* #поручить: the draft to the executor in the card, with «Скопировать» (taskdraft.js draftCard) */
 .card-draft { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 2px 8px; margin-top: 4px; padding: 4px 4px 4px 10px; border: 1px dashed var(--accent); border-radius: 10px; }
 .card-draft-label { grid-column: 1 / -1; font-size: var(--fs-sm); color: var(--muted); }
@@ -385,7 +377,6 @@ body:has(.task-sheet:not(.beside)) .toast { top: calc(64px + env(safe-area-inset
   font: inherit; font-size: var(--fs-sm); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; box-shadow: inset 0 -1px 0 var(--line); }
 .card-cut:hover, .card-cut:active { background: var(--press); }
 .card-cut.open { color: var(--bar-text); background: var(--chip); box-shadow: inset 0 -2px 0 var(--accent-strong); }
-.card-cut-body { max-height: 45vh; overflow-y: auto; padding: 6px 2px 2px; }
 .card-as-chat { display: flex; flex-direction: column; min-height: 100%; }
 .card-as-chat > .card-talk { flex: 1; padding-bottom: 16px; } /* the last message and a broadcast's marks clear the tiles */
 .task-people-bottom { position: sticky; bottom: -16px; z-index: 2; margin: 6px 0 -16px; padding: 0 0 12px; background: var(--panel); }
@@ -576,8 +567,7 @@ body:has(#task-screen:not([hidden])) #people-row { display: none; }
 .view-row.on .row-icon { color: var(--link); }
 .when-box { display: flex; align-items: center; gap: 8px; }
 .archive-label { display: inline-flex; align-items: center; gap: 6px; }
-.archive-label .row-icon, .card-recheck-run .row-icon { width: 16px; height: 16px; }
-.card-recheck-run { display: inline-flex; align-items: center; gap: 6px; }
+.archive-label .row-icon { width: 16px; height: 16px; }
 .chip .chip-icon, .card-contact .chip-icon { width: 16px; height: 16px; margin-right: 4px; vertical-align: -3px; }
 .conv-kind .ui-icon { width: 16px; height: 16px; vertical-align: -3px; color: var(--muted); }
 .snooze-icon .ui-icon, .magic-menu .snooze-icon .ui-icon { width: 18px; height: 18px; vertical-align: -4px; }
@@ -633,8 +623,6 @@ dialog.screen { padding-bottom: max(env(safe-area-inset-bottom), env(keyboard-in
 .task-est { position: relative; flex: none; display: inline-grid; place-items: center; width: 26px; height: 26px; margin-right: 2px; border: 1.5px solid var(--warn); border-radius: 50%;
   color: var(--warn); font-size: var(--fs-xs); font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1; }
 .task-est::before { content: ""; position: absolute; top: -5px; left: 50%; width: 7px; height: 5px; transform: translateX(-50%); border-radius: 50% 50% 0 0; background: #5aa469; }
-
-
 
 /* The edit mode of a list and «Переместить» (taskedit.js, movesheet.js; stage 3) */
 body.task-editing .task-drag, body.task-editing .task-now, body.task-editing .plus-fab { display: none !important; }

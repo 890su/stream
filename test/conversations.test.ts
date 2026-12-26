@@ -99,20 +99,11 @@ test('a queue tile: channel, task (guessed when the AI linked it), two lines of 
   assert.deepEqual([asked.ask, asked.state], ['❓ Это задача?', '❓ Это задача? · 3 ч']);
 });
 
-test('task plaques: open tasks only, executor in words, due date', async () => {
-  // @ts-expect-error Browser modules are deliberately buildless JavaScript.
-  const { plaqueFacts } = await import('../web/convtasks.js');
+test('a party in words: me, a name, an unknown number as it is', async () => {
   // @ts-expect-error Browser modules are deliberately buildless JavaScript.
   const { partyName } = await import('../web/parties.js');
   const ask = tg('by', '778', '2026-11-18T09:00:00', 'нужен счёт');
-  const events = [ask,
-    change('q1', '2026-11-18T09:05:00', { op: 'create', title: 'Выставить счёт', status: 'todo', due: '2026-11-17', add: [ask.id], roles: { responsible: 'me', executors: ['tg:778'] } }),
-    change('q2', '2026-11-18T09:06:00', { op: 'create', title: 'Старое', status: 'done', add: [ask.id] })];
-  const [person] = run(events);
-  const plaques = plaqueFacts(person, now);
-  assert.deepEqual(plaques.map((item: any) => item.title), ['Выставить счёт']);
-  assert.match(plaques[0].facts, /^сделать · Анна Тестова · просрочено, до/);
-  assert.equal(plaques[0].overdue, true);
+  const [person] = run([ask]);
   assert.equal(partyName('me', person.views), 'Я');
   assert.equal(partyName('name:Пётр', person.views), 'Пётр');
   assert.equal(partyName('tel:+48111', person.views), '+48111', 'an unknown number as it is');

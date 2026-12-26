@@ -1,21 +1,8 @@
-// One-tap actions of a task (P14, 2026-11-19): which actions a task offers by status, the task change each one
+// One-tap actions of a task (P14, 2026-11-19): the task change each action
 // makes and the change that undoes it, due-date chips, and the parties a task can be handed to. Pure: no DOM — tested in node.
 import { partyOfEvent, partyName, LIST_ROLES } from './parties.js';
 import { localDay } from './boxes.js';
 
-const ACTION_LABELS = { accept: 'Принять', delegate: 'Поручить…', defer: 'Отложить…', wait: 'Жду…', done: 'Готово', verify: 'Проверил', reopen: 'Вернуть в работу', cancel: 'Отменить' };
-export const actionLabel = (action) => ACTION_LABELS[action] ?? action;
-
-export function actionsFor(task) {
-  switch (task.status) {
-    case 'inbox': return ['done', 'accept', 'delegate', 'defer', 'cancel'];
-    case 'todo': case 'doing': return ['done', 'delegate', 'wait', 'defer', 'cancel'];
-    case 'waiting': return ['done', 'delegate', 'defer', 'cancel'];
-    case 'review': return ['verify', 'reopen', 'cancel'];
-    case 'deferred': return ['done', 'reopen', 'cancel'];
-    default: return ['reopen'];
-  }
-}
 
 // Closing in one tap (CONCEPT.md §2.9, 2026-11-19): `done` at once; the report fields the template asks for
 // (`reportKeys`) stay in `report.missing` for the evening summary and «Не учтено».

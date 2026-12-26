@@ -25,13 +25,6 @@ function chip(text, on, onClick, role = 'radio') {
   return node;
 }
 
-// The summary on the button: «Разделы проекта · дорожки: Исполнители».
-export function viewSummary(shown) {
-  const parts = [COLUMN_BYS[shown.columns] ?? COLUMN_BYS.sections];
-  if (shown.lanes && shown.lanes !== 'none') parts.push(`дорожки: ${LANE_BYS[shown.lanes]}`);
-  return parts.join(' · ');
-}
-
 // The card's fields after one is switched; all of them back is stored as all.
 export function toggledFields(fields, field) {
   return fields.includes(field) ? fields.filter((item) => item !== field) : Object.keys(CARD_FIELDS).filter((item) => item === field || fields.includes(item));

@@ -12,9 +12,6 @@ export const PROJECT_ROOT_VIEW = Object.freeze({ when: 'all', whose: 'all', wher
 // The model is built from the config, not from features.js: it is pure and runs in node too. `limits.app` comes only to the tasks app.
 export const isProjectApp = (limits) => Boolean(limits?.app) && !(limits.app.features ?? []).includes('own');
 
-// Only the tasks given to the person, each in «Поручено мне», whatever project or section the person once gave it.
-export const projectAppTasks = (tasks) => tasks.filter((task) => task.given).map((task) => ({ ...task, project: GIVEN_PROJECT.id, section: null }));
-
 // The projects the person is a member of (stage 2, `/api/shared` → projects): nobody's to change here, the keeper's; their tasks stand in
 // them — a new one not sent yet too —, the rest given to the person in «Поручено мне», shown when it has tasks or there is nothing else.
 // `ownTasks` — the person's own tasks outside projects come back (design 2026-12-25-tasks-app-manager): without their old personal projects.

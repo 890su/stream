@@ -24,7 +24,6 @@ const time = (ts) => {
 };
 const later = (a, b) => (time(b) > time(a) ? b : a);
 const DAY = 24 * 60 * 60 * 1000;
-export const SECTION_TITLES = { new: 'Новые', decide: 'Ждут решения', read: 'Прочитанные' };
 const SECTION_ORDER = { new: 0, decide: 1, read: 2 };
 const NONE = { waiting: false, moment: null, since: null, pending: [], snoozedUntil: null, open: null, section: null, unread: 0, requeued: false };
 

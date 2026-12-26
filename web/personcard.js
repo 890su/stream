@@ -40,17 +40,6 @@ export function personFromConversation(conversation) {
   return draft && pointsOf(draft).length ? draft : null;
 }
 
-// Other active people who share a point with this one: the triage takes the first one made (contacts.js personOf).
-export function samePoints(person, people) {
-  const points = new Set(person.points);
-  return people.filter((other) => other.id !== person.id && other.status !== 'deleted' && other.points.some((point) => points.has(point)));
-}
-
-// A list typed in one field: split by commas, semicolons and new lines; trimmed, no blanks or repeats.
-export function splitList(text) {
-  return [...new Set(String(text ?? '').split(/[,;\n]/).map((item) => item.trim()).filter(Boolean))];
-}
-
 // Include message links and role-only tasks, retaining the original open-only default.
 export function personTasks(person, tasks, conversations = [], scope = 'active') {
   const points = new Set([...person.points, ...(person.bound ?? [])]);

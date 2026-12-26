@@ -19,9 +19,6 @@ export function emailChange(entries) {
   return { emails, email_labels };
 }
 
-// «адрес · пометка» in words.
-export const entryText = (entry) => `${entry.address}${entry.label ? ` · ${entry.label}` : ''}`;
-
 function element(tag, className, text) {
   const node = document.createElement(tag);
   if (className) node.className = className;

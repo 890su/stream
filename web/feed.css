@@ -178,17 +178,11 @@ dialog .switch-row input { width: 20px; height: 20px; accent-color: var(--accent
 
 /* Continue a message: bottom-left link; messages close in time stand closer, but stay separate. */
 .link-row { float: left; display: inline-flex; gap: 2px; margin: 5px 6px -6px -4px; }
-.link-row .continue-link { float: none; margin: 0; }
-.continue-link { float: left; display: inline-grid; place-items: center; width: 26px; height: 26px; margin: 5px 6px -6px -4px; border-radius: 50%; color: var(--bubble-meta); }
-.continue-link svg { width: 16px; height: 16px; }
-.continue-link:active { background: var(--press); }
 .bubble:has(> .photo-meta) > .link-row { display: none; }
 #feed-list > .bubble, #feed-list > .burst { margin-top: 6px; }
 #feed-list > .close { margin-top: 0; }
-.chip.continue-chip.suggest { color: var(--link); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--link) 45%, transparent); }
 
 .topic-title.named { font-weight: 600; }
-.danger-link { color: var(--danger); margin-right: auto; }
 
 /* Picking a message to connect the draft to: messages invite a tap. */
 body.picking #feed-list .bubble { cursor: pointer; box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 55%, transparent), var(--shadow); }
@@ -246,13 +240,11 @@ body.picking #feed-list .burst > .bubble { box-shadow: inset 0 0 0 2px color-mix
 .conv-link::after { content: ''; position: absolute; inset: -7px -4px; } /* a finger-sized touch zone */
 .conv-link.linked { color: var(--link); }
 .conv-link:hover, .conv-link:focus-visible { background: var(--chip); }
-.conv-link-icon { width: 16px; height: 16px; }
 .conv-taskrow .task-check { position: relative; width: 24px; height: 24px; margin: 0; }
 .conv-taskrow .task-check::after { content: ''; position: absolute; inset: -7px -4px; }
 .conv-add { position: relative; flex: none; display: grid; place-items: center; width: 24px; height: 24px; padding: 0; border: 0; border-radius: 6px; background: none; color: var(--link); cursor: pointer; }
 .conv-add::after { content: ''; position: absolute; inset: -7px -4px; }
 .conv-add:hover, .conv-add:focus-visible { background: var(--chip); }
-.conv-add-icon { width: 17px; height: 17px; }
 .conv-count { position: relative; flex: none; display: inline-flex; align-items: center; gap: 1px; height: 22px; padding: 0 4px 0 8px; border: 0; border-radius: 11px; background: var(--chip); color: var(--muted); font: inherit; font-size: var(--fs-xs); font-variant-numeric: tabular-nums; cursor: pointer; }
 .conv-count::after { content: ''; position: absolute; inset: -8px -4px; }
 .conv-count[aria-expanded="true"] { color: var(--link); }
@@ -265,7 +257,6 @@ body.picking #feed-list .burst > .bubble { box-shadow: inset 0 0 0 2px color-mix
 .conv-ttext { flex: 1 1 auto; min-width: 0; padding: 8px 0; border: 0; background: none; color: var(--bar-text); font: inherit; font-size: var(--fs-md); text-align: left; overflow-wrap: anywhere; cursor: pointer; }
 .conv-tunlink { flex: none; display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 8px; background: none; color: var(--muted); cursor: pointer; }
 .conv-tunlink:hover, .conv-tunlink:focus-visible { background: var(--chip); color: var(--danger); }
-.conv-tunlink-icon { width: 17px; height: 17px; }
 .conv-tasks .conv-newtask { margin: 2px 0 2px 4px; }
 /* The task line of a tile (tilespread.js): only to see and to open — one task with a mark that does not react, or
    «Активных задач: N ⌄» and their titles. */

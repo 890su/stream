@@ -61,7 +61,6 @@ export function partyChat(party, taskViews, conversations, override = null) {
 // what to tell the owner when the action did nothing. Actions: tap { party } — a tile; only { party, channel? } —
 // «Ответить», the long-press list «Кому отправить» (party null — the comment); swipe { party } — the next interlocutor;
 // comments — the «Комментарии» tile; channel { party, key }. An old `scope` action leaves the chat as it is.
-export const NO_CHAT = 'нет чата для ответа';
 export function talkNext(state, action) {
   const next = { ...state, scope: 'chat', chosen: state.chosen ?? [], channels: state.channels ?? {}, notice: null, off: false };
   // The chosen tile tapped again (owner, 2026-12-24, as in a chat): its chat stays in view, the input writes a note into it.

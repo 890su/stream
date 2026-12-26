@@ -32,7 +32,6 @@ export function kindOf(task, kinds, projects = []) {
 }
 // The stage it is on: the one written, while its kind has it, else the first; null — the kind has no stages.
 export const stageOf = (task, kind) => (kind?.stages.length ? kind.stages.find((stage) => stage.id === task.stage) ?? kind.stages[0] : null);
-export const stageAfter = (task, kind) => { const now = stageOf(task, kind); return now ? kind.stages[kind.stages.indexOf(now) + 1] ?? null : null; };
 
 // Marks tasks with `kind` and `stageNow`, in place, for the rows, the boards and the page.
 export function markKinds(tasks, kinds, projects) {

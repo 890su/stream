@@ -5,7 +5,7 @@ import { test } from 'node:test';
 // @ts-expect-error Browser modules are deliberately buildless JavaScript.
 import { buildModel } from '../web/feedmodel.js';
 // @ts-expect-error Browser modules are deliberately buildless JavaScript.
-import { GIVEN_PROJECT, isProjectApp, projectAppTasks, projectAppModel } from '../web/projectapp.js';
+import { GIVEN_PROJECT, isProjectApp, projectAppModel } from '../web/projectapp.js';
 
 const at = '2026-12-25T08:00:00Z';
 const event = (kind: string, ref: Record<string, string>, data: Record<string, unknown>) => ({ id: crypto.randomUUID(), schema_version: 1, source: 'app', author: 'me', ts: at, kind,
@@ -30,12 +30,10 @@ test('Stream keeps everything as before', () => {
   assert.deepEqual(model.projects.map((project: any) => project.title), ['Мой ремонт']);
 });
 
-test('which copy is the project app, and what it keeps of a task', () => {
+test('which copy is the project app', () => {
   assert.equal(isProjectApp(TASKS_APP), true);
   assert.equal(isProjectApp({ app: { features: ['own'] } }), false);
   assert.equal(isProjectApp({}), false, 'Stream is told no `app`');
-  assert.deepEqual(projectAppTasks([{ id: 'a', project: 'p1', section: 's1', given: { state: 'offered' } }, { id: 'b', project: 'p1' }]),
-    [{ id: 'a', project: 'given', section: null, given: { state: 'offered' } }]);
 });
 
 test('the projects the person is a member of hold their tasks; «Поручено мне» only when it has some or there is nothing else', () => {

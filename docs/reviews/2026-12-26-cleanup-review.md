@@ -67,7 +67,7 @@
 - классы CSS, которых нет в разметке: `feed.css` — `continue-link`, `continue-chip`, `danger-link`, `conv-link-icon`, `conv-add-icon`,
   `conv-tunlink-icon`; `panels.css` — `plus-item-label`, `plus-item-icon`; `screens.css` — `task-due-label`, `task-when-close`,
   `details-project-pick`, `card-description-form`, `task-internal-people`, `card-recheck-run`, `card-cut-body`;
-- пустая папка `safe/` в корне.
+- папка `safe/` в корне (вне git; оказалась не пустой — не открывалась).
 
 ## 4. Разросшиеся файлы
 
@@ -125,7 +125,8 @@
 
 1. ✓ 2026-12-26. Документы, без выкладки: история из `PLAN.md`, «Сейчас» в `CONTEXT.md`, выполненные планы, `README.md`; удалить старые ветки.
    Проверку на GitHub Actions — по отдельному решению владельца.
-2. Мёртвый код, `topicsgone.ts`, лишние классы CSS — тесты и выкладка.
+2. ✓ 2026-12-26. Мёртвый код, `topicsgone.ts`, лишние классы CSS — тесты и выкладка. `boxCounts`, `listCount`, `cachedEvents` оставлены:
+   через них тесты проверяют живые правила. Папка `safe/` не пустая и вне git — не тронута.
 3. Карта кода по областям и два описания «как собрано».
 4. `web/dom.js` вместо 82 копий.
 5. Деление `app.js`, потом `details.js` — по одному за сессию, с проверкой в браузере Stream и «Задач».

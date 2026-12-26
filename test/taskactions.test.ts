@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 // @ts-expect-error Browser modules are deliberately buildless JavaScript.
-import { actionsFor, changeFor, closeChange, undoOf, dueChips, delegateOptions } from '../web/taskactions.js';
+import { changeFor, closeChange, undoOf, dueChips, delegateOptions } from '../web/taskactions.js';
 // @ts-expect-error Browser modules are deliberately buildless JavaScript.
 import { partyName } from '../web/parties.js';
 
@@ -10,9 +10,7 @@ const roles = (executors: string[] = []) => ({ author: 'me', responsible: 'me', 
 const task = (status: string, executors: string[] = []) => ({ id: 't1', title: 'Проверить Wi-Fi', status, roles: roles(executors) });
 const NOW = new Date('2026-11-18T09:00:00Z'); // Wednesday
 
-test('«Готово» in every open status, a new task too; it closes at once, the report waits', () => {
-  for (const status of ['inbox', 'todo', 'doing', 'waiting', 'deferred']) assert.ok(actionsFor(task(status)).includes('done'), status);
-  assert.equal(actionsFor(task('inbox'))[0], 'done', 'the first, primary action');
+test('«Готово» closes at once, the report waits', () => {
   assert.deepEqual(changeFor('done', task('todo')), { status: 'done', proposed: null });
   assert.deepEqual(changeFor('done', task('todo', ['tg:42']), undefined, NOW, ['minutes', 'cost']),
     { status: 'done', proposed: null, report: { missing: ['minutes', 'cost'] } }, 'the owner closes a delegated task too');
@@ -28,10 +26,7 @@ test('closing again keeps a report filled before; «Вернуть» puts the ol
 });
 
 test('review is verified the same way; closed tasks reopen', () => {
-  const review = actionsFor(task('review', ['tg:42']));
-  assert.ok(review.includes('verify') && review.includes('reopen') && !review.includes('done'));
   assert.deepEqual(changeFor('verify', task('review', ['tg:42']), undefined, NOW, ['summary']), { status: 'done', proposed: null, report: { missing: ['summary'] } });
-  assert.deepEqual(actionsFor(task('done')), ['reopen']);
   assert.deepEqual(changeFor('reopen', task('cancelled')), { status: 'todo' });
   assert.deepEqual(changeFor('cancel', task('todo')), { status: 'cancelled' });
 });

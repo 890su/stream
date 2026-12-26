@@ -40,18 +40,6 @@ export function swipeChoices(now, config) {
   return { minutes: preset.minutes, parts: preset.parts, days, day_hour: preset.day_hour };
 }
 
-// Until when the dialled choice puts the conversation off, as ISO; null — nothing dialled (the archive with no date).
-// `pick` — { minutes } or { part (key), day (offset from today) }: minutes count from now; a part of the day is that
-// hour of the day (today without a date); a date alone — its morning; a time already gone moves to the next day.
-export function composeUntil(now, pick, choices) {
-  if (pick.minutes) return new Date(now.getTime() + pick.minutes * 60_000).toISOString();
-  if (pick.part === undefined && pick.day === undefined) return null;
-  const hour = choices.parts.find((part) => part.key === pick.part)?.hour ?? choices.day_hour;
-  let until = at(now, pick.day ?? 0, hour);
-  if (until.getTime() <= now.getTime()) until = at(now, (pick.day ?? 0) + 1, hour);
-  return until.toISOString();
-}
-
 // The time wheel (owner, 2026-11-22: the part of the day and the calendar are one wheel): the parts of the days from
 // today to `lastDay` (a date from the calendar widens it), the gone ones left out. → [{ day, part, label, until }].
 export function timeSlots(now, choices, lastDay = choices.days.length - 1) {

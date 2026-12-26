@@ -1,8 +1,8 @@
-// Checks the tabs of the task card, its fields as chips and its one menu (owner, 2026-12-24, docs/plans/2026-12-24-task-module-rework-design.md).
+// Checks where the task card opens, its fields as chips and its one menu (owner, 2026-12-24, docs/plans/2026-12-24-task-module-rework-design.md).
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 // @ts-expect-error Browser modules are deliberately buildless JavaScript.
-import { cardTabKeys, tabOfFold, openingFold, CARD_TABS } from '../web/cardtabs.js';
+import { openingFold } from '../web/cardtabs.js';
 // @ts-expect-error Browser modules are deliberately buildless JavaScript.
 import { fieldChips, splitChips } from '../web/cardfields.js';
 // @ts-expect-error Browser modules are deliberately buildless JavaScript.
@@ -19,17 +19,9 @@ import { offersOf } from '../web/foundrow.js';
 const now = new Date(2026, 11, 24, 12, 0);
 const t = (extra = {}) => ({ id: 't', title: 'Дело', status: 'todo', tags: [], priority: 0, roles: { author: 'me', responsible: 'me', executors: ['me'] }, history: [], messages: [], ...extra });
 
-test('a phone has the page and, with people, the talk; a wide centre shows the talk or «Ход работы»', () => {
-  assert.deepEqual(cardTabKeys({}), ['page', 'talk']);
-  assert.deepEqual(cardTabKeys({ talk: false }), ['page']);
-  assert.deepEqual(cardTabKeys({ part: 'talk' }), ['talk']);
-  assert.deepEqual(cardTabKeys({ part: 'talk', talk: false }), ['process']);
-  assert.deepEqual([cardTabKeys({ part: 'page' }), cardTabKeys({ part: 'side' })], [[], []]);
-  assert.ok(Object.values(CARD_TABS).every((tab: any) => tab.icon && tab.title));
-  assert.equal(tabOfFold(null, ['page', 'talk']), 'talk');
-  assert.equal(tabOfFold(null, ['page']), 'page', 'nobody to talk with: the page');
-  assert.equal(tabOfFold('page', ['talk']), 'talk');
+test('a task from a chat opens on the talk, else where it was left, the page by default', () => {
   assert.equal(openingFold({ remembered: 'page', fromChat: true }), null);
+  assert.equal(openingFold({ remembered: null }), null);
   assert.equal(openingFold({ remembered: undefined }), 'page');
 });
 

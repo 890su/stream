@@ -2,7 +2,6 @@
 // dashboard or an open chat opens whole in the right panel; the centre stays where it was. ↑ ↓ — the next task of the
 // list, Esc — the plan again. Its people open their own chat in the centre; «Вся переписка» — the old card over the
 // centre (details.js showTask). `sideFits` and `neighbour` are pure.
-import { partyConversation } from './cardtalk.js';
 
 // Does a task open beside the centre: a list of tasks, the dashboard or an open chat (the queue keeps the whole card).
 export const sideFits = ({ wide, mode, conversation = null }) => Boolean(wide && (mode === 'tasks' || mode === 'now' || (mode === 'conversations' && conversation)));
@@ -23,9 +22,6 @@ export function markShown(id, root = document.querySelector('#feed-list')) {
   for (const node of root?.querySelectorAll('[data-task]') ?? []) node.classList.toggle('side-open', node.dataset.task === id);
   if (id) root?.querySelector(`[data-task="${CSS.escape(id)}"]`)?.scrollIntoView?.({ block: 'nearest' });
 }
-
-// The conversation a person of the card opens in the centre.
-export const chatKeyOf = (party, conversations) => partyConversation(party, conversations)?.key ?? null;
 
 // ↑ ↓ and Esc while a task stands beside the list; typing, a menu or a window over the page keep their keys.
 export function bindSideKeys({ active, move, close }) {

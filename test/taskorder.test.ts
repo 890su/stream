@@ -6,8 +6,6 @@ import { test } from 'node:test';
 import { rowDate, shownDate, byOrder, reorder, groupDrop } from '../web/taskorder.js';
 // @ts-expect-error Browser modules are deliberately buildless JavaScript.
 import { taskActivity } from '../web/cardtalk.js';
-// @ts-expect-error Browser modules are deliberately buildless JavaScript.
-import { filledFacts } from '../web/taskchips.js';
 
 const now = new Date('2026-11-30T12:00:00');
 const t = (id: string, data: Record<string, unknown> = {}) => ({ id, title: id, status: 'todo', roles: { responsible: 'me', executors: ['me'] }, items: [], updatedAt: '2026-11-30T09:00:00Z', ...data });
@@ -72,10 +70,3 @@ test('⚡ in the log: «в работе», and leaving it says for how long; a d
   ] });
   assert.deepEqual(taskActivity(task).map((item: any) => item.text), ['вы: создана', 'вы: ⚡ в работе', 'вы: ⏸ пауза · в работе 40 мин']);
 });
-
-test('the card head line starts with the box and the date', () => {
-  const facts = filledFacts(t('a', { start: { date: '2026-12-01', time: '09:00' } }), { now });
-  assert.equal(facts[0].text, 'Завтра · завтра 09:00');
-  assert.equal(filledFacts(t('a', { someday: true }), { now })[0].text, 'Когда-нибудь');
-});
-

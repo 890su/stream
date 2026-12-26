@@ -511,9 +511,6 @@ test('group chatter that is not a reply to me is not new', () => {
 });
 
 test('queueList orders new, then decide, then read; inside read the freshest is last', async () => {
-  // @ts-expect-error Browser modules are deliberately buildless JavaScript.
-  const { SECTION_TITLES } = await import('../web/queue.js');
-  assert.deepEqual(SECTION_TITLES, { new: 'Новые', decide: 'Ждут решения', read: 'Прочитанные' });
   const ask = tg('3', '2026-11-18T09:00:00', 'decide');
   const reply = mine('3', '2026-11-18T09:10:00', 'ок');
   const events = [

@@ -9,7 +9,7 @@ import { boardColumns, columnMove, columnOf } from '../web/boardcols.js';
 // @ts-expect-error Buildless client module.
 import { foldViews, listView } from '../web/listviews.js';
 // @ts-expect-error Buildless client module.
-import { toggledFields, viewSummary } from '../web/boardviewpanel.js';
+import { toggledFields } from '../web/boardviewpanel.js';
 // @ts-expect-error Buildless client module.
 import { cardFacts } from '../web/boardcard.js';
 
@@ -71,7 +71,6 @@ test('the board view is kept in the journal: columns, lanes, card fields, «Го
   assert.deepEqual([shown.view, shown.columns, shown.lanes, shown.fields, shown.doneDays], ['board', 'due', 'people', ['tags', 'due'], 7]);
   const fresh = listView(new Map(), 'project:p');
   assert.deepEqual([fresh.lanes, fresh.fields.length, fresh.doneDays], ['none', 7, 30]);
-  assert.equal(viewSummary(shown), 'Срок · дорожки: Исполнители');
 });
 
 test('the card shows only the chosen fields', () => {

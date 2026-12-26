@@ -8,7 +8,7 @@ import { checkTask } from '../src/contracts/task.ts';
 import { kindsConfig } from '../src/config.ts';
 import { nextOccurrence } from '../src/tasks/repeat.ts';
 // @ts-expect-error Browser modules are deliberately buildless JavaScript.
-import { foldKinds, activeKinds, markKinds, kindOf, stageOf, stageAfter, stageChange, missingFor, kindChange, kindDraftChange, stageId } from '../web/kinds.js';
+import { foldKinds, activeKinds, markKinds, kindOf, stageOf, stageChange, missingFor, kindChange, kindDraftChange, stageId } from '../web/kinds.js';
 // @ts-expect-error Browser modules are deliberately buildless JavaScript.
 import { boxOf } from '../web/boxes.js';
 // @ts-expect-error Browser modules are deliberately buildless JavaScript.
@@ -67,7 +67,6 @@ test('through «Выезд»: each stage sets its status, so the boxes follow; a
   assert.equal(missingFor(task, visit.stages[3], { works: [{ type: 'P' }], types: [{ id: 'P', role: 'payment' }] }), 'rows', 'a payment is not what was done');
   assert.equal(missingFor(task, visit.stages[3], { works: [{ type: null, qty: 30 }] }), null);
   assert.deepEqual(go('bill'), ['waiting', 'waiting']);
-  assert.equal(stageAfter(task, visit), null, 'after the last stage — «Готово»');
   go('planned');
   assert.equal(task.reminders.length, 1, 'passed twice, reminded once');
   validateEvent(event({ kind: 'task_change', payload: { ref: { type: 'task', id: task.id }, data: { task: { op: 'update', ...stageChange(t(), visit.stages[1]) } } } }));

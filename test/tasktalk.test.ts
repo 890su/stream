@@ -153,7 +153,7 @@ test('at opening the last writer with a reply chat is chosen: a later caller cou
 
 // --- The owner's own recipient ---
 // @ts-expect-error Browser modules are deliberately buildless JavaScript.
-import { partyOfChat, NO_CHAT } from '../web/tasktalk.js';
+import { partyOfChat } from '../web/tasktalk.js';
 
 test('partyOfChat: the task participant a chosen recipient belongs to; someone else — null', () => {
   const group = { key: 'tg:-900', group: true, reply: { key: 'by|-900', account: 'by', chat_id: '-900', title: 'Группа', group: true }, views: [] };
