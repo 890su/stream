@@ -1,11 +1,12 @@
 // The composer: text, voice, files and modes (reply, edit, continue) of the next message; the row above it — the
 // «связь» button with its window (linkwindow.js), the chosen conversation or task (linkstate.js), the recipient
-// (recipients.js), tags (tagrow.js).
+// (recipients.js), tags (tagrow.js). Two parts beside it (2026-12-26): sending the draft (composersend.js) and the voice
+// message (composervoice.js); they share `state` — what the draft is in — and reach the rest through `c`.
 import { createMailSubject } from './mailsubject.js';
-import { makeEntry, makeCorrection, makeTaskChange } from './shared.js';
+import { makeTaskChange } from './shared.js';
 import { snippet, chatOf } from './projection.js';
 import { enqueue, synchronize } from './outbox.js';
-import { createRecorder, formatDuration } from './voice.js';
+import { createRecorder } from './voice.js';
 import { createTagRow, leadButtons } from './tagrow.js';
 import { sendToChats, outgoingChats, idsForTask } from './outsend.js';
 import { openRecipientSheet } from './recipientsheet.js';
@@ -18,9 +19,9 @@ import { conceal, toggleHidden } from './motion.js';
 import { setupRichInput } from './richinput.js';
 import { setupSendControl, askSendTime } from './composeractions.js';
 import { forwardMessage } from './forward.js';
-import { asComment, asClientReply } from './given.js';
-import { clientMode } from './clientplate.js';
 import { writeActions, writeButtons, writeHint } from './quickwrite.js';
+import { setupSending } from './composersend.js';
+import { setupVoice } from './composervoice.js';
 
 const $ = (selector) => document.querySelector(selector);
 
@@ -36,7 +37,17 @@ export function setupComposer(config, { prepare = (entry) => entry, commentTo = 
   const text = $('#message');
   const rich = setupRichInput(text, config.composer);
   let createMenu = () => {};
-  let sendAt = null;
+  // What the draft is in, shared with the parts that send it (composersend.js) and record a voice (composervoice.js).
+  const state = {
+    mode: null, // null, or { type: 'reply' | 'edit' | 'continue', view }
+    busy: false,
+    sendAt: null, // a time chosen for the message to go out (askSendTime)
+    pendingVoice: undefined, // a finished recording that could not be queued yet
+    locked: false,
+    topic: null, // while a case is open in the details panel, every new message continues its latest message (details.js): { last: () => view | null, task (an open task card's id) }
+    chatDefault: null, // while one messenger chat is shown (chat bar), that chat is the default recipient (CONCEPT.md §8.2)
+    many: [], // several chats chosen on a task card: «Отправить» sends one entry to each (outsend.js)
+  };
   const action = $('#action-button');
   // The subject of a new letter, over the input while a mailbox is chosen (mailsubject.js, CONCEPT.md §8.5).
   const mailSubject = createMailSubject(text.parentElement, text); // on top of the text, in its field
@@ -49,25 +60,23 @@ export function setupComposer(config, { prepare = (entry) => entry, commentTo = 
   inputs.file.accept = config.mime_types.join(',');
 
   const recorder = createRecorder(config);
-  // While a case is open in the details panel, every new message continues its latest message (details.js).
-  let topic = null; // { last: () => view | null, task (an open task card's id) }
   // While messages are selected (select.js) the tag row acts on the selection: link, unlink, tags.
   let selection = null; // { link(), unlink(), toggleTag(tag), stateOf(tag) }
   // Chips before the tags: link / unlink for a selection; else the conversation or task chosen in «связь» and the
   // recipient — unless it is the one chosen in an open conversation's line of interlocutors (peoplerow.js).
   const lead = () => (selection ? leadButtons({ selection })
-    : [link.chip(), chatDefault && recipients.selected()?.key === chatDefault.key ? null : recipients.chip()].filter(Boolean));
+    : [link.chip(), state.chatDefault && recipients.selected()?.key === state.chatDefault.key ? null : recipients.chip()].filter(Boolean));
   // The connection of the draft: the explicit "continue" mode, a conversation chosen in the window, or the topic.
-  const continuation = () => (mode?.type === 'continue' ? { target: mode.view.id, on: true }
-    : link.continuation() ?? (topic?.last() ? { target: topic.last().id, on: true } : undefined));
+  const continuation = () => (state.mode?.type === 'continue' ? { target: state.mode.view.id, on: true }
+    : link.continuation() ?? (state.topic?.last() ? { target: state.topic.last().id, on: true } : undefined));
   // After a message is queued: into the task chosen in «связь»; in an open task card a message that continues nothing
   // of it (the first comment) and every entry of a broadcast are added to the task itself (outsend.js idsForTask).
   // `continued` — the continuation the entries were made with.
-  const inTask = () => topic?.task ?? chosenTask()?.id ?? null;
+  const inTask = () => state.topic?.task ?? chosenTask()?.id ?? null;
   async function sent(entry, continued) {
     await link.sent(entry);
     const all = [entry].flat().map((item) => item.event.id);
-    const ids = topic?.chatNote?.() ? all : idsForTask(all, continued); // a note into the chat shown in a task belongs to both
+    const ids = state.topic?.chatNote?.() ? all : idsForTask(all, continued); // a note into the chat shown in a task belongs to both
     if (inTask() && ids.length) await queue(makeTaskChange(inTask(), { op: 'update', add: ids }));
   }
   // A note that went nowhere — not into a chat, a task or a reply (CONCEPT.md §2.13).
@@ -88,27 +97,20 @@ export function setupComposer(config, { prepare = (entry) => entry, commentTo = 
   const link = createLinkState({ conversation: (key) => linkContext().conversations.find((item) => item.key === key), recipients: picking, queue: (entry) => queue(entry), onChange: rowChanged });
   linkWindow = setupLinkWindow({ tagRow, recipients: picking, context: linkContext, attached: link.attached, attach: link.attach, notify, close: () => togglePanel(linkPanel, linkButton, false) });
   const draftFiles = createDraftFiles(config, { notify, onChange: () => updateAction() });
-  let pendingVoice; // a finished recording that could not be queued yet
-  let locked = false;
-  let busy = false;
-  let mode = null; // null, or { type: 'reply' | 'edit' | 'continue', view }
-  // While one messenger chat is shown (chat bar), that chat is the default recipient (CONCEPT.md §8.2).
-  let chatDefault = null;
-  let many = []; // several chats chosen on a task card: «Отправить» sends one entry to each (outsend.js)
   // What the input says: whom the reply goes to (`hint`), the chat or task it is a comment of (`enterTopic`), else
   // «Сообщение» for a recipient and «Заметка» when what is typed stays with me (CONCEPT.md §2.13).
   let topicText = null;
   let hintText = null;
   function paintPlaceholder() {
-    text.placeholder = hintText ?? topicText ?? (chosenTask() && !outgoingChats(recipients.selected(), many).length ? writeHint(chosenTask()) : null) ?? (recipients.selected() || many.length > 1 || mode?.type === 'reply' ? 'Сообщение' : intent() === 'task' ? 'Новая задача' : 'Заметка');
+    text.placeholder = hintText ?? topicText ?? (chosenTask() && !outgoingChats(recipients.selected(), state.many).length ? writeHint(chosenTask()) : null) ?? (recipients.selected() || state.many.length > 1 || state.mode?.type === 'reply' ? 'Сообщение' : intent() === 'task' ? 'Новая задача' : 'Заметка');
   }
 
   const hasDraft = () => Boolean(text.value.trim() || draftFiles.list().length);
   // The channel «Задачи» chosen (a person of the tasks app, taskchat.js): what is written is a comment in the route's task (the line over
   // the input names it, another is chosen there). Its people see it; nothing goes out.
-  const taskChat = () => { const chats = outgoingChats(recipients.selected(), many); return chats.length === 1 && chats[0].account === 'tasks' ? chats[0].task : null; };
+  const taskChat = () => { const chats = outgoingChats(recipients.selected(), state.many); return chats.length === 1 && chats[0].account === 'tasks' ? chats[0].task : null; };
   // What «Заметка» and «Задача» take with them: the typed words (an edit of a sent message is not a new text).
-  const draftText = () => (mode?.type === 'edit' ? '' : text.value.trim());
+  const draftText = () => (state.mode?.type === 'edit' ? '' : text.value.trim());
 
   // The three icons under the input: words alone for an open task of mine to write in — not an edit, an answer, a file or a voice.
   const writeHost = document.createElement('div');
@@ -116,8 +118,8 @@ export function setupComposer(config, { prepare = (entry) => entry, commentTo = 
   writeHost.hidden = true;
   form.before(writeHost); // over the input: under it stand the sections (owner, 2026-12-24)
   const open = (task) => (task && !['done', 'cancelled'].includes(task.status) && !task.filed ? task : null);
-  const words = () => !mode && text.value.trim() && !draftFiles.list().length && !recorder.active() && !pendingVoice;
-  const toChat = () => outgoingChats(recipients.selected(), many).length > 0;
+  const words = () => !state.mode && text.value.trim() && !draftFiles.list().length && !recorder.active() && !state.pendingVoice;
+  const toChat = () => outgoingChats(recipients.selected(), state.many).length > 0;
   // Words for the task itself (no one to send them to): Enter makes the first of the three.
   const writing = () => (words() && !toChat() ? open(chosenTask()) : null);
   // The three over the input of an open task even while a person is chosen (owner, 2026-12-24): «Отправить» sends to them, an icon or the
@@ -133,29 +135,12 @@ export function setupComposer(config, { prepare = (entry) => entry, commentTo = 
     document.body.classList.toggle('task-input', Boolean(inTask()) || intent() === 'task'); // «+» holds the files and the AI
     document.body.classList.toggle('outside-task', !inTask() && !cardTask()); // the project app has no input there (panels.css)
   }
-  // `id` — step, work or note (quickwrite.js); a note goes the way of every record: its formatting and tags stay.
-  async function writeInto(id) {
-    const task = writable();
-    if (!task || busy) return;
-    if (id === 'client') { await sendDraft({ client: true }); return; } // an answer to the task's client (clientplate.js)
-    if (id === 'note' && !toChat()) { await sendDraft({ note: true }); return; } // a person chosen: the comment goes by the writer, not to them
-    const words = text.value.trim();
-    busy = true;
-    try {
-      if (await writeTask(id, task, words) && text.value.trim() === words) {
-        text.value = ''; autosize(); resetTags(); closePanels();
-        document.dispatchEvent(new CustomEvent('composer:sent', { detail: { task: id === 'work' ? task.id : null } }));
-      }
-    } catch (error) { notify(`Не сохранено. ${error.message}`); }
-    finally { busy = false; updateAction(); }
-  }
-
   function updateAction() {
     drawWriting();
-    mailSubject.show(outgoingChats(recipients.selected(), many));
-    const send = hasDraft() || recorder.active() || pendingVoice || mode?.type === 'edit' ;
+    mailSubject.show(outgoingChats(recipients.selected(), state.many));
+    const send = hasDraft() || recorder.active() || state.pendingVoice || state.mode?.type === 'edit' ;
     action.dataset.mode = send ? 'send' : 'create';
-    action.setAttribute('aria-label', recorder.active() ? 'Отправить голосовое' : send ? (intent() === 'task' && !outgoingChats(recipients.selected(), many).length ? 'Создать задачу' : 'Отправить') : 'Создать');
+    action.setAttribute('aria-label', recorder.active() ? 'Отправить голосовое' : send ? (intent() === 'task' && !outgoingChats(recipients.selected(), state.many).length ? 'Создать задачу' : 'Отправить') : 'Создать');
     action.classList.toggle('recording', recorder.active());
     document.body.classList.toggle('has-draft', Boolean(draftText())); // «+» stays while there are words to take along
   }
@@ -199,176 +184,53 @@ export function setupComposer(config, { prepare = (entry) => entry, commentTo = 
   const contextBar = $('#context-bar');
 
   function setMode(next) {
-    const leavingEdit = mode?.type === 'edit';
-    mode = next;
-    toggleHidden(contextBar, !mode);
-    contextBar.classList.toggle('reply', mode?.type === 'reply');
-    contextBar.classList.toggle('edit', mode?.type === 'edit');
-    contextBar.classList.toggle('continue', mode?.type === 'continue');
+    const leavingEdit = state.mode?.type === 'edit';
+    state.mode = next;
+    toggleHidden(contextBar, !state.mode);
+    contextBar.classList.toggle('reply', state.mode?.type === 'reply');
+    contextBar.classList.toggle('edit', state.mode?.type === 'edit');
+    contextBar.classList.toggle('continue', state.mode?.type === 'continue');
     // Photos and files are not edited; an edit is not sent anywhere.
-    attachButton.hidden = mode?.type === 'edit';
-    recipients.enable(mode?.type !== 'edit');
-    if (mode) {
-      $('#context-title').textContent = { edit: 'Редактирование', reply: 'Ответ', continue: 'Продолжение' }[mode.type];
-      $('#context-snippet').textContent = snippet(mode.view);
+    attachButton.hidden = state.mode?.type === 'edit';
+    recipients.enable(state.mode?.type !== 'edit');
+    if (state.mode) {
+      $('#context-title').textContent = { edit: 'Редактирование', reply: 'Ответ', continue: 'Продолжение' }[state.mode.type];
+      $('#context-snippet').textContent = snippet(state.mode.view);
     }
-    if (mode?.type === 'edit') {
-      if (mode.view.richText) rich.load(mode.view.richText); else text.value = mode.view.text;
+    if (state.mode?.type === 'edit') {
+      if (state.mode.view.richText) rich.load(state.mode.view.richText); else text.value = state.mode.view.text;
       draftFiles.clear();
-      resetTags(mode.view.tags);
+      resetTags(state.mode.view.tags);
     } else if (leavingEdit) { text.value = ''; resetTags(); } else resetTags(tagRow.active());
     autosize(); draftFiles.render();
-    if (mode) text.focus();
+    if (state.mode) text.focus();
     updateAction();
     paintPlaceholder();
   }
 
-  // Sending to a recipient is the confirmation (class C, CONCEPT.md §8.2); the checks and entries — outsend.js.
-  // Several chosen chats (`chooseMany`) get one entry each, as one broadcast.
-  async function sendOutbound(chats) {
-    const continued = continuation();
-    const target = continued && getViews().find((item) => item.id === continued.target);
-    const view = mode?.type === 'reply' ? mode.view : undefined;
-    const entries = await sendToChats(chats, { text: text.value.trim(), files: draftFiles.list().length, tags: tagRow.active(), tagging: tagRow.tagging(),
-      continuation: continued, continuedChat: target ? chatOf(target.event)?.key : null, replyView: view, config, recipients, notify, queue, sendAt, richText: rich.document(), subject: mailSubject.value() });
-    if (!entries.length) { sendAt = null; return; }
-    mailSubject.clear();
-    text.value = ''; sendAt = null; document.dispatchEvent(new Event('composer:sent'));
-    if (mode) setMode(null);
-    await sent(entries, continued);
-    recipients.reset(chatDefault);
-    autosize(); resetTags(); closePanels();
-  }
+  // What the parts share (composersend.js, composervoice.js); each adds its own functions.
+  const c = { text, rich, config, notify, recipients, draftFiles, tagRow, mailSubject, getViews, queue, sent, freeNote, setMode, resetTags, autosize,
+    closePanels, updateAction, continuation, inTask, taskChat, hasDraft, writing, writable, toChat, writeTask, createTask, commentTo, intent,
+    contextTags, noteRefs, noteTask, chosenTask, recorder, recordingBar, attachButton };
+  const { writeInto, sendDraft } = Object.assign(c, setupSending(c, state));
+  const { queueVoice, startRecording, finishRecording } = Object.assign(c, setupVoice(c, state));
 
-  async function sendEdit() {
-    const { view } = mode;
-    const message = text.value.trim();
-    const tags = tagRow.active();
-    const sameTags = [...tags].sort().join(' ') === [...view.tags].sort().join(' ');
-    if (message === view.text.trim() && sameTags && JSON.stringify(rich.document()) === JSON.stringify(view.richText ?? undefined)) { setMode(null); return; }
-    if (!message && view.event.kind === 'text') { notify('Текст не может быть пустым. Чтобы убрать сообщение, удалите его'); return; }
-    await queue(makeCorrection(view.id, 'edit', { text: message, tags, richText: rich.document() }));
-    setMode(null);
-  }
-
-  async function sendDraft({ note = false, client = false } = {}) {
-    if (busy) return;
-    if (!note && !client && writing()) { await writeInto(writeActions(writing())[0].id); return; } // Enter
-    if (mode?.type === 'edit') {
-      busy = true;
-      try { await sendEdit(); } catch (error) { notify(`Правка не сохранена. ${error.message}`); }
-      finally { busy = false; updateAction(); }
-      return;
-    }
-    const chats = outgoingChats(recipients.selected(), many);
-    if (chats.length && !taskChat()) {
-      busy = true;
-      try { await sendOutbound(chats); } catch (error) { notify(`Сообщение не сохранено. ${error.message}`); }
-      finally { busy = false; updateAction(); }
-      return;
-    }
-    if (!hasDraft()) return;
-    if (intent() === 'task' && !inTask() && !mode) {
-      busy = true;
-      try {
-        if (await createTask({ text: text.value.trim(), files: draftFiles.list(), tags: tagRow.active(), richText: rich.document() })) {
-          text.value = ''; draftFiles.clear(); autosize(); resetTags(); document.dispatchEvent(new Event('composer:sent'));
-        }
-      } catch (error) { notify(`Задача не сохранена. ${error.message}`); }
-      finally { busy = false; updateAction(); }
-      return;
-    }
-    // The client's tile chosen (clientplate.js): only words go to the client; a file is not turned into a comment behind the person's back.
-    if (!client && clientMode(chosenTask()) && draftFiles.list().length) { notify('Клиенту отсюда уходит только текст. Файл — комментарием: выберите «Владелец»'); return; }
-    if (client && !inTask()) { notify('Откройте задачу, чтобы ответить клиенту'); return; }
-    const comment = client ? inTask() : taskChat() ?? (inTask() && commentTo(inTask()) ? inTask() : null); // an answer to the client is a record of the task too
-    busy = true;
-    const message = text.value.trim();
-    const attached = draftFiles.list();
-    const kind = !attached.length ? 'text' : attached.every((file) => file.type.startsWith('image/')) ? 'photo' : 'file';
-    try {
-      const continued = comment ? undefined : continuation();
-      // Where it was written (notes.js isComment): a chat it continues or answers, a task, else «Заметки».
-      const writtenIn = topic?.chatNote?.() || (!inTask() && (continued || mode?.type === 'reply')) ? 'chat' : inTask() ? 'task' : 'note';
-      const made = await makeEntry({ kind, text: message, files: attached, writtenIn, tags: [...new Set([...tagRow.active(), ...contextTags()])], tagging: tagRow.tagging(), continuation: continued,
-        replyTo: mode?.type === 'reply' ? mode.view.id : undefined, richText: rich.document() });
-      const entry = client && comment ? asClientReply(made, comment) : comment ? asComment(made, comment) : made;
-      await queue(entry);
-      const refs = !comment && !continued && !inTask() ? noteRefs() : null;
-      if (refs) await queue(makeCorrection(entry.event.id, 'refs', refs));
-      const noteTaskId = !comment && !continued && !inTask() ? noteTask() : null;
-      if (noteTaskId) await queue(makeTaskChange(noteTaskId, { op: 'update', add: [entry.event.id] }));
-      // `comment` — a record of the open task that went to no chat (its «Процесс», CONCEPT.md §2.14): workswire.js may read it into work lines.
-      const toTask = !outgoingChats(recipients.selected(), many).length && mode?.type !== 'reply' ? inTask() : null;
-      text.value = ''; draftFiles.clear(); document.dispatchEvent(new CustomEvent('composer:sent', { detail: { id: entry.event.id, text: note ? '' : message, task: toTask } }));
-      if (mode) setMode(null);
-      if (!comment) { await sent(entry, continued); freeNote(entry, continued); }
-      autosize(); resetTags(); closePanels();
-    } catch (error) { notify(`Сообщение не сохранено. ${error.message}`); }
-    finally { busy = false; updateAction(); }
-  }
-
-  async function queueVoice(recording) {
-    pendingVoice = recording;
-    if (clientMode(chosenTask())) notify('Голосовое — комментарием в задаче: клиенту отсюда уходит только текст'); // said, not hidden
-    try {
-      const replyTo = mode?.type === 'reply' ? mode.view.id : undefined;
-      const comment = taskChat() ?? (inTask() && !outgoingChats(recipients.selected(), many).length && commentTo(inTask()) ? inTask() : null);
-      const continued = comment ? undefined : continuation();
-      const writtenIn = topic?.chatNote?.() || (!inTask() && (continued || replyTo)) ? 'chat' : inTask() ? 'task' : 'note';
-      const made = await makeEntry({ kind: 'voice', files: [recording.blob], duration: recording.duration, writtenIn, tags: tagRow.active(), tagging: tagRow.tagging(), continuation: continued, replyTo });
-      const entry = comment ? asComment(made, comment) : made;
-      await queue(entry);
-      pendingVoice = undefined;
-      if (!comment) { await sent(entry, continued); freeNote(entry, continued); }
-      if (mode?.type === 'reply' || mode?.type === 'continue') setMode(null);
-      resetTags();
-    } catch (error) { notify(`Голосовое ждёт сохранения, нажмите «Отправить» ещё раз. ${error.message}`); }
-    updateAction();
-  }
-
-  function showRecording(on) {
-    recordingBar.hidden = !on;
-    text.hidden = on; attachButton.hidden = on || mode?.type === 'edit';
-    if (on) $('#rec-time').textContent = '0:00';
-    updateAction();
-  }
-
-  async function startRecording() {
-    closePanels();
-    try {
-      await recorder.start({
-        onTick: (seconds) => { $('#rec-time').textContent = formatDuration(seconds); },
-        onLimit: () => finishRecording(true),
-      });
-      showRecording(true);
-      navigator.vibrate?.(15);
-    } catch (error) { notify(error.name === 'NotAllowedError' ? 'Разрешите доступ к микрофону в настройках браузера' : error.message); }
-  }
-
-  async function finishRecording(keep) {
-    locked = false;
-    const recording = await recorder.stop(keep);
-    showRecording(false);
-    if (recording) await queueVoice(recording);
-  }
-
-  setupSendControl({ button: action, config: config.composer, hasDraft: () => hasDraft() || recorder.active() || pendingVoice || mode?.type === 'edit',
-    send: () => recorder.active() ? finishRecording(true) : pendingVoice ? queueVoice(pendingVoice) : sendDraft(), menu: () => createMenu() });
+  setupSendControl({ button: action, config: config.composer, hasDraft: () => hasDraft() || recorder.active() || state.pendingVoice || state.mode?.type === 'edit',
+    send: () => recorder.active() ? finishRecording(true) : state.pendingVoice ? queueVoice(state.pendingVoice) : sendDraft(), menu: () => createMenu() });
   $('#voice-button').onclick = () => recorder.active() ? finishRecording(true) : startRecording();
   $('#rec-cancel').onclick = () => finishRecording(false);
   // Cancelling a reply to a chat also takes back the recipient the reply chose.
   const cancelMode = () => {
-    const replied = mode?.type === 'reply' && chatOf(mode.view.event);
+    const replied = state.mode?.type === 'reply' && chatOf(state.mode.view.event);
     setMode(null);
-    if (replied && recipients.selected()?.key === replied.key) recipients.reset(chatDefault);
+    if (replied && recipients.selected()?.key === replied.key) recipients.reset(state.chatDefault);
   };
   $('#context-cancel').onclick = cancelMode;
   // A keyboard sends (owner, 2026-12-02): Ctrl or ⌘ + Enter anywhere; plain Enter where there is a real keyboard
   // (a mouse pointer — not a phone, where Enter stays a new line); Shift + Enter is always a new line. Nothing to send — nothing happens.
   const typesLines = () => !matchMedia('(pointer: fine)').matches;
   text.addEventListener('keydown', (event) => {
-    if (event.key === 'Escape' && mode) { cancelMode(); return; }
+    if (event.key === 'Escape' && state.mode) { cancelMode(); return; }
     if (event.key !== 'Enter' || event.isComposing || event.shiftKey || event.altKey) return;
     const withControl = event.ctrlKey || event.metaKey;
     if (!withControl && (typesLines() || text.closest('.expanded-editor'))) return;
@@ -388,7 +250,7 @@ export function setupComposer(config, { prepare = (entry) => entry, commentTo = 
     input.addEventListener('change', () => { draftFiles.accept(Array.from(input.files)); input.value = ''; text.focus(); });
   }
   window.addEventListener('beforeunload', (event) => {
-    if (recorder.active() || pendingVoice || hasDraft()) { event.preventDefault(); event.returnValue = ''; }
+    if (recorder.active() || state.pendingVoice || hasDraft()) { event.preventDefault(); event.returnValue = ''; }
   });
 
   resetTags();
@@ -407,18 +269,18 @@ export function setupComposer(config, { prepare = (entry) => entry, commentTo = 
     // The task the words may go into instead (the long press on «Отправить», app.js): null — none.
     writableTask: () => writable(),
     writeAs: (id) => writeInto(id),
-    canSchedule: () => Boolean(outgoingChats(recipients.selected(), many).length && draftText() && !draftFiles.list().length && mode?.type !== 'edit'),
+    canSchedule: () => Boolean(outgoingChats(recipients.selected(), state.many).length && draftText() && !draftFiles.list().length && state.mode?.type !== 'edit'),
     schedule: () => {
-      if (!outgoingChats(recipients.selected(), many).length || !draftText()) { notify('Выберите беседу и напишите сообщение'); return; }
-      const snapshot = () => JSON.stringify([text.value, rich.document(), outgoingChats(recipients.selected(), many)]);
+      if (!outgoingChats(recipients.selected(), state.many).length || !draftText()) { notify('Выберите беседу и напишите сообщение'); return; }
+      const snapshot = () => JSON.stringify([text.value, rich.document(), outgoingChats(recipients.selected(), state.many)]);
       const before = snapshot();
-      askSendTime({ notify, onPick: async (at) => { if (snapshot() !== before) { notify('Черновик изменился — выберите время снова'); return; } sendAt = at; await sendDraft(); } });
+      askSendTime({ notify, onPick: async (at) => { if (snapshot() !== before) { notify('Черновик изменился — выберите время снова'); return; } state.sendAt = at; await sendDraft(); } });
     },
     chooseRecipients: () => { const options = recipientList(); if (options?.length) openRecipientSheet(options, (option) => { if (option.choose() !== false) sendDraft(); }); },
     hasRecipients: () => Boolean(recipientList()?.length),
     refreshTags: () => tagRow.update(text.value),
     selectionTags: (state) => { selection = state; tagRow.update(selection ? '' : text.value); },
-    busy: () => recorder.active() || Boolean(pendingVoice) || hasDraft() || Boolean(mode),
+    busy: () => recorder.active() || Boolean(state.pendingVoice) || hasDraft() || Boolean(state.mode),
     loadRecipients: () => recipients.load(),
     pinned: () => recipients.items().filter((item) => item.pinned), // «Избранные» of the left panel
     knownRecipients: recipients.known,
@@ -436,21 +298,21 @@ export function setupComposer(config, { prepare = (entry) => entry, commentTo = 
       const end = document.createRange(); end.selectNodeContents(text); end.collapse(false);
       const selection = window.getSelection(); selection.removeAllRanges(); selection.addRange(end);
     },
-    chat: (chat) => { chatDefault = chat; recipients.reset(chat); },
+    chat: (chat) => { state.chatDefault = chat; recipients.reset(chat); },
     // Two or more chats: one message to each as a broadcast; none or one — back to the single recipient.
-    chooseMany: (chats) => { many = chats.length > 1 ? [...chats] : []; updateAction(); paintPlaceholder(); },
+    chooseMany: (chats) => { state.many = chats.length > 1 ? [...chats] : []; updateAction(); paintPlaceholder(); },
     // The card moved to several people: a quote of one person's message does not go to all of them.
-    dropReply: () => { if (mode?.type === 'reply') setMode(null); },
+    dropReply: () => { if (state.mode?.type === 'reply') setMode(null); },
     // The card no longer gives a default recipient; the one the owner picked stays until sent or taken back.
-    dropDefault: () => { chatDefault = null; },
+    dropDefault: () => { state.chatDefault = null; },
     onRoute: (fn) => { routeChanged = fn; },
-    replying: () => mode?.type === 'reply' ? chatOf(mode.view.event) : null,
+    replying: () => state.mode?.type === 'reply' ? chatOf(state.mode.view.event) : null,
     onRecipient: (fn) => { onPick = fn; },
     recipient: () => recipients.selected(),
     // A draft the AI wrote (taskdraft.js) waits in the input, never sent: only into an empty input, and taken out again
     // when it is still as it was.
     prefill: (value) => {
-      if (text.value.trim() || mode || draftFiles.list().length) return false;
+      if (text.value.trim() || state.mode || draftFiles.list().length) return false;
       text.value = value; autosize(); tagRow.update(text.value); updateAction();
       return true;
     },
@@ -463,15 +325,15 @@ export function setupComposer(config, { prepare = (entry) => entry, commentTo = 
     closePanels,
     replaceText: (value) => { text.value = value; autosize(); tagRow.update(text.value); updateAction(); text.focus(); },
     unfill: (value) => { if (text.value === value) { text.value = ''; autosize(); tagRow.update(''); updateAction(); } },
-    topic: () => topic,
+    topic: () => state.topic,
     proceed: (view) => setMode({ type: 'continue', view }),
     edit: (view) => setMode({ type: 'edit', view }),
-    enterTopic: (state, placeholder = 'Сообщение в тему') => { topic = state; topicText = placeholder; hintText = null; resetTags(tagRow.active()); paintPlaceholder(); },
-    leaveTopic: () => { topic = null; topicText = null; hintText = null; resetTags(tagRow.active()); paintPlaceholder(); },
+    enterTopic: (next, placeholder = 'Сообщение в тему') => { state.topic = next; topicText = placeholder; hintText = null; resetTags(tagRow.active()); paintPlaceholder(); },
+    leaveTopic: () => { state.topic = null; topicText = null; hintText = null; resetTags(tagRow.active()); paintPlaceholder(); },
     hint: (value) => { hintText = value; paintPlaceholder(); },
     queue,
     attach: (next) => link.attach(next),
-    record: () => { locked = true; return startRecording(); },
+    record: () => { state.locked = true; return startRecording(); },
     focus: () => text.focus(),
     // On a computer (a mouse pointer) entering a conversation puts the cursor in the input; a phone keeps its keyboard down.
     focusOnDesktop: () => { if (matchMedia('(pointer: fine)').matches && !text.disabled) text.focus({ preventScroll: true }); },

@@ -268,6 +268,8 @@ One composer for every section (`composer.js`): what it creates comes from the v
 | File | Job |
 |---|---|
 | `composer.js` / `draftfiles.js` | contextual input: text, voice, tags, recipient (`chooseMany` — several chats), modes (reply, edit, continue); attachments of the draft (checks, previews) |
+| `composersend.js` | sending the draft (a part of `composer.js`): words into a chosen task, a message to the chosen chats, an edit, a note, a new task, a comment or an answer to the task's client |
+| `composervoice.js` | the voice message (a part of `composer.js`): recording, its bar and time, the recording queued or waiting for «Отправить» |
 | `composercontext.js` | derive task fields from the selected view and filter; verify membership, fall back to review for ambiguous conditions |
 | `composeractions.js` | unified create/send click and hold menu; future local datetime picker |
 | `expandededitor.js` / `composer.css` | move the same draft and controls into a modal editor, restore on back; growing input and editor styles |
