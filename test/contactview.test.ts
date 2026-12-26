@@ -96,7 +96,7 @@ test('a contact card opens only its live linked notes', () => {
 });
 
 test('a field typed in inside a left panel lets the panel reach down to the keyboard, over the input and the navigation (phone)', () => {
-  const css = readFileSync(new URL('../web/panels.css', import.meta.url), 'utf8');
+  const css = readFileSync(new URL('../web/navigation.css', import.meta.url), 'utf8');
   const block = css.slice(css.search(/@media \(max-width: 1099px\) \{\s*body:has\(\.drawer :is\(input, textarea\):focus\)/));
   assert.match(block, /^@media \(max-width: 1099px\) \{\s*body:has\(\.drawer :is\(input, textarea\):focus\) :is\(\.drawer, \.drawer-backdrop\) \{ bottom: env\(keyboard-inset-height, 0px\); \}/);
   assert.match(block.slice(0, 600), /\.drawer \.drawer-body \{ padding-bottom: 70dvh; \}/);
