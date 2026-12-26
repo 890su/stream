@@ -7,6 +7,7 @@ import { GROUPINGS } from './tasklist.js';
 import { SORTS } from './grouping.js';
 import { WHOSE } from './viewstate.js';
 import { FIELD_DEFS, OPS, NO_VALUE, fieldDef, optionsOf, blankCondition, cleanConditions, describeCondition } from './userfilters.js';
+import { element, button } from './dom.js';
 
 // The «Показывать» choices: the states a filter can start from.
 const SHOW = [['all', 'Все открытые'], ['any', 'Любые, и закрытые'], ['done', 'Законченные'], ['cancelled', 'Отменённые'], ['trash', 'Корзина']];
@@ -31,21 +32,6 @@ export function draftChange(filter, draft) {
   const change = {};
   for (const key of Object.keys(next)) if (JSON.stringify(next[key]) !== JSON.stringify(filter[key] ?? (key === 'all' || key === 'any' ? [] : null))) change[key] = next[key];
   return Object.keys(change).length ? { op: 'update', ...change } : {};
-}
-
-function element(tag, className, text) {
-  const node = document.createElement(tag);
-  if (className) node.className = className;
-  if (text !== undefined) node.textContent = text;
-  return node;
-}
-
-function button(className, text, onClick, label) {
-  const node = element('button', className, text);
-  node.type = 'button';
-  node.onclick = onClick;
-  if (label) node.setAttribute('aria-label', label);
-  return node;
 }
 
 function select(options, value, onChange, label) {

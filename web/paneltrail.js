@@ -3,11 +3,10 @@
 // «back» button go back one step, a step of the line under the head — straight to it. A new choice on the left or in the list starts
 // over (details.js). `backTo` is pure, tested in node.
 import { icon } from './icons.js';
+import { element } from './dom.js';
 
 // Back to the step at `index`: { step, trail } — what to show and the way left before it.
 export const backTo = (trail, index = trail.length - 1) => (index < 0 || index >= trail.length ? null : { step: trail[index], trail: trail.slice(0, index) });
-
-const element = (tag, className, text) => { const node = document.createElement(tag); if (className) node.className = className; if (text !== undefined) node.textContent = text; return node; };
 
 // ← before the panel's heading and the line of steps under its head. `draw(labels)` — the names of the steps behind, none — hidden.
 export function setupTrailHead(panel, { onBack }) {

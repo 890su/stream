@@ -1,5 +1,6 @@
 // Calls and SMS from the phone companion (CONCEPT.md §8.1): the header block inside a feed bubble.
 // phoneLabel is pure (tested in node); phoneBlock builds the DOM. User content goes in through textContent only.
+import { element } from './dom.js';
 
 const ICONS = {
   in: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.6 3.5h2.6l1.5 4-2 1.3a10.5 10.5 0 0 0 6.5 6.5l1.3-2 4 1.5v2.6a2 2 0 0 1-2.2 2A16.5 16.5 0 0 1 4.6 5.7a2 2 0 0 1 2-2.2Z"/><path d="M20 4l-5 5M15 5v4h4"/></svg>',
@@ -31,13 +32,6 @@ export function phoneLabel(event) {
 }
 
 export const isPhoneEvent = (event) => event?.kind === 'call' || event?.kind === 'sms';
-
-function element(tag, className, text) {
-  const node = document.createElement(tag);
-  if (className) node.className = className;
-  if (text !== undefined) node.textContent = text;
-  return node;
-}
 
 // The header of a call or SMS bubble. "Описать" uses the same data-continue hook as the continue icon (actions.js).
 export function phoneBlock(view) {

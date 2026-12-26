@@ -2,6 +2,7 @@
 // несколько и на контрагенте тоже — пометки»): each address with a short mark (рабочий, личный, бухгалтерия…), the first
 // one the main; add, re-mark, make the main, remove. Saved as `emails` + `email_labels` of the contact or counterparty
 // change. The data parts are pure (tested in node).
+import { element, button } from './dom.js';
 
 export const ADDRESS = /^[^\s@]{1,64}@[^\s@]{1,190}$/;
 
@@ -17,20 +18,6 @@ export function emailChange(entries) {
   const emails = entries.map((entry) => entry.address);
   const email_labels = Object.fromEntries(entries.filter((entry) => entry.label.trim()).map((entry) => [entry.address, entry.label.trim().slice(0, 40)]));
   return { emails, email_labels };
-}
-
-function element(tag, className, text) {
-  const node = document.createElement(tag);
-  if (className) node.className = className;
-  if (text !== undefined) node.textContent = text;
-  return node;
-}
-function button(className, text, onClick, label) {
-  const node = element('button', className, text);
-  node.type = 'button';
-  node.onclick = onClick;
-  if (label) node.setAttribute('aria-label', label);
-  return node;
 }
 
 let lists = 0;

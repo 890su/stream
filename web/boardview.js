@@ -18,6 +18,7 @@ import { byOrder, reorder } from './taskorder.js';
 import { inlineForm } from './projectview.js';
 import { popMenu } from './popmenu.js';
 import { icon } from './icons.js';
+import { element } from './dom.js';
 
 // The field «+ Задача» open in a cell, kept over redraws: { project, cell, top, value }.
 let adding = null;
@@ -25,13 +26,6 @@ let adding = null;
 // whether the board's search had the focus.
 let focusTask = null; // { id, until }
 let searching = false;
-
-function element(tag, className, text) {
-  const node = document.createElement(tag);
-  if (className) node.className = className;
-  if (text !== undefined) node.textContent = text;
-  return node;
-}
 
 function button(className, text, onClick, label) {
   const node = element('button', className, text);

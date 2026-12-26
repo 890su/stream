@@ -12,6 +12,7 @@ import { PULSE_DEFAULTS } from './pulse.js';
 import { filterConversations } from './convfilter.js';
 import { reminderTile } from './notesview.js';
 import { reviewTile } from './dayreview.js';
+import { element } from './dom.js';
 
 const EMPTY = {
   all: 'Чатов вне архива нет.',
@@ -20,13 +21,6 @@ const EMPTY = {
   read: 'Прочитанных чатов нет.',
   archive: 'Разобранных чатов пока нет.',
 };
-
-function element(tag, className, text) {
-  const node = document.createElement(tag);
-  if (className) node.className = className;
-  if (text !== undefined) node.textContent = text;
-  return node;
-}
 
 // `scroller`, `list` — the centre; `render(options)` — the centre's redraw (pin, reveal); `active()` — the queue is on
 // screen; `open(key)` — a tap on a tile opens that conversation.

@@ -27,13 +27,7 @@ import { viewGroups, dropChange, QUADRANTS } from './horizons.js';
 import { listSwitch } from './listswitch.js';
 import { boardNodes } from './boardview.js';
 import { boardColumns } from './boardcols.js';
-
-function element(tag, className, text) {
-  const node = document.createElement(tag);
-  if (className) node.className = className;
-  if (text !== undefined) node.textContent = text;
-  return node;
-}
+import { element } from './dom.js';
 
 // ctx: { tasks, viewsOf(task), now, matches (tags / a conversation), view, projects, people, counterparties, grouping,
 //   onGroup, onResetView, onOpen, quick, isOpenSection(key), toggle(key, open), keepRows(key, rows), project,

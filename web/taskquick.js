@@ -15,22 +15,8 @@ import { askRepeatMove, dateMove, onceChange, settledMove } from './repeatmove.j
 import { dueHold } from './duehold.js';
 import { openKids, outChange } from './family.js';
 import { askKids } from './kidsclose.js';
+import { element, button } from './dom.js';
 
-
-function element(tag, className, text) {
-  const node = document.createElement(tag);
-  if (className) node.className = className;
-  if (text !== undefined) node.textContent = text;
-  return node;
-}
-
-function button(className, text, onClick, label) {
-  const node = element('button', className, text);
-  node.type = 'button';
-  node.onclick = onClick;
-  if (label) node.setAttribute('aria-label', label);
-  return node;
-}
 
 // `queue(event)` — the composer's queue; `notify(text, action)` — the toast; `config` — capture config (tasks).
 // `onHold(task, { item, x })` — a long press (or right click at `x`) on a row: its actions (tasksheet.js). `current()` — my task in

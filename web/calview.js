@@ -16,7 +16,7 @@ import { attachGestures } from './calgesture.js';
 import { dragging } from './calpress.js';
 import { dayView, gridStart } from './calday.js';
 import { weekView } from './calweek.js';
-import { element } from './calparts.js';
+import { element } from './dom.js';
 
 // The days that have things, for the mini month's dots: open tasks of mine with a date and the events' days.
 function marksOf(tasks, events) {

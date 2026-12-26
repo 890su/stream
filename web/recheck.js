@@ -4,6 +4,7 @@
 // the same path as under a message), ✕ is a `reject_proposal`. Pure helpers first, then the list and the request.
 import { settledProposals, acceptEvents } from './proposals.js';
 import { makeCorrection, nameUuid } from './shared.js';
+import { element } from './dom.js';
 
 const order = (a, b) => String(a.ts).localeCompare(String(b.ts));
 
@@ -56,13 +57,6 @@ export function rejectEvent(item, fallback) {
 export function recheckToast(status, body) {
   if (status === 200) return body?.proposals ? `Предложений: ${body.proposals}` : 'Расхождений нет';
   return body?.error ? String(body.error).replace(/^\d{3} /, '') : `Не удалось сверить (${status})`; // the server's HttpError starts with its status
-}
-
-function element(tag, className, text) {
-  const node = document.createElement(tag);
-  if (className) node.className = className;
-  if (text !== undefined) node.textContent = text;
-  return node;
 }
 
 // The list in the card, or null when nothing waits. ctx: { proposals, tasksById, accept(item), reject(item) }.

@@ -7,6 +7,7 @@
 import { reportKeys, buildReport } from './donecard.js';
 import { backStack } from './backclose.js';
 import { icon } from './icons.js';
+import { element } from './dom.js';
 
 // The hooks the app sets (app.js): `offer(task)` — a task closed from its card offers the report; `cancel(task)` — the
 // reason of a cancel. taskbar.js calls them; null — not wired (the old behaviour).
@@ -44,13 +45,6 @@ export function nextTaskChange(task, left) {
   if (!title) return null;
   return { op: 'create', title, status: 'todo', roles: { author: 'me', responsible: 'me', executors: ['me'] }, note: `После «${task.title}»`,
     ...(task.counterparty ? { counterparty: task.counterparty } : {}), ...(task.project ? { project: task.project } : {}) };
-}
-
-function element(tag, className, text) {
-  const node = document.createElement(tag);
-  if (className) node.className = className;
-  if (text !== undefined) node.textContent = text;
-  return node;
 }
 
 const INPUT = { minutes: { type: 'text', inputMode: 'decimal', placeholder: '90 или 1:30' }, money: { type: 'text', inputMode: 'decimal', placeholder: '0' },

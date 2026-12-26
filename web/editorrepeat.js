@@ -3,11 +3,10 @@
 import { fieldRow, suggestRow } from './editorrows.js';
 import { MAX_EVERY, WEEKDAYS, WORKDAYS, nthWords, weekdayOf } from './repeats.js';
 import { MAX_REMINDERS, isSilent, reminderOptions, reminderWords } from './reminders.js';
+import { element, button } from './dom.js';
 
 const MODES = [['day', 'Ежедневно'], ['week', 'Еженедельно'], ['month', 'Ежемесячно'], ['year', 'Ежегодно']];
 const SHORT = { day: 'дн.', week: 'нед.', month: 'мес.', year: 'г.' };
-const element = (tag, className, text) => Object.assign(document.createElement(tag), { className: className ?? '', ...(text !== undefined ? { textContent: text } : {}) });
-const button = (className, text, onClick) => { const node = element('button', className, text); node.type = 'button'; node.onclick = onClick; return node; };
 const line = (label, ...items) => { const row = element('div', 'te-repeat-row'); row.append(element('span', 'te-repeat-label', label), ...items); return row; };
 function select(label, options, value, onChange) {
   const node = element('select', 'te-select');

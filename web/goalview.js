@@ -7,21 +7,7 @@ import { dateField, inlineForm } from './projectview.js';
 import { KINDS, isInactive } from './projects.js';
 import { projectState } from './projectview.js';
 import { localDay } from './boxes.js';
-
-function element(tag, className, text) {
-  const node = document.createElement(tag);
-  if (className) node.className = className;
-  if (text !== undefined) node.textContent = text;
-  return node;
-}
-
-function button(className, text, onClick, label) {
-  const node = element('button', className, text);
-  node.type = 'button';
-  node.onclick = onClick;
-  if (label) node.setAttribute('aria-label', label);
-  return node;
-}
+import { element, button } from './dom.js';
 
 let editing = null; // the goal whose «Изменить» is open: it stays open across redraws
 const dayWord = (day) => day.split('-').reverse().join('.');

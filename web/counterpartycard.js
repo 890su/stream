@@ -4,20 +4,7 @@ import { peopleOf } from './contacts.js';
 import { isOpen } from './taskfold.js';
 import { holding } from './holdrender.js';
 import { emailBlock } from './emaillist.js';
-
-function element(tag, className, text) {
-  const node = document.createElement(tag);
-  if (className) node.className = className;
-  if (text !== undefined) node.textContent = text;
-  return node;
-}
-function button(className, text, onClick, label) {
-  const node = element('button', className, text);
-  node.type = 'button';
-  node.onclick = onClick;
-  if (label) node.setAttribute('aria-label', label);
-  return node;
-}
+import { element, button } from './dom.js';
 
 const KINDS = { org: 'Организация', address: 'Адрес (частный клиент)' };
 const SIDES = [['pl', 'PL'], ['by', 'BY'], [null, 'не знаю']];

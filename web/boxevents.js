@@ -4,6 +4,7 @@
 // of «Stream» are the tasks themselves and hidden calendars are left out (planevents.js `busy`). `eventDays` and
 // `eventsByDay` are pure — tested in node; `eventRow` builds one row (the plan, dayplan.js, uses it too).
 import { localDay, addDays } from './boxes.js';
+import { element } from './dom.js';
 
 const pad = (n) => String(n).padStart(2, '0');
 
@@ -34,13 +35,6 @@ export function eventsByDay(events, box, now = new Date()) {
   }
   for (const list of days.values()) list.sort((a, b) => (a.time ?? '').localeCompare(b.time ?? ''));
   return new Map([...days.entries()].sort(([a], [b]) => a.localeCompare(b)));
-}
-
-function element(tag, className, text) {
-  const node = document.createElement(tag);
-  if (className) node.className = className;
-  if (text !== undefined) node.textContent = text;
-  return node;
 }
 
 // One event row: its time («весь день»), title and calendar. `calendars` — Map(id → title); `onEvent(event)` opens the

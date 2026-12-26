@@ -8,19 +8,13 @@ import { tasksLabel } from './convlist.js';
 import { dueLabel } from './tasklist.js';
 import { isOpen } from './taskfold.js';
 import { snippet } from './projection.js';
+import { element } from './dom.js';
 
 const PAGE = 3; // rows per page
 const PAGES = 5; // pages in a section of the overview
 const TAGS = 40; // tags in the overview strip
 const STAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3.6 2.6 5.3 5.8.8-4.2 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.2-4.1 5.8-.8Z"/></svg>';
 const TITLES = { tags: 'Метки', contacts: 'Контакты', conversations: 'Чаты', tasks: 'Задачи' };
-
-function element(tag, className, text) {
-  const node = document.createElement(tag);
-  if (className) node.className = className;
-  if (text !== undefined) node.textContent = text;
-  return node;
-}
 
 // Conversations most likely first: the open one, then the queue from its oldest (queue.js), then the latest. Pure.
 export function likelyConversations(list, openKey = null) {

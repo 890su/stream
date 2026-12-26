@@ -4,17 +4,11 @@
 // (listviews.js), the same on every device; the panel stays open over the redraw a choice brings.
 import { COLUMN_BYS, LANE_BYS, CARD_FIELDS, DONE_DAYS_CHOICES } from './boardgroups.js';
 import { KEYS_HINT } from './boardkeys.js';
+import { element } from './dom.js';
 
 export const STALE_CHOICES = [[0, 'Нет'], [7, '7 дн.'], [14, '14 дн.'], [30, '30 дн.']];
 
 let openFor = null; // the list whose panel is open, while the app is open
-
-function element(tag, className, text) {
-  const node = document.createElement(tag);
-  if (className) node.className = className;
-  if (text !== undefined) node.textContent = text;
-  return node;
-}
 
 function chip(text, on, onClick, role = 'radio') {
   const node = element('button', `chip board-view-chip${on ? ' on' : ''}`, text);

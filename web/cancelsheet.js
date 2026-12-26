@@ -2,6 +2,7 @@
 // from registry/tasks.json (`cancel_reasons`), own words or none. The reason is the report's result (`note`) and shows
 // as «Причина: …» on the task page. `cancelChange` is pure (tested in node); `openCancelSheet` draws the window.
 import { backStack } from './backclose.js';
+import { element } from './dom.js';
 
 // The change of a cancel with an optional reason; a report filled before keeps its fields, its gaps are no longer asked.
 export function cancelChange(task, reason) {
@@ -9,13 +10,6 @@ export function cancelChange(task, reason) {
   if (!text) return { status: 'cancelled' };
   const { missing: _gaps, ...before } = task.report ?? {};
   return { status: 'cancelled', report: { ...before, note: text, missing: [] } };
-}
-
-function element(tag, className, text) {
-  const node = document.createElement(tag);
-  if (className) node.className = className;
-  if (text !== undefined) node.textContent = text;
-  return node;
 }
 
 // deps: { reasons — the registry's list, pick(reason | '') — the cancel goes through with it }.

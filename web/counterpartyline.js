@@ -3,20 +3,7 @@
 // a side). Once chosen, the task's author can be linked to it with a job title. Pure helpers are tested in node.
 import { personOf } from './contacts.js';
 import { holding } from './holdrender.js';
-
-function element(tag, className, text) {
-  const node = document.createElement(tag);
-  if (className) node.className = className;
-  if (text !== undefined) node.textContent = text;
-  return node;
-}
-function button(className, text, onClick, label) {
-  const node = element('button', className, text);
-  node.type = 'button';
-  node.onclick = onClick;
-  if (label) node.setAttribute('aria-label', label);
-  return node;
-}
+import { element, button } from './dom.js';
 
 // The triage's options (active only) and its name for a new one (none when it names a known one).
 export function counterpartyChoices(task, counterparties) {

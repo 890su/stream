@@ -11,6 +11,7 @@ import { inlineForm } from './projectview.js';
 import { backStack } from './backclose.js';
 import { reveal } from './motion.js';
 import { icon } from './icons.js';
+import { element, button } from './dom.js';
 
 export const MOVE_KINDS = { project: 'Проект', context: 'Контекст', goal: 'Цель' };
 const NEW_TITLES = { project: 'Новый проект', context: 'Новый контекст', goal: 'Новая цель' };
@@ -42,21 +43,6 @@ const NONE = { project: 'без проекта', context: 'без контекс
 export function moveMessage(kind, tasks, choice) {
   const where = choice.id === null ? NONE[kind] : `${MOVE_KINDS[kind]} «${choice.title.replace(/^@/, '')}»`;
   return tasks.length === 1 ? `«${tasks[0].title}» — ${where}` : `Перемещено: ${tasks.length} · ${where}`;
-}
-
-function element(tag, className, text) {
-  const node = document.createElement(tag);
-  if (className) node.className = className;
-  if (text !== undefined) node.textContent = text;
-  return node;
-}
-
-function button(className, text, onClick, label) {
-  const node = element('button', className, text);
-  node.type = 'button';
-  node.onclick = onClick;
-  if (label) node.setAttribute('aria-label', label);
-  return node;
 }
 
 let closeOpen = null; // one sheet at a time

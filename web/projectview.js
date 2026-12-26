@@ -7,23 +7,9 @@ import { membersBlock } from './projectmembers.js';
 import { accountTitle, accountKeys } from './tgbubble.js';
 import { isOpen } from './taskfold.js';
 import { handlerBlock } from './orderline.js';
+import { element, button } from './dom.js';
 
 export { projectSections };
-
-function element(tag, className, text) {
-  const node = document.createElement(tag);
-  if (className) node.className = className;
-  if (text !== undefined) node.textContent = text;
-  return node;
-}
-
-function button(className, text, onClick, label) {
-  const node = element('button', className, text);
-  node.type = 'button';
-  node.onclick = onClick;
-  if (label) node.setAttribute('aria-label', label);
-  return node;
-}
 
 const line = (text, max) => text.replace(/\s+/g, ' ').trim().slice(0, max);
 

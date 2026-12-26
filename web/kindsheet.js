@@ -2,8 +2,8 @@
 // means for the lists, the words of the button that leaves it, what it needs, its subtasks and reminder. Removing a kind archives it: tasks keep it.
 import { openLayer, field } from './worksheet.js';
 import { BASES, NEEDS, activeKinds, kindDraftChange, stageId } from './kinds.js';
+import { element } from './dom.js';
 
-const element = (tag, className, text) => { const node = document.createElement(tag); if (className) node.className = className; if (text !== undefined) node.textContent = text; return node; };
 const button = (className, text, onClick, label) => { const node = element('button', className, text); node.type = 'button'; node.onclick = onClick; if (label) { node.setAttribute('aria-label', label); node.title = label; } return node; };
 const input = (value, placeholder, onInput, max = 40) => { const node = Object.assign(element('input', 'details-input'), { type: 'text', value: value ?? '', placeholder, maxLength: max, autocomplete: 'off' }); node.setAttribute('aria-label', placeholder); node.oninput = () => onInput(node.value); return node; };
 function select(options, value, label, onChange) {

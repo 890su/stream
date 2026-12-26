@@ -6,8 +6,9 @@
 // shadow with the new time follows the finger; dropped outside the grid, nothing changes. The arithmetic is
 // caldrag.js; what to write — `actions` (CalActions, calparts.js).
 import { minuteAt, SNAP_MIN } from './caldrag.js';
-import { clock, element, itemOf } from './calparts.js';
+import { clock, itemOf } from './calparts.js';
 import { popMenu } from './popmenu.js';
+import { element } from './dom.js';
 
 const HOLD_MS = 400;
 const MOVE_PX = 8;

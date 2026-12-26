@@ -3,6 +3,7 @@
 // and an on/off switch; a tap opens what belongs to it. What needs attention (an error, a login, silence, failed
 // sends) is lifted on top; a connection switched off is not a problem. systemGroups and cardFacts are pure (tested in
 // node); card builds the DOM.
+import { element } from './dom.js';
 
 const STATE = { ok: 'работает', silent: 'молчит', login_required: 'нужен вход', error: 'ошибка', off: 'выключен', unset: 'не подключён' };
 const CHANNELS = ['telegram_by', 'telegram_pl', 'telegram_user_by', 'telegram_user_pl', 'whatsapp_pl', 'viber', 'android_phone'];
@@ -78,13 +79,6 @@ export function triageModeChoice(value) {
   const current = value === 'confirmed' ? 'confirmed' : 'unconfirmed';
   return [{ value: 'unconfirmed', title: 'ИИ предлагает — я подтверждаю' }, { value: 'confirmed', title: 'ИИ создаёт сразу' }]
     .map((item) => ({ ...item, on: item.value === current }));
-}
-
-function element(tag, className, text) {
-  const node = document.createElement(tag);
-  if (className) node.className = className;
-  if (text !== undefined) node.textContent = text;
-  return node;
 }
 
 // A card: the row (dot, title, state, when, switch) and, when open, `body()` — the nodes of this connection.

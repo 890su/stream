@@ -11,6 +11,7 @@ import { delegateOptions } from './taskactions.js';
 import { personForm } from './taskbar.js';
 import { holding } from './holdrender.js';
 import { counterpartyLine } from './counterpartyline.js';
+import { element, button } from './dom.js';
 
 // The roles' drawings (24-px grid, the app's stroke): a person, a pen, a briefcase, a wrench, a shield, a magnifier, an eye.
 export const ROLE_ICONS = {
@@ -113,19 +114,6 @@ export const answerable = (conversation, muted = []) => Boolean(conversation.rep
 // The tile's label: «Участник» is not shown; several roles are joined.
 export const roleLabel = (roles) => roles.map((role) => ROLE_TITLES[role]).join(', ');
 
-function element(tag, className, text) {
-  const node = document.createElement(tag);
-  if (className) node.className = className;
-  if (text !== undefined) node.textContent = text;
-  return node;
-}
-function button(className, text, onClick, label) {
-  const node = element('button', className, text);
-  node.type = 'button';
-  node.onclick = onClick;
-  if (label) node.setAttribute('aria-label', label);
-  return node;
-}
 // A tile: the role icons (a button, the roles' names its tooltip) or a glyph, the name (a button), the channel a message
 // goes through (the card, 2026-11-25: in place of 📣). Taking out is in the roles' menu (owner, 2026-12-19: × beside a
 // name was hit by chance and had no «Вернуть»); the task's line of interlocutors has × again on a tile not chosen, with «Вернуть».

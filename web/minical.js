@@ -1,6 +1,7 @@
 // A month calendar as in Doit.im's date pickers (owner, 2026-12-02: «сделай максимально близко к Doit.im»): the month
 // and two arrows on top, the weekdays, a grid of days; the chosen day is a filled circle, today is ringed. Weeks start on
 // Monday. `monthGrid` and `shiftMonth` are pure (tested in node); `miniCalendar` draws it.
+import { element } from './dom.js';
 const pad = (value) => String(value).padStart(2, '0');
 export const dayKey = (year, month, date) => `${year}-${pad(month + 1)}-${pad(date)}`;
 const MONTHS = ['январь', 'февраль', 'март', 'апрель', 'май', 'июнь', 'июль', 'август', 'сентябрь', 'октябрь', 'ноябрь', 'декабрь'];
@@ -19,13 +20,6 @@ export function monthGrid(year, month) {
 export function shiftMonth({ year, month }, delta) {
   const at = year * 12 + month + delta;
   return { year: Math.floor(at / 12), month: ((at % 12) + 12) % 12 };
-}
-
-function element(tag, className, text) {
-  const node = document.createElement(tag);
-  if (className) node.className = className;
-  if (text !== undefined) node.textContent = text;
-  return node;
 }
 
 // `value` — the chosen day or null; `today` — 'YYYY-MM-DD'; `onPick(day)` on a tap; `marks(day)` — optional, true

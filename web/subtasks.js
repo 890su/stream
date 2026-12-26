@@ -6,8 +6,8 @@ import { stepsOf, canHaveSteps } from './family.js';
 import { startDay, localDay } from './boxes.js';
 import { dayWord } from './cardfields.js';
 import { icon } from './icons.js';
+import { element } from './dom.js';
 
-const element = (tag, className, text) => { const node = document.createElement(tag); if (className) node.className = className; if (text !== undefined) node.textContent = text; return node; };
 const button = (className, text, onClick, label) => { const node = element('button', className, text); node.type = 'button'; node.onclick = onClick; if (label) { node.setAttribute('aria-label', label); node.title = label; } return node; };
 const line = (text) => text.replace(/\s+/g, ' ').trim().slice(0, 200);
 export const initials = (name) => name.split(/\s+/).filter(Boolean).slice(0, 2).map((word) => word[0].toUpperCase()).join('') || '?';

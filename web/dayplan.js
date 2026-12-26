@@ -5,6 +5,7 @@
 import { isOpen, involvesMe } from './taskfold.js';
 import { dayLoad, loadLine } from './dayload.js';
 import { eventDays, eventRow } from './boxevents.js';
+import { element } from './dom.js';
 
 const pad = (n) => String(n).padStart(2, '0');
 const dayKey = (date) => `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
@@ -54,13 +55,6 @@ export function plannerDays(tasks, { now = new Date(), days = 4, events = [] } =
   for (const day of list) day.items.sort((a, b) => (a.time ?? '').localeCompare(b.time ?? ''));
   overdue.sort((a, b) => a.key.localeCompare(b.key));
   return { overdue, days: list };
-}
-
-function element(tag, className, text) {
-  const node = document.createElement(tag);
-  if (className) node.className = className;
-  if (text !== undefined) node.textContent = text;
-  return node;
 }
 
 const RANGE_KEY = 'stream.planRange';

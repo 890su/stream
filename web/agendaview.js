@@ -4,6 +4,7 @@
 // then the rest of the day. «+» and «Свободно» add a task on the day; a task is carried onto another day (its start).
 // The list of «Запланировано» is short instead: «Эта неделя · Следующая неделя · Этот месяц · Позже» (`periodGroups`).
 import { localDay, addDays, planDay, startDay } from './boxes.js';
+import { element } from './dom.js';
 
 export const AGENDA_WEEKS = 2;
 const month = new Intl.DateTimeFormat('ru', { month: 'long', year: 'numeric' });
@@ -65,13 +66,6 @@ export function periodGroups(tasks, now = new Date()) {
 
 // The quick-add line for a task on `day`: «^23.12.2026» (quickparse.js).
 export const dayPrefix = (day) => { const [year, mon, date] = day.split('-').map(Number); return `^${date}.${mon}.${year}`; };
-
-function element(tag, className, text) {
-  const node = document.createElement(tag);
-  if (className) node.className = className;
-  if (text !== undefined) node.textContent = text;
-  return node;
-}
 
 // The feed's nodes. ctx: { items (agendaDays), row(task, key) — a task row in the group `key`, keep(key, list) — the
 // rows as shown (a drop orders among them), eventNodes(events), load(tasks) — the day's load in words or '', onAdd(day) }.

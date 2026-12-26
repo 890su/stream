@@ -4,17 +4,11 @@
 // (`paint` runs after every redraw of the list). The actions come in through `actions`; this file draws the bar and
 // holds the picks. `barState` is pure (tested in node).
 import { backStack } from './backclose.js';
+import { element } from './dom.js';
 
 // What the bar offers for `count` picked tasks: which buttons work and the label of the count.
 export function barState(count) {
   return { label: count ? `Выбрано: ${count}` : 'Выберите задачи', work: count === 1, move: count > 0, project: count > 0, done: count > 0 };
-}
-
-function element(tag, className, text) {
-  const node = document.createElement(tag);
-  if (className) node.className = className;
-  if (text !== undefined) node.textContent = text;
-  return node;
 }
 
 // deps: { host (the list's scroll container), taskOf(id) → the task | undefined, actions: { work(task), move(tasks), project(tasks), done(tasks) },

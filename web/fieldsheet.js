@@ -19,8 +19,8 @@ import { canNestInto, nestChange, waitsFor } from './family.js';
 import { participants, toggleRole, toggleMuted, roleLabel, ROLES, ROLE_TITLES } from './participants.js';
 import { icon } from './icons.js';
 import { leaveChange } from './chatlinks.js';
+import { element } from './dom.js';
 
-const element = (tag, className, text) => { const node = document.createElement(tag); if (className) node.className = className; if (text !== undefined) node.textContent = text; return node; };
 function row({ title, sub = '', mark = null, on = false, className = '' }, onPick) {
   const node = element('button', `field-option${on ? ' on' : ''} ${className}`.trim());
   node.type = 'button';

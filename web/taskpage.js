@@ -2,8 +2,7 @@
 // scroll — what it needs from me now, the fields as chips (cardfields.js), the description edited in place, the subtasks, what else
 // belongs to it, and «Ход работы» (processpane.js). The conversations with people stay a tab of their own (taskdetails.js).
 import { offerRow } from './foundrow.js';
-
-const element = (tag, className, text) => { const node = document.createElement(tag); if (className) node.className = className; if (text !== undefined) node.textContent = text; return node; };
+import { element } from './dom.js';
 
 let writing = null; // the task whose description is being written: a redraw brings the field back
 

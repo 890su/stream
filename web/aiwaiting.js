@@ -2,20 +2,7 @@
 // questions (askLine, with options and «Своими словами…») and update proposals (✓ Оставить / ✕ Отказаться), each with
 // «→ беседа». An answer here is an ordinary correction: it settles the item and does not requeue the conversation.
 import { askLine } from './askline.js';
-
-function element(tag, className, text) {
-  const node = document.createElement(tag);
-  if (className) node.className = className;
-  if (text !== undefined) node.textContent = text;
-  return node;
-}
-
-const button = (className, text, onclick) => {
-  const node = element('button', className, text);
-  node.type = 'button';
-  node.onclick = onclick;
-  return node;
-};
+import { element, button } from './dom.js';
 
 // `decisions` — aiDecisionsList; `acts` — decisionActs ({ keep, reject, answer }); `keyOf(messageId)` — the
 // conversation of a message; `open(key)` — opens it; `tasksById` — for the options of a question.

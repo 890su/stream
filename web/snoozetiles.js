@@ -13,19 +13,13 @@
 import { swipeChoices, timeSlots, turnIndex, turnDay } from './snooze.js';
 import { holding } from './holdrender.js';
 import { setIcon } from './icons.js';
+import { element } from './dom.js';
 
 const STEP_PX = 22; // a finger moved this far turns the dial one step
 const clock = new Intl.DateTimeFormat('ru', { hour: '2-digit', minute: '2-digit' });
 const short = new Intl.DateTimeFormat('ru', { weekday: 'short', hour: '2-digit', minute: '2-digit' });
 const CHEVRON = (up) => `<svg viewBox="0 0 24 12" aria-hidden="true"><path d="${up ? 'M3 10 12 3l9 7' : 'M3 2l9 7 9-7'}"/></svg>`;
 const NAMES = { minutes: 'Минуты', part: 'Время дня', day: 'Дата' };
-
-function element(tag, className, text) {
-  const node = document.createElement(tag);
-  if (className) node.className = className;
-  if (text !== undefined) node.textContent = text;
-  return node;
-}
 
 // A date from the system calendar, as days from today; null if cancelled.
 function pickDay(now) {

@@ -13,20 +13,7 @@ import { liveNotes } from './notes.js';
 import { snippet } from './projection.js';
 import { inviteButton } from './peoplebox.js';
 import { has } from './features.js';
-
-function element(tag, className, text) {
-  const node = document.createElement(tag);
-  if (className) node.className = className;
-  if (text !== undefined) node.textContent = text;
-  return node;
-}
-function button(className, text, onClick, label) {
-  const node = element('button', className, text);
-  node.type = 'button';
-  node.onclick = onClick;
-  if (label) node.setAttribute('aria-label', label);
-  return node;
-}
+import { element, button } from './dom.js';
 
 // A new person from a conversation: a Telegram chat gives its user id, a number gives the phone; own notes and split
 // conversations are not a person.

@@ -6,9 +6,8 @@ import { isOpen } from './taskfold.js';
 import { answerChange, commentsShared, giving, readersOf, setCommentsShared, takeBackChange, takeBackOne, userOf, watchersOf } from './given.js';
 import { openDeclineSheet } from './givesheet.js';
 import { sharedData } from './sharedstore.js';
+import { element, button } from './dom.js';
 
-const element = (tag, className, text) => Object.assign(document.createElement(tag), { className: className ?? '', ...(text !== undefined ? { textContent: text } : {}) });
-const button = (className, text, onClick) => { const node = element('button', className, text); node.type = 'button'; node.onclick = onClick; return node; };
 const ANSWERS = { offered: 'ждёт ответа', accepted: 'принято', declined: 'отказ' };
 
 // `save(change)` → Promise<boolean>. null — nothing to say about this task.

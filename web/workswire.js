@@ -6,12 +6,13 @@ import { getSetting } from './db.js';
 import { makeTaskChange, makeWorkTypeChange, nameUuid } from './shared.js';
 import { holdRender } from './holdrender.js';
 import { has } from './features.js';
-import { worksBlock, element, button } from './worksview.js';
+import { worksBlock } from './worksview.js';
 import { openLayer, openLineSheet } from './worksheet.js';
 import { openTypesSheet } from './worktypes.js';
 import { activeTypes, currencyFor, lineOfParsed, phraseLine } from './works.js';
 import { measurable } from './process.js';
 import { readRows, linesOfWords, linesOfWork, rowWords } from './wordrows.js';
+import { element, button } from './dom.js';
 
 // deps: { config, feed, queue(entry) → Promise, notify(text, action?), redraw() — the open task card,
 //   comment(task, text) → Promise<id | null> — the comment written (taskpanes.js commentEntries) }.

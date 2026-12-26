@@ -9,6 +9,7 @@ import { holdRender } from './holdrender.js';
 import { chatDirectoryNodes } from './chatdirectory.js';
 import { notePanelNodes } from './notepanel.js';
 import { panelMode, panelForView, modePress, fieldScroll } from './panelnav.js';
+import { element } from './dom.js';
 export { panelMode, modePress, sectionMode } from './panelnav.js';
 import { favourites, searchConversations } from './favourites.js';
 import { convGroupNodes } from './convgroups.js';
@@ -24,13 +25,6 @@ const TITLES = { conversations: 'Чат', notes: 'Заметки', tasks: 'За�
 
 // The default of «Задачи»: the box «Сегодня» (the default of «Чат» is the group «Все»).
 export const TODAY_VIEW = Object.freeze({ when: 'all', whose: 'all', where: {}, box: 'today' });
-
-function element(tag, className, text) {
-  const node = document.createElement(tag);
-  if (className) node.className = className;
-  if (text !== undefined) node.textContent = text;
-  return node;
-}
 
 // `onContact(key)` — open a conversation; `onPerson(id)` — a person's card on the right; `onTasks()` — show the list
 // of the chosen filter; `onTasksHome()` — the section's default list; `onCalendar(again)` — «Календарь» of the wide panel's

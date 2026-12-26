@@ -6,6 +6,7 @@ import { icon } from './icons.js';
 import { channelInfo, channelBadge } from './channels.js';
 import { applyReceipt } from './receipts.js';
 import { partyName } from './parties.js';
+import { element } from './dom.js';
 
 let accounts = {}; // account -> { title }, from /capture-config.json
 let smsDelay = 60; // s an SMS reply waits before the phone takes it (registry/capture.json `sms_delay_s`)
@@ -75,13 +76,6 @@ export function messengerLabel(event) {
 
 export const deliveryText = (delivery) => (delivery?.connector === 'sms' && SMS_WAITING[delivery.status]) || (delivery?.status === 'done'
   && (DONE_IN[delivery.connector] ?? (String(delivery.connector).startsWith('whatsapp_') ? '✓ в WhatsApp' : String(delivery.connector).startsWith('email_') ? '✓ отправлено письмом' : null))) || DELIVERY[delivery?.status] || '';
-
-function element(tag, className, text) {
-  const node = document.createElement(tag);
-  if (className) node.className = className;
-  if (text !== undefined) node.textContent = text;
-  return node;
-}
 
 // The header of a messenger bubble. A tap on the chat name shows the whole chat (data-chat-open, app.js).
 export function messengerBlock(view) {

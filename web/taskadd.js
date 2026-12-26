@@ -9,6 +9,7 @@ import { icon } from './icons.js';
 import { parseQuick, parsedWords, parseBatch, quickFound } from './quickparse.js';
 import { foundRow } from './foundrow.js';
 import { contextList } from './contexts.js';
+import { element } from './dom.js';
 
 export const ADD_BOXES = [
   { id: 'inbox', title: 'Входящие', icon: 'inbox' },
@@ -52,13 +53,6 @@ export function carriedTask(text, limit = 200) {
   const lines = full.split(/\r?\n/).filter((line) => line.trim());
   const first = (lines[0] ?? '').replace(/\s+/g, ' ').trim();
   return { title: first.slice(0, limit), note: lines.length > 1 || first.length > limit ? full : '' };
-}
-
-function element(tag, className, text) {
-  const node = document.createElement(tag);
-  if (className) node.className = className;
-  if (text !== undefined) node.textContent = text;
-  return node;
 }
 
 // The helper chips a toolbar sign offers: [{ label, text }] — the text goes into the line at the caret.

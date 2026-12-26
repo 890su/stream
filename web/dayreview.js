@@ -8,6 +8,7 @@ import { isMineToDo, workedMinutes } from './focus.js';
 import { minutesLabel } from './dayload.js';
 import { whenWindow } from './whenpicker.js';
 import { boxChange } from './boxes.js';
+import { element, button } from './dom.js';
 
 // The day's reviews: day -> the newest review ({ day, rating, note, … , at }).
 export function foldReviews(events) {
@@ -47,20 +48,6 @@ export const reviewRecord = (data, { rating, note }) => ({
   day: data.day, rating, ...(note?.trim() ? { note: note.trim().slice(0, 1000) } : {}),
   done: data.done.length, left: data.left.length, worked_min: Math.round(data.worked), estimate_min: Math.round(data.estimate),
 });
-
-function element(tag, className, text) {
-  const node = document.createElement(tag);
-  if (className) node.className = className;
-  if (text !== undefined) node.textContent = text;
-  return node;
-}
-function button(className, text, onClick, label) {
-  const node = element('button', className, text);
-  node.type = 'button';
-  node.onclick = onClick;
-  if (label) node.setAttribute('aria-label', label);
-  return node;
-}
 
 const timeOf = ({ worked, estimate }) => [worked ? `в работе ${minutesLabel(worked)}` : '', estimate ? `оценка ${minutesLabel(estimate)}` : ''].filter(Boolean).join(' · ');
 

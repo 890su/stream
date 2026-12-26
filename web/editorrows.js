@@ -3,21 +3,7 @@
 // (priority, repeat mode); `suggestRow` — chips with ⊗ and a typed field with a list of matches under it (project, context,
 // tags, assignee). `matches` is pure (tested in node).
 import { icon } from './icons.js';
-
-function element(tag, className, text) {
-  const node = document.createElement(tag);
-  if (className) node.className = className;
-  if (text !== undefined) node.textContent = text;
-  return node;
-}
-
-function button(className, text, onClick, label) {
-  const node = element('button', className, text);
-  node.type = 'button';
-  node.onclick = onClick;
-  if (label) node.setAttribute('aria-label', label);
-  return node;
-}
+import { element, button } from './dom.js';
 
 // The options whose title has every word of `query` (case-insensitive), the best first (a title that starts with it), at
 // most `limit`.

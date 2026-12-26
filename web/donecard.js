@@ -5,20 +5,7 @@
 import { has } from './features.js';
 import { makeTaskChange } from './shared.js';
 import { play } from './motion.js';
-
-function element(tag, className, text) {
-  const node = document.createElement(tag);
-  if (className) node.className = className;
-  if (text !== undefined) node.textContent = text;
-  return node;
-}
-
-function button(className, text, onClick) {
-  const node = element('button', className, text);
-  node.type = 'button';
-  node.onclick = onClick;
-  return node;
-}
+import { element, button } from './dom.js';
 
 // Fields of the report for a task: by its template, else the default list.
 export const reportKeys = (task, tasks) => tasks?.reports?.[task.template] ?? tasks?.report_default ?? [];

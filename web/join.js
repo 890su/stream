@@ -3,6 +3,7 @@
 // press, so a messenger's preview of the link does not use it up. Stream's own sign-in is the owner's token (settings.js).
 import { getSetting, setSetting, forgetJournal, forgetQueue } from './db.js';
 import { appTitle } from './features.js';
+import { element, button } from './dom.js';
 
 export const codeFromHash = (hash) => /^#join=([\w-]{20,100})$/.exec(hash ?? '')?.[1] ?? null;
 export const showCode = (code) => `${code.slice(0, 4)}-${code.slice(4)}`;
@@ -19,9 +20,6 @@ export function installWay({ standalone, prompt, agent = '', touch = 0 }) {
 
 let installPrompt = null;
 if (typeof window !== 'undefined') window.addEventListener('beforeinstallprompt', (event) => { event.preventDefault(); installPrompt = event; });
-
-const element = (tag, className, text) => Object.assign(document.createElement(tag), { className: className ?? '', ...(text !== undefined ? { textContent: text } : {}) });
-const button = (className, text, onClick) => { const node = element('button', className, text); node.type = 'button'; node.onclick = onClick; return node; };
 
 export async function callApi(path, method = 'GET', body) {
   const token = await getSetting('ownerToken');

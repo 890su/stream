@@ -4,6 +4,7 @@
 // a note stays a comment of the task. Which task shows the client is kept while the app is open.
 import { accountTitle } from './tgbubble.js';
 import { partyName } from './parties.js';
+import { element } from './dom.js';
 
 const shown = new Set(); // ids of tasks showing their client
 export const setClientMode = (id, on) => { if (on) shown.add(id); else shown.delete(id); };
@@ -14,8 +15,6 @@ export function channelName(connector) {
   if (connector.startsWith('telegram_')) return accountTitle(connector.slice('telegram_'.length));
   return accountTitle(connector);
 }
-
-const element = (tag, className, text) => { const node = document.createElement(tag); if (className) node.className = className; if (text !== undefined) node.textContent = text; return node; };
 
 // «Владелец · Клиент: Иван · Telegram BY»; null — the task has no client for this person.
 export function clientTabs(task, redraw) {

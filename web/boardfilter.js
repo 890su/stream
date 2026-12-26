@@ -3,6 +3,7 @@
 // while the app is open, per project: it is a look for a moment, not the board's view.
 import { keyOf } from './boardgroups.js';
 import { partyName } from './parties.js';
+import { element } from './dom.js';
 
 const filters = new Map(); // project id → { mine, who, tag, due, text }
 export const EMPTY_FILTER = { mine: false, who: null, tag: null, due: null, text: '' };
@@ -46,13 +47,6 @@ export function filterChoices(tasks, viewsOf = () => []) {
     .map((key) => ({ key, title: partyName(key, viewsOf(tasks.find((task) => keyOf(task, 'people') === key))) }));
   const tags = count(tasks.flatMap((task) => task.tags ?? []));
   return { people, tags };
-}
-
-function element(tag, className, text) {
-  const node = document.createElement(tag);
-  if (className) node.className = className;
-  if (text !== undefined) node.textContent = text;
-  return node;
 }
 
 function chip(text, on, onClick, label) {

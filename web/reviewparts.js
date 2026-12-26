@@ -1,21 +1,7 @@
 // The parts the morning planning and the weekly review windows share (morningreview.js, weekreview.js): a sheet with
 // a head, a section title, a task line that opens the task, and a row of choices that each act once and take the line
 // away. The evening review (dayreview.js) builds its own.
-
-export function element(tag, className, text) {
-  const node = document.createElement(tag);
-  if (className) node.className = className;
-  if (text !== undefined) node.textContent = text;
-  return node;
-}
-
-export function button(className, text, onClick, label) {
-  const node = element('button', className, text);
-  node.type = 'button';
-  node.onclick = onClick;
-  if (label) node.setAttribute('aria-label', label);
-  return node;
-}
+import { element, button } from './dom.js';
 
 // A modal sheet: { dialog, body }. It leaves the page when closed.
 export function reviewDialog(title, className) {

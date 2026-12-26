@@ -3,6 +3,7 @@
 // `membersChange` and `visibleCount` are pure (tested in node); `membersBlock` draws the block.
 import { isOpen } from './taskfold.js';
 import { userOf } from './given.js';
+import { element } from './dom.js';
 
 // The whole list again with one member changed (`patch` — fields), added (not there yet) or taken out (`patch` null).
 export function membersChange(project, user, patch) {
@@ -25,7 +26,6 @@ export function visibleCount(project, tasks, member, projects = []) {
   return tasks.filter((task) => isOpen(task) && !task.trashed && inside.has(task.project) && (member.sees === 'all' || mine(task))).length;
 }
 
-const element = (tag, className, text) => { const node = document.createElement(tag); if (className) node.className = className; if (text !== undefined) node.textContent = text; return node; };
 function chip(title, on, run) {
   const node = element('button', `chip ${on ? 'on' : 'suggest'}`, title);
   node.type = 'button';

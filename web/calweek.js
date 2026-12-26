@@ -3,7 +3,8 @@
 // counted by calview.js from the cell's height; LINES without it), then «ещё N». A tap on a line opens the task or
 // the event; on the cell's head, its empty place or «ещё N» — that day.
 // Draws only what it is given: `days` — DayItems[7] (calitems.js), `actions` — CalActions (calparts.js).
-import { element, itemLine, miniMonth } from './calparts.js';
+import { itemLine, miniMonth } from './calparts.js';
+import { element } from './dom.js';
 
 export const LINES = 6;
 const WEEKDAYS = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'];

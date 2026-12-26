@@ -6,8 +6,9 @@ import { isOpen } from './taskfold.js';
 import { boxOf, boxChange, boxTitle, localDay } from './boxes.js';
 import { isInactive } from './projects.js';
 import { mondayOf } from './reviews.js';
-import { element, button, reviewDialog, section, itemLine, choices } from './reviewparts.js';
+import { reviewDialog, section, itemLine, choices } from './reviewparts.js';
 import { yearKey } from './horizons.js';
+import { element, button } from './dom.js';
 
 const DAY_MS = 86_400_000;
 const live = (task) => isOpen(task) && !task.filed && !task.trashed && !task.unconfirmed;

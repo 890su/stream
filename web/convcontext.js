@@ -12,21 +12,7 @@ import { icon } from './icons.js';
 import { reachIcons } from './reachicons.js';
 import { personFromConversation } from './personcard.js';
 import { pointsOf } from './contacts.js';
-
-function element(tag, className, text) {
-  const node = document.createElement(tag);
-  if (className) node.className = className;
-  if (text !== undefined) node.textContent = text;
-  return node;
-}
-
-function button(className, text, onClick, label) {
-  const node = element('button', className, text);
-  node.type = 'button';
-  node.onclick = onClick;
-  if (label) node.setAttribute('aria-label', label);
-  return node;
-}
+import { element, button } from './dom.js';
 
 // The person of a chat from the directory (null — a group, or nobody known yet) and their counterparties.
 export function chatContact(conversation, { people = [], counterparties = [] } = {}) {

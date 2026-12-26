@@ -11,6 +11,7 @@ import { icon } from './icons.js';
 import { phoneBlock, isPhoneEvent } from './phonebubble.js';
 import { messengerBlock, deliveryLine, deliveryText, isMessenger } from './tgbubble.js';
 import { tickOf } from './receipts.js';
+import { element } from './dom.js';
 
 // Static, trusted icon markup. User content is only ever set through textContent.
 const ICONS = {
@@ -31,13 +32,6 @@ const ICONS = {
 const clock = new Intl.DateTimeFormat('ru', { hour: '2-digit', minute: '2-digit' });
 const remindAt = new Intl.DateTimeFormat('ru', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 let playing; // the one audio element playing right now
-
-function element(tag, className, text) {
-  const node = document.createElement(tag);
-  if (className) node.className = className;
-  if (text !== undefined) node.textContent = text;
-  return node;
-}
 
 function sizeLabel(bytes) {
   if (!bytes) return '';

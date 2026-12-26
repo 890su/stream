@@ -5,6 +5,7 @@
 import { isOpen, dueState, STATUSES } from './taskfold.js';
 import { dueLabel } from './tasklist.js';
 import { backStack } from './backclose.js';
+import { element } from './dom.js';
 
 export const LINK_FILTERS = [
   { id: 'recent', title: 'Недавние' },
@@ -29,13 +30,6 @@ export function linkCandidates(tasks, conversation, { filter = 'recent', query =
     .filter((task) => isOpen(task) && !task.filed && !task.unconfirmed && task.id !== currentId && by(task) && (!text || String(task.title).toLowerCase().includes(text)))
     .sort((a, b) => (b.updatedAt ?? '').localeCompare(a.updatedAt ?? ''))
     .slice(0, LIMIT);
-}
-
-function element(tag, className, text) {
-  const node = document.createElement(tag);
-  if (className) node.className = className;
-  if (text !== undefined) node.textContent = text;
-  return node;
 }
 
 // `tasks()` — all folded tasks; `current` — the task the conversation is linked to now ({ id, title }) or null;

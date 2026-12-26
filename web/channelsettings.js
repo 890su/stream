@@ -3,15 +3,9 @@
 // as a whole (`/api/settings/channel-looks`, same on every device) and drawn at once. Defaults — channels.js.
 import { getSetting } from './db.js';
 import { CHANNELS, lookOf, channelIcon, setChannelLooks } from './channels.js';
+import { element } from './dom.js';
 
 const SIZE = 64;
-
-function element(tag, className, text) {
-  const node = document.createElement(tag);
-  if (className) node.className = className;
-  if (text !== undefined) node.textContent = text;
-  return node;
-}
 
 // A picture file as a small PNG data URL, contained in a 64-px square.
 export async function smallIcon(file) {

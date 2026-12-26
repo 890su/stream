@@ -4,8 +4,9 @@
 // month. Draws only what it is given: `items` — DayItems (calitems.js), `actions` — CalActions (calparts.js).
 // The grid is the element with class `cal-grid`: calview.js scrolls it and calgesture.js watches its edges.
 import { layoutTimed } from './callayout.js';
-import { element, clock, checkButton, openItem, itemLine, miniMonth, remember } from './calparts.js';
+import { clock, checkButton, openItem, itemLine, miniMonth, remember } from './calparts.js';
 import { attachPress } from './calpress.js';
+import { element } from './dom.js';
 
 export const HOUR_PX = 48;
 const px = (minutes) => `${(minutes * HOUR_PX) / 60}px`;

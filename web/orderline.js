@@ -1,9 +1,9 @@
 // A task and its order in a bot (CONCEPT.md §2.15, owner 2026-12-14): on the task page — the order's number, who has it and a link to
 // its card, or «Отдать в работу» for a task of a project handled by a bot; the window that shows what goes to the group
 // before it goes; and the project's «Куда уходят задачи». `orderFacts`, `orderText` and `handlerChange` are pure (tested in node).
-import { element, button } from './worksview.js';
 import { checkbox, field, openLayer } from './worksheet.js';
 import { isOpen } from './taskfold.js';
+import { element, button } from './dom.js';
 
 const STATES = { open: 'ждёт, кто примет', accepted: 'в работе', paused: 'приостановлена', done: 'выполнена', cancelled: 'отменена', deleted: 'удалена в боте' };
 

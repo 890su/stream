@@ -7,6 +7,7 @@
 // for «Сделаю сам». An answer in words goes to the AI with the session again (src/tasks/directive.ts ownerAnswerOf).
 // askChoices, answerEvents, conversationQuestions and shortAsk are pure; askLine builds the DOM.
 import { makeCorrection, makeTaskChange, nameUuid } from './shared.js';
+import { element } from './dom.js';
 
 const ASK_SHORT = 56; // characters of the question on a queue tile
 
@@ -68,13 +69,6 @@ export function conversationQuestions(conversation, questions) {
 export function shortAsk(text) {
   const clean = String(text ?? '').replace(/\s+/g, ' ').trim();
   return `❓ ${clean.length > ASK_SHORT ? `${clean.slice(0, ASK_SHORT - 1).trimEnd()}…` : clean}`;
-}
-
-function element(tag, className, text) {
-  const node = document.createElement(tag);
-  if (className) node.className = className;
-  if (text !== undefined) node.textContent = text;
-  return node;
 }
 
 const sent = new Set(); // questions answered on this page: their line stays locked until the redraw drops it

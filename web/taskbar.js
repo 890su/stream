@@ -10,20 +10,7 @@ import { whenWindow } from './whenpicker.js';
 import { setIcon } from './icons.js';
 import { taskMoves, moveActions } from './taskmoves.js';
 import { taskReports } from './reportsheet.js';
-
-function element(tag, className, text) {
-  const node = document.createElement(tag);
-  if (className) node.className = className;
-  if (text !== undefined) node.textContent = text;
-  return node;
-}
-function button(className, text, onClick, label) {
-  const node = element('button', className, text);
-  node.type = 'button';
-  node.onclick = onClick;
-  if (label) node.setAttribute('aria-label', label);
-  return node;
-}
+import { element, button } from './dom.js';
 
 const CLOSED = new Set(['done', 'cancelled']);
 

@@ -9,13 +9,7 @@ import { reveal } from './motion.js';
 import { answerable } from './participants.js';
 import { writeRow } from './quickwrite.js';
 import { isOpen } from './taskfold.js';
-
-function element(tag, className, text) {
-  const node = document.createElement(tag);
-  if (className) node.className = className;
-  if (text !== undefined) node.textContent = text;
-  return node;
-}
+import { element } from './dom.js';
 
 export { answerable }; // a switched-off participant's personal chat is not answered from the task
 

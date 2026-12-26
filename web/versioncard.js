@@ -1,15 +1,9 @@
 // Versions of one message, the source at the far left, the current one shown first (details.js, CONCEPT.md §2.7).
 import { versions, snippet } from './projection.js';
+import { element } from './dom.js';
 
 const stamp = new Intl.DateTimeFormat('ru', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 const KIND = { voice: 'Голосовое', photo: 'Фото', file: 'Файл', link: 'Ссылка' };
-
-function element(tag, className, text) {
-  const node = document.createElement(tag);
-  if (className) node.className = className;
-  if (text !== undefined) node.textContent = text;
-  return node;
-}
 
 // A card that lists the versions left to right; `ready()` scrolls to the current one once it is on screen.
 export function versionCard(view) {

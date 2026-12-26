@@ -9,22 +9,10 @@ import { peopleBlock } from './peoplebox.js';
 import { keyRows, passwordRow } from './keysbox.js';
 import { viberScreenBlock } from './viberscreen.js';
 import { systemGroups, card, aiStatsLines, triageModeChoice, lookupLines } from './systemcards.js';
+import { element, button } from './dom.js';
 
 const ACTION = { proposed: 'ждёт', approved: 'в очереди', running: 'отправляется', done: 'отправлено', failed: 'не отправлено', rejected: 'отменено' };
 const clock = new Intl.DateTimeFormat('ru', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
-
-function element(tag, className, text) {
-  const node = document.createElement(tag);
-  if (className) node.className = className;
-  if (text !== undefined) node.textContent = text;
-  return node;
-}
-function button(className, text, onClick) {
-  const node = element('button', className, text);
-  node.type = 'button';
-  node.onclick = onClick;
-  return node;
-}
 
 // The linking QR (WhatsApp, the owner's own Telegram session) shows only while the channel waits for it: a stale `info.qr`
 // left by a channel that was switched off or linked must not draw it.

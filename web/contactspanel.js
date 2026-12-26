@@ -7,6 +7,7 @@
 import { conversationParty } from './cardtalk.js';
 import { contactName, contactWork } from './contactacts.js';
 import { chatOwners, sourceCards } from './contactlinks.js';
+import { element } from './dom.js';
 
 const PAGE = 60; // an imported address book holds thousands
 const digits = (text) => String(text).replace(/\D/g, '');
@@ -49,13 +50,6 @@ export function contactList(people, conversations, query = '', counterparties = 
     })
     .concat(others)
     .sort((a, b) => String(b.last ?? '').localeCompare(String(a.last ?? '')) || a.name.localeCompare(b.name, 'ru'));
-}
-
-function element(tag, className, text) {
-  const node = document.createElement(tag);
-  if (className) node.className = className;
-  if (text !== undefined) node.textContent = text;
-  return node;
 }
 
 function age(ts) {

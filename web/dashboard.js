@@ -5,21 +5,7 @@
 import { pulseBlocks } from './pulse.js';
 import { workedMinutes, isMineToDo } from './focus.js';
 import { taskRow } from './tasklist.js';
-
-function element(tag, className, text) {
-  const node = document.createElement(tag);
-  if (className) node.className = className;
-  if (text !== undefined) node.textContent = text;
-  return node;
-}
-
-function button(className, text, onClick, label) {
-  const node = element('button', className, text);
-  node.type = 'button';
-  node.onclick = onClick;
-  if (label) node.setAttribute('aria-label', label);
-  return node;
-}
+import { element, button } from './dom.js';
 
 // Top to bottom: [{ kind: 'work' | 'paused' | 'next', task }].
 export function dashboardOrder({ work = null, paused = [], today = [] }) {

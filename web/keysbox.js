@@ -2,23 +2,11 @@
 // the Telegram bot tokens. A key is entered in a hidden field and never comes back — the row says only where it is set
 // and its last four characters; «Заменить» opens the field again, «Удалить» drops the app's key (a .env one then works
 // again). The server applies a key at once (src/secrets.ts). keyFacts is pure (tested in node).
+import { element, button } from './dom.js';
 
 export function keyFacts(item) {
   const status = !item.set ? 'не задан' : `задан ${item.source === 'app' ? 'на «Системе»' : 'в .env на сервере'}${item.tail ? `, …${item.tail}` : ''}`;
   return { status, editable: !item.set, removable: item.set && item.source === 'app' };
-}
-
-function element(tag, className, text) {
-  const node = document.createElement(tag);
-  if (className) node.className = className;
-  if (text !== undefined) node.textContent = text;
-  return node;
-}
-function button(className, text, onClick) {
-  const node = element('button', className, text);
-  node.type = 'button';
-  node.onclick = onClick;
-  return node;
 }
 
 // Sends the cloud password and says what happens: checking → accepted (until Telegram stops asking) or why not.

@@ -3,8 +3,8 @@
 // are the caller's. An agreement and a payment ask only the sum. `openLayer` is the window the log's other sheets use too.
 import { backStack } from './backclose.js';
 import { parseMinutes } from './donecard.js';
-import { element, button } from './worksview.js';
 import { TIME, activeTypes } from './works.js';
+import { element, button } from './dom.js';
 
 const numberOf = (raw) => Number(String(raw).replace(/[\s ]/g, '').replace(',', '.'));
 const empty = (raw) => !String(raw ?? '').trim();

@@ -7,13 +7,7 @@ import { makeTaskChange, makeCorrection, ownTask } from './shared.js';
 import { snippet } from './projection.js';
 import { isOpen } from './taskfold.js';
 import { acceptEvents } from './proposals.js';
-
-function element(tag, className, text) {
-  const node = document.createElement(tag);
-  if (className) node.className = className;
-  if (text !== undefined) node.textContent = text;
-  return node;
-}
+import { element } from './dom.js';
 
 // What to ask under a message, or null: `question` — { task, alternatives } from questionsByMessage.
 export function questionOptions(view, question, tasksById) {

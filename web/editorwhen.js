@@ -4,6 +4,7 @@
 import { BOXES, boxChange, boxOf, boxTitle, localDay, startDay } from './boxes.js';
 import { boxOfDay } from './whenpicker.js';
 import { miniCalendar } from './minical.js';
+import { element, button } from './dom.js';
 
 const ORDER = ['inbox', 'today', 'tomorrow', 'next', 'scheduled', 'someday', 'waiting'];
 const dmy = (day) => day.split('-').reverse().join('.');
@@ -25,20 +26,6 @@ export function dueWords(due) {
   if (!Number.isFinite(+at)) return '';
   const pad = (value) => String(value).padStart(2, '0');
   return `${dmy(localDay(at))} ${pad(at.getHours())}:${pad(at.getMinutes())}`;
-}
-
-function element(tag, className, text) {
-  const node = document.createElement(tag);
-  if (className) node.className = className;
-  if (text !== undefined) node.textContent = text;
-  return node;
-}
-
-function button(className, text, onClick) {
-  const node = element('button', className, text);
-  node.type = 'button';
-  node.onclick = onClick;
-  return node;
 }
 
 // The time box under a calendar: a checkbox that switches it on and the time.

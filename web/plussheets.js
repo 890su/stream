@@ -9,6 +9,7 @@ import { phoneNumber } from './parties.js';
 import { accountInfo, channelBadge } from './channels.js';
 import { numberAccounts } from './contactacts.js';
 import { accountTitle } from './tgbubble.js';
+import { element } from './dom.js';
 
 const SHOWN = 12; // conversations offered before anything is typed
 
@@ -49,13 +50,6 @@ export function chatChoices(query, { conversations, people }) {
   const known = number ? personOf(`tel:${number}`, people) : null;
   const fresh = number ? numberAccounts(number).map((account) => ({ key: `${account}|${number}`, account, chat_id: number, title: known?.name ?? number, group: false })) : [];
   return { chats, people: without, fresh };
-}
-
-function element(tag, className, text) {
-  const node = document.createElement(tag);
-  if (className) node.className = className;
-  if (text !== undefined) node.textContent = text;
-  return node;
 }
 
 function field(placeholder, { type = 'text', max = 120 } = {}) {

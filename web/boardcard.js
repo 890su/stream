@@ -10,6 +10,7 @@ import { commentViews } from './cardtalk.js';
 import { withWhom } from './conversations.js';
 import { startDay } from './boxes.js';
 import { icon } from './icons.js';
+import { element } from './dom.js';
 
 export const STALE_DAYS = 14;
 const DAY_MS = 86_400_000;
@@ -60,13 +61,6 @@ function allFacts(task, views, now, staleDays) {
     stale,
     staleDays: stale ? Math.floor((now.getTime() - touched) / DAY_MS) : 0,
   };
-}
-
-function element(tag, className, text) {
-  const node = document.createElement(tag);
-  if (className) node.className = className;
-  if (text !== undefined) node.textContent = text;
-  return node;
 }
 
 const MARK_ICONS = { due: 'calendar', start: 'date', doing: 'bolt', waiting: 'hourglass', review: 'check', items: 'check', comments: 'chat', party: 'person', share: 'person', inbox: 'inbox', deferred: 'clock' };

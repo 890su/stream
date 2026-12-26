@@ -8,6 +8,7 @@ import { liveNotes } from './notes.js';
 import { isOpen } from './taskfold.js';
 import { backStack } from './backclose.js';
 import { has } from './features.js';
+import { element } from './dom.js';
 
 // The menu's rows for a task: [{ id, icon, label, hint?, run }]. A closed or filed task takes notes only; a handler
 // left out leaves its row out.
@@ -30,13 +31,6 @@ export function notesToLink(views, task, query = '', limit = 30) {
 
 // The task's change that links a note — the same `add` the note window writes.
 export const noteLinkChange = (note) => ({ op: 'update', add: [note.id], keep: [note.id] }); // `keep`: a repeat takes the note along
-
-function element(tag, className, text) {
-  const node = document.createElement(tag);
-  if (className) node.className = className;
-  if (text !== undefined) node.textContent = text;
-  return node;
-}
 
 const day = new Intl.DateTimeFormat('ru', { day: 'numeric', month: 'short' });
 

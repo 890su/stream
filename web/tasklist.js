@@ -10,18 +10,12 @@ import { icon } from './icons.js';
 import { startDay } from './boxes.js';
 import { shownDate } from './taskorder.js';
 import { closedDays } from './grouping.js';
+import { element } from './dom.js';
 
 const day = new Intl.DateTimeFormat('ru', { day: 'numeric', month: 'short' });
 const weekday = new Intl.DateTimeFormat('ru', { weekday: 'short' });
 const DAY = 86_400_000;
 const dayStart = (date) => new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();
-
-function element(tag, className, text) {
-  const node = document.createElement(tag);
-  if (className) node.className = className;
-  if (text !== undefined) node.textContent = text;
-  return node;
-}
 
 // The due date as a word: { text, state } — «просрочено», «сегодня», «завтра», a weekday within a week, else a date.
 // null without a due date. Pure (tested in node).

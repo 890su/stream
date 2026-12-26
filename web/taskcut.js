@@ -4,6 +4,7 @@
 // `cutFacts` is pure, tested in node.
 import { icon } from './icons.js';
 import { fieldRow } from './cardfields.js';
+import { element } from './dom.js';
 
 const opened = new Set(); // ids of the tasks whose cut is unfolded (while the app is open)
 export const cutOpen = (id) => opened.has(id);
@@ -25,8 +26,6 @@ export function cutFacts(chips, { steps = '', people = 0 } = {}) {
     text('remind') && { key: 'remind', icon: 'bell', text: text('remind') },
   ].filter(Boolean);
 }
-
-const element = (tag, className, text) => { const node = document.createElement(tag); if (className) node.className = className; if (text !== undefined) node.textContent = text; return node; };
 
 // The line: the facts and the round button; a tap anywhere on it unfolds or folds.
 export function cutLine(id, facts, onToggle) {

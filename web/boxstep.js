@@ -7,8 +7,8 @@ import { BOXES, boxOf, boxTitle, boxChange, localDay, addDays } from './boxes.js
 import { changeFor } from './taskactions.js';
 import { icon } from './icons.js';
 import { backStack } from './backclose.js';
+import { element } from './dom.js';
 
-const element = (tag, className, text) => { const node = document.createElement(tag); if (className) node.className = className; if (text !== undefined) node.textContent = text; return node; };
 const weekday = new Intl.DateTimeFormat('ru', { weekday: 'short' });
 const short = (day) => `${weekday.format(new Date(`${day}T00:00:00`))} ${Number(day.slice(8))}.${day.slice(5, 7)}`;
 

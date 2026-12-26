@@ -13,18 +13,12 @@
  *   newEvent?(day: string, minute: number): void,                // stage 2: «Событие на 14:00»
  * }} CalActions */
 import { miniCalendar } from './minical.js';
+import { element } from './dom.js';
 
 // The CalItem a drawn line or block stands for (calpress.js picks it up to drag).
 const ITEMS = new WeakMap();
 export const remember = (node, item) => { ITEMS.set(node, item); return node; };
 export const itemOf = (node) => ITEMS.get(node) ?? null;
-
-export function element(tag, className, text) {
-  const node = document.createElement(tag);
-  if (className) node.className = className;
-  if (text !== undefined) node.textContent = text;
-  return node;
-}
 
 const pad = (n) => String(n).padStart(2, '0');
 // 'HH:MM' of minutes from 00:00.

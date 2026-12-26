@@ -4,23 +4,10 @@
 import { icon } from './icons.js';
 import { partyName } from './parties.js';
 import { linesByTime, moneyText, paramWords, qtyText, roleOf, totalFacts, typeOf, workTotals } from './works.js';
+import { element, button } from './dom.js';
 
 const clock = new Intl.DateTimeFormat('ru', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 const typed = new Map(); // task id → what is in the field: a redraw does not lose it
-
-export function element(tag, className, text) {
-  const node = document.createElement(tag);
-  if (className) node.className = className;
-  if (text !== undefined) node.textContent = text;
-  return node;
-}
-export function button(className, text, onClick, label) {
-  const node = element('button', className, text);
-  node.type = 'button';
-  node.onclick = onClick;
-  if (label) node.setAttribute('aria-label', label);
-  return node;
-}
 
 export function totalsRow(works, { types, step }) {
   const facts = totalFacts(workTotals(works, types, step));

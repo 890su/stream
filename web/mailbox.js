@@ -2,6 +2,7 @@
 // directory does not know («писали неизвестные»), «Убрать», and a form to add a box (address, IMAP and SMTP servers,
 // login, an app password — sent once, never shown again). `boxDefaults` is pure (tested in node); it also keeps the
 // list of boxes for «Написать письмо» (emailtargets.js).
+import { element } from './dom.js';
 
 const STATE = { ok: 'работает', login_required: 'нужен вход', error: 'ошибка', silent: 'молчит' };
 let known = []; // [{ key, address }] — the boxes, for choosing which one a new letter goes from
@@ -20,12 +21,6 @@ export async function loadMailboxes(call) {
   return known;
 }
 
-function element(tag, className, text) {
-  const node = document.createElement(tag);
-  if (className) node.className = className;
-  if (text !== undefined) node.textContent = text;
-  return node;
-}
 function input(name, label, type = 'text', value = '') {
   const node = Object.assign(document.createElement('input'), { name, type, value: String(value), className: 'details-input' });
   node.setAttribute('aria-label', label);

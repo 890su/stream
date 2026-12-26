@@ -10,6 +10,7 @@ import { personOf } from './contacts.js';
 import { snippet } from './projection.js';
 import { participantsBlock } from './participants.js';
 import { backStack } from './backclose.js';
+import { element, button } from './dom.js';
 
 const outside = (party) => Boolean(party) && !Object.hasOwn(PARTY_LABELS, party);
 
@@ -49,20 +50,6 @@ export function quickCreate(draft, messageId, title) {
   const name = String(title ?? '').trim().slice(0, 200);
   if (!name) return null;
   return { op: 'create', title: name, status: 'todo', add: [messageId], roles: draft.roles, ...(draft.counterparty ? { counterparty: draft.counterparty } : {}) };
-}
-
-function element(tag, className, text) {
-  const node = document.createElement(tag);
-  if (className) node.className = className;
-  if (text !== undefined) node.textContent = text;
-  return node;
-}
-function button(className, text, onClick, label) {
-  const node = element('button', className, text);
-  node.type = 'button';
-  node.onclick = onClick;
-  if (label) node.setAttribute('aria-label', label);
-  return node;
 }
 
 let current = null; // the open sheet's close, so a second «☑+» replaces it

@@ -1,6 +1,6 @@
 // The stages of a task on its page (kinds.js; owner 2026-12-24): where it stands, and one button to the next stage. A tap on a stage goes there,
 // forward or back.
-const element = (tag, className, text) => { const node = document.createElement(tag); if (className) node.className = className; if (text !== undefined) node.textContent = text; return node; };
+import { element } from './dom.js';
 
 // ctx: { onStage(stage), onFinish() — the last stage's button closes the task }. null — the kind has no stages.
 export function stageBar(task, { onStage, onFinish }) {

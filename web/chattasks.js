@@ -6,15 +6,9 @@
 // the input starts with them (CONCEPT.md §2.13).
 import { icon } from './icons.js';
 import { carriedTask } from './taskadd.js';
+import { element } from './dom.js';
 
 const spreadKeys = new Set(); // conversations whose list is spread
-
-function element(tag, className, text) {
-  const node = document.createElement(tag);
-  if (className) node.className = className;
-  if (text !== undefined) node.textContent = text;
-  return node;
-}
 
 function button(className, onClick, label) {
   const node = element('button', className);

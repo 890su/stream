@@ -7,7 +7,8 @@ import { boxOf, boxChange, boxTitle, localDay } from './boxes.js';
 import { isMineToDo } from './focus.js';
 import { dayLoad, minutesLabel } from './dayload.js';
 import { at } from './reviews.js';
-import { element, button, reviewDialog, section, itemLine, choices } from './reviewparts.js';
+import { reviewDialog, section, itemLine, choices } from './reviewparts.js';
+import { element, button } from './dom.js';
 
 // What waits to be sorted: open tasks in «Входящие», the oldest first.
 export const inboxTasks = (tasks, now = new Date()) => tasks

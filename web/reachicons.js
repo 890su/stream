@@ -10,6 +10,7 @@ import { accountInfo, channelIcon, lookOf, channelLooks } from './channels.js';
 import { accountTitle } from './tgbubble.js';
 import { emailTargets, targetText, boxFor, mailChat } from './emailtargets.js';
 import { mailboxes } from './mailbox.js';
+import { element } from './dom.js';
 
 const digits = (text) => String(text ?? '').replace(/\D/g, '');
 const telegram = (account) => accountInfo(account).glyph === 'telegram';
@@ -70,13 +71,6 @@ export function reachRows(person, { conversations = [], people = [], known = [],
   // The tasks app (project app stage 3): their comments in my tasks and my answers, one conversation `user:<id>`.
   if (person.user) rows.push({ number: null, title: 'Задачи', items: [{ kind: 'tasks', user: person.user, used: conversations.some((c) => c.key === `user:${person.user}` || c.parts?.some((part) => part.key === `user:${person.user}`)) }] });
   return { rows };
-}
-
-function element(tag, className, text) {
-  const node = document.createElement(tag);
-  if (className) node.className = className;
-  if (text !== undefined) node.textContent = text;
-  return node;
 }
 
 function icon(tag, info, label, used) {

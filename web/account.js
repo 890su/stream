@@ -3,9 +3,8 @@
 import { getSetting, setSetting, forgetJournal, forgetQueue } from './db.js';
 import { callApi, deviceCodeNode, installNodes, PRIVACY } from './join.js';
 import { featuresBlock } from './appfeatures.js';
+import { element, button } from './dom.js';
 
-const element = (tag, className, text) => Object.assign(document.createElement(tag), { className: className ?? '', ...(text !== undefined ? { textContent: text } : {}) });
-const button = (className, text, onClick) => { const node = element('button', className, text); node.type = 'button'; node.onclick = onClick; return node; };
 const seen = (at) => new Date(at).toLocaleString('ru', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 
 async function download(notify) {

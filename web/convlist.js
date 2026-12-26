@@ -12,6 +12,7 @@ import { conversationQuestions, shortAsk } from './askline.js';
 import { setIcon, icon } from './icons.js';
 import { channelInfo, channelBadge } from './channels.js';
 import { tileTaskLine } from './tilespread.js';
+import { element } from './dom.js';
 
 const time = new Intl.DateTimeFormat('ru', { hour: '2-digit', minute: '2-digit' });
 const date = new Intl.DateTimeFormat('ru', { day: 'numeric', month: 'short' });
@@ -126,13 +127,6 @@ export function tileFacts(conversation, { now = new Date(), hotHours = 2, counte
     handled: conversation.handledAt ? moment(conversation.handledAt, now) : null,
     snoozedUntil: conversation.queue?.snoozedUntil ? moment(conversation.queue.snoozedUntil, now) : null,
   };
-}
-
-function element(tag, className, text) {
-  const node = document.createElement(tag);
-  if (className) node.className = className;
-  if (text !== undefined) node.textContent = text;
-  return node;
 }
 
 // The tile: a tap anywhere opens the conversation, on its task line — the task. `on` — { open(key), openTask(id),

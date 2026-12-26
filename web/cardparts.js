@@ -1,23 +1,9 @@
 // Small parts of the task card shared with task rows: ⚡ and the row of tabs.
 import { icon } from './icons.js';
+import { element, button } from './dom.js';
 
 // The drawn icons are the app's one set (icons.js).
 export { icon };
-
-function element(tag, className, text) {
-  const node = document.createElement(tag);
-  if (className) node.className = className;
-  if (text !== undefined) node.textContent = text;
-  return node;
-}
-
-function button(className, text, onClick, label) {
-  const node = element('button', className, text);
-  node.type = 'button';
-  node.onclick = onClick;
-  if (label) node.setAttribute('aria-label', label);
-  return node;
-}
 
 // ⚡ beside the title: in work now, or a pause.
 export function boltButton(task, onToggle, className = 'task-now') {

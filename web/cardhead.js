@@ -2,21 +2,7 @@
 // (v21 `ask`, askline.js) — «❓ …» with its options and «Своими словами…» — and its unconfirmed task («ИИ: «…»» with ✓ ✕
 // and why). The conversation's confirmed tasks have a line of their own (chattasks.js).
 import { askLine } from './askline.js';
-
-function element(tag, className, text) {
-  const node = document.createElement(tag);
-  if (className) node.className = className;
-  if (text !== undefined) node.textContent = text;
-  return node;
-}
-
-function button(className, text, onClick, label) {
-  const node = element('button', className, text);
-  node.type = 'button';
-  node.onclick = onClick;
-  if (label) node.setAttribute('aria-label', label);
-  return node;
-}
+import { element, button } from './dom.js';
 
 // Why the AI made it: the reason of its first change (the AI log), else its note.
 export const reasonOf = (task) => task.history?.find((entry) => entry.change?.reason)?.change.reason ?? task.note ?? '';

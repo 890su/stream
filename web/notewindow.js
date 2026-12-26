@@ -10,6 +10,7 @@ import { makeCorrection } from './shared.js';
 import { snoozeMenu } from './snooze.js';
 import { normalizeTag, typedTags } from './suggest.js';
 import { isOpen } from './taskfold.js';
+import { element, button } from './dom.js';
 
 const KINDS = { chat: { icon: 'chat', word: 'чат' }, person: { icon: 'person', word: 'человек' },
   counterparty: { icon: 'group', word: 'контрагент' }, task: { icon: 'task', word: 'задача' } };
@@ -88,19 +89,6 @@ export function finished(draft, text, pending = '') {
 
 const moment = new Intl.DateTimeFormat('ru', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
 
-function element(tag, className, text) {
-  const node = document.createElement(tag);
-  if (className) node.className = className;
-  if (text !== undefined) node.textContent = text;
-  return node;
-}
-function button(className, text, onClick, label) {
-  const node = element('button', className, text);
-  node.type = 'button';
-  node.onclick = onClick;
-  if (label) node.setAttribute('aria-label', label);
-  return node;
-}
 function marked(node, icon) {
   node.prepend(setIcon(element('span', 'note-chip-icon'), icon));
   return node;

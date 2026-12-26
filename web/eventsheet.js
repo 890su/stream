@@ -1,6 +1,7 @@
 // One Google Calendar event from the plan (owner, 2026-12-06: «править любые события Google»): change its title and
 // time, delete it, open it in Google; or a new event on a day in a calendar I may write to. The form's values become
 // the body of /api/calendar/events (src/server/google.ts). `eventBody` is pure (tested in node).
+import { element } from './dom.js';
 
 const pad = (n) => String(n).padStart(2, '0');
 const localDate = (date) => `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
@@ -29,12 +30,6 @@ export function eventBody({ title, date, from, to, allDay, length = 1 }) {
   return { title: title.trim(), allDay: false, start: start.toISOString(), end: end.toISOString() };
 }
 
-function element(tag, className, text) {
-  const node = document.createElement(tag);
-  if (className) node.className = className;
-  if (text !== undefined) node.textContent = text;
-  return node;
-}
 function field(label, input) { const box = element('label', 'event-field'); box.append(element('span', 'details-meta', label), input); return box; }
 
 // ctx: { event (null — a new one), day, calendars — [{ id, title }] I may write to, calendarTitle, onSave(body,

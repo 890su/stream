@@ -5,23 +5,9 @@ import { BOXES, boxOf, boxChange, localDay, addDays } from './boxes.js';
 import { whenRowIcons } from './taskbar.js';
 import { icon } from './icons.js';
 import { dueDay } from './taskfold.js';
+import { element, button } from './dom.js';
 
 const ORDER = ['inbox', 'today', 'tomorrow', 'next', 'scheduled', 'someday', 'waiting'];
-
-function element(tag, className, text) {
-  const node = document.createElement(tag);
-  if (className) node.className = className;
-  if (text !== undefined) node.textContent = text;
-  return node;
-}
-
-function button(className, text, onClick, label) {
-  const node = element('button', className, text);
-  node.type = 'button';
-  node.onclick = onClick;
-  if (label) node.setAttribute('aria-label', label);
-  return node;
-}
 
 // The box a chosen day falls into.
 export function boxOfDay(day, now = new Date()) {

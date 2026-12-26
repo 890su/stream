@@ -5,6 +5,7 @@ import { PERSON_FEATURES, FEATURE_TITLES } from './features.js';
 import { accountKeys, accountTitle } from './tgbubble.js';
 import { numberAccounts } from './contactacts.js';
 import { mailboxes } from './mailbox.js';
+import { element, button } from './dom.js';
 
 // Through which channels people answer a task's client (design 2026-12-25-tasks-app-manager, stage 2): the owner's settings, set at start (app.js).
 let replyRules = {};
@@ -38,8 +39,6 @@ function replyBlock(call, notify) {
   return box;
 }
 
-const element = (tag, className, text) => Object.assign(document.createElement(tag), { className: className ?? '', ...(text !== undefined ? { textContent: text } : {}) });
-const button = (className, text, onClick) => { const node = element('button', className, text); node.type = 'button'; node.onclick = onClick; return node; };
 const when = (at) => new Date(at).toLocaleString('ru', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 
 const STATES = { invited: 'приглашён, ещё не вошёл', active: 'пользуется', closed: 'доступ закрыт' };

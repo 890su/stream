@@ -4,16 +4,10 @@
 // adding live in the head of the open conversation (chattasks.js). Only one tile is spread at a time: spreading another
 // folds the previous one; the spread tile stays spread across redraws (`expandedKey`). The tasks — tileTasks in convlist.js.
 import { icon } from './icons.js';
+import { element } from './dom.js';
 
 let expandedKey = null; // the conversation whose tile is spread
 let foldPrevious = null; // folds that tile
-
-function element(tag, className, text) {
-  const node = document.createElement(tag);
-  if (className) node.className = className;
-  if (text !== undefined) node.textContent = text;
-  return node;
-}
 
 function button(className, onClick, label) {
   const node = element('button', className);

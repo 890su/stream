@@ -4,6 +4,7 @@
 // are pure (tested in node).
 
 import { keyRows } from './keysbox.js';
+import { element, button } from './dom.js';
 
 const STATE = { ok: 'работает', login_required: 'нужен вход', error: 'ошибка' };
 const GUIDE = 'https://github.com/890su/stream/blob/main/deploy/GOOGLE.md';
@@ -27,19 +28,6 @@ export function googleNotice(search) {
   if (result === 'expired') return 'Ссылка входа устарела — нажмите «Подключить Google» ещё раз';
   if (result === 'scope') return 'Google подключён без календаря — подключите снова и разрешите доступ к календарю';
   return null;
-}
-
-function element(tag, className, text) {
-  const node = document.createElement(tag);
-  if (className) node.className = className;
-  if (text !== undefined) node.textContent = text;
-  return node;
-}
-function button(className, text, onClick) {
-  const node = element('button', className, text);
-  node.type = 'button';
-  node.onclick = onClick;
-  return node;
 }
 
 async function contactsBox({ call, notify, rerender }) {

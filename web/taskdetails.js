@@ -30,25 +30,11 @@ import { orderBlock, orderText } from './orderline.js';
 import { icon as drawIcon } from './icons.js';
 import { sideTalk, chooseTalk, newestParty } from './sidetabs.js';
 import { cutOpen, setCut, cutFacts, cutLine, cutSections } from './taskcut.js';
+import { element, button } from './dom.js';
 
 const WEEK = 7 * 86_400_000;
 const day = new Intl.DateTimeFormat('ru', { day: 'numeric', month: 'long' });
 const clock = new Intl.DateTimeFormat('ru', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
-
-function element(tag, className, text) {
-  const node = document.createElement(tag);
-  if (className) node.className = className;
-  if (text !== undefined) node.textContent = text;
-  return node;
-}
-
-function button(className, text, onClick, label) {
-  const node = element('button', className, text);
-  node.type = 'button';
-  node.onclick = onClick;
-  if (label) node.setAttribute('aria-label', label);
-  return node;
-}
 
 function iconButton(name, className, label, onClick) {
   const node = button(`icon-button ${className}`, '', onClick, label);

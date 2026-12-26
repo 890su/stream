@@ -3,9 +3,8 @@
 import { openLayer } from './worksheet.js';
 import { GROUPS, PERIODS, periodDays, report, reportEntries, csvOf } from './reports.js';
 import { minutesText, moneyText } from './works.js';
+import { element, button } from './dom.js';
 
-const element = (tag, className, text) => { const node = document.createElement(tag); if (className) node.className = className; if (text !== undefined) node.textContent = text; return node; };
-const button = (className, text, onClick, label) => { const node = element('button', className, text); node.type = 'button'; node.onclick = onClick; if (label) node.setAttribute('aria-label', label); return node; };
 const state = { period: 'month', by: 'client', from: null, to: null, open: new Set() };
 const dmy = (day) => day.split('-').reverse().join('.');
 

@@ -7,6 +7,7 @@ import { chatOf } from './projection.js';
 import { viewsOfChat } from './peoplerow.js';
 import { TRIGGER_PX, zoneOf } from './swipezones.js';
 import { describeChange } from './taskfold.js';
+import { element } from './dom.js';
 
 export function conversationParty(conversation) {
   const { key, group, title } = conversation;
@@ -129,13 +130,6 @@ export function taskActivity(task) {
     if (change?.status) since = change.status === 'doing' ? Date.parse(ts) : null;
     return [{ ts, party, text: `${who}: ${text}` }];
   });
-}
-
-function element(tag, className, text) {
-  const node = document.createElement(tag);
-  if (className) node.className = className;
-  if (text !== undefined) node.textContent = text;
-  return node;
 }
 
 // «Заметки N» of a task's card: task id -> all · only · none.

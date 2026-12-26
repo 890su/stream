@@ -11,6 +11,7 @@ import { makeCorrection, makeTaskChange } from './shared.js';
 import { fromV21 } from './questions.js';
 import { isOpen } from './taskfold.js';
 import { backStack } from './backclose.js';
+import { element, button } from './dom.js';
 
 // The conversation's open AI decisions: [{ kind: 'task' | 'question' | 'proposal', id, title, item, choices? }].
 // `choices` — a question's options as buttons (askline.js askChoices).
@@ -52,20 +53,6 @@ export function decisionActs({ queue, notify }) {
     answer: (decision, choice) => run(answerEvents(decision.item, choice)),
   };
 }
-
-function element(tag, className, text) {
-  const node = document.createElement(tag);
-  if (className) node.className = className;
-  if (text !== undefined) node.textContent = text;
-  return node;
-}
-
-const button = (className, text, onclick) => {
-  const node = element('button', className, text);
-  node.type = 'button';
-  node.onclick = onclick;
-  return node;
-};
 
 const KIND_LABEL = { task: 'ИИ предлагает задачу', question: 'ИИ спрашивает', proposal: 'ИИ предлагает в задачу' };
 

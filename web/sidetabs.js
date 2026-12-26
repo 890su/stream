@@ -26,8 +26,7 @@ import { icon } from './icons.js';
 import { writeButtons, writeActions } from './quickwrite.js';
 import { isOpen } from './taskfold.js';
 import { popMenu } from './popmenu.js';
-
-const element = (tag, className, text) => { const node = document.createElement(tag); if (className) node.className = className; if (text !== undefined) node.textContent = text; return node; };
+import { element } from './dom.js';
 
 // The input of «Чаты»: to the person shown, or a note into their chat when the tile is off. `send(text)` → whether it is saved.
 // `writer` — a subtask, a comment, work (quickwrite.js taskWriter): its icons over the field once there are words, and the same three by

@@ -7,6 +7,7 @@ import { goalTreeBlock } from './goalpanel.js';
 import { BOXES } from './boxes.js';
 import { filterView } from './userfilters.js';
 import { icon } from './icons.js';
+import { element, button } from './dom.js';
 
 export function taskShortcuts(tasks, data) {
   return MORE_LISTS.map(({ title, icon: iconName, view }) => ({ view, title, icon: iconName, count: applyView(tasks, view, data).length }));
@@ -18,21 +19,6 @@ export function boxShortcuts(tasks, data) {
     const view = { when: 'all', whose: 'all', where: {}, box: box.id };
     return { ...box, view, count: applyView(tasks, view, data).length };
   });
-}
-
-function element(tag, className, text) {
-  const node = document.createElement(tag);
-  if (className) node.className = className;
-  if (text !== undefined) node.textContent = text;
-  return node;
-}
-
-function button(className, text, onClick, label) {
-  const node = element('button', className, text);
-  node.type = 'button';
-  node.onclick = onClick;
-  if (label) node.setAttribute('aria-label', label);
-  return node;
 }
 
 function row(title, count, on, onClick, iconName = null) {

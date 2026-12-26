@@ -2,9 +2,8 @@
 // their devices. The service worker shows what comes (sw.js), a press on it opens the task.
 import { callApi } from './join.js';
 import { has } from './features.js';
+import { element, button } from './dom.js';
 
-const element = (tag, className, text) => Object.assign(document.createElement(tag), { className: className ?? '', ...(text !== undefined ? { textContent: text } : {}) });
-const button = (className, text, onClick) => { const node = element('button', className, text); node.type = 'button'; node.onclick = onClick; return node; };
 const bytes = (key) => Uint8Array.from(atob(key.replace(/-/g, '+').replace(/_/g, '/')), (char) => char.charCodeAt(0));
 const sameKey = (subscription, key) => { const own = subscription?.options?.applicationServerKey; return Boolean(own) && String(new Uint8Array(own)) === String(bytes(key)); };
 

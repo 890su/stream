@@ -11,6 +11,7 @@ import { fieldRow, dropRow, suggestRow } from './editorrows.js';
 import { repeatPanel, reminderRow } from './editorrepeat.js';
 import { repeatWords } from './repeats.js';
 import { localDay, planDay } from './boxes.js';
+import { element, button } from './dom.js';
 
 export { repeatWords };
 
@@ -40,20 +41,6 @@ export function editChange(task, draft) {
   if (JSON.stringify(draft.reminders ?? []) !== JSON.stringify(task.reminders ?? [])) change.reminders = draft.reminders;
   if (draft.executor !== (task.roles?.executors?.[0] ?? 'me')) change.roles = { executors: [draft.executor ?? 'me'] };
   return change;
-}
-
-function element(tag, className, text) {
-  const node = document.createElement(tag);
-  if (className) node.className = className;
-  if (text !== undefined) node.textContent = text;
-  return node;
-}
-
-function button(className, text, onClick) {
-  const node = element('button', className, text);
-  node.type = 'button';
-  node.onclick = onClick;
-  return node;
 }
 
 let closeOpen = null; // one window at a time

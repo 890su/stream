@@ -2,21 +2,7 @@
 // (their projects' too), a tap opens the goal's page, «+ Цель» makes one. Pure drawing, the changes go through callbacks.
 import { goalList, goalCounts } from './goals.js';
 import { inlineForm } from './projectview.js';
-
-function element(tag, className, text) {
-  const node = document.createElement(tag);
-  if (className) node.className = className;
-  if (text !== undefined) node.textContent = text;
-  return node;
-}
-
-function button(className, text, onClick, label) {
-  const node = element('button', className, text);
-  node.type = 'button';
-  node.onclick = onClick;
-  if (label) node.setAttribute('aria-label', label);
-  return node;
-}
+import { element, button } from './dom.js';
 
 // `onOpen(id)` opens a goal's page; `onCreate(title)` makes a goal; `all` also shows done and archived goals.
 export function goalTreeBlock({ goals, projects, tasks, current, onOpen, onCreate, all = false, onAll }) {

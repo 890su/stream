@@ -1,15 +1,9 @@
 // Link picker: search, open topics, recent messages and «choose in the feed».
 import { snippet } from './projection.js';
+import { element } from './dom.js';
 
 const RECENT = 15;
 const TOPICS = 8;
-
-function element(tag, className, text) {
-  const node = document.createElement(tag);
-  if (className) node.className = className;
-  if (text !== undefined) node.textContent = text;
-  return node;
-}
 
 // Choosing what to connect a message to: search, open topics, recent messages, or "choose in the feed"
 // (scroll freely and tap; a banner shows the mode, Back cancels). One picker for the composer and the panel.

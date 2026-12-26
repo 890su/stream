@@ -4,6 +4,7 @@
 import { backStack } from './backclose.js';
 import { planDay } from './boxes.js';
 import { followsDate, moveAll, moveOnce } from './repeats.js';
+import { element } from './dom.js';
 
 // { from, to } when `change` moves the day a repeating task goes by (`to` null — the day is taken away); else null.
 export function dateMove(task, change) {
@@ -22,7 +23,6 @@ export function settledMove(task, change) {
   return move.to && followsDate(task.repeat) ? null : onceChange(task, change, move);
 }
 
-const element = (tag, className, text) => Object.assign(document.createElement(tag), { className: className ?? '', ...(text !== undefined ? { textContent: text } : {}) });
 const dmy = (day) => day.split('-').reverse().join('.');
 
 // → Promise of the change to write, or null (the window was closed).

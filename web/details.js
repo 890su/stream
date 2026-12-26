@@ -55,16 +55,10 @@ import { cutOpen, setCut } from './taskcut.js';
 import { PARTY_LABELS } from './parties.js';
 import { icon as drawIcon } from './icons.js';
 import { personOf } from './contacts.js';
+import { element } from './dom.js';
 
 const clock = new Intl.DateTimeFormat('ru', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 const SOURCES = { me: 'мои заметки', phone: 'телефон', system: 'система' };
-
-function element(tag, className, text) {
-  const node = document.createElement(tag);
-  if (className) node.className = className;
-  if (text !== undefined) node.textContent = text;
-  return node;
-}
 
 // context() → { mode, conversation } of the centre; chat — { quick(), person(), leave() } of the open chat; openNote(opts) —
 // the note opener (notewire.js), which edits in the panel with `host`.

@@ -1,9 +1,9 @@
 // The types of work lines in a window (CONCEPT.md §2.14, owner 2026-12-14: «к каждой записи свой тип и набор параметров»): the list, and
 // one type — its name, what it means, the unit, «в акт», its parameters of any kind. `typeChange` and `paramId` are pure (tested in
 // node). Removing a type archives it: lines already written keep it.
-import { element, button } from './worksview.js';
 import { checkbox, field, openLayer, unitTitle } from './worksheet.js';
 import { PARAM_KINDS, ROLES, activeTypes } from './works.js';
+import { element, button } from './dom.js';
 
 // A key for an own parameter that the type does not have yet.
 export function paramId(taken) {

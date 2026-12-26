@@ -4,6 +4,7 @@ import { NOTE_FILTERS, filterNotes, linkItems, liveNotes, reminderOf, styleEntry
 import { snippet } from './projection.js';
 import { makeCorrection } from './shared.js';
 import { snoozeMenu } from './snooze.js';
+import { element } from './dom.js';
 
 const PAGE = 50;
 const LINK_ICONS = { chat: 'chat', person: 'person', counterparty: 'group', task: 'task' };
@@ -13,13 +14,6 @@ const EMPTY = {
   remind: 'Напоминаний нет.',
   fired: 'Сейчас напоминать не о чем.',
 };
-
-function element(tag, className, text) {
-  const node = document.createElement(tag);
-  if (className) node.className = className;
-  if (text !== undefined) node.textContent = text;
-  return node;
-}
 
 function chip(className, text, onClick, iconName = null) {
   const node = element('button', `chip ${className}`);

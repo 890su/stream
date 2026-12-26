@@ -4,6 +4,7 @@
 // narrow strip; what is folded is kept in this browser (as the widths of the panels), «Готово» is folded until unfolded.
 import { popMenu } from './popmenu.js';
 import { icon } from './icons.js';
+import { element } from './dom.js';
 
 export const COLUMN_COLORS = [
   { id: 'plain', label: 'Без цвета' }, { id: 'lemon', label: 'Лимонный' }, { id: 'peach', label: 'Персиковый' },
@@ -27,13 +28,6 @@ export function setFolded(projectId, column, folded) {
   const folds = readFolds();
   folds[`${projectId}:${column.id}`] = folded;
   try { localStorage.setItem(KEY, JSON.stringify(folds)); } catch { /* private mode: the fold lasts until redraw */ }
-}
-
-function element(tag, className, text) {
-  const node = document.createElement(tag);
-  if (className) node.className = className;
-  if (text !== undefined) node.textContent = text;
-  return node;
 }
 
 function button(className, text, onClick, label) {
