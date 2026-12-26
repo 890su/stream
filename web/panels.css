@@ -1,5 +1,6 @@
-/* Panels: bottom sheets, selection bar, left drawer, phone and Telegram blocks.
- * Loaded after feed.css. */
+/* Panels: bottom sheets, selection bar, contact editing, the right panel by the centre, a task beside the list and under
+ * a cut, the project head and settings. The top bar, the left panel and the bottom sections — navigation.css; an open
+ * conversation, calls and Telegram — chat.css (2026-12-26). Loaded after feed.css. */
 
 /* Bottom sheet (picker) and the "choose in the feed" banner */
 dialog.sheet { width: min(100vw, 560px); max-width: 100vw; max-height: 82dvh; margin: auto auto 0; padding: 0 0 env(safe-area-inset-bottom); border-radius: 16px 16px 0 0; display: none; flex-direction: column; }
@@ -58,132 +59,6 @@ body.selecting .composer-area > :not(#select-bar):not(#tag-row), body.selecting 
 .chip.round-chip { width: 40px; height: 40px; padding: 0; border-radius: 50%; display: inline-grid; place-items: center; color: var(--link); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--link) 45%, transparent); background: transparent; }
 .chip.round-chip svg { width: 20px; height: 20px; }
 
-/* Top bar: drawer, filter reset, archive toggle */
-.topbar { padding-left: max(2px, env(safe-area-inset-left)); }
-#archive-toggle[aria-pressed="true"], #notes-button[aria-pressed="true"] { color: var(--link); background: color-mix(in srgb, var(--link) 12%, transparent); }
-.filter-reset { display: inline-flex; align-items: center; gap: 2px; height: 32px; padding: 0 10px 0 6px; border-radius: 16px; background: var(--accent-strong); color: #fff; font-size: var(--fs-md); font-weight: 600; flex: none; }
-.filter-reset svg { width: 18px; height: 18px; }
-
-/* Left drawer: topics and tags */
-.drawer-backdrop {
-  position: fixed; left: 0; right: 0; top: var(--drawer-top, 0); bottom: var(--drawer-bottom, 0); z-index: 20;
-  background: rgba(0, 0, 0, .35); transition: opacity .2s ease-out;
-}
-/* Between the top bar and the composer (drawer.js keeps --drawer-top / --drawer-bottom current); follows the finger. */
-.drawer {
-  position: fixed; left: 0; top: var(--drawer-top, 0); bottom: var(--drawer-bottom, 0); z-index: 21; width: min(86vw, 360px);
-  display: flex; flex-direction: column; background: var(--panel); color: var(--bar-text); box-shadow: 4px 0 24px rgba(0, 0, 0, .25);
-  transform: translateX(-100%); transition: transform .22s ease-out; touch-action: pan-y;
-}
-.drawer.open { transform: none; }
-.drawer.dragging, .drawer-backdrop.dragging { transition: none; }
-#messages { touch-action: pan-y; }
-.drawer[hidden] { display: none; }
-.drawer-head { display: flex; align-items: center; justify-content: space-between; padding: 6px 4px 4px 16px; }
-.drawer-head h2 { margin: 0; font-size: var(--fs-lg); }
-.drawer-body { flex: 1; overflow-y: auto; overscroll-behavior: contain; padding: 0 8px 12px; }
-.drawer .drawer-body { padding-top: 8px; } /* the left panel has no heading: its switch names it */
-/* One heading per screen (owner, 2026-12-03): the top bar names what stands in front; the list menu stands by the name. */
-.topbar:has(#list-menu:not([hidden])) .title { flex: 0 1 auto; }
-#list-menu { margin-right: auto; }
-body:has(#task-screen:not([hidden])) #list-menu { visibility: hidden; } /* a card covers the list: its menu waits */
-.view-title .task-list-count { display: inline-block; vertical-align: 2px; font-weight: 600; }
-/* Contact row: the chat's name, then account, number of messages and age (drawer.js). */
-.drawer-contact { display: block; width: 100%; text-align: left; padding: 8px; border-radius: 10px; border-bottom: 1px solid var(--line); }
-.drawer-contact:active, .drawer-contact:hover { background: var(--press); }
-.drawer-contact.on { background: var(--chip); }
-.drawer-title { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: var(--fs-md); padding-right: 4px; }
-.drawer-count { display: block; color: var(--muted); font-size: var(--fs-sm); font-variant-numeric: tabular-nums; }
-.drawer-preview { display: block; color: var(--muted); font-size: var(--fs-sm); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.drawer-section { margin: 18px 6px 8px; font-size: var(--fs-md); color: var(--muted); font-weight: 500; }
-.drawer-empty { margin: 10px 6px; font-size: var(--fs-md); color: var(--muted); }
-
-/* A field typed in inside a left panel (the contacts search, owner 2026-12-06: the keyboard hid the results): on a phone the panel
-   reaches down to the keyboard, over the input and the navigation, and scrolls the field to its top (drawer.js fieldScroll; the
-   padding leaves room to scroll a short list), so the results fill the rest. */
-@media (max-width: 1099px) {
-  body:has(.drawer :is(input, textarea):focus) :is(.drawer, .drawer-backdrop) { bottom: env(keyboard-inset-height, 0px); }
-  body:has(.drawer :is(input, textarea):focus) .drawer .drawer-body { padding-bottom: 70dvh; }
-}
-
-/* Horizontal swipes belong to rows (swipe.js) and to closing the drawer. Buttons default to touch-action:
-   manipulation, which lets the browser claim a sideways pan and cancel the gesture; inside the feed and the drawer
-   only vertical scrolling is left to the browser (pan-y also removes the double-tap delay). */
-#messages *, .drawer, .drawer * { touch-action: pan-y; }
-.drawer-backdrop { touch-action: none; }
-
-/* Calls and SMS from the phone companion (phonebubble.js) */
-.bubble.incoming { align-self: flex-start; background: var(--panel); color: var(--bar-text); border-radius: 14px 14px 14px 4px; }
-.bubble.incoming .meta, .bubble.incoming .tags { color: var(--muted); }
-.phone-block { display: grid; gap: 2px; padding: 2px 0 4px; }
-.phone-head { display: flex; align-items: center; gap: 6px; font-size: var(--fs-md); font-weight: 600; color: var(--bubble-meta); }
-.bubble.incoming .phone-head { color: var(--muted); }
-.phone-head.missed, .phone-head.rejected { color: var(--danger); }
-.phone-icon svg { width: 20px; height: 20px; display: block; }
-.phone-who { font-size: var(--fs-md); display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; }
-.phone-who a { color: var(--link); text-decoration: none; font-weight: 500; }
-.phone-number { font-size: var(--fs-sm); color: var(--muted); }
-.phone-describe {
-  justify-self: start; margin-top: 6px; height: 32px; padding: 0 14px; border-radius: 16px; font-size: var(--fs-md); font-weight: 600;
-  background: color-mix(in srgb, var(--bubble-meta) 16%, transparent); color: var(--bubble-meta);
-}
-
-/* Telegram (CONCEPT.md §8.2): chat header, forwards, files not downloaded, delivery of replies */
-.tg-block { display: grid; gap: 2px; padding: 0 0 4px; }
-.tg-head { justify-self: start; display: inline-flex; align-items: center; gap: 5px; max-width: 100%; text-align: left; font-size: var(--fs-sm); font-weight: 600; color: var(--bubble-meta); }
-.tg-head-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.tg-head .chan-label, .person-tile-channel .chan-label, .chat-channel .chan-label { font-size: 10px; }
-.bubble.incoming .tg-head { color: var(--link); }
-.tg-forward { font-size: var(--fs-sm); font-style: italic; color: var(--bubble-meta); }
-.tg-by { font-size: var(--fs-xs); color: var(--bubble-meta); font-weight: 550; } /* whose answer to a client it was (tasks app manager, stage 2) */
-.bubble.incoming .tg-forward, .bubble.incoming .tg-skipped { color: var(--muted); }
-.tg-skipped { font-size: var(--fs-md); color: var(--bubble-meta); }
-.tg-delivery { font-size: var(--fs-sm); color: var(--bubble-meta); padding-top: 2px; }
-.tg-delivery.failed { color: var(--danger); font-weight: 600; }
-.tg-delivery.receipt-read { color: var(--link); font-weight: 600; } /* ✓✓ прочитано (CONCEPT.md §8.4) */
-.tg-delivery .link-button { font-size: var(--fs-sm); min-height: 32px; color: inherit; text-decoration: underline; }
-/* The bar of an open conversation: «назад», the title, ⏱ ↧ 🗄 on the first line; the text actions wrap to a second
-   line when the phone is too narrow (the title keeps at least 120 px). */
-.chat-bar { flex: none; display: flex; flex-direction: column; gap: 2px; padding: 2px 4px 4px; background: var(--panel); border-bottom: 1px solid var(--line); font-size: var(--fs-md); }
-.chat-bar .card-row { display: flex; align-items: center; gap: 4px; min-width: 0; }
-.chat-title { flex: 1; min-width: 0; min-height: 40px; padding: 0 8px; text-align: left; font: inherit; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; border-radius: 8px; }
-.chat-title:active { background: var(--press); }
-.chat-bar .chat-queue { flex: none; width: 38px; height: 38px; font-size: var(--fs-lg); line-height: 1; }
-.chat-bar .chat-queue[aria-pressed="true"] { color: var(--link); }
-.card-more svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; transition: transform .15s; }
-.card-more[aria-expanded="true"] svg { transform: rotate(180deg); }
-.card-details { display: flex; flex-wrap: wrap; gap: 0 6px; padding: 0 8px; }
-.card-details[hidden], .card-topic[hidden] { display: none; }
-.card-details .link-button { min-height: 32px; font-size: var(--fs-sm); color: var(--muted); padding: 0 5px; display: inline-flex; align-items: center; text-decoration: none; }
-/* The AI's decisions in a conversation's head (cardhead.js): its questions and its offer with ✓ ✕. */
-.card-topic { padding: 0 6px; }
-/* The AI's draft of an assignment waiting in the input (taskdraft.js). */
-#chat-draft { padding: 0 6px; }
-.draft-line { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 2px 4px 2px 10px; border: 1px dashed var(--accent); border-radius: 18px; font-size: var(--fs-sm); color: var(--muted); }
-.draft-line span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.draft-line button { flex: none; min-width: 32px; min-height: 32px; border: 0; background: transparent; color: inherit; font: inherit; cursor: pointer; }
-#chat-draft[hidden] { display: none; }
-.card-topic-line { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; }
-.card-topic-chips { flex: 1; min-width: 0; display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; }
-.card-topic-chips > * { flex: none; }
-.card-topic-input { flex: 1 1 160px; min-width: 120px; min-height: 34px; padding: 0 10px; border: 1px dashed var(--line); border-radius: 17px; background: transparent; color: inherit; font: inherit; font-size: var(--fs-md); }
-.card-topic-offer { display: inline-flex; align-items: center; gap: 4px; padding: 2px 4px 2px 10px; border: 1px dashed var(--accent); border-radius: 18px; }
-.card-topic-offer-title { font: inherit; font-size: var(--fs-md); max-width: 55vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.card-topic-yes, .card-topic-no { min-width: 32px; min-height: 30px; padding: 0 8px; }
-.card-topic-reason { flex-basis: 100%; font-size: var(--fs-sm); color: var(--muted); }
-/* The AI's question (askline.js): «❓ …» on its own line, options wrap under it. */
-.ask-line { flex-basis: 100%; display: flex; flex-direction: column; gap: 4px; padding: 6px 8px; border: 1px dashed var(--accent); border-radius: 14px; }
-.ask-text { font-size: var(--fs-md); line-height: 1.35; }
-.ask-options { display: flex; flex-wrap: wrap; gap: 6px; }
-.ask-option { max-width: 100%; white-space: normal; text-align: left; }
-.ask-input { flex: 1 1 100%; }
-.ask-line.answered { opacity: .55; } /* answered: locked until the redraw drops it */
-.bubble.system { align-self: center; max-width: 92%; background: var(--panel); color: var(--muted); font-size: var(--fs-md); box-shadow: none; border-radius: 12px; cursor: pointer; }
-.bubble.system .link-row, .bubble.system .more { display: none; }
-/* «Беседы» on top of the left panel (drawer.js): back to the queue, the main screen. */
-#drawer-search-toggle[aria-expanded="true"] { background: var(--chip); color: var(--link); }
-#drawer-search { margin: 8px 6px 0; }
-
 /* The add-participant dialog is positioned next to the task card's plus. */
 #task-participant-picker { position: fixed; inset: auto; width: min(310px, calc(100vw - 16px)); margin: 0; padding: 8px 10px 10px; border: 1px solid var(--line); }
 #task-participant-picker::backdrop { background: rgb(0 0 0 / .22); }
@@ -197,113 +72,6 @@ body:has(#task-screen:not([hidden])) #list-menu { visibility: hidden; } /* a car
 .participant-result-name, .participant-result-channel { overflow-wrap: anywhere; }
 .participant-result-channel, .participant-empty { color: var(--muted); font-size: var(--fs-sm); }
 .participant-empty { margin: 8px 6px; }
-/* The left panel's bodies and the icons at its foot (drawer.js, design 2026-11-21). */
-.drawer-head h2 { flex: 1; }
-.panel-body[hidden] { display: none; }
-#drawer-search { margin: 6px 4px; }
-.panel-modes { flex: none; display: flex; border-top: 1px solid var(--line); background: var(--panel); padding: 2px 4px calc(2px + env(safe-area-inset-bottom, 0px)); }
-.panel-modes button { flex: 1; display: grid; place-items: center; min-height: 44px; border-radius: 10px; color: var(--muted); } /* icons only, names as tooltips (owner, 2026-12-19) */
-.panel-modes svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
-.panel-modes button[aria-pressed="true"] { color: var(--link); }
-.panel-modes button:active { background: var(--press); }
-.contacts-search { margin: 8px 4px; }
-.chat-directory { margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--line); }
-.directory-tabs { display: flex; gap: 2px; }
-.directory-tab { flex: 1 1 auto; min-width: 0; min-height: 44px; padding: 8px 2px; border-radius: 8px; color: var(--muted); font-size: var(--fs-xs); }
-.sidebar-chat { padding: 10px 8px; display: flex; align-items: stretch; gap: 8px; cursor: pointer; }
-.sidebar-chat:focus-visible { outline: 2px solid var(--link); outline-offset: -2px; }
-.sidebar-chat-main { flex: 1; min-width: 0; display: block; }
-/* The right column as on the queue's tile (owner, 2026-12-15): the time, the unread badge with the wait under it, or the bell. */
-.sidebar-chat-side { flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 5px; min-width: 34px; }
-.sidebar-time { color: var(--muted); font-size: var(--fs-xs); font-variant-numeric: tabular-nums; white-space: nowrap; }
-.sidebar-wait { display: inline-flex; align-items: center; gap: 2px; color: var(--muted); font-size: var(--fs-xs); font-variant-numeric: tabular-nums; white-space: nowrap; }
-.sidebar-wait.hot { color: var(--danger); }
-.sidebar-wait-icon { width: 12px; height: 12px; }
-.sidebar-remind { position: relative; display: grid; place-items: center; width: 24px; height: 24px; margin-top: auto; padding: 0; border: 0; border-radius: 8px; background: none; color: var(--muted); cursor: pointer; }
-.sidebar-remind:hover, .sidebar-remind:focus-visible { background: var(--chip); color: var(--link); }
-.sidebar-remind::after { content: ''; position: absolute; inset: -8px; }
-.sidebar-remind-icon { width: 16px; height: 16px; }
-.sidebar-chat.choosing { display: block; }
-.sidebar-chat.choosing > :not(.conv-choices) { display: none; }
-.sidebar-chat-head { display: flex; align-items: center; gap: 6px; }
-.sidebar-chat-head .drawer-title { min-width: 0; flex: 1; font-weight: 450; }
-.sidebar-chat .drawer-preview { margin-top: 3px; }
-.sidebar-chat.unread .drawer-title { font-weight: 750; }
-.sidebar-chat.unread .drawer-preview { font-weight: 550; color: var(--bar-text); }
-.sidebar-unread { flex: none; background: var(--accent-strong); color: white; font-size: var(--fs-xs); font-weight: 700; min-width: 20px; line-height: 20px; padding: 0 6px; text-align: center; border-radius: 20px; }
-.directory-tab[aria-pressed="true"] { background: var(--chip); color: var(--link); }
-.directory-tab:hover { background: var(--press); }
-.organization-summary { display: flex; align-items: center; gap: 8px; min-height: 48px; }
-.organization-summary::before { content: ''; width: 7px; height: 7px; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; transform: rotate(-45deg); flex: none; margin: 0 4px; }
-.organization-group[open] > .organization-summary::before { transform: rotate(45deg); }
-.organization-summary .drawer-title { flex: 1; min-width: 0; }
-.organization-contacts { padding-left: 16px; }
-.directory-tab:focus-visible, .organization-summary:focus-visible { outline: 2px solid var(--link); outline-offset: -2px; }
-
-/* The conversation on a phone (review 2026-12-01, step 1): one row on top — ←, the name with the task or «ждёт …»
-   under it, ⏱ 🗄 ⋮; the app's own top row steps aside while a conversation is open (it comes back offline, so «нет
-   сети» stays visible); the channel line once per series of bubbles; the tag row only when it carries chips. */
-.chat-bar .card-row { min-height: 52px; }
-.chat-head { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: center; }
-.chat-head .chat-title { flex: none; min-height: 0; padding: 2px 8px 0; display: flex; align-items: center; gap: 6px; }
-.chat-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--fs-md); font-weight: 600; }
-.chat-channel { flex: none; display: inline-flex; align-items: center; gap: 4px; font-size: var(--fs-xs); font-weight: 600; color: var(--muted); }
-.chat-sub { align-self: stretch; min-height: 0; padding: 0 8px 2px; text-align: left; font-size: var(--fs-sm); color: var(--muted);
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; border-radius: 6px; }
-.chat-sub:active { background: var(--press); }
-.chat-bar .chat-queue { width: 44px; height: 44px; color: var(--muted); }
-.chat-bar .chat-queue svg { width: 22px; height: 22px; }
-.chat-bar .card-more svg { width: 22px; height: 22px; }
-@media (max-width: 1099px) {
-  body.in-chat:has(#network.online) .topbar { display: none; }
-  body.in-chat .chat-bar { padding-top: max(2px, env(safe-area-inset-top)); }
-}
-.bubble.series .tg-head { display: none; }
-.bubble.series .tg-block:not(:has(.tg-forward, .tg-skipped)) { display: none; }
-.tag-row:has(#tag-chips:empty) { display: none; }
-.composer .attach-plus, .composer .magic-button { flex: none; width: 44px; height: 44px; color: var(--muted); }
-.composer .attach-plus[aria-expanded="true"] { color: var(--link); }
-.composer .magic-button svg { width: 22px; height: 22px; }
-.composer .magic-button[aria-expanded="true"], .composer .magic-button.active { color: var(--link); }
-.attach-menu { flex-wrap: wrap; gap: 8px 0; justify-content: space-evenly; }
-.attach-menu button { width: 66px; font-size: var(--fs-sm); }
-
-/* The sections at the bottom of a phone (bottomnav.js, review 2026-12-01 step 2): Material 3 navigation bar — the
-   active section's icon in a pill, a count on Чат, no labels (owner, 2026-12-19). Always there — in a conversation, a
-   task card and a selection too (owner, 2026-12-19: «иногда пропадают»); only the keyboard covers it while typing. On a
-   wide screen the columns do this job. Panels opened from it take the whole width. */
-.bottom-nav { display: none; }
-@media (max-width: 1099px) {
-  .bottom-nav { flex: none; display: flex; background: var(--bar); padding: 0 4px env(safe-area-inset-bottom); position: relative; z-index: 2; }
-  body:has(.bottom-nav) .composer-area { padding-bottom: 0; }
-  body:has(#message:focus) .composer-area { padding-bottom: env(safe-area-inset-bottom); }
-  .nav-item { flex: 1; min-width: 0; min-height: 52px; display: flex; align-items: center; justify-content: center; color: var(--muted); }
-  .nav-icon { position: relative; display: grid; place-items: center; width: 56px; height: 30px; border-radius: 15px; transition: background-color .15s ease-out; }
-  .nav-icon svg { width: 22px; height: 22px; }
-  .nav-item.on { color: var(--bar-text); }
-  .nav-item.on .nav-icon { background: var(--chip); color: var(--link); }
-  .nav-item:active .nav-icon { background: var(--press); }
-  .nav-badge { position: absolute; top: -3px; left: 34px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: #e5533d; color: #fff;
-    font-size: var(--fs-xs); font-weight: 700; line-height: 18px; text-align: center; font-variant-numeric: tabular-nums; }
-  body:has(#message:focus) .bottom-nav { display: none; }
-  .panel-modes { display: none; }
-}
-@media (max-width: 1099px) {
-  /* The toast clears the navigation bar where it shows. */
-  body:not(:has(#message:focus)) .toast { bottom: calc(140px + env(safe-area-inset-bottom)); }
-}
-
-/* ⋮ — a menu under the button (popmenu.js; review step 4, 2026-12-01). */
-.pop-menu { position: fixed; z-index: 60; display: grid; overflow-y: auto; overscroll-behavior: contain; min-width: 220px; max-width: calc(100vw - 16px); padding: 6px; border-radius: 14px;
-  background: var(--panel); border: 1px solid var(--line); box-shadow: 0 10px 30px rgb(0 0 0 / 35%); }
-.pop-menu button { display: flex; align-items: center; gap: 14px; min-height: 48px; padding: 6px 14px 6px 12px; border: 0; border-radius: 10px;
-  background: transparent; color: var(--text); font: inherit; font-size: var(--fs-md); text-align: left; cursor: pointer; }
-.pop-menu button:hover, .pop-menu button:focus-visible, .pop-menu button:active { background: var(--press); outline: none; }
-.pop-menu-icon { display: inline-flex; width: 22px; height: 22px; color: var(--muted); }
-.pop-menu-icon svg { width: 22px; height: 22px; }
-.pop-menu-text { display: grid; line-height: 1.25; }
-.pop-menu-text small { color: var(--muted); font-size: var(--fs-xs); }
-
 /* «Настройки» — a screen on a phone, a card on a wide one. */
 dialog.screen { width: 100vw; max-width: 100vw; height: 100dvh; max-height: 100dvh; margin: 0; padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom);
   border: 0; border-radius: 0; display: none; flex-direction: column; }
@@ -362,18 +130,10 @@ dialog.plus-menu::backdrop { background: rgb(0 0 0 / 55%); }
   .tg-head::before { content: ''; position: absolute; inset: -12px 0; }
   .person-tile-icon::before, .person-tile-remove::before { content: ''; position: absolute; inset: -7px 0; }
 }
-.tg-delivery.failed { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
-.delivery-alert { width: 16px; height: 16px; flex: none; }
-@media (max-width: 1099px) { .tg-delivery .link-button { min-height: 44px; } }
 @media (max-width: 1099px) {
   /* Where «+» stands, the toast clears it too. */
   body:not(.in-chat):not(.selecting):not(.plus-covered):not(:has(#task-screen:not([hidden]))):not(:has(#message:focus)) .toast { bottom: calc(var(--drawer-bottom, 130px) + 78px); }
 }
-/* An SMS in its minute before the phone takes it: the countdown and «Отменить» (tgbubble.js, owner 2026-12-01). */
-.tg-delivery.sms-wait { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; font-weight: 600; }
-.sms-wait-text { font-variant-numeric: tabular-nums; }
-.bubble:has(> .tg-delivery.rejected) { opacity: 0.6; } /* a cancelled reply stays in the conversation, pale */
-
 /* The quick add's toolbar (taskadd.js, owner 2026-12-02, after Doit.im): ^ @ # ! & — each a sign and a drawn icon. */
 .task-add-signs { display: flex; gap: 6px; }
 .task-add-sign { flex: 1 1 0; display: inline-flex; align-items: center; justify-content: center; gap: 4px; min-height: 48px; border: 1px solid var(--line); border-radius: 12px; color: var(--muted); }

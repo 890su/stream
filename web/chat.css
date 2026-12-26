@@ -1,0 +1,133 @@
+/* An open conversation: its bar and the phone's one-row head, calls and SMS (phonebubble.js), Telegram (tgbubble.js), the AI's
+   questions and drafts in it, the right column of a queue tile. Moved from panels.css on 2026-12-26; loaded after navigation.css. */
+/* Calls and SMS from the phone companion (phonebubble.js) */
+.bubble.incoming { align-self: flex-start; background: var(--panel); color: var(--bar-text); border-radius: 14px 14px 14px 4px; }
+.bubble.incoming .meta, .bubble.incoming .tags { color: var(--muted); }
+.phone-block { display: grid; gap: 2px; padding: 2px 0 4px; }
+.phone-head { display: flex; align-items: center; gap: 6px; font-size: var(--fs-md); font-weight: 600; color: var(--bubble-meta); }
+.bubble.incoming .phone-head { color: var(--muted); }
+.phone-head.missed, .phone-head.rejected { color: var(--danger); }
+.phone-icon svg { width: 20px; height: 20px; display: block; }
+.phone-who { font-size: var(--fs-md); display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; }
+.phone-who a { color: var(--link); text-decoration: none; font-weight: 500; }
+.phone-number { font-size: var(--fs-sm); color: var(--muted); }
+.phone-describe {
+  justify-self: start; margin-top: 6px; height: 32px; padding: 0 14px; border-radius: 16px; font-size: var(--fs-md); font-weight: 600;
+  background: color-mix(in srgb, var(--bubble-meta) 16%, transparent); color: var(--bubble-meta);
+}
+
+/* Telegram (CONCEPT.md §8.2): chat header, forwards, files not downloaded, delivery of replies */
+.tg-block { display: grid; gap: 2px; padding: 0 0 4px; }
+.tg-head { justify-self: start; display: inline-flex; align-items: center; gap: 5px; max-width: 100%; text-align: left; font-size: var(--fs-sm); font-weight: 600; color: var(--bubble-meta); }
+.tg-head-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tg-head .chan-label, .person-tile-channel .chan-label, .chat-channel .chan-label { font-size: 10px; }
+.bubble.incoming .tg-head { color: var(--link); }
+.tg-forward { font-size: var(--fs-sm); font-style: italic; color: var(--bubble-meta); }
+.tg-by { font-size: var(--fs-xs); color: var(--bubble-meta); font-weight: 550; } /* whose answer to a client it was (tasks app manager, stage 2) */
+.bubble.incoming .tg-forward, .bubble.incoming .tg-skipped { color: var(--muted); }
+.tg-skipped { font-size: var(--fs-md); color: var(--bubble-meta); }
+.tg-delivery { font-size: var(--fs-sm); color: var(--bubble-meta); padding-top: 2px; }
+.tg-delivery.failed { color: var(--danger); font-weight: 600; }
+.tg-delivery.receipt-read { color: var(--link); font-weight: 600; } /* ✓✓ прочитано (CONCEPT.md §8.4) */
+.tg-delivery .link-button { font-size: var(--fs-sm); min-height: 32px; color: inherit; text-decoration: underline; }
+/* The bar of an open conversation: «назад», the title, ⏱ ↧ 🗄 on the first line; the text actions wrap to a second
+   line when the phone is too narrow (the title keeps at least 120 px). */
+.chat-bar { flex: none; display: flex; flex-direction: column; gap: 2px; padding: 2px 4px 4px; background: var(--panel); border-bottom: 1px solid var(--line); font-size: var(--fs-md); }
+.chat-bar .card-row { display: flex; align-items: center; gap: 4px; min-width: 0; }
+.chat-title { flex: 1; min-width: 0; min-height: 40px; padding: 0 8px; text-align: left; font: inherit; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; border-radius: 8px; }
+.chat-title:active { background: var(--press); }
+.chat-bar .chat-queue { flex: none; width: 38px; height: 38px; font-size: var(--fs-lg); line-height: 1; }
+.chat-bar .chat-queue[aria-pressed="true"] { color: var(--link); }
+.card-more svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; transition: transform .15s; }
+.card-more[aria-expanded="true"] svg { transform: rotate(180deg); }
+.card-details { display: flex; flex-wrap: wrap; gap: 0 6px; padding: 0 8px; }
+.card-details[hidden], .card-topic[hidden] { display: none; }
+.card-details .link-button { min-height: 32px; font-size: var(--fs-sm); color: var(--muted); padding: 0 5px; display: inline-flex; align-items: center; text-decoration: none; }
+/* The AI's decisions in a conversation's head (cardhead.js): its questions and its offer with ✓ ✕. */
+.card-topic { padding: 0 6px; }
+/* The AI's draft of an assignment waiting in the input (taskdraft.js). */
+#chat-draft { padding: 0 6px; }
+.draft-line { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 2px 4px 2px 10px; border: 1px dashed var(--accent); border-radius: 18px; font-size: var(--fs-sm); color: var(--muted); }
+.draft-line span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.draft-line button { flex: none; min-width: 32px; min-height: 32px; border: 0; background: transparent; color: inherit; font: inherit; cursor: pointer; }
+#chat-draft[hidden] { display: none; }
+.card-topic-line { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; }
+.card-topic-chips { flex: 1; min-width: 0; display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; }
+.card-topic-chips > * { flex: none; }
+.card-topic-input { flex: 1 1 160px; min-width: 120px; min-height: 34px; padding: 0 10px; border: 1px dashed var(--line); border-radius: 17px; background: transparent; color: inherit; font: inherit; font-size: var(--fs-md); }
+.card-topic-offer { display: inline-flex; align-items: center; gap: 4px; padding: 2px 4px 2px 10px; border: 1px dashed var(--accent); border-radius: 18px; }
+.card-topic-offer-title { font: inherit; font-size: var(--fs-md); max-width: 55vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.card-topic-yes, .card-topic-no { min-width: 32px; min-height: 30px; padding: 0 8px; }
+.card-topic-reason { flex-basis: 100%; font-size: var(--fs-sm); color: var(--muted); }
+/* The AI's question (askline.js): «❓ …» on its own line, options wrap under it. */
+.ask-line { flex-basis: 100%; display: flex; flex-direction: column; gap: 4px; padding: 6px 8px; border: 1px dashed var(--accent); border-radius: 14px; }
+.ask-text { font-size: var(--fs-md); line-height: 1.35; }
+.ask-options { display: flex; flex-wrap: wrap; gap: 6px; }
+.ask-option { max-width: 100%; white-space: normal; text-align: left; }
+.ask-input { flex: 1 1 100%; }
+.ask-line.answered { opacity: .55; } /* answered: locked until the redraw drops it */
+.bubble.system { align-self: center; max-width: 92%; background: var(--panel); color: var(--muted); font-size: var(--fs-md); box-shadow: none; border-radius: 12px; cursor: pointer; }
+.bubble.system .link-row, .bubble.system .more { display: none; }
+/* The right column as on the queue's tile (owner, 2026-12-15): the time, the unread badge with the wait under it, or the bell. */
+.sidebar-chat-side { flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 5px; min-width: 34px; }
+.sidebar-time { color: var(--muted); font-size: var(--fs-xs); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.sidebar-wait { display: inline-flex; align-items: center; gap: 2px; color: var(--muted); font-size: var(--fs-xs); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.sidebar-wait.hot { color: var(--danger); }
+.sidebar-wait-icon { width: 12px; height: 12px; }
+.sidebar-remind { position: relative; display: grid; place-items: center; width: 24px; height: 24px; margin-top: auto; padding: 0; border: 0; border-radius: 8px; background: none; color: var(--muted); cursor: pointer; }
+.sidebar-remind:hover, .sidebar-remind:focus-visible { background: var(--chip); color: var(--link); }
+.sidebar-remind::after { content: ''; position: absolute; inset: -8px; }
+.sidebar-remind-icon { width: 16px; height: 16px; }
+.sidebar-chat.choosing { display: block; }
+.sidebar-chat.choosing > :not(.conv-choices) { display: none; }
+.sidebar-chat-head { display: flex; align-items: center; gap: 6px; }
+.sidebar-chat-head .drawer-title { min-width: 0; flex: 1; font-weight: 450; }
+.sidebar-chat .drawer-preview { margin-top: 3px; }
+.sidebar-chat.unread .drawer-title { font-weight: 750; }
+.sidebar-chat.unread .drawer-preview { font-weight: 550; color: var(--bar-text); }
+.sidebar-unread { flex: none; background: var(--accent-strong); color: white; font-size: var(--fs-xs); font-weight: 700; min-width: 20px; line-height: 20px; padding: 0 6px; text-align: center; border-radius: 20px; }
+.directory-tab[aria-pressed="true"] { background: var(--chip); color: var(--link); }
+.directory-tab:hover { background: var(--press); }
+.organization-summary { display: flex; align-items: center; gap: 8px; min-height: 48px; }
+.organization-summary::before { content: ''; width: 7px; height: 7px; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; transform: rotate(-45deg); flex: none; margin: 0 4px; }
+.organization-group[open] > .organization-summary::before { transform: rotate(45deg); }
+.organization-summary .drawer-title { flex: 1; min-width: 0; }
+.organization-contacts { padding-left: 16px; }
+.directory-tab:focus-visible, .organization-summary:focus-visible { outline: 2px solid var(--link); outline-offset: -2px; }
+
+/* The conversation on a phone (review 2026-12-01, step 1): one row on top — ←, the name with the task or «ждёт …»
+   under it, ⏱ 🗄 ⋮; the app's own top row steps aside while a conversation is open (it comes back offline, so «нет
+   сети» stays visible); the channel line once per series of bubbles; the tag row only when it carries chips. */
+.chat-bar .card-row { min-height: 52px; }
+.chat-head { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: center; }
+.chat-head .chat-title { flex: none; min-height: 0; padding: 2px 8px 0; display: flex; align-items: center; gap: 6px; }
+.chat-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--fs-md); font-weight: 600; }
+.chat-channel { flex: none; display: inline-flex; align-items: center; gap: 4px; font-size: var(--fs-xs); font-weight: 600; color: var(--muted); }
+.chat-sub { align-self: stretch; min-height: 0; padding: 0 8px 2px; text-align: left; font-size: var(--fs-sm); color: var(--muted);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; border-radius: 6px; }
+.chat-sub:active { background: var(--press); }
+.chat-bar .chat-queue { width: 44px; height: 44px; color: var(--muted); }
+.chat-bar .chat-queue svg { width: 22px; height: 22px; }
+.chat-bar .card-more svg { width: 22px; height: 22px; }
+@media (max-width: 1099px) {
+  body.in-chat:has(#network.online) .topbar { display: none; }
+  body.in-chat .chat-bar { padding-top: max(2px, env(safe-area-inset-top)); }
+}
+.bubble.series .tg-head { display: none; }
+.bubble.series .tg-block:not(:has(.tg-forward, .tg-skipped)) { display: none; }
+.tag-row:has(#tag-chips:empty) { display: none; }
+.composer .attach-plus, .composer .magic-button { flex: none; width: 44px; height: 44px; color: var(--muted); }
+.composer .attach-plus[aria-expanded="true"] { color: var(--link); }
+.composer .magic-button svg { width: 22px; height: 22px; }
+.composer .magic-button[aria-expanded="true"], .composer .magic-button.active { color: var(--link); }
+.attach-menu { flex-wrap: wrap; gap: 8px 0; justify-content: space-evenly; }
+.attach-menu button { width: 66px; font-size: var(--fs-sm); }
+
+/* A message that did not go: its alert and «Повторить»; a phone's touch target for the delivery links (was with the touch targets of panels.css). */
+.tg-delivery.failed { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.delivery-alert { width: 16px; height: 16px; flex: none; }
+@media (max-width: 1099px) { .tg-delivery .link-button { min-height: 44px; } }
+/* An SMS in its minute before the phone takes it: the countdown and «Отменить» (tgbubble.js, owner 2026-12-01). */
+.tg-delivery.sms-wait { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; font-weight: 600; }
+.sms-wait-text { font-variant-numeric: tabular-nums; }
+.bubble:has(> .tg-delivery.rejected) { opacity: 0.6; } /* a cancelled reply stays in the conversation, pale */
