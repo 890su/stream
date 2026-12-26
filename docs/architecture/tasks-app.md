@@ -12,7 +12,7 @@ The same `web/` is served twice by one process (`src/main.ts`):
 | | Stream | The tasks app |
 |---|---|---|
 | Address, port | `stream.sekond.pl`, 3790 | `tasks.sekond.pl`, 3795 |
-| Server | `src/server/http.ts` (every route) | `src/server/people/app.ts` — no owner route, no reference to the owner's journal |
+| Server | `src/server/http.ts` (auth and the order of every route; the routes beside it) | `src/server/people/app.ts` — no owner route, no reference to the owner's journal |
 | Sign-in | the owner's token | a one-time link or a device code → a token per device (`src/people/access.ts`, hashes in `access.db`) |
 | Journal | `data/` | `data/people/<id>/` — an ordinary `JournalStore` per person (`src/people/spaces.ts`) |
 | What it may write | everything | tasks, notes and their dictionaries in their own name (`src/server/people/guard.ts`, by an allow list) |
@@ -67,7 +67,7 @@ folds) — hence the `@ts-expect-error` lines in `src/share/`.
 | «Уведомления» (seen up to a `view_change` of `when:notices`) | `notices.js` | built from the task history, nothing stored |
 | Roles over «Сегодня» and «Фокус» | `roleswitch.js`, `viewstate.js` | — |
 | A person's messages in Stream's «Чат» («Имя · Задачи») | `taskchat.js`, `personthreads.js`, `conversationkey.js` | `src/push/chatnotices.ts` rings it |
-| The executor answers the task's client through the owner's channel | `clientplate.js`, `composer.js` | `clientchat.ts` (rules), `clientindex.ts`, `ownersettings.ts` (allowed channels) |
+| The executor answers the task's client through the owner's channel | `clientplate.js`, `composersend.js` | `clientchat.ts` (rules), `clientindex.ts`, `ownersettings.ts` (allowed channels) |
 | Entrance, settings, devices, export, deletion | `join.js`, `account.js` | `src/people/`, `src/server/people/me.ts` |
 | The owner's side: invite, devices, close access | `peoplebox.js` | `src/server/people-admin.ts` |
 

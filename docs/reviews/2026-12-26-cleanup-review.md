@@ -131,4 +131,7 @@
 4. ✓ 2026-12-26. `web/dom.js` вместо 82 копий: заменены 111 одинаково работающих копий, особые оставлены.
 5. ✓ 2026-12-26. Деление `app.js` (788 → 532 строки, шесть модулей рядом), потом `details.js` (690 → 104 строки: `detailstask.js`, `detailspanel.js`,
    `detailsside.js`) — по одному за сессию, с проверкой в браузере Stream и «Задач».
-6. `composer.js`, `feed.js`, стили, инструкция ИИ, маршруты `http.ts` — при следующей правке каждого.
+6. ✓ 2026-12-26 (владелец попросил сделать сразу). Инструкция ИИ — `registry/prompts/triage-ai-v21.txt` (строка для ИИ та же байт в байт); маршруты
+   `http.ts` (295 → 176 строк: `airoutes.ts`, `settingsroutes.ts`, `recipients.ts`); `composer.js` (481 → 346: `composersend.js`, `composervoice.js`);
+   `feed.js` (468 → 382: `feedrows.js`, `feedlists.js`); `screens.css` и `panels.css` по областям (`system.css`, `tasklist.css`, `navigation.css`, `chat.css`).
+   Стили проверены сравнением вычисленных стилей каждого элемента до и после и разбором порядка правил. `src/share/hub.ts` `route()` не трогали.
