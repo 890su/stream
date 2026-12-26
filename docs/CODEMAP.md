@@ -49,7 +49,10 @@ all devices through SSE (`/api/live`). The tasks app (§2.16) is the same `web/`
 | `tagging.ts` / `phone.ts` / `telegram.ts` / `viber.ts` / `whatsapp.ts` / `task.ts` | kind-specific payload rules (task: closing report by the registry; Viber and WhatsApp: replies by phone only) | `check*`, `whatsappAccountOf` |
 | `contactlinks.ts` | owner-only relationship updates checked against current contacts, previous decisions and direct messages in the insert transaction | `checkContactLink` |
 | **server/** | | |
-| `http.ts` | auth, routing (incl. «✨» — `/api/triage/again`, `/api/tasks/:id/recheck`), starts bots, WhatsApp clients and triage | `createApp` |
+| `http.ts` | auth (owner, phone and Viber tokens), the order of the routes, starts bots, WhatsApp clients and triage; the routes themselves live beside it | `createApp` |
+| `airoutes.ts` | the ✨ buttons: `/api/triage/again`, `/api/ai/draft`, `/api/tasks/report/read`, `/api/tasks/works/read`, `/api/tasks/:id/recheck` | `aiRoutes` |
+| `settingsroutes.ts` | System screen switches and settings: `/api/connectors/:id`, `/api/settings/*` | `settingsRoutes` |
+| `recipients.ts` | `GET /api/recipients`: chats to write to, phones from Telegram, accounts found by number | `recipientsRoute` |
 | `events.ts` | `/api/events` POST/GET; descending history with `before`, forward recovery with `after` (exclusive server receipt time), notifies `http.ts` of new events | `events` |
 | `media.ts` | `/api/media/<sha256>` | `media` |
 | `share.ts` | Android share target | `share` |
