@@ -852,7 +852,7 @@ second device writes the same record (rule 8). **The bin:** «В корзину�
 корзину» files the trashed tasks away (`filed`) — hidden, never deleted: the journal keeps every event, and «Вернуть» undoes it.
 Closed lists (done, cancelled, the bin) read by the day they were closed — «Сегодня», «Вчера», the date.
 
-**Doit.im gaps (owner, 2026-12-06; plan `docs/plans/2026-12-06-doit-gaps-email-plan.md`).** Not wanted: sending and
+**Doit.im gaps (owner, 2026-12-06; plan `docs/plans/done/2026-12-06-doit-gaps-email-plan.md`).** Not wanted: sending and
 receiving tasks, a desktop capture hotkey, tasks by e-mail, native apps. Done in order:
 - **Manual sync** beside the automatic one: ⋮ → «Обновить сейчас» sends the device's queue, reconnects the live stream,
   reloads the journal and reads the Google calendars again.

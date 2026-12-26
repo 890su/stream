@@ -1,7 +1,7 @@
 <!-- Design of the tasks app for other people on Stream's own code: personal spaces, given tasks, shared projects. Awaits the owner's approval. -->
 # Приложение задач для людей — дизайн
 
-Статус: **согласовано владельцем 2026-12-14**. План этапа 1 — [2026-12-14-tasks-app-stage1-plan.md](2026-12-14-tasks-app-stage1-plan.md).
+Статус: **согласовано владельцем 2026-12-14**. План этапа 1 — [2026-12-14-tasks-app-stage1-plan.md](done/2026-12-14-tasks-app-stage1-plan.md).
 Заменяет пункты 3–4 раздела «Дальше» в [дизайне журнала работ](2026-12-14-work-log-design.md).
 Часть 1 — как это выглядит для людей. Часть 2 — устройство для разработчика. Часть 3 — этапы.
 

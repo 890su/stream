@@ -12,7 +12,7 @@
 
 **Tech Stack:** Node 24 + TypeScript, `node:sqlite`, PWA без сборщика, `node:test`.
 
-**Spec:** [2026-12-25-tasks-app-manager-design.md](2026-12-25-tasks-app-manager-design.md), «Этап 2. Переписка исполнителя с клиентом» и «Заметки-комментарии».
+**Spec:** [2026-12-25-tasks-app-manager-design.md](../2026-12-25-tasks-app-manager-design.md), «Этап 2. Переписка исполнителя с клиентом» и «Заметки-комментарии».
 
 ## Global Constraints
 

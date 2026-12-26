@@ -12,7 +12,7 @@
 
 **Tech Stack:** Node 24 + TypeScript (`--experimental-strip-types`), `node:sqlite`, PWA без сборщика (`web/*.js`), `node:test`.
 
-**Spec:** [2026-12-25-tasks-app-manager-design.md](2026-12-25-tasks-app-manager-design.md), часть «Этап 1» и «Заметки-комментарии».
+**Spec:** [2026-12-25-tasks-app-manager-design.md](../2026-12-25-tasks-app-manager-design.md), часть «Этап 1» и «Заметки-комментарии».
 
 ## Global Constraints
 

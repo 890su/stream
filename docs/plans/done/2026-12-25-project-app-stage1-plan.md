@@ -13,7 +13,7 @@
 
 **Tech Stack:** PWA без сборщика (`web/`), Node TS сервер, `node --test`.
 
-**Spec:** [2026-12-25-project-app-design.md](2026-12-25-project-app-design.md), этап 1.
+**Spec:** [2026-12-25-project-app-design.md](../2026-12-25-project-app-design.md), этап 1.
 
 ## Global Constraints
 

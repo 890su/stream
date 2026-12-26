@@ -8,7 +8,7 @@
 **Архитектура:** чистые модули (`calitems`, `callayout`, `calnav`, `calmode`) считают, тонкие DOM-модули (`calday`,
 `calweek`, `calgesture`) рисуют и ловят жесты, `calview` держит состояние, `calwire` соединяет с приложением.
 **Стек:** PWA без сборщика (ES-модули `web/`), тесты `node --test` на TypeScript, стили `web/calendar.css`.
-**Дизайн:** [2026-12-07-calendar-design.md](2026-12-07-calendar-design.md) — читать вместе с планом.
+**Дизайн:** [2026-12-07-calendar-design.md](../2026-12-07-calendar-design.md) — читать вместе с планом.
 
 ## Общие ограничения
 

@@ -403,8 +403,11 @@ the device (`web/projection.js`, `web/taskfold.js`, `web/conversations.js`) — 
 | `golden/` | reference messages (real ones only in `*.local.*`, outside git) |
 | `golden/triage-information.jsonl` | synthetic task versus conversation-only triage cases |
 | `golden/conversations.jsonl` · `scripts/golden.ts` · `src/tasks/goldenscore.ts` | conversation-to-records golden cases (real ones in `conversations.local.jsonl`), the runner `pnpm golden` (real AI, prints misses / extras / duplicates / cost), pure parsing and scoring |
-| `docs/plans/` | active specifications and unfinished package stages; GTD stages 0–4 implemented, 5–7 open; completed implementation plans moved out on 2026-12-03 |
+| `README.md` | what the project is and how to start it, for someone who sees the repository first |
+| `docs/plans/` / `docs/plans/done/` | active designs and unfinished stages / finished stage plans and replaced designs (in git since 2026-12-26) |
+| `docs/history/` | Done entries of `PLAN.md` older than a week, by month |
+| `docs/reviews/2026-12-26-cleanup-review.md` | oversized files, dead code, stale docs and the order of the cleanup |
 | `docs/OWNER-CHECKS.md` | outstanding owner acceptance checks grouped by contacts, channels, chat, tasks, UI, AI and Android; deployment does not close these checks |
 | `docs/reviews/2026-12-13-stream-review.md` | review of the message-to-task workflow, sync gaps, triage scoring and client timings |
 | `docs/DOCUMENTATION.md` | current document map, archive inventory and rules for separating implementation history from active work |
-| `archive/` | local only, outside git/indexing: completed plans, superseded decisions, old Done items; `2026-12-03-docs-sync/` holds the previous PLAN and superseded package documents |
+| `archive/` | local only, outside git/indexing: superseded decisions and drafts; `2026-12-03-docs-sync/` holds the plans and the PLAN moved out on 2026-12-03 |
