@@ -1,20 +1,21 @@
-// Wires the Stream workspace, contextual composer, editor and connected sources.
+// Stream PWA entry point (the tasks app too, CONCEPT.md §2.16): wires the centre (the conversation queue, a conversation, a list of
+// Задачи, «Заметки», the Лента from ⋮), the left panel, details on the right, the composer, and starts sync and live updates.
+// Self-contained parts live beside it: notify.js, msgmenu.js, magicwire.js, givewire.js, projectwire.js, launch.js.
 import { setupExpandedEditor } from './expandededitor.js';
+import { notify } from './notify.js';
+import { setupMessageMenu } from './msgmenu.js';
+import { setupMagicWire } from './magicwire.js';
+import { setupGiving } from './givewire.js';
+import { projectActions, goalActions } from './projectwire.js';
+import { handleLaunch } from './launch.js';
 import { updateAppBadge } from './appbadge.js';
-import { setupTextSelect } from './textselect.js';
 import { taskFromView } from './composercontext.js';
 import { setupFoundRow } from './foundrow.js';
-import { makeTask } from './toproject.js';
 import { readRows, rowWords } from './wordrows.js';
 import { openReports } from './reportsview.js';
 import { partyName } from './parties.js';
-import { activeKinds } from './kinds.js';
 import { quickFound } from './quickparse.js';
 import { foundWords } from './textdates.js';
-// Stream PWA entry point: wires the centre (the conversation queue, a conversation, the dashboard, a list of Задачи,
-// the Лента from ⋮), the
-// left panel (conversations, contacts, task filters), details on the right, the composer, and starts sync and live
-// updates.
 import { watchEdges } from './edges.js';
 import { getSetting } from './db.js';
 import { watchDialogs, backStack } from './backclose.js';
@@ -25,12 +26,8 @@ import { startSync, synchronize } from './outbox.js';
 import { refreshNow } from './refreshnow.js';
 import { loadMailboxes } from './mailbox.js';
 import { startFeedUpdates } from './live.js';
-import { setupActions } from './actions.js';
-import { makeEntry, makeCorrection, makeProjectChange, makeTaskChange, makePersonChange, makeCounterpartyChange, makeGoalChange, makeViewChange } from './shared.js';
+import { makeEntry, makeCorrection, makeProjectChange, makeTaskChange, makePersonChange, makeGoalChange, makeViewChange } from './shared.js';
 import { setupReviews } from './reviewwire.js';
-import { goalList } from './goals.js';
-import { contextList } from './contexts.js';
-import { openQuickTask } from './msgtask.js';
 import { createNoteActions } from './notesview.js';
 import { createNoteOpener, inputSeed } from './notewire.js';
 import { setupPicker } from './picker.js';
@@ -44,9 +41,6 @@ import { setChannelLooks } from './channels.js';
 import { setupChatView } from './chatview.js';
 import { setupContactDialog } from './contactdialog.js';
 import { setupDetails } from './details.js';
-import { conversationOf } from './conversations.js';
-import { reveal, conceal } from './motion.js';
-import { overWindows } from './toasthost.js';
 import { createDoneCards } from './donecard.js';
 import { setupTaskReports } from './reportwire.js';
 import { taskReports } from './reportsheet.js';
@@ -58,12 +52,9 @@ import { createTaskQuick } from './taskquick.js';
 import { createConvQuick } from './convquick.js';
 import { setupQuestions } from './question.js';
 import { setupViewTitle, backTarget, toHome } from './viewswitch.js';
-import { googleNotice } from './googlebox.js';
 import { isWide } from './layout.js';
 import { setDragEdge } from './taskdrag.js';
 import { setupSwipeZones, setRightEdge } from './swipezones.js';
-import { setupMagic } from './magic.js';
-import { topicOf } from './topic.js';
 import { visibleTasks } from './filters.js';
 import { inWork } from './focus.js';
 import { setupBottomNav, navActive } from './bottomnav.js';
@@ -72,7 +63,6 @@ import { setupTaskMoves } from './taskmovewire.js';
 import { setupFilters } from './filterwire.js';
 import { openBoxMenu, boxMenuItems } from './boxmenu.js';
 import { boxShortcuts } from './viewpanel.js';
-import { BOXES } from './boxes.js';
 import { setupTaskAdd } from './taskadd.js';
 import { setupPlusMenu, settled } from './plusmenu.js';
 import { setupPlusSheets } from './plussheets.js';
@@ -89,11 +79,8 @@ import { setReplyRules } from './peoplebox.js';
 import { ensureEntered } from './join.js';
 import { setupAccount, watchAccess } from './account.js';
 import { setupPush, renewPush, tellZone } from './push.js';
-import { refreshShared, sharedData } from './sharedstore.js';
-import { commentsShared, giving, prepareChange, refusedText, unanswered } from './given.js';
-import { clientFacts, openGiveSheet } from './givesheet.js';
-import { personOf } from './contacts.js';
-import { isNote } from './notes.js';
+import { refreshShared } from './sharedstore.js';
+import { commentsShared, prepareChange, refusedText, unanswered } from './given.js';
 
 let details; // right panel «Подробности» (CONCEPT.md §5)
 let rowWriter = null; // a subtask, work or a note from a few words (quickwrite.js): a row's window and a task's view on a computer
@@ -201,48 +188,9 @@ let feedRef;
 let composerRef; // tag suggestions follow the feed: frequent tags are known once it is loaded
 
 const $ = (selector) => document.querySelector(selector);
-const notice = $('#notice');
-let noticeTimer;
-
-// «Вернуть» alone (owner, 2026-12-24): no words, a round button whose ring runs out in three seconds.
-const UNDO_MS = 3000;
-const UNDO_LABELS = new Set(['Вернуть', 'Отменить']);
-const undoButton = $('#undo-float');
-let undoTimer;
-function offerUndo(message, action) {
-  conceal(notice);
-  undoButton.setAttribute('aria-label', `${action.label}: ${message}`);
-  undoButton.onclick = () => { clearTimeout(undoTimer); conceal(undoButton); action.run(); };
-  undoButton.classList.remove('counting');
-  overWindows(undoButton);
-  reveal(undoButton);
-  void undoButton.offsetWidth; // the ring starts over
-  undoButton.classList.add('counting');
-  clearTimeout(undoTimer);
-  undoTimer = setTimeout(() => conceal(undoButton), UNDO_MS);
-}
-
-// A short message at the bottom; `action` adds one button, e.g. undo.
-function notify(message, action) {
-  const only = [action ?? []].flat();
-  if (only.length === 1 && UNDO_LABELS.has(only[0].label)) { offerUndo(message, only[0]); return; }
-  notice.querySelector('#notice-text').textContent = message;
-  // `action` — one, or two: what to do about it and «Вернуть».
-  const actions = [action ?? []].flat();
-  ['#notice-action', '#notice-action-2'].forEach((id, index) => {
-    const button = notice.querySelector(id);
-    button.hidden = !actions[index];
-    if (!actions[index]) return;
-    button.textContent = actions[index].label;
-    button.onclick = () => { conceal(notice); actions[index].run(); };
-  });
-  overWindows(notice); // over an open window, or it is drawn under it
-  reveal(notice);
-  clearTimeout(noticeTimer);
-  noticeTimer = setTimeout(() => conceal(notice), action ? 6000 : 4500);
-}
-
-function setupMessageActions(feed, composer, config, openNote) {
+// The panels and what hangs on them: the photo viewer, the picker, bulk actions, contacts, the open chat, the right panel,
+// the calendar, «Система», own filters, the left panel and the message menu.
+function setupPanels(feed, composer, config, openNote) {
   // Photos are thumbnails in the feed; a tap opens them full size.
   const viewer = $('#viewer');
   $('#viewer-close').onclick = () => viewer.close();
@@ -324,75 +272,8 @@ function setupMessageActions(feed, composer, config, openNote) {
   });
   // A task carried to the left edge of a phone opens the tasks panel to drop it on a box or a project (taskdrag.js).
   setDragEdge({ open: () => { if (isWide() || drawer.isOpen()) return false; drawer.open('tasks'); return true; }, close: () => { if (!isWide()) drawer.close(); } });
-  // «☑+» under a message (msgtask.js): a task with this message, its interlocutor and their counterparty.
-  const quickTask = (view) => {
-    const conversation = feed.conversations().find((item) => item.views.some((each) => each.id === view.id)) ?? null;
-    const queueEntry = (entry) => composer.queue(entry).catch((error) => { notify(error.message); throw error; });
-    openQuickTask(view, { conversation, views: conversation?.views ?? [view], people: feed.people(), counterparties: feed.counterparties(),
-      savePerson: (id, change) => queueEntry(makePersonChange(id, change)).catch(() => {}),
-      saveCounterparty: (id, change) => queueEntry(makeCounterpartyChange(id, change)),
-      create: async (change) => {
-        const id = crypto.randomUUID();
-        try { await composer.queue(makeTaskChange(id, change)); } catch (error) { notify(`Задача не создана. ${error.message}`); return false; }
-        notify(`Задача «${change.title}» создана`, { label: 'Открыть', run: () => details.openTask(id) });
-        return true;
-      } });
-  };
-  // A part of a message (textselect.js): copied, forwarded or quoted in a reply.
-  const textSelect = setupTextSelect({
-    getView: (id) => feed.view(id),
-    onCopy: async (text) => { try { await navigator.clipboard.writeText(text); notify('Скопировано'); } catch { notify('Не удалось скопировать: браузер не дал доступ к буферу обмена'); } },
-    onForward: (view, text) => forward([{ ...view, text, richText: null }]),
-    onQuote: (view, text) => { if (details?.taskOpen()) details.replyIn(view); composer.reply(view, text); },
-  });
-  setupActions({
-    list: document.body, // the centre and the details panel share the same message actions
-    getView: (id) => feed.view(id),
-    textSelect,
-    onAction: async (op, view) => {
-      if (op === 'reply') { if (details?.taskOpen()) details.replyIn(view); else composer.reply(view); } // in a task card the tile follows
-      else if (op === 'task') details.createFrom(view);
-      else if (op === 'split') {
-        const back = view.split ? 'split' : 'unsplit';
-        await correct(view, view.split ? 'unsplit' : 'split');
-        notify(view.split ? 'Сообщение возвращено в чат' : 'Сообщение — отдельным чатом', { label: 'Отменить', run: () => correct(view, back) });
-      }
-      else if (op === 'chat-open') { const key = feed.keyOf(view.id) ?? conversationOf(view.event); if (key === 'me') goView?.('notes'); else chatView.open(key); }
-      else if (op === 'system') system.open();
-      else if (op === 'retry') { if (view.delivery?.action) system.retry(view.delivery.action); }
-      else if (op === 'edit') composer.edit(view);
-      else if (op === 'history') details.openMessage(view.id);
-      else if (op === 'continue') composer.proceed(view);
-      else if (op === 'forward') forward([view]);
-      else if (op === 'unlink-next') {
-        const next = feed.nextLinked(view.id);
-        if (!next) return;
-        await correct(next, 'unlink');
-        notify('Следующее сообщение отвязано', { label: 'Отменить', run: () => link(next, view.id) });
-      } else if (op === 'link-from') pickLink(view);
-      else if (op === 'quick-task') quickTask(view);
-      else if (op === 'note-open') { if (isWide()) details.editNote(view.id); else openNote({ view }); } // a wide screen edits it in the panel
-      else if (op === 'pick') picker.take(view);
-      else if (op === 'select') bulk.enter(view);
-      else if (op === 'toggle') bulk.toggle(view);
-      else if (op === 'topic-open') details.openFor(view);
-      else if (op === 'link') {
-        if (view.continues) { await correct(view, 'unlink'); notify('Отделено от предыдущего', { label: 'Отменить', run: () => link(view, view.continues) }); return; }
-        pickLink(view);
-      }
-      else if (op === 'copy') {
-        try { await navigator.clipboard.writeText(view.text); notify('Текст скопирован'); }
-        catch { notify('Не удалось скопировать: браузер не дал доступ к буферу обмена'); }
-      } else if (op === 'archive') {
-        const back = view.archived;
-        await correct(view, back ? 'unarchive' : 'archive');
-        notify(back ? 'Возвращено из архива' : 'В архиве', { label: back ? 'Отменить' : 'Вернуть', run: () => correct(view, back ? 'archive' : 'unarchive') });
-      } else if (op === 'delete') {
-        await correct(view, 'delete');
-        notify('Сообщение удалено', { label: 'Отменить', run: () => correct(view, 'restore') });
-      }
-    },
-  });
+  // The message menu, a part of a message and «☑+» (msgmenu.js).
+  setupMessageMenu({ feed, composer, details, chatView, system, picker, bulk, correct, link, pickLink, forward, openNote, go: (...args) => goView?.(...args), notify });
 }
 
 async function main() {
@@ -441,47 +322,9 @@ async function main() {
     onViewChange: (id, view) => composerRef.queue(makeViewChange(id, view)).catch((error) => notify(error.message)),
     noteActions: createNoteActions({ queue: (entry) => composerRef.queue(entry), notify, goTo: (key) => goView?.('conversations', key), details: () => details,
       create: ({ tags, facet }) => openNote({ seed: { tags, facet } }) }),
-    // The open project (CONCEPT.md §2.11): its changes and a task added to one of its sections.
-    projectActions: {
-      saveProject: (change) => { const project = feedRef.project(); if (project) composerRef.queue(makeProjectChange(project.id, { op: 'update', ...change })).catch((error) => notify(error.message)); },
-      // «Свернуть в задачу» (toproject.js): the project's tasks become its subtasks.
-      toTask: async () => {
-        const project = feedRef.project();
-        if (!project) return;
-        try {
-          const made = await makeTask(project, feedRef.tasks(), feedRef.projects(), (entry) => composerRef.queue(entry));
-          if (made.error) { notify(made.error); return; }
-          feedRef.setProject(null); drawer?.render();
-          await feedRef.render();
-          details.openTask(made.plan.taskId);
-          notify(`Проект свёрнут в задачу «${project.title}»${made.plan.sections.length ? ', разделы стали метками' : ''}`, { label: 'Вернуть', run: () => made.undo().catch((error) => notify(error.message)) });
-        } catch (error) { notify(error.message); }
-      },
-      projects: () => feedRef.projects(),
-      // «Участники» (projectmembers.js): the people of the tasks app, and the tasks to count what each will see.
-      appPeople: () => giving.people(), tasks: () => feedRef.tasks(),
-      // «+ Подпроект»: a project inside the open one, of its kind; it opens.
-      addSubproject: async (title) => {
-        const parent = feedRef.project();
-        if (!parent) return;
-        const id = crypto.randomUUID();
-        try {
-          await composerRef.queue(makeProjectChange(id, { op: 'create', title: title.slice(0, 120), parent: parent.id, kind: parent.kind ?? 'stream', status: 'active' }));
-          await feedRef.render();
-          feedRef.setProject(id); drawer?.render();
-          notify(`Подпроект «${title}» в «${parent.title}»`, { label: 'Назад к «' + parent.title.slice(0, 30) + '»', run: () => { feedRef.setProject(parent.id); drawer?.render(); } });
-        } catch (error) { notify(error.message); }
-      },
-      bots: () => config.order_bots ?? [], kinds: () => activeKinds(feedRef.kinds()).filter((kind) => kind.stages.length), goals: () => goalList(feedRef.goals()), contexts: () => contextList(feedRef.contexts()),
-      addTask: (title, section, extra = {}) => { const project = feedRef.project(); if (project) composerRef.queue(makeTaskChange(crypto.randomUUID(), { op: 'create', title, roles: { author: 'me', responsible: 'me', executors: ['me'] }, status: 'todo', project: project.id, section, ...(project.context ? { context: project.context } : {}), ...extra })).catch((error) => notify(error.message)); },
-      leave: () => { feedRef.setProject(null); drawer?.render(); },
-    },
-    // A goal's page in Задачи (goalview.js): its changes, a project of it, back to the lists.
-    goalActions: {
-      saveGoal: (change) => { const goal = feedRef.goal(); if (goal) composerRef.queue(makeGoalChange(goal.id, { op: 'update', ...change })).catch((error) => notify(error.message)); },
-      openProject: (id) => feedRef.setProject(id),
-      leave: () => { feedRef.setProject(null); drawer?.render(); },
-    },
+    // The open project and goal (projectwire.js).
+    projectActions: projectActions({ feed: () => feedRef, queue: (entry) => composerRef.queue(entry), details: () => details, drawer: () => drawer, notify, config }),
+    goalActions: goalActions({ feed: () => feedRef, queue: (entry) => composerRef.queue(entry), drawer: () => drawer, notify }),
     taskCard: (task) => (details?.current()?.id === task.id ? null : doneCards?.card(task)), onRender: () => { if (config.app && feed.listViews().has(APP_VIEW)) reconcile({ off: featuresOff(feed.listViews()) }); details?.render(); works?.render(); bulk?.repaint(); drawer?.render(); chatView?.sync(); composerRef?.refreshTags(); viewSwitch?.update(); updateAppBadge({ chats: feed.chatList(), byKey: feed.chatByKey }); } });
   feedRef = feed;
   // A change of a task someone gave me goes without what only they change; my own task handed on by hand leaves its holder (given.js).
@@ -537,27 +380,8 @@ async function main() {
   // Dates in plain words of a new task, as chips over the input (foundrow.js, owner 2026-12-24).
   const foundDates = setupFoundRow({ active: () => feed.mode() === 'tasks' && !details?.taskOpen() && !(details?.side() && !isWide()), read: (text) => quickFound(text.split('\n')[0], { projects: feed.projects(), contexts: feed.contexts() }),
     recording: () => Boolean(details?.writesTo()), measures: (text) => readRows(text).rows.map(rowWords) });
-  // «Поручить» to a person of the tasks app (givesheet.js, CONCEPT.md §2.16).
-  giving.people = () => sharedData().people;
-  giving.open = (task, user = null) => {
-    const people = giving.people();
-    // A member of the task's project gets it at once (project app stage 2): they are in the team, nothing to accept or to show first.
-    const members = new Set((feed.projects().find((item) => item.id === task.project)?.members ?? []).map((member) => member.user));
-    if (user && members.has(user)) {
-      const name = people.find((person) => person.id === user)?.name ?? '';
-      composer.queue(makeTaskChange(task.id, { op: 'update', roles: { executors: [`user:${user}`] } })).then(() => notify(`Исполнитель: ${name}`), (error) => notify(error.message));
-      return;
-    }
-    const views = feed.taskViews(task.id);
-    const notes = views.filter((view) => isNote(view) && !view.deleted).length;
-    const counterparty = task.counterparty ? feed.counterparties().find((item) => item.id === task.counterparty) : null;
-    const author = [task.roles?.counterparty, task.roles?.author, ...(task.roles?.members ?? [])].filter((party) => party && party !== 'me').map((party) => personOf(party, feed.people())).find(Boolean) ?? null;
-    openGiveSheet(task, { people: user ? people.filter((person) => person.id === user) : people, types: feed.workTypes(), notes, messages: views.filter((view) => !isNote(view) && !view.deleted && !view.event.payload?.data?.comment).length,
-      client: clientFacts({ counterparty, person: author }), myName: sharedData().name, notify,
-      saveName: async (name) => { await system.call('/api/people/owner', { method: 'PUT', body: JSON.stringify({ name }) }); await refreshShared(); },
-      save: (change) => composer.queue(makeTaskChange(task.id, change)).then(() => true, (error) => { notify(error.message); return false; }),
-      saveNew: (change) => composer.queue(makeTaskChange(crypto.randomUUID(), change)).then(() => true, (error) => { notify(error.message); return false; }) });
-  };
+  // «Поручить» to a person of the tasks app (givewire.js).
+  setupGiving({ feed, composer, notify, system: () => system });
   // A record of «Ход работы» is a comment of the task first (taskpanes.js); its id is what work lines point at.
   const comment = async (task, text) => {
     try { const entries = await commentEntries(task, text); for (const entry of entries) await composer.queue(entry); return entries[0]?.event.id ?? null; } catch (error) { notify(error.message); return null; }
@@ -655,67 +479,9 @@ async function main() {
   $('#note-new').onclick = () => { composer.closePanels(); noteFromInput(); };
   notesButton.onclick = async () => { const shown = feed.mode() === 'notes'; await clearPanels(); await goView?.(shown ? 'home' : 'notes'); };
   setupQuestions({ getView: (id) => feed.view(id), getTask: (id) => feed.task(id), queue: composer.queue, notify });
-  setupMessageActions(feed, composer, config, openNote);
-  // ✨ in the tags row (magic.js): about the open task card, else the open conversation.
-  // What ✨ «Подсказать ответ» / «Перевести» send as the conversation: the open conversation's messages, or in a task
-  // card the task's messages.
-  const magicTalk = () => {
-    const open = details?.taskOpen() ? feed.task(details.current()?.id ?? '') ?? null : null;
-    if (open) return [...(open.messages ?? [])];
-    const conversation = feed.mode() === 'conversations' ? feed.conversation() : null;
-    return conversation && conversation.key !== 'me' ? conversation.views.filter((view) => !view.pending).map((view) => view.id) : [];
-  };
-  setupMagic({ button: $('#magic-button'), composer, config: config.composer,
-    topic: () => {
-      const open = details?.taskOpen() ? feed.task(details.current()?.id ?? '') ?? null : null;
-      if (open) return { state: open.unconfirmed ? 'unconfirmed' : 'task', tasks: [open] };
-      const conversation = feed.mode() === 'conversations' ? feed.conversation() : null;
-      return conversation ? topicOf(conversation) : null;
-    },
-    conversation: () => !details?.taskOpen() && feed.mode() === 'conversations' && Boolean(feed.conversation()),
-    talk: () => Boolean(magicTalk().length),
-    on: {
-      request: async (mode, options, draft) => {
-        const response = await fetch('/api/ai/draft', { method: 'POST', headers: { Authorization: `Bearer ${await getSetting('ownerToken')}`, 'Content-Type': 'application/json' },
-          body: JSON.stringify({ mode, options, draft, ids: magicTalk() }) });
-        const body = await response.json(); if (!response.ok) throw new Error(body.error ?? 'ИИ не ответил'); return body.text;
-      },
-      // «Подсказать ответ» / «Перевести» (src/tasks/draft.ts): the conversation and what is typed; the answer replaces it.
-      draft: async (mode) => {
-        const typed = composer.typed();
-        if (mode === 'translate' && !typed.trim()) { notify('Напишите текст во вводе — переведу его'); return; }
-        notify(mode === 'reply' ? 'ИИ пишет ответ…' : 'ИИ переводит…');
-        try {
-          const response = await fetch('/api/ai/draft', { method: 'POST', body: JSON.stringify({ mode, ids: magicTalk(), draft: typed }),
-            headers: { Authorization: `Bearer ${await getSetting('ownerToken')}`, 'Content-Type': 'application/json' } });
-          const body = await response.json().catch(() => ({}));
-          if (!response.ok) { notify(body.error ?? `ИИ не ответил (${response.status})`); return; }
-          if (composer.typed() !== typed) { notify('Текст во вводе изменился — ответ ИИ не подставлен'); return; }
-          composer.replaceText(body.text);
-          notify(typed.trim() ? 'Текст заменён ответом ИИ' : 'Ответ ИИ во вводе', { label: 'Вернуть', run: () => composer.replaceText(typed) });
-        } catch (error) { notify(error.message); }
-      },
-      // «Разобрать заново» (src/tasks/retriage.ts): the last session goes to the AI again, replacing its old decisions.
-      again: async () => {
-        const ids = (feed.conversation()?.views ?? []).filter((view) => !view.pending).map((view) => view.id);
-        if (!ids.length) return;
-        notify('Разбираю чат заново…');
-        try {
-          const response = await fetch('/api/triage/again', { method: 'POST', body: JSON.stringify({ ids }),
-            headers: { Authorization: `Bearer ${await getSetting('ownerToken')}`, 'Content-Type': 'application/json' } });
-          const body = await response.json().catch(() => ({}));
-          if (!response.ok) { notify(body.error ?? `Не удалось разобрать заново (${response.status})`); return; }
-          const replaced = (body.tasks ?? 0) + (body.proposals ?? 0);
-          notify(`Разобрано заново: ${body.messages} сообщ.${replaced ? ` · заменено решений ИИ: ${replaced}` : ''}`);
-          await feed.render();
-        } catch (error) { notify(error.message); }
-      },
-      create: () => {
-        const open = details?.taskOpen() ? feed.task(details.current()?.id ?? '') : null;
-        if (open?.unconfirmed) quick.act(open, { unconfirmed: false }, `Задача подтверждена: «${open.title}»`); else chatView?.makeTask();
-      },
-      finish: (task) => quick.done(task),
-    } });
+  setupPanels(feed, composer, config, openNote);
+  // ✨ in the tags row (magicwire.js).
+  setupMagicWire({ button: $('#magic-button'), feed, composer, config: config.composer, quick, details: () => details, chatView: () => chatView, notify });
   // Screen swipes (25 / 50 / 25): the left panel from the left, the right one from the right (one tab: no views to
   // swipe between since the view switch is gone).
   setRightEdge(() => !['home', 'conversations'].includes(feed.mode()) || Boolean(details?.taskOpen?.())); // not in the chats
@@ -758,30 +524,8 @@ async function main() {
     else viewSwitch?.update(); // a note's reminder may have fired: the badge of «Чат»
   }, 60_000);
 
-  // Back from Google's sign-in (googlebox.js): say how it went, then drop the mark from the address.
-  const googleResult = googleNotice(location.search);
-  if (googleResult) {
-    notify(googleResult);
-    const clean = new URL(location.href);
-    clean.searchParams.delete('google');
-    clean.searchParams.delete('google_contacts');
-    history.replaceState(history.state, '', clean);
-  }
-  const mode = new URL(location.href).searchParams.get('mode');
-  if (new URL(location.href).searchParams.has('shared')) feed.scrollToBottom();
-  if (mode === 'voice') await composer.record();
-  if (mode === 'text') composer.focus();
-  // The icon's shortcuts «Новая задача» and «Сегодня» (manifest.json; Doit.im's 3D touch): the sheet of the quick add, or a box.
-  const params = new URL(location.href).searchParams;
-  const list = params.get('list');
-  if (list && BOXES.some((box) => box.id === list)) { viewStore.replace({ when: 'all', whose: 'all', where: {}, box: list }); await goView?.('tasks'); }
-  if (params.get('add') === '1') { await goView?.('tasks'); taskAdd.open(); }
-  if (params.has('add') || params.has('list')) { const clean = new URL(location.href); clean.searchParams.delete('add'); clean.searchParams.delete('list'); history.replaceState(history.state, '', clean); }
-  const opened = params.get('task'); // a notification pressed while the app was closed (sw.js)
-  if (opened) { if (feed.task(opened)) details.openTask(opened); const clean = new URL(location.href); clean.searchParams.delete('task'); history.replaceState(history.state, '', clean); }
-  const chat = params.get('chat'); // the same for a message's notice
-  if (chat) { const clean = new URL(location.href); clean.searchParams.delete('chat'); history.replaceState(history.state, '', clean); await goView?.('conversations', chat); }
-  if (mode === 'photo') { composer.openAttach(); notify('Выберите «Камера» или «Галерея»'); }
+  // What the address asks for: Google's answer, the icon's shortcuts, a pressed notification (launch.js).
+  await handleLaunch({ feed, composer, details, taskAdd, go: (...args) => goView?.(...args), notify });
   navigator.storage?.persist?.().catch(() => {});
 }
 
