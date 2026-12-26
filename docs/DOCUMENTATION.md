@@ -13,6 +13,7 @@
 | Открытые задачи/решения | `PLAN.md` |
 | Приёмка уже выложенного | `docs/OWNER-CHECKS.md` |
 | Карта реализации | `docs/CODEMAP.md` |
+| Как собраны страница задачи и приложение «Задачи» | `docs/architecture/` |
 | Причины решений | `decisions.md` |
 | Установка/каналы | `deploy/*.md` |
 | Следующие этапы GTD | `docs/plans/2026-11-30-gtd-tasks-plan.md` и `…-spec.md` |
