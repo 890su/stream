@@ -3,22 +3,21 @@
 // «Заметки» (notesview.js),
 // Задачи (a task list by the panel's filter) and Лента (all messages in a row: bursts, chains, day pills); filters,
 // paging and live updates. A redraw keeps the row the reader looks at where it was; back from a conversation the
-// queue shows the tile it was opened from.
+// queue shows the tile it was opened from. Beside it (2026-12-26): the rows of a conversation and the Лента (feedrows.js) and
+// the task list's choices — view, grouping, order, tags, saved filter (feedlists.js).
 import { dueReminders, isNote, showNotes } from './notes.js';
 import { createNotesList } from './notesview.js';
 import { listEntries, cachedJournal, cacheEvents } from './db.js';
 import { createModelCache } from './feedmodel.js';
 import { sharedNow } from './sharedstore.js';
 import { createMediaLoader, createPager } from './feedpage.js';
-import { createBubble, bubbleSignature } from './bubble.js';
-import { commentLine } from './taskchat.js';
+import { createBubble } from './bubble.js';
 import { bursts, chains, sourceKey } from './projection.js';
+import { rowMaker, messageRows, markSeries } from './feedrows.js';
 import { isOpen, taskMembers } from './taskfold.js';
-import { GROUPINGS } from './tasklist.js';
-import { SORTS } from './grouping.js';
 import { taskViewNodes } from './taskview.js';
 import { has } from './features.js';
-import { listView, listIdOf } from './listviews.js';
+import { listChoices } from './feedlists.js';
 import { aiDecisionsList } from './archivesheet.js';
 import { pulseBlocks, pulseCount, PULSE_DEFAULTS } from './pulse.js';
 import { dashboardNodes } from './dashboard.js';
@@ -30,9 +29,7 @@ import { boxShortcuts } from './viewpanel.js';
 import { createQueueHome } from './queuehome.js';
 import { viewStore } from './viewstore.js';
 import { holdRender } from './holdrender.js';
-import { dayKey, dayLabel } from './days.js';
 import { conversations } from './conversations.js';
-import { seriesHeads } from './chathead.js';
 import { telegramPeople } from './contactlinks.js';
 import { personThreads } from './personthreads.js';
 import { waitingCount } from './queue.js';
@@ -91,38 +88,17 @@ export function setupFeed({ notify, onQueue, limits, recipients = () => [], onRe
   // The project open in Задачи: the view's project when it shows all open tasks (viewstate.js, viewpanel.js).
   const currentGoal = () => { const view = viewStore.get(); return (mode === 'tasks' && view.when === 'all' && !view.box && !view.where?.project && goalsAll.find((item) => item.id === view.where?.goal)) || null; };
   const currentProject = () => { const view = viewStore.get(); return (mode === 'tasks' && view.when === 'all' && projectList.find((item) => item.id === view.where?.project)) || null; };
-  const openSections = new Set(); // Задачи: folded sections («Дальше») the owner unfolded
   let showDone = false; // Лента: messages of finished tasks shown (drawer.js)
   let mode = 'home';
   // «Уведомления» of the project app (notices.js): the items, how many are new, and the mark as it was when the section opened (what stands out).
   let noticeList = []; let noticesUnseen = 0; let noticesSeenAtOpen = null;
-  const noticesSeen = () => listViewsAll.get(NOTICES_VIEW)?.seen ?? null;
-  const taskFilters = limits.filters?.length ? limits.filters : [{ id: 'all', title: 'Все', all: [] }]; // saved filters (registry/filters.json)
-  let taskFilterId = (() => { try { return localStorage.getItem('stream.taskFilter.v3'); } catch { return null; } })();
-  const taskFilter = () => taskFilters.find((item) => item.id === taskFilterId) ?? taskFilters[0]; // the first one is the default
+  const noticesSeen = () => lists.views().get(NOTICES_VIEW)?.seen ?? null;
   let groupNodes = new Map(); // 'done' -> rows under that header, for smooth folding
-  // Each list's view, grouping and order (listviews.js): `view_change` in the journal; a list without an id of its own
-  // (a person, a counterparty, tags) keeps the choice for this session.
-  let listViewsAll = new Map();
-  const sessionViews = new Map();
   // Who does a task, for the circle of its row: the contact's name, else their chat's.
   const doerName = (party) => personOf(party, peopleList)?.name ?? partyConversation(party, convList)?.title ?? null;
-  const shownList = () => {
-    const id = listIdOf(viewStore.get());
-    return listView(id ? listViewsAll : sessionViews, id ?? 'session', { groups: Object.keys(GROUPINGS), orders: Object.keys(SORTS), projectApp: isProjectApp(limits), calendar: has('calendar') });
-  };
-  const setListView = async (fields) => {
-    const id = listIdOf(viewStore.get());
-    if (id && onViewChange) await onViewChange(id, fields);
-    else sessionViews.set('session', { ...sessionViews.get('session'), ...fields });
-    return render({ top: true, quiet: true });
-  };
-  const setSort = (next) => setListView({ order: Object.hasOwn(SORTS, next) && next !== 'manual' ? next : null });
-  const setGrouping = (next) => setListView({ group: Object.hasOwn(GROUPINGS, next) && next !== 'due' ? next : null });
-  // The tags the list is filtered by («···» → «Метка»); a list change drops those it does not use (taskview.js).
-  const taskTags = new Set();
-  const toggleTaskTag = (tag) => { if (taskTags.has(tag)) taskTags.delete(tag); else taskTags.add(tag); return render({ top: true, quiet: true }); };
-  const clearTaskTags = () => { taskTags.clear(); return render({ top: true, quiet: true }); };
+  // The task list's view, grouping, order, tags, saved filter and unfolded sections (feedlists.js).
+  const lists = listChoices({ limits, onViewChange, quick, render: (options) => render(options) });
+  const { shownList, setListView, setSort, setGrouping, taskTags, toggleTaskTag, clearTaskTags, taskFilters, taskFilter, setTaskFilter, openSections } = lists;
   // Lists and the dashboard read from the top (the most important on top); a conversation and the Лента read from the
   // bottom, like a chat.
   const readsDown = () => ['tasks', 'notes', 'home', 'now', 'notices'].includes(mode) || (mode === 'conversations' && !conversationKey);
@@ -164,7 +140,7 @@ export function setupFeed({ notify, onQueue, limits, recipients = () => [], onRe
       const shownView = viewStore.get();
       if (shownView.where?.project && projectList.length && !projectList.some((item) => item.id === shownView.where.project)) viewStore.replace({ ...shownView, where: { project: projectList[0].id } });
     }
-    contextsAll = model.contexts; workTypesAll = model.workTypes; kindsAll = model.kinds; goalsAll = model.goals; reviewsAll = model.reviews; partsAll = model.parts; filtersAll = model.filters; listViewsAll = model.listViews;
+    contextsAll = model.contexts; workTypesAll = model.workTypes; kindsAll = model.kinds; goalsAll = model.goals; reviewsAll = model.reviews; partsAll = model.parts; filtersAll = model.filters; lists.setViews(model.listViews);
     proposalList = model.proposals; asked = model.asked; rechecks = model.rechecks; views = model.views; viewList = projected; convKeys = model.convKeys;
     const proposals = model.proposals;
     const now = new Date();
@@ -208,54 +184,8 @@ export function setupFeed({ notify, onQueue, limits, recipients = () => [], onRe
     const children = [];
     const newcomers = [];
     groupNodes = new Map();
-    const chainOf = chains(visible, isNote);
-    const nextOf = new Map();
-    for (const view of visible) if (view.continues && !nextOf.has(view.continues)) nextOf.set(view.continues, view.id);
-    // The topic line goes once per bubble: on its first part.
-    const node = (view, first = true) => {
-      const queuedEntry = pending.get(view.id);
-      const chain = first ? chainOf.get(view.id) : undefined;
-      const next = nextOf.get(view.id); // the message that continues this one, for "unlink" under it
-      const faded = Boolean(view.archived || inArchivedTopic(view));
-      const notebook = mode === 'notes';
-      // In a conversation, a comment says which task it is of (project app stage 3); a tap opens the task.
-      const taskOfComment = inside && tasksById.get(view.event.payload?.data?.comment?.task);
-      const taskLine = taskOfComment ? { ...commentLine(taskOfComment, projectList, view.id), open: () => onOpenTask(taskOfComment.id) } : null;
-      const signature = bubbleSignature(view, queuedEntry, chain) + (next ?? '') + faded + notebook + (taskLine ? taskLine.text + taskLine.rows : '');
-      let cached = nodes.get(view.id);
-      if (!cached && rendered) newcomers.push(view.id);
-      if (!cached || cached.signature !== signature) {
-        cached = { signature, node: createBubble(view, queuedEntry, { load: (reference) => load(reference, queuedEntry), notify, jump, chain, limits, next, faded, notebook, taskLine }) };
-        nodes.set(view.id, cached);
-      }
-      return cached.node;
-    };
-    let lastDay;
-    let lastTs = 0;
-    const pill = (date) => {
-      if (dayKey(date) === lastDay) return;
-      lastDay = dayKey(date);
-      const node = document.createElement('div');
-      node.className = 'date-pill';
-      node.textContent = dayLabel(date);
-      children.push(node);
-    };
-    // A message and its continuations share one bubble; each keeps its own actions and history.
-    // Messages close in time only stand closer together (time alone is not a connection).
-    function renderGroup(group) {
-      pill(new Date(group[0].event.ts));
-      const close = Date.parse(group[0].event.ts) - lastTs <= limits.burst_gap_min * 60000;
-      lastTs = Date.parse(group.at(-1).event.ts);
-      let item;
-      if (group.length === 1) item = node(group[0]);
-      else {
-        item = document.createElement('div');
-        item.className = 'burst';
-        item.append(...group.map((view, index) => node(view, index === 0)));
-      }
-      item.classList.toggle('close', close && children.at(-1)?.className !== 'date-pill');
-      children.push(item);
-    }
+    const node = rowMaker(visible, { nodes, pending, inArchivedTopic, notebook: () => mode === 'notes', inside, tasksById, projects: projectList, onOpenTask, newcomers,
+      rendered: () => rendered, load, notify, jump, limits });
     const empty = (text) => { const box = document.createElement('div'); box.className = 'empty'; box.textContent = text; children.push(box); };
     const filtered = Boolean((mode === 'feed' && sourceFilter) || tagFilter.size || conversationKey);
     // The open project's settings follow it; another list or mode closes them (projectsettings.js).
@@ -305,25 +235,14 @@ export function setupFeed({ notify, onQueue, limits, recipients = () => [], onRe
         pulseConfig: limits.pulse, onOpenProject: (id) => setProject(id),
         aiWaiting: convQuick?.acts ? { decisions: aiDecisionsList(asked, proposalList, tasksById), acts: convQuick.acts, keyOf: (id) => convKeys.get(id), open: (key) => onOpenConversation(key), tasksById: tasksById } : null }));
     } else {
-      // One conversation and the Лента: the messages in a row, nothing folded by task (owner, 2026-11-24).
-      for (const group of bursts(visible, isNote)) renderGroup(group);
+      // One conversation and the Лента: the messages in a row, nothing folded by task (owner, 2026-11-24; feedrows.js).
+      children.push(...messageRows(bursts(visible, isNote), node, limits));
       // «Задача выполнена?» — after the conversation's messages (CONCEPT.md §2.9).
       if (inside && current) for (const task of current.tasks) { const card = taskCard(task); if (card) children.push(card); }
       if (!visible.length) empty(inside ? (noteMode === 'only' ? 'В этом чате нет заметок.' : 'В этом чате нет сообщений.') : filtered ? 'Под фильтр ничего не подходит.'
         : showArchive || !projected.length ? 'Здесь появятся ваши записи. Напишите, наговорите голосом или приложите фото.'
         : 'Все сообщения в архиве. Показать их: ⋮ → «Показывать архив».');
-      // The channel line «Telegram PL · Анна» once per series, not on every bubble (chathead.js, review 2026-12-01).
-      const series = [];
-      let pillBefore = false;
-      for (const child of children) {
-        if (child.classList?.contains('date-pill')) { pillBefore = true; continue; }
-        for (const bubble of child.classList?.contains('bubble') ? [child] : [...(child.querySelectorAll?.('.bubble') ?? [])]) {
-          series.push({ bubble, channel: bubble.querySelector('.tg-head')?.dataset.channel ?? null, author: bubble.classList.contains('incoming') ? 'in' : 'out', break: pillBefore });
-          pillBefore = false;
-        }
-      }
-      const heads = seriesHeads(series, { inConversation: inside });
-      series.forEach((item, index) => item.bubble.classList.toggle('series', !heads[index]));
+      markSeries(children, inside);
     }
     const chipsLeft = list.querySelector('.task-lists')?.scrollLeft ?? 0; // live redraws keep the chips where they were
     // Off the bottom, a redraw (a live message, older history, the archive) keeps the row on screen where it was.
@@ -428,12 +347,6 @@ export function setupFeed({ notify, onQueue, limits, recipients = () => [], onRe
   // A project in Задачи (null — back to the lists).
   function setProject(id) { quick?.reset?.(); if (id) viewStore.replace({ when: 'all', whose: 'all', where: { project: id } }); else viewStore.reset(); return render({ top: true, quiet: true }); }
   viewStore.onChange(() => { quick?.reset?.(); void render({ top: true, quiet: true }); });
-  function setTaskFilter(id) {
-    quick?.reset?.();
-    taskFilterId = id;
-    try { localStorage.setItem('stream.taskFilter.v3', id); } catch { /* storage may be blocked */ }
-    return render({ top: true });
-  }
   // Messages of one task, oldest first, for its details (details.js).
   const taskViews = (taskId) => { const task = taskList.find((item) => item.id === taskId); return task ? taskMembers(task, viewList) : []; };
 
@@ -450,7 +363,7 @@ export function setupFeed({ notify, onQueue, limits, recipients = () => [], onRe
     ];
   }
 
-  return { noticesUnseen: () => noticesUnseen, listViews: () => listViewsAll, setListView, listViewShown: () => shownList().view, review: (day) => reviewsAll.get(day) ?? null, partReview: (part, day) => partsAll.get(`${part}|${day}`) ?? null, listHead: () => (mode === 'tasks' ? (taskHead?.live ? taskHead.live() : taskHead) : mode === 'notes' ? notesList.head() : null), noteFilter: notesList.show, noteSelection: notesList.selection, keyOf: (id) => convKeys.get(id), pulseCount: pulseTotal, refresh, loadOlder, hasOlder, render: draw, receive, jump, setShowArchive, setTagFilter, tagFilter: () => [...tagFilter], setMode, mode: () => mode, taskViews, setTaskFilter, taskFilter, taskFilters: () => taskFilters, taskMatches,
+  return { noticesUnseen: () => noticesUnseen, listViews: lists.views, setListView, listViewShown: () => shownList().view, review: (day) => reviewsAll.get(day) ?? null, partReview: (part, day) => partsAll.get(`${part}|${day}`) ?? null, listHead: () => (mode === 'tasks' ? (taskHead?.live ? taskHead.live() : taskHead) : mode === 'notes' ? notesList.head() : null), noteFilter: notesList.show, noteSelection: notesList.selection, keyOf: (id) => convKeys.get(id), pulseCount: pulseTotal, refresh, loadOlder, hasOlder, render: draw, receive, jump, setShowArchive, setTagFilter, tagFilter: () => [...tagFilter], setMode, mode: () => mode, taskViews, setTaskFilter, taskFilter, taskFilters: () => taskFilters, taskMatches,
     task: (id) => taskList.find((task) => task.id === id),
     needsRefresh, openConversation, noteMode: () => noteMode, setNoteMode, chatList: () => convCache.threads?.list ?? [], chatByKey: (key) => convCache.threads?.byKey.get(key) ?? null, conversation: () => current, queueConfig, conversationKey: () => conversationKey, conversations: () => convList,
     questions: () => asked, proposals: () => proposalList, rechecks: (taskId) => rechecks.get(taskId) ?? [], waitingCount: () => waitingCount(convCache.threads?.list ?? []) + (dueReminders(viewList) ? 1 : 0),
