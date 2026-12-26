@@ -123,12 +123,13 @@ function peopleStrip(task, { directory, conversations, views, save, onAdd, onOpe
 // The strip of interlocutors unfolded to every person (the choice lasts while the app is open).
 let stripOpen = false;
 
-// ctx.talk — the talk state (tasktalk.js talkNext; null — fresh); ctx.fold — the open tab ('page' | null — the talk); onFold(key),
+// ctx.talk — the talk state (tasktalk.js talkNext; null — fresh); ctx.fold — the open view ('page' | null — the talk); onFold(key),
 // onShowTalk(), onChannel(party); onField(key) — opens a field of the page (fieldsheet.js), onMenu(anchor) — ⋯, onDate(found) — sets a
 // date found in words, act(task, change, message) — a change with «Вернуть».
-// ctx.part (a wide screen): 'talk' — the centre: the conversation, or «Ход работы» of a task with nobody to talk with; 'page' —
-// the right panel: the page without its title; 'side' — the right panel beside a list: the page with its title and the people whose
-// chats open in the centre (sideCtx).
+// ctx.part (docs/architecture/task-page.md): null — a phone's #task-screen: the page with the cut, its head goes to the screen's top
+// bar (`headline`); 'side' — a computer's right panel and its centre (⤢): the page with the cut under a head of its own, the chat
+// with the person picked, an input of its own (sideCtx, panelinput.js); 'page' — a phone's right panel slid over an open task: the
+// whole page without a cut.
 export function taskDetails(original, ctx) {
   let task = original;
   const { views, save, notify, projects, contexts = [], doneCards, fields, directory, bar,
@@ -149,8 +150,8 @@ export function taskDetails(original, ctx) {
   const fallback = openingParties(views, groups.external, { reachable, recent, muted });
   const state = talkResolve(talk, { parties: groups.external, reachable, fallback });
 
-  // The head: ☐, the title, ⚡. A phone and a wide screen's centre put it into the screen's header (`headline`) with its ⋯; the right
-  // panel (`page`) has no head of its own, the panel beside a list (`side`) has it on top.
+  // The head: ☐, the title, ⚡. A phone puts it into the screen's header (`headline`) with its ⋯; a phone's panel over the task
+  // (`page`) has no head of its own, a computer's view (`side`) has it on top.
   const head = element('div', 'task-chat-head');
   const paged = part === 'page' || part === 'side';
   const counterparty = task.counterparty ? directory?.counterparties.find((item) => item.id === task.counterparty) : null;
@@ -209,7 +210,7 @@ export function taskDetails(original, ctx) {
   const chatless = !has('chat');
   const talkable = !chatless && groups.external.some(reachable); // a name without a chat is nobody to talk with
   const panes = { views, bubble, nameOf, viewOf: ctx.viewOf ?? (() => null), works: ctx.works ?? null, onComment: ctx.onComment ?? null, onMessage: ctx.onMessage ?? null, onDate: closed ? null : ctx.onDate ?? null, redraw };
-  const feedInCentre = part === 'page' && !talkable; // a wide screen's centre has nobody to show: «Ход работы» stands there
+  const feedInCentre = part === 'page' && !talkable; // nobody to talk with: «Ход работы» stands on the task screen under a phone's panel
   // The parts of the page: what waits on top (the parent, an order, the stages, «Принять»), the fields' chips, what closes it.
   const pageTop = () => {
     const top = [];

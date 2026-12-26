@@ -1,6 +1,7 @@
 // The page of a task (owner, 2026-12-24, docs/plans/2026-12-24-task-module-rework-design.md §5.1): everything of the task in one
 // scroll — what it needs from me now, the fields as chips (cardfields.js), the description edited in place, the subtasks, what else
-// belongs to it, and «Ход работы» (processpane.js). The conversations with people stay a tab of their own (taskdetails.js).
+// belongs to it, and «Ход работы» (processpane.js). A phone's panel over an open task shows it whole; elsewhere taskdetails.js lays
+// the same parts out under the cut (taskcut.js), with the chat of the person chosen when it is folded.
 import { offerRow } from './foundrow.js';
 import { element } from './dom.js';
 

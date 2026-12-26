@@ -2,7 +2,7 @@
 # How a task page is put together
 
 Read this before changing anything a task shows when it is opened. It describes the code as of 2026-12-26 (after the
-reworks of 2026-12-19 and 2026-12-24); the concept is `CONCEPT.md` §5, §2.14, §2.17. Module jobs are in `docs/CODEMAP.md`
+reworks of 2026-12-19 and 2026-12-24 and the split of `details.js`); the concept is `CONCEPT.md` §5, §2.14, §2.17. Module jobs are in `docs/CODEMAP.md`
 under «Task page».
 
 ## One function draws every variant
@@ -23,17 +23,24 @@ tiles (`peopleStrip` in `taskdetails.js`).
 `taskDetails` returns `{ node, headline, talk, hint, chats, chatOf, comments, conversation, … }`: the caller puts the node
 in place and tells the composer where «Отправить» goes.
 
-## Who calls it — `web/details.js`
+## Who calls it — `web/details.js` and its three parts
 
-`setupDetails` (one closure, ~620 lines) owns the open task, the right panel and the cards over it. The state it keeps:
+`setupDetails` owns the open task, the right panel and the cards over it. Since 2026-12-26 it is split in three parts beside it,
+each set up with `(d, state)`: `detailstask.js` — the task on the main screen, `detailspanel.js` — the panel's base and the
+cards over it, `detailsside.js` — a computer's task beside the list and the way deeper. `state` is one object the parts share;
+`d` holds the options, the elements and the helpers (`save`, `directory`, `keepTyping` …), and each part adds its functions to it,
+so a part calls another as `d.draw()`, `d.showTask(id)` — read when called, after all three are set up. The state:
 
 - `taskId` — the task open on the main screen (`showTask`, drawn by `drawTask`, `part: null` or `'side'`);
 - `sideId` — the task beside a list on a wide screen (`openTask` when `sidetask.js` `sideFits`), drawn in the panel;
 - `current` — a message, person or counterparty card over the panel's base; `trail` — the steps deeper (`paneltrail.js`);
-- `base` — what the panel shows by the centre (`contextpanel.js` `contextOf`: day plan, task, chat context, note, hint).
+- `base` — what the panel shows by the centre (`contextpanel.js` `contextOf`: day plan, task, chat context, note, hint);
+- `noteId` — the note edited in the panel on a wide screen.
 
-`cardCtx(task)` gathers what every variant needs (directory, conversations, save, the field sheet and menu from
-`cardpagewire.js`, reports, recheck, people picker). `sideCtx(task)` adds the computer's parts: a person opens one step deeper
+The task screen's own view state (`fold`, `shownTab`, the folds per task) stays inside `detailstask.js`.
+
+`cardCtx(task)` (detailstask.js) gathers what every variant needs (directory, conversations, save, the field sheet and menu from
+`cardpagewire.js`, reports, recheck, people picker). `sideCtx(task)` (detailsside.js) adds the computer's parts: a person opens one step deeper
 in the panel (`deeper`), a task from there too (`deeperTask`), and the panel's own input (`panelInputs`).
 
 ## The paths
@@ -57,7 +64,7 @@ and the writing field from `quickwrite.js`). That path does not go through `deta
 
 | Part | Module |
 |---|---|
-| Head: box ⌄ with its second step | `boxstep.js` (`boxHead` in `details.js`) |
+| Head: box ⌄ with its second step | `boxstep.js` (`boxHead` in `detailstask.js`) |
 | Fields as chips, one field in a sheet | `cardfields.js`, `fieldsheet.js` (opened through `cardpagewire.js`) |
 | ⋯ menu | `taskmenu.js` |
 | Description edited in place | `taskpage.js` `noteBlock` |
@@ -70,11 +77,9 @@ and the writing field from `quickwrite.js`). That path does not go through `deta
 | The chat with one person | `cardtalk.js` `talkPane`, state in `cardpick.js` / `tasktalk.js` |
 | People and roles | `participants.js`, `participantpicker.js` |
 
-## Stale spots to fix when this code is next changed
+## Stale spots
 
-- The `taskdetails.js` comment over `taskDetails` still describes `part: 'talk'` for a computer's centre. No caller passes
-  it: the centre card of a computer is drawn as `'side'`. `feedInCentre` and `shownTab: 'process'` are left from it.
-- The `details.js` header still speaks of the cuts «Описание · Чеклист · Подробности» and of the task's comments as a talk.
-  The `taskpage.js` header still says the conversations are «a tab of their own». Tabs were removed on 2026-12-24.
-- `details.js` is the next file to split (review 2026-12-26, step 5). Its natural seams: the panel's base and cards over it,
-  the task on the main screen, and the computer's side task with its trail.
+None known. Fixed with the split of 2026-12-26: the `taskdetails.js` comment over `taskDetails` (it described a `part: 'talk'`
+nobody passes), the `details.js` and `taskpage.js` headers (tabs and cuts removed on 2026-12-24). `feedInCentre` in
+`taskdetails.js` is live, not a leftover: a phone's panel over a task with nobody to talk with leaves «Ход работы» out, the
+task screen under it shows it.
