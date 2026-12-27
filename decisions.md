@@ -2964,3 +2964,12 @@ Telegram `up_to`. Telegram (собственная сессия TDLib) сооб�
 раздел (владелец). Строка «Поток · активный · открыто N» убрана: необычное (пауза, начало впереди, срок) — мелко над названием, число открытых — рядом.
 **Affected:** `web/projecthead.js`, `web/projectsettings.js`, `web/projectview.js`, `web/viewswitch.js`, `web/taskview.js`, `web/feed.js`, `web/boardview.js`,
 `web/boardviewpanel.js`, `web/boardfilter.js`, `web/panels.css`.
+
+
+## 2026-12-27 — Навигация исполнителя и ввод отчёта
+
+- What — пять разделов исполнителя находятся в левой панели, проект выбирается через заголовок.
+  Поле вкладки «Отчёт» добавляет выполненную работу по Enter. Shift+Enter переносит текст.
+- Why — владелец убрал повторные элементы навигации и отдельное открытие строки отчёта.
+- Boundary — подробная форма времени и сумм остаётся доступна через «+ Строка».
+- Affected — apppanel, drawer, executor, taskview, projecthead, processpane, worksview, workswire.
