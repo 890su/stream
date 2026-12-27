@@ -16,7 +16,8 @@ test('two app executors race through the common API: one claim, one episode, one
     const second = { ...first, id: randomUUID() };
     const results = await Promise.all([w.command(w.anna, 'accept', {}, first), w.command(w.piotr, 'accept', {}, second)]);
     assert.equal(results.filter((r) => r.status === 200).length, 1);
-    assert.ok(results.some((r) => [403, 409].includes(r.status)));
+    // A queue-only member loses access as soon as the other executor claims the order.
+    assert.ok(results.some((r) => [403, 404, 409].includes(r.status)), JSON.stringify(results.map((r) => r.status)));
     assert.equal(w.bot.mutations, 1); assert.equal(w.bot.order.episodes.length, 1);
     const task = foldTasks(w.store.triage.taskEvents(w.task))[0]!;
     assert.equal(task.remote!.version, 2);

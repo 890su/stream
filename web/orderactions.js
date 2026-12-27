@@ -109,6 +109,7 @@ export function orderActionBlock(task, notify, updated) {
         if ([403, 404, 409].includes(error.status)) await load();
       }
       notify?.(error.message);
+      if (error.status === 404) updated?.();
       return error.message;
     } finally {
       sending.delete(task.id);
