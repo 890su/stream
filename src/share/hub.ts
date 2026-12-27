@@ -172,7 +172,7 @@ export class ShareHub {
       for (const kind of this.#members.kinds(keeper)) if (kind.id === project.task_kind || tasks.some((task) => task.kind_id === kind.id)) kinds.set(kind.id, kind);
       return { id: project.id, title: project.title, parent: ids.has(project.parent) ? project.parent : null, status: project.status, keeper, lead: this.#deps.nameOf(keeper),
         people: people.length + 1, sees: member.sees, money: Boolean(member.money), clients: Boolean(member.clients), can_add: true,
-        sections: project.sections ?? [], task_kind: project.task_kind ?? null, order_queue: Boolean(project.handler && (member.queue || member.sees === 'all')) };
+        sections: project.sections ?? [], task_kind: project.task_kind ?? null, executor_mode: Boolean(project.handler), order_queue: Boolean(project.handler && (member.queue || member.sees === 'all')) };
     });
     return { me: user, name: (this.#deps.ownName ?? this.#deps.nameOf)(user), people: [...names.values()], tasks, projects, kinds: [...kinds.values()] };
   }

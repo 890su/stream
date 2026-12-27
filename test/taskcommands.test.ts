@@ -92,3 +92,16 @@ test('the project queue shows minimal open cards and a claim exposes the order t
     assert.deepEqual(shared.tasks.find((task: Any) => task.id === w.task)?.remote, { number: 'Б-1', status: 'accepted', field: false, warranty: false, version: 2, elapsed_ms: 0, running_since: w.bot.order.accepted_at });
   } finally { await w.stop(); }
 });
+
+
+test('executor mode is visible to an own-task member independently of queue permission', async () => {
+  const w = await actionWorld();
+  try {
+    await w.owner.put(w.projectEvent([{ user: w.anna.id, sees: 'own', money: false }]));
+    const shared = await (await w.anna.call('/api/shared')).json() as Any;
+    const project = shared.projects.find((item: Any) => item.id === w.project);
+    assert.equal(project.executor_mode, true);
+    assert.equal(project.order_queue, false);
+    assert.equal((await w.anna.call(`/api/projects/${w.project}/order-queue`)).status, 404);
+  } finally { await w.stop(); }
+});

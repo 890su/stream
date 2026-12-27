@@ -59,7 +59,9 @@ export function executorProject(project, tasks, open, notify) {
     }
     if (!items.length) content.append(element('p', 'details-meta', 'В этом разделе пока нет заявок'));
   };
-  if (index === 0) {
+  if (index === 0 && !project.handler && !project.order_queue) {
+    content.textContent = 'Доступ к входящей очереди выдаёт владелец проекта.';
+  } else if (index === 0) {
     content.textContent = 'Загружаем входящие…';
     void request(`/api/projects/${project.id}/order-queue`).then(({ orders }) => draw(orders)).catch((error) => { content.textContent = error.message; });
   } else draw(tasks.filter((task) => task.project === project.id && task.remote && executorSection(task) === index));

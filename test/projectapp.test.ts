@@ -5,7 +5,7 @@ import { test } from 'node:test';
 // @ts-expect-error Browser modules are deliberately buildless JavaScript.
 import { buildModel } from '../web/feedmodel.js';
 // @ts-expect-error Browser modules are deliberately buildless JavaScript.
-import { GIVEN_PROJECT, isProjectApp, projectAppModel } from '../web/projectapp.js';
+import { GIVEN_PROJECT, isProjectApp, projectAppModel, executorHome } from '../web/projectapp.js';
 
 const at = '2026-12-25T08:00:00Z';
 const event = (kind: string, ref: Record<string, string>, data: Record<string, unknown>) => ({ id: crypto.randomUUID(), schema_version: 1, source: 'app', author: 'me', ts: at, kind,
@@ -68,4 +68,15 @@ test('a task of the project done by someone else stands in the project for a mem
   const theirs = { ...given, id: 'o1', project: 'p9', roles: { author: 'user:u1', executors: ['user:u1'] }, given: { ...given.given, via: 'project', project: 'p9' } };
   const projects = [{ id: 'p9', parent: null }];
   assert.deepEqual(applyView([theirs], { when: 'any', whose: 'all', where: { project: 'p9' } }, { projects }).map((task: any) => task.id), ['o1']);
+});
+
+
+test('executor home is available without incoming-queue permission and survives the shared projection', () => {
+  const snapshot = { projects: [{ id: 'service', title: 'Учебный сервис', status: 'active', executor_mode: true, order_queue: false }] };
+  const model = projectAppModel([], snapshot);
+  assert.equal(model.projects[0].executor_mode, true);
+  assert.equal(model.projects[0].order_queue, false);
+  assert.equal(executorHome(model.projects)?.id, 'service');
+  assert.equal(executorHome([{ id: 'other', status: 'active' }]), null);
+  assert.equal(executorHome([{ ...model.projects[0], status: 'archived' }]), null);
 });

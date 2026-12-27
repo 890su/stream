@@ -545,3 +545,5 @@ Channels and services by cards (`system.js`), their keys, QR codes and accounts.
 | `archive/` | local only, outside git/indexing: superseded decisions and drafts; `2026-12-03-docs-sync/` holds the plans and the PLAN moved out on 2026-12-03 |
 
 | `executor.js` | executor project sections and global active-order strip, backed by `/api/executor/active`; confirmed intervals projected by `orders/sync.ts`, covered by `test/executor.test.ts` |
+
+Executor discovery uses `projectapp.js:executorHome` and the independent `executor_mode` snapshot flag; `test/projectapp.test.ts` and `test/taskcommands.test.ts` cover own-task members without queue rights.

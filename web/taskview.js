@@ -1,6 +1,8 @@
 // The «Задачи» centre (task view panel, 2026-11-19): what the left panel's view (viewstate.js) asks for — one project
 // by its sections (the view's project with «Все открытые»), or a list by dates (or by tags / people). Its name, count and
 // list menu go to the top bar (ctx.onHead, viewswitch.js). Returns the nodes; feed.js places them. The pulse became the dashboard (dashboard.js, 2026-11-21).
+import { executorHome } from './projectapp.js';
+import { has } from './features.js';
 import { executorProject } from './executor.js';
 import { unanswered } from './given.js';
 import { taskRow, sectionHeader, groupsOf } from './tasklist.js';
@@ -36,6 +38,21 @@ import { element } from './dom.js';
 // `aiWaiting` — { decisions, acts, keyOf, open, tasksById }: «Ждут решения ИИ» above the «Неподтверждённые» list.
 export function taskViewNodes(ctx) {
   const { viewsOf, now, quick } = ctx;
+  const workspace = executorHome(ctx.projects ?? [], ctx.project?.id);
+  if (!has('own') && workspace && (!ctx.project || ctx.project.virtual)) {
+    ctx.onHead?.({ title: workspace.title, actions: [] });
+    const picker = element('div', 'chips');
+    for (const project of (ctx.projects ?? []).filter((item) => item.executor_mode || item.order_queue)) {
+      const choice = document.createElement('button');
+      choice.type = 'button';
+      choice.className = 'chip suggest';
+      choice.textContent = project.title;
+      choice.onclick = () => ctx.onOpenProject?.(project.id);
+      picker.append(choice);
+    }
+    return [picker, executorProject(workspace, ctx.tasks, ctx.onOpen, ctx.notify)];
+  }
+
   const view = ctx.view ?? DEFAULT_VIEW;
   const data = { now, projects: ctx.projects ?? [], people: ctx.people ?? [], contexts: ctx.contexts ?? [], goals: ctx.goals ?? [], filters: ctx.userFilters ?? [], weekStart: ctx.weekStart ?? 1 };
   // The owner's own filter brings its grouping and order; any other list takes the device's (the «···» menu).
@@ -95,7 +112,7 @@ export function taskViewNodes(ctx) {
         subproject: () => openProjectSettings(project, actions, { then: 'subproject', changed: redraw }) } : { open: false, toggle: () => {}, subproject: () => {} },
       filter: { shown: filterShown(project.id), count: filterCount(filterOf(project.id)), toggle: () => { toggleFilter(project.id); redraw(); } },
       look: ctx.onBoardView ? { open: boardLookOpen(listId), toggle: () => { toggleBoardLook(listId); redraw(); } } : null }));
-    if (project.handler || project.order_queue) {
+    if (project.handler || project.executor_mode || project.order_queue) {
       nodes.push(executorProject(project, tasks, ctx.onOpen, ctx.notify));
       nodes.push(...shown.filter((task) => !task.remote).map((task) => row(task, { showProject: false })));
       return nodes;

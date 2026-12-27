@@ -19,7 +19,7 @@ export function projectAppModel(tasks, shared, { ownTasks = false } = {}) {
   const projects = (shared?.projects ?? []).map((item) => ({ id: item.id, title: item.title, parent: item.parent ?? null, kind: 'stream', status: item.status ?? 'active',
     sections: item.sections ?? [], sources: [], scope: '', goal: null, start: null, due: null, someday: false, context: null, handler: null, task_kind: item.task_kind ?? null,
     members: [], memberSince: {}, shared: true, keeper: item.keeper, lead: item.lead, people: item.people, sees: item.sees, money: Boolean(item.money), clients: Boolean(item.clients), can_add: Boolean(item.can_add),
-    order_queue: Boolean(item.order_queue) }));
+    executor_mode: Boolean(item.executor_mode), order_queue: Boolean(item.order_queue) }));
   const ids = new Set(projects.map((item) => item.id));
   const isShared = (task) => task.given || ids.has(task.project);
   const shown = tasks.filter((task) => isShared(task) || ownTasks).map((task) => (ids.has(task.project) ? task : task.given ? { ...task, project: GIVEN_PROJECT.id, section: null } : { ...task, project: null, section: null }));
@@ -33,3 +33,10 @@ export const withKinds = (kinds, shared) => { const byId = new Map(kinds.map((ki
 // «Мои»: the person's tasks in every project, by their days (taskview.js groups the list by due).
 export const MINE_VIEW = Object.freeze({ when: 'all', whose: 'mine', where: Object.freeze({}), box: null, filter: null });
 export const isMineView = (view) => Boolean(view) && view.whose === 'mine' && view.when === 'all' && !view.box && !view.filter && !Object.values(view.where ?? {}).some(Boolean);
+
+
+// The executor workspace remains discoverable for own-task members without queue access.
+export function executorHome(projects, currentId = null) {
+  const available = projects.filter((project) => project.status === 'active' && (project.executor_mode || project.handler || project.order_queue));
+  return available.find((project) => project.id === currentId) ?? available[0] ?? null;
+}
