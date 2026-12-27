@@ -46,7 +46,7 @@ export class TaskActions {
     if (remote) {
       if (remote.version === undefined || !actor.id || !this.#providers.has(remote.connector)) return false;
       if (target.project?.handler?.connector !== remote.connector) return false;
-      return rule.role === 'take' ? target.scope === 'keeper' || target.scope === 'queue' || (target.scope === 'project' && target.access?.sees === 'all') || target.scope === 'given'
+      return rule.role === 'take' ? target.scope === 'keeper' || target.scope === 'queue' || (target.scope === 'project' && (target.access?.sees === 'all' || target.access?.member?.queue)) || target.scope === 'given'
         : remote.executor_id === actor.id;
     }
     if (rule.worked !== undefined) {

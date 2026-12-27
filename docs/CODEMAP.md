@@ -393,6 +393,7 @@ How a task opens on a phone and a computer, and what its page is made of — `do
 | `reports.js` / `reportsview.js` | «Отчёты»: pure — the lines of all tasks of a period by client, project, person or type, CSV (`reportEntries`, `report`, `csvOf`, `periodDays`); the window (`openReports`) |
 | `donecard.js` | card «Задача выполнена?» (triage's `proposed: done`): «Да, готово» closes in one tap, «Ещё нет»; «Готово. Написать отчёт?» after a close from the card (`offer`); «Заполнить отчёт» opens the report window (`start`, reportsheet.js); pure report parsing (`buildReport`, `longtext` up to 4000) |
 | `orderline.js` | a task's order on the page, «Отдать в работу» with its window, «Куда уходят задачи» of a project |
+| `orderactions.js` | server-authorized order buttons, forms and retries on a task; a minimal project order queue from `ShareHub.orderQueue` via `/api/projects/:id/order-queue`, contract `contracts/project-order-queue.schema.json` |
 | `toproject.js` | a task into a project (`projectPlan`, `makeProject`) and a project folded into a task (`taskPlan`, `makeTask` with undo), the same id both ways; `originOf` |
 
 ### Projects and the board

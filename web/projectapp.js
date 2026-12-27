@@ -18,7 +18,8 @@ export const isProjectApp = (limits) => Boolean(limits?.app) && !(limits.app.fea
 export function projectAppModel(tasks, shared, { ownTasks = false } = {}) {
   const projects = (shared?.projects ?? []).map((item) => ({ id: item.id, title: item.title, parent: item.parent ?? null, kind: 'stream', status: item.status ?? 'active',
     sections: item.sections ?? [], sources: [], scope: '', goal: null, start: null, due: null, someday: false, context: null, handler: null, task_kind: item.task_kind ?? null,
-    members: [], memberSince: {}, shared: true, keeper: item.keeper, lead: item.lead, people: item.people, sees: item.sees, money: Boolean(item.money), clients: Boolean(item.clients), can_add: Boolean(item.can_add) }));
+    members: [], memberSince: {}, shared: true, keeper: item.keeper, lead: item.lead, people: item.people, sees: item.sees, money: Boolean(item.money), clients: Boolean(item.clients), can_add: Boolean(item.can_add),
+    order_queue: Boolean(item.order_queue) }));
   const ids = new Set(projects.map((item) => item.id));
   const isShared = (task) => task.given || ids.has(task.project);
   const shown = tasks.filter((task) => isShared(task) || ownTasks).map((task) => (ids.has(task.project) ? task : task.given ? { ...task, project: GIVEN_PROJECT.id, section: null } : { ...task, project: null, section: null }));

@@ -1151,7 +1151,9 @@ The owner requested the working mechanics of the 890 order bot in the existing t
 It uses the same client and shared tasks. The requested navigation replaces the
 general task manager in this mode: **«Входящие · Сегодня · Запланировано · Ожидание · Выполнено»**. Other projects keep their current app.
 The implementation design and source audit are in `docs/plans/2026-12-27-executor-app-design.md`. Stage 1 is the common
-server command API and 890 bridge (`docs/architecture/task-actions.md`); new buttons/navigation are still pending.
+server command API and 890 bridge (`docs/architecture/task-actions.md`). The existing order page now shows authorized
+commands. The project header opens an incoming queue grouped by work mode. A member limited to their own tasks needs
+explicit queue access to see its minimal cards. The full five-section navigation is still pending.
 
 - **Incoming:** free orders offered to this project's executors, in «Удалёнка» and «Выезд». «Принять» assigns an order to the person
   and puts it in Today. «Могу через» is an availability response, not an assignment or a scheduled order; «Не могу» is this person's

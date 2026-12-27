@@ -26,3 +26,8 @@ test('how many open tasks a member will see', () => {
   assert.equal(visibleCount(site, tasks, { user: 'a1', sees: 'all' }, projects), 3);
   assert.equal(visibleCount(site, tasks, { user: 'a1', sees: 'all', nested: true }, projects), 4);
 });
+test('editing other project access preserves explicit queue access', () => {
+  const project = { members: [{ user: 'a1', sees: 'own', queue: true, money: false }] };
+  assert.deepEqual(membersChange(project, 'a1', { clients: true }).members, [{ user: 'a1', sees: 'own', money: false, clients: true, queue: true }]);
+  assert.deepEqual(membersChange(project, 'a1', { queue: false }).members, [{ user: 'a1', sees: 'own', money: false }]);
+});

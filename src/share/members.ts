@@ -5,7 +5,7 @@
 import { memberOver, sightOf } from '../../web/projectaccess.js';
 
 type Any = Record<string, any>;
-export interface Member { user: string; sees: 'all' | 'own'; money: boolean; clients?: boolean; nested?: boolean }
+export interface Member { user: string; sees: 'all' | 'own'; money: boolean; clients?: boolean; nested?: boolean; queue?: boolean }
 export interface Access { project: string; since: string; sees: 'all' | 'own'; money: boolean; clients: boolean; executor: boolean; member: Member }
 
 export function accessOf(task: Any, byId: Map<string, Any>, user: string): Access | null {

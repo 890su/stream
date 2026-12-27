@@ -72,6 +72,28 @@ function linkSheet(invitation, notify) {
 
 const errorOf = (notify, error) => notify(error.message);
 
+function orderIdentityButton(call, notify, user) {
+  return button('link-button', 'Telegram ID для заявок 890', async (event) => {
+    const press = event.currentTarget;
+    press.disabled = true;
+    try {
+      const id = user ?? (await call('/api/shared')).me;
+      const route = `/api/people/${id}/order-identities/orders_by`;
+      const { telegram_id } = await call(route);
+      const answer = prompt('Введите числовой Telegram ID аккаунта исполнителя. Пустое поле удаляет привязку.', telegram_id ?? '');
+      if (answer === null) return;
+      const value = answer.trim();
+      if (value && (!/^\d+$/.test(value) || Number(value) < 1 || Number(value) >= 2 ** 52)) {
+        notify('Укажите числовой Telegram ID');
+        return;
+      }
+      await call(route, { method: 'PUT', body: JSON.stringify({ telegram_id: value ? Number(value) : null }) });
+      notify(value ? 'Telegram ID сохранён' : 'Привязка удалена');
+    } catch (error) { errorOf(notify, error); }
+    finally { press.disabled = false; }
+  });
+}
+
 // «Пригласить в приложение» in a contact's card: `ids` — the contact and the records merged into it.
 export function inviteButton({ name, id, ids = [id] }, { call, notify }) {
   return button('link-button', 'Пригласить в приложение', async (event) => {
@@ -119,6 +141,7 @@ export async function peopleBlock({ call, notify, rerender }) {
     const title = element('summary');
     title.append(element('strong', '', person.name), element('span', 'system-detail', personLine(person)));
     const actions = element('div', 'people-actions');
+    if (person.state === 'active') actions.append(orderIdentityButton(call, notify, person.id));
     if (person.state !== 'closed') actions.append(button('link-button', person.devices.length ? 'Новая ссылка для входа' : 'Новая ссылка', async () => { try { linkSheet(await call(`/api/people/${person.id}/link`, { method: 'POST', body: '{}' }), notify); } catch (error) { errorOf(notify, error); } }));
     for (const device of person.devices) actions.append(button('link-button', `Отключить: ${device.title}`, act(() => call(`/api/people/${person.id}/devices/${device.id}`, { method: 'DELETE' }), 'Устройство отключено')));
     if (person.state === 'closed') actions.append(button('link-button', 'Открыть доступ', act(() => call(`/api/people/${person.id}/state`, { method: 'POST', body: JSON.stringify({ state: 'active' }) }), 'Доступ открыт')));
@@ -134,5 +157,5 @@ export async function peopleBlock({ call, notify, rerender }) {
   const label = element('label', 'people-owner', 'Ваше имя для людей');
   label.append(name);
   name.onchange = async () => { try { await call('/api/people/owner', { method: 'PUT', body: JSON.stringify({ name: name.value }) }); notify('Имя сохранено'); } catch (error) { errorOf(notify, error); } };
-  return [head, ...(rows.length ? [label] : []), ...(rows.length ? [...rows, replyBlock(call, notify)] : [element('p', 'system-empty', 'Пока никого. Пригласить можно из карточки контакта: «Связи и управление» → «Пригласить в приложение».')])];
+  return [head, orderIdentityButton(call, notify), ...(rows.length ? [label] : []), ...(rows.length ? [...rows, replyBlock(call, notify)] : [element('p', 'system-empty', 'Пока никого. Пригласить можно из карточки контакта: «Связи и управление» → «Пригласить в приложение».')])];
 }

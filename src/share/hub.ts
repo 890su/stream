@@ -163,7 +163,7 @@ export class ShareHub {
       for (const kind of this.#members.kinds(keeper)) if (kind.id === project.task_kind || tasks.some((task) => task.kind_id === kind.id)) kinds.set(kind.id, kind);
       return { id: project.id, title: project.title, parent: ids.has(project.parent) ? project.parent : null, status: project.status, keeper, lead: this.#deps.nameOf(keeper),
         people: people.length + 1, sees: member.sees, money: Boolean(member.money), clients: Boolean(member.clients), can_add: true,
-        sections: project.sections ?? [], task_kind: project.task_kind ?? null };
+        sections: project.sections ?? [], task_kind: project.task_kind ?? null, order_queue: Boolean(project.handler && (member.queue || member.sees === 'all')) };
     });
     return { me: user, name: (this.#deps.ownName ?? this.#deps.nameOf)(user), people: [...names.values()], tasks, projects, kinds: [...kinds.values()] };
   }
@@ -195,6 +195,16 @@ export class ShareHub {
     const reach = given ? null : this.#members.reach(user, id);
     const view = given ? this.#view(given, user) : reach ? this.#memberView(reach, user) : null;
     return view ? (foldTasks(own.store.triage.taskEvents(id), { given: [view] }) as Any[])[0] ?? null : null;
+  }
+  orderQueue(user: string, projectId: string): Any[] | null {
+    const own = this.#members.projects(user).find((project) => project.id === projectId);
+    const shared = this.#members.projectsFor(user).find(({ project, member }) => project.id === projectId && (member.queue || member.sees === 'all'));
+    const project = own ?? shared?.project;
+    if (!project?.handler || project.status !== 'active') return null;
+    const tasks: Any[] = own ? foldTasks(this.#deps.space(user)!.store.triage.taskEvents()) : this.#members.tasks(shared!.keeper);
+    return tasks
+      .filter((task) => task.project === projectId && !task.trashed && !task.filed && task.remote?.status === 'open' && task.remote.connector === project.handler.connector)
+      .map(({ id, title, remote }) => ({ id, title, remote: { number: remote.number, status: remote.status, field: Boolean(remote.field) } }));
   }
   // Internal action authorization: resolves the actual keeper, never returns raw tasks through HTTP.
   actionTarget(user: string, id: string): ActionTarget | null {

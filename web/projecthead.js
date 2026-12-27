@@ -6,6 +6,7 @@ import { isInactive } from './projects.js';
 import { isOpen } from './taskfold.js';
 import { popMenu } from './popmenu.js';
 import { listSwitch } from './listswitch.js';
+import { openOrderQueue } from './orderactions.js';
 
 const LIVE = new Set(['active', 'paused']);
 const byTitle = (a, b) => a.title.localeCompare(b.title, 'ru');
@@ -59,6 +60,9 @@ export function projectBarHead(ctx) {
   ]);
   const board = listView?.view === 'board';
   const actions = [];
+  if (project.status === 'active' && (project.handler || project.order_queue)) {
+    actions.push({ id: 'order-queue', label: 'Входящие заявки', icon: 'list', onClick: () => openOrderQueue(project.id) });
+  }
   if (listView?.views?.length > 1) {
     // A computer: the views side by side; a phone: the current view's icon with a menu (the board's filter and look in it: the
     // name needs the room).

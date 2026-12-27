@@ -3,6 +3,7 @@
 // (a chat is linked by its contact in a role — «Связать»). The input writes where the owner looks: into the task, or to the person.
 import { subtasksBlock } from './subtasks.js';
 import { stageBar } from './stagebar.js';
+import { orderActionBlock } from './orderactions.js';
 import { personOf } from './contacts.js';
 import { contactLinks } from './taskcard.js';
 import { taskParties, participantsBlock, participants } from './participants.js';
@@ -165,7 +166,8 @@ export function taskDetails(original, ctx) {
   titleCell.append(titleBlock(task, save));
   if (state2.length) titleCell.append(element('p', 'card-headline', state2.join(' · ')));
   const titleRow = element('div', 'card-title-row');
-  titleRow.append(mark, titleCell);
+  if (!task.remote) titleRow.append(mark);
+  titleRow.append(titleCell);
   const focus = ctx.quick ?? bar; // ⚡: in work now (the one before is paused), again — a pause
   if (focus?.quick && isOpen(task)) titleRow.append(boltButton(task, () => (task.status === 'doing' ? focus.quick.pause(task) : focus.quick.start(task, focus.current)), 'task-now card-now'));
   const card = doneCards.card(task);
@@ -218,15 +220,16 @@ export function taskDetails(original, ctx) {
     const shared = sharedBlock(task, { save, notify, give: false }); // «Поручить» is the field «Исполнитель»
     if (shared) top.push(shared);
     if (task.afterTask) top.push(button('link-button task-parent', `После «${task.afterTask.title}»`, () => ctx.onTask?.(task.afterTask.id), `Ждёт задачу «${task.afterTask.title}»: открыть`));
-    const stages = stageBar(task, { onStage: ctx.onStage, onFinish: onDone });
+    const stages = task.remote ? null : stageBar(task, { onStage: ctx.onStage, onFinish: onDone });
     if (stages) top.push(stages);
-    if (task.status === 'inbox' && !task.given && !closed) {
+    if (task.status === 'inbox' && !task.given && !closed && !task.remote) {
       const accept = button('chip suggest page-accept', 'Принять', () => ctx.act?.(task, { status: 'todo' }, `Принята: «${task.title}»`));
       top.push(accept);
     }
     // The task's order in the project's bot, or «Отдать в работу» (orderline.js).
     const order = ctx.orders ? orderBlock(task, { project, bots: ctx.orders.bots, onSend: (item, bot) => ctx.orders.open(item, bot, orderText(original, { nameOf, counterparty: counterparty?.title })) }) : null;
     if (order) top.push(order);
+    if (task.remote) top.push(orderActionBlock(task, notify));
     const recheck = recheckBlock();
     if (recheck) top.push(recheck);
     return top;
@@ -249,7 +252,7 @@ export function taskDetails(original, ctx) {
     // The closing report (reportsheet.js): its fields and «Результат».
     if (task.status === 'done') {
       if (task.report) rest.push(reportBlock(task.report, fields, familyWorks(task).length > 0));
-      if (!card && !task.given) rest.push(button('link-button', task.report?.missing?.length ? 'Заполнить отчёт' : task.report ? 'Изменить отчёт' : 'Написать отчёт', () => doneCards.start(task)));
+      if (!card && !task.given && !task.remote) rest.push(button('link-button', task.report?.missing?.length ? 'Заполнить отчёт' : task.report ? 'Изменить отчёт' : 'Написать отчёт', () => doneCards.start(task)));
     }
     const result = resultLine(task);
     if (result) rest.push(result);

@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "description": "Minimal open order cards for a project member with access to the queue.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["orders"],
+  "properties": {
+    "orders": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "title", "remote"],
+        "properties": {
+          "id": { "type": "string", "format": "uuid" },
+          "title": { "type": "string" },
+          "remote": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["number", "status", "field"],
+            "properties": {
+              "number": { "type": "string" },
+              "status": { "const": "open" },
+              "field": { "type": "boolean" }
+            }
+          }
+        }
+      }
+    }
+  }
+}

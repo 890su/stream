@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { randomUUID } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import { check } from '../src/contracts/validate.ts';
 import { actionsSchema, resultSchema } from '../src/taskactions/contracts.ts';
 import { shareWorld, taskEvent, type Any } from './shareworld.ts';
@@ -74,5 +75,20 @@ test('action descriptors never leak raw bot or client data, and queue rights do 
     w.access.linkOrderIdentity(w.anna.id, 'orders_by', null);
     assert.match((await w.get()).unavailable, /Telegram/);
     assert.equal((await w.command(w.anna, 'accept')).status, 403);
+  } finally { await w.stop(); }
+});
+
+test('the project queue shows minimal open cards and a claim exposes the order to its executor', async () => {
+  const w = await actionWorld();
+  try {
+    const path = `/api/projects/${w.project}/order-queue`;
+    const queued = await (await w.anna.call(path)).json() as Any;
+    check(queued, JSON.parse(readFileSync(new URL('../contracts/project-order-queue.schema.json', import.meta.url), 'utf8')), 'queue');
+    assert.deepEqual(queued.orders, [{ id: w.task, title: w.bot.order.title, remote: { number: 'Б-1', status: 'open', field: false } }]);
+    assert.equal((await w.outsider.call(path)).status, 404);
+    assert.equal((await w.command(w.anna, 'accept')).status, 200);
+    assert.deepEqual(await (await w.anna.call(path)).json(), { orders: [] });
+    const shared = await (await w.anna.call('/api/shared')).json() as Any;
+    assert.deepEqual(shared.tasks.find((task: Any) => task.id === w.task)?.remote, { number: 'Б-1', status: 'accepted', field: false, warranty: false, version: 2 });
   } finally { await w.stop(); }
 });

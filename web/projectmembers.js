@@ -12,7 +12,7 @@ export function membersChange(project, user, patch) {
   const next = patch === null ? members.filter((member) => member.user !== user)
     : there ? members.map((member) => (member.user === user ? { ...member, ...patch } : member))
     : [...members, { user, sees: 'own', money: false, ...patch }];
-  return { members: next.map(({ user: id, sees, money, clients, nested }) => ({ user: id, sees, money: Boolean(money), ...(clients ? { clients: true } : {}), ...(nested ? { nested: true } : {}) })) };
+  return { members: next.map(({ user: id, sees, money, clients, nested, queue }) => ({ user: id, sees, money: Boolean(money), ...(clients ? { clients: true } : {}), ...(nested ? { nested: true } : {}), ...(queue ? { queue: true } : {}) })) };
 }
 
 // The open tasks a member will see: of the project (and the ones inside it with «nested»), all of them or theirs.
@@ -55,6 +55,7 @@ export function membersBlock(project, actions) {
     chips.append(chip('Все задачи', member.sees === 'all', () => save(member.user, { sees: 'all' })), chip('Только свои', member.sees === 'own', () => save(member.user, { sees: 'own' })),
       chip('Видит деньги', Boolean(member.money), () => save(member.user, { money: !member.money })), chip('Видит клиентов', Boolean(member.clients), () => save(member.user, { clients: !member.clients })),
       ...(hasInside ? [chip('И вложенные', Boolean(member.nested), () => save(member.user, { nested: !member.nested }))] : []));
+    if (project.handler && member.sees === 'own') chips.append(chip('Входящие заявки', Boolean(member.queue), () => save(member.user, { queue: !member.queue })));
     const count = visibleCount(project, actions.tasks?.() ?? [], member, actions.projects?.() ?? []);
     const what = member.sees === 'all' ? `Видит ${count} ${tasksWord(count)} проекта, добавляет и правит их.` : `Видит ${count} ${tasksWord(count)}, где исполнитель, и добавляет новые.`;
     row.append(head, chips, element('p', 'details-meta', `${what} ${member.money ? 'Видит суммы.' : 'Суммы скрыты, кроме своих расходов.'} ${member.clients ? 'Видит клиентов всех задач.' : 'Клиента видит в своих задачах.'}`));

@@ -15,6 +15,12 @@ export interface ShareOptions { hub: ShareHub; pusher: Pusher; reminders: Remind
 export async function shareRoutes(request: IncomingMessage, response: ServerResponse, path: string, user: string, { hub, pusher, reminders, actions }: ShareOptions): Promise<boolean> {
   const { method } = request;
   if (actions && await taskActionRoutes(request, response, path, user, actions)) return true;
+  const queue = /^\/api\/projects\/([0-9a-f-]{36})\/order-queue$/.exec(path);
+  if (queue && method === 'GET') {
+    const orders = hub.orderQueue(user, queue[1]!);
+    if (!orders) throw new HttpError(404, 'Очередь недоступна');
+    json(response, 200, { orders }); return true;
+  }
   if (path === '/api/shared' && method === 'GET') { json(response, 200, hub.snapshot(user)); return true; }
   if (path !== '/api/push') return false;
   const { store } = pusher;
