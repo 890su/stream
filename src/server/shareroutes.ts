@@ -15,6 +15,7 @@ export interface ShareOptions { hub: ShareHub; pusher: Pusher; reminders: Remind
 export async function shareRoutes(request: IncomingMessage, response: ServerResponse, path: string, user: string, { hub, pusher, reminders, actions }: ShareOptions): Promise<boolean> {
   const { method } = request;
   if (actions && await taskActionRoutes(request, response, path, user, actions)) return true;
+  if (path === '/api/executor/active' && method === 'GET') { json(response, 200, { orders: hub.activeOrders(user) }); return true; }
   const queue = /^\/api\/projects\/([0-9a-f-]{36})\/order-queue$/.exec(path);
   if (queue && method === 'GET') {
     const orders = hub.orderQueue(user, queue[1]!);

@@ -89,6 +89,6 @@ test('the project queue shows minimal open cards and a claim exposes the order t
     assert.equal((await w.command(w.anna, 'accept')).status, 200);
     assert.deepEqual(await (await w.anna.call(path)).json(), { orders: [] });
     const shared = await (await w.anna.call('/api/shared')).json() as Any;
-    assert.deepEqual(shared.tasks.find((task: Any) => task.id === w.task)?.remote, { number: 'Б-1', status: 'accepted', field: false, warranty: false, version: 2 });
+    assert.deepEqual(shared.tasks.find((task: Any) => task.id === w.task)?.remote, { number: 'Б-1', status: 'accepted', field: false, warranty: false, version: 2, elapsed_ms: 0, running_since: w.bot.order.accepted_at });
   } finally { await w.stop(); }
 });

@@ -1,6 +1,7 @@
 // The «Задачи» centre (task view panel, 2026-11-19): what the left panel's view (viewstate.js) asks for — one project
 // by its sections (the view's project with «Все открытые»), or a list by dates (or by tags / people). Its name, count and
 // list menu go to the top bar (ctx.onHead, viewswitch.js). Returns the nodes; feed.js places them. The pulse became the dashboard (dashboard.js, 2026-11-21).
+import { executorProject } from './executor.js';
 import { unanswered } from './given.js';
 import { taskRow, sectionHeader, groupsOf } from './tasklist.js';
 import { projectWarn, projectSectionHead, projectSections } from './projectview.js';
@@ -94,6 +95,11 @@ export function taskViewNodes(ctx) {
         subproject: () => openProjectSettings(project, actions, { then: 'subproject', changed: redraw }) } : { open: false, toggle: () => {}, subproject: () => {} },
       filter: { shown: filterShown(project.id), count: filterCount(filterOf(project.id)), toggle: () => { toggleFilter(project.id); redraw(); } },
       look: ctx.onBoardView ? { open: boardLookOpen(listId), toggle: () => { toggleBoardLook(listId); redraw(); } } : null }));
+    if (project.handler || project.order_queue) {
+      nodes.push(executorProject(project, tasks, ctx.onOpen, ctx.notify));
+      nodes.push(...shown.filter((task) => !task.remote).map((task) => row(task, { showProject: false })));
+      return nodes;
+    }
     const warn = actions && !project.shared ? projectWarn(project, shown, actions) : null;
     if (warn) nodes.push(warn);
     // The project app's calendar of a project: its days in a row — the start (a visit's time), else the term (agendaview.js).

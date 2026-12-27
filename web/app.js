@@ -1,6 +1,7 @@
 // Stream PWA entry point (the tasks app too, CONCEPT.md §2.16): wires the centre (the conversation queue, a conversation, a list of
 // Задачи, «Заметки», the Лента from ⋮), the left panel, details on the right, the composer, and starts sync and live updates.
 // Self-contained parts live beside it: notify.js, msgmenu.js, magicwire.js, givewire.js, projectwire.js, launch.js.
+import { startActiveOrders } from './executor.js';
 import { setupExpandedEditor } from './expandededitor.js';
 import { notify } from './notify.js';
 import { setupMessageMenu } from './msgmenu.js';
@@ -514,6 +515,7 @@ async function main() {
   window.addEventListener('open-chat', (event) => void goView?.('conversations', event.detail));
   await refreshShared();
   await feed.refresh();
+  startActiveOrders((id) => details.openTask(id), notify);
   composer.refreshTags(); // frequent tags are known once the feed is loaded
   void refreshContacts();
   document.addEventListener('visibilitychange', () => { if (!document.hidden && navigator.onLine) void refreshContacts(); });

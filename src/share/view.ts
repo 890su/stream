@@ -106,7 +106,7 @@ export function viewFor(input: ViewInput): Any | null {
   const works = (task.works ?? []).map((line: Any) => lineFor(line, input)).filter(Boolean);
   const report = reportFor(task, input);
   const remote = task.remote;
-  const order = remote && { number: remote.number, status: remote.status, field: remote.field, warranty: remote.warranty, version: remote.version };
+  const order = remote && { number: remote.number, status: remote.status, field: remote.field, warranty: remote.warranty, version: remote.version, elapsed_ms: remote.elapsed_ms, running_since: remote.running_since };
   return {
     id: task.id, title: task.title, status: person.state === 'offered' ? 'inbox' : task.status, due: task.due ?? null, ...(task.note ? { note: task.note } : {}),
     items: task.items, works, ...(Object.keys(report).length ? { report } : {}), ...(order ? { remote: order } : {}), roles, assignee: 'me', filed: false, messages: [], ownerTitled: false,

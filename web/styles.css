@@ -213,3 +213,11 @@ dialog input { width: 100%; border: 0; border-bottom: 2px solid var(--accent); b
 [data-without~="own"] [data-feature="own"], :root:not([data-without~="own"]) [data-only="project-app"],
 [data-without~="calendar"] [data-feature="calendar"], [data-without~="focus"] [data-feature="focus"], [data-without~="own_tasks"] [data-feature="own_tasks"],
 [data-without~="chat"] [data-feature="chat"], [data-without~="ai"] [data-feature="ai"], [data-without~="token"] [data-feature="token"], [data-without~="link"] [data-feature="link"] { display: none !important; }
+
+.executor-active { position: fixed; z-index: 45; left: 12px; right: 12px; bottom: 76px; max-width: 720px; margin: auto; padding: 8px 12px; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow); max-height: 28vh; overflow: auto; }
+.executor-active[hidden] { display: none; }
+.executor-active > .link-button { max-width: 70%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.executor-clock { font-variant-numeric: tabular-nums; margin: 0 8px; }
+.has-executor-active { padding-bottom: 180px; }
+.executor-active[data-stale]::after { content: 'Нет связи · последнее подтверждённое состояние'; display: block; }
+.executor-project > .chips { position: sticky; top: 0; background: var(--panel); padding: 8px 0; z-index: 2; }

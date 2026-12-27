@@ -30,7 +30,11 @@ export function episodeLines(connector: string, order: Order): WorkLine[] {
 }
 
 export function remoteOf(connector: string, order: Order): Remote {
-  return { connector, id: order.id, number: order.number, status: order.status, title: titleOf(order), text: hash(order.text), works: hash(episodeLines(connector, order)),
+  const episode = (order.episodes ?? []).find((item) => !item.ended_at && item.status !== 'refused');
+  const intervals = episode?.intervals ?? [];
+  const elapsed_ms = intervals.reduce((sum, item) => sum + (item.end ? Math.max(0, Date.parse(item.end) - Date.parse(item.start)) : 0), 0);
+  const running = intervals.find((item) => !item.end);
+  return { elapsed_ms, ...(running && order.status === 'accepted' && !order.field ? { running_since: running.start } : {}), connector, id: order.id, number: order.number, status: order.status, title: titleOf(order), text: hash(order.text), works: hash(episodeLines(connector, order)),
     ...(order.version === undefined ? {} : { version: order.version, field: order.field, warranty: order.warranty }),
     ...(order.url ? { url: order.url } : {}), ...(order.executor ? { executor: order.executor.name.slice(0, 100) || String(order.executor.id), executor_id: order.executor.id ?? 0 } : {}),
     ...(order.accepted_at ? { accepted_at: order.accepted_at } : {}), ...(order.closed_at ? { closed_at: order.closed_at } : {}) };

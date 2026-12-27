@@ -102,6 +102,15 @@ export class ShareHub {
     }
     if (event.kind === 'task_change') {
       const id = event.payload.ref!.id;
+      const next = this.#task(space, id), prior = this.#task(space, id, event.id);
+      if (next?.remote && (next.remote.status !== prior?.remote?.status || next.remote.running_since !== prior?.remote?.running_since)) {
+        const parties: string[] = [...new Set([...(prior?.roles?.executors ?? []), ...(next.roles?.executors ?? [])])];
+        for (const party of parties) {
+          const to = party === 'me' ? keeper : party.startsWith('user:') ? party.slice(5) : null;
+          if (to) this.#tell([{ to, title: 'Текущая работа', body: ({ accepted: 'В работе', paused: 'На паузе', done: 'Работа завершена', cancelled: 'Заявка отменена' } as Record<string, string>)[next.remote.status] ?? 'Состояние работы изменилось',
+            task: id, tag: `executor-${id}`, urgent: true }]);
+        }
+      }
       if (this.#members.membersOf(keeper).size) this.#memberTask(keeper, space, id, event, actor);
       const before = this.#given.get(`${keeper}|${id}`)?.users ?? [];
       if (!before.length && !dataOf(event, 'task')?.share_set) return;
@@ -195,6 +204,17 @@ export class ShareHub {
     const reach = given ? null : this.#members.reach(user, id);
     const view = given ? this.#view(given, user) : reach ? this.#memberView(reach, user) : null;
     return view ? (foldTasks(own.store.triage.taskEvents(id), { given: [view] }) as Any[])[0] ?? null : null;
+  }
+  activeOrders(user: string): Any[] {
+    const own = this.#deps.space(user);
+    const tasks: Any[] = own ? foldTasks(own.store.triage.taskEvents()) : [];
+    const others = this.snapshot(user).tasks;
+    return [...tasks, ...others].filter((task) => task.remote && !task.trashed && !task.filed &&
+      ['accepted', 'paused'].includes(task.remote.status) &&
+      task.roles?.executors?.some((party: string) => party === 'me' || party === `user:${user}`))
+      .map(({ id, title, project, remote }) => ({ id, title, project, remote: {
+        number: remote.number, status: remote.status, field: remote.field, elapsed_ms: remote.elapsed_ms, running_since: remote.running_since,
+      } }));
   }
   orderQueue(user: string, projectId: string): Any[] | null {
     const own = this.#members.projects(user).find((project) => project.id === projectId);

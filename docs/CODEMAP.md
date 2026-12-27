@@ -543,3 +543,5 @@ Channels and services by cards (`system.js`), their keys, QR codes and accounts.
 | `docs/reviews/2026-12-13-stream-review.md` | review of the message-to-task workflow, sync gaps, triage scoring and client timings |
 | `docs/DOCUMENTATION.md` | current document map, archive inventory and rules for separating implementation history from active work |
 | `archive/` | local only, outside git/indexing: superseded decisions and drafts; `2026-12-03-docs-sync/` holds the plans and the PLAN moved out on 2026-12-03 |
+
+| `executor.js` | executor project sections and global active-order strip, backed by `/api/executor/active`; confirmed intervals projected by `orders/sync.ts`, covered by `test/executor.test.ts` |

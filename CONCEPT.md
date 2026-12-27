@@ -1153,7 +1153,7 @@ general task manager in this mode: **«Входящие · Сегодня · З�
 The implementation design and source audit are in `docs/plans/2026-12-27-executor-app-design.md`. Stage 1 is the common
 server command API and 890 bridge (`docs/architecture/task-actions.md`). The existing order page now shows authorized
 commands. The project header opens an incoming queue grouped by work mode. A member limited to their own tasks needs
-explicit queue access to see its minimal cards. The full five-section navigation is still pending.
+explicit queue access to see its minimal cards. The executor project shows five sections and a globally visible active-order strip. Remote elapsed time comes from confirmed bot intervals. Web notifications show the latest confirmed state and open the order controls. Browser support controls their persistence and actions.
 
 - **Incoming:** free orders offered to this project's executors, in «Удалёнка» and «Выезд». «Принять» assigns an order to the person
   and puts it in Today. «Могу через» is an availability response, not an assignment or a scheduled order; «Не могу» is this person's
