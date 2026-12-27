@@ -1,0 +1,14 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema", "$id": "stream/contracts/order-command/v1",
+  "title": "Server-to-server order command with explicitly linked Telegram actor", "type": "object", "additionalProperties": false,
+  "required": ["id", "operation", "expected_version", "actor", "params"],
+  "properties": {
+    "id": { "type": "string", "format": "uuid" },
+    "operation": { "enum": ["accept", "pause", "resume", "finish", "cancel", "availability", "decline", "release", "nonurgent", "need_field", "warranty"] },
+    "expected_version": { "type": "integer", "minimum": 0 },
+    "actor": { "type": "object", "additionalProperties": false, "required": ["id", "name"], "properties": {
+      "id": { "type": "integer", "minimum": 1, "maximum": 4503599627370495 }, "name": { "type": "string", "pattern": "\\S", "maxLength": 80 }
+    } },
+    "params": { "type": "object" }
+  }
+}

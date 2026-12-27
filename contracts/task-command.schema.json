@@ -1,0 +1,11 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema", "$id": "stream/contracts/task-command/v1",
+  "title": "Authenticated task command", "type": "object", "additionalProperties": false,
+  "required": ["id", "action", "expected_version", "params"],
+  "properties": {
+    "id": { "type": "string", "format": "uuid" },
+    "action": { "type": "string", "pattern": "^[a-z][a-z_]{0,40}$" },
+    "expected_version": { "type": "string", "pattern": "^(task:[0-9a-f-]{36}|order:[0-9]+)$" },
+    "params": { "type": "object" }
+  }
+}

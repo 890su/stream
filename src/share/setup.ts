@@ -8,8 +8,9 @@ import { Reminders } from '../push/reminders.ts';
 import { ChatNotices } from '../push/chatnotices.ts';
 import { ShareHub } from './hub.ts';
 import type { PeopleReply } from '../ownersettings.ts';
+import { TaskActions } from '../taskactions/service.ts';
 
-export interface Share { hub: ShareHub; pusher: Pusher; reminders: Reminders; chats: ChatNotices; owner: string }
+export interface Share { hub: ShareHub; pusher: Pusher; reminders: Reminders; chats: ChatNotices; owner: string; actions: TaskActions; orderParty(id: number, connector: string): string | null }
 
 // `send` — a fake push service in tests.
 export function createShare({ access, spaces, url, owner, dataDir, send, settings }: { access: AccessStore; spaces: Spaces; url: string; owner: Space; dataDir: string; send?: ConstructorParameters<typeof Pusher>[0]['send']; settings?: { peopleReply(): PeopleReply } }): Share {
@@ -33,6 +34,9 @@ export function createShare({ access, spaces, url, owner, dataDir, send, setting
     peopleReply: () => settings?.peopleReply() ?? {}, // through which channels people answer clients
   });
   hub.start();
+  const actions = new TaskActions({ hub, owner: me, active: (user) => user === me || access.get(user)?.state === 'active',
+    name: (user) => user === me ? ownerName() : access.get(user)?.name ?? '', identity: (user, connector) => access.orderIdentity(user, connector),
+    journals: () => [owner.store, ...entered().map((person) => spaces.of(person.id).store)] });
   pusher.start();
   const reminders = new Reminders({ store: pusher.store, space: (user) => (user === me ? owner : access.get(user) ? spaces.of(user) : null), task: (user, id) => hub.taskOf(user, id), tell: (notice) => pusher.tell(notice),
     users: () => [me, ...access.list().filter((person) => person.state === 'active').map((person) => person.id)] });
@@ -40,5 +44,7 @@ export function createShare({ access, spaces, url, owner, dataDir, send, setting
   // New messages of the owner's private chats (the people's apps have no chats).
   const chats = new ChatNotices({ store: owner.store, live: owner.live, quiet: () => pusher.store.quiet(me), send: (notice) => pusher.tell({ to: me, ...notice }) });
   chats.start();
-  return { hub, pusher, reminders, chats, owner: me };
+  return { hub, pusher, reminders, chats, owner: me, actions, orderParty: (id, connector) => {
+    const user = access.orderUser(id, connector); return user === me ? 'me' : user ? `user:${user}` : null;
+  } };
 }

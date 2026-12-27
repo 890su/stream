@@ -15,10 +15,12 @@ import { orderClient, type Order, type OrderClient, type OrderFetch } from './cl
 import { orderChange, orderTaskId, worksForTable, type SyncContext } from './sync.ts';
 import { isClosed } from '../exchange/states.ts';
 import { kindsConfig } from '../config.ts';
+import type { Command } from '../taskactions/contracts.ts';
+import type { CommandActor } from '../taskactions/service.ts';
 // @ts-expect-error The same buildless module runs on both sides.
 import { foldKinds, kindOf } from '../../web/kinds.js';
 
-export interface OrdersDeps { store: JournalStore; live: LiveFeed; secret: () => string | undefined; isOn: () => boolean; me: () => { id: string; name: string }; fetch?: OrderFetch }
+export interface OrdersDeps { store: JournalStore; live: LiveFeed; secret: () => string | undefined; isOn: () => boolean; me: () => { id: string; name: string }; fetch?: OrderFetch; partyFor?: (id: number) => string | null }
 export interface SendInput { task: string; title: string; text: string; urgent: boolean; field: boolean }
 
 export class OrdersWorker {
@@ -60,6 +62,8 @@ export class OrdersWorker {
     const projects = foldProjects(store.triage.projectEvents());
     return { connector: this.#id, project, executor: this.#config.executor, states: this.#config.states, kind: (task) => kindOf(task ?? { project }, kinds, projects), party: ({ id, name }) => {
       if (id !== null && String(id) === me().id) return 'me';
+      const party = id === null ? null : this.#deps.partyFor?.(id);
+      if (party) return party;
       if (id !== null && known.includes(`"tg:${id}"`)) return `tg:${id}`;
       return `name:${name.replace(/\s+/g, ' ').trim().slice(0, 100) || (id === null ? this.#config.title : String(id))}`;
     } };
@@ -68,7 +72,7 @@ export class OrdersWorker {
   #write(taskId: string, task: Task | null, change: Record<string, unknown>): void {
     const { store, live } = this.#deps;
     const ts = new Date(Math.max(Date.now(), task ? Date.parse(task.updated_at) + 1 : 0)).toISOString();
-    const key = task ? `order-update|${taskId}|${JSON.stringify(task.remote ?? null)}|${JSON.stringify(change.remote)}` : `order-create|${taskId}`;
+    const key = task ? `order-update|${taskId}|${task.updated_at}|${JSON.stringify(task.remote ?? null)}|${JSON.stringify(change)}` : `order-create|${taskId}`;
     const result = store.appendEvent({ id: nameId(key), schema_version: 1, source: 'system', author: 'system', ts, kind: 'task_change', payload: { ref: { type: 'task', id: taskId }, data: { task: change } } });
     if (result.created) live.publish(result.event);
   }
@@ -99,6 +103,7 @@ export class OrdersWorker {
     if (this.#seen.get(order.id) === raw) return;
     const taskId = orderTaskId(this.#id, order);
     const task = this.#task(taskId);
+    if (task?.remote?.version !== undefined && order.version !== undefined && order.version < task.remote.version) return;
     const home = projects.find((project) => project.handler!.take);
     const history = isClosed(this.#config.states, order.status) && (!home?.handler_since || !order.closed_at || Date.parse(order.closed_at) < Date.parse(home.handler_since));
     // A new order becomes a task in the project that takes them; what was closed before the link was made stays history.
@@ -152,4 +157,27 @@ export class OrdersWorker {
       return order;
     });
   }
+  // The same worker serializes polling and commands, so an old snapshot cannot undo a confirmed command.
+  command(taskId: string, command: Command, actor: CommandActor): Promise<number> {
+    return this.#turn(async () => {
+      if (!this.#deps.isOn()) throw new HttpError(503, 'Связь с ботом заявок выключена');
+      const client = this.#client(), task = this.#task(taskId);
+      if (!client) throw new HttpError(503, 'Не задан ключ обработчика заявок');
+      if (!task?.remote || task.remote.connector !== this.#id || !this.#projects().some((p) => p.id === task.project)) throw new HttpError(409, 'Обработчик задачи изменился');
+      if (!actor.id || !/^order:\d+$/.test(command.expected_version)) throw new HttpError(409, 'Нет связи с Telegram или версии заявки');
+      try {
+        const order = await client.command(task.remote.id, { id: command.id, operation: command.action, expected_version: Number(command.expected_version.slice(6)), actor: { id: actor.id, name: actor.name }, params: command.params });
+        this.#seen.delete(order.id);
+        this.#apply(order, this.#projects());
+        return order.version!;
+      } catch (error) {
+        // A conflict must refresh the projection before the next request can use its version.
+        if (error instanceof HttpError && error.status === 409) {
+          try { for (const order of await client.list(this.#config.days)) this.#apply(order, this.#projects()); } catch { /* The original conflict remains visible. */ }
+        }
+        throw error;
+      }
+    });
+  }
+  refresh(): Promise<void> { this.#seen.clear(); return this.poll(); }
 }

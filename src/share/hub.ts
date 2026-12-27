@@ -9,6 +9,7 @@ import { worksConfig } from '../config.ts';
 import { splitChange, splitProjectChange } from './split.ts';
 import { userAuthor, userParty, viewFor } from './view.ts';
 import { ClientChats } from './clientindex.ts';
+import { config as actionConfig } from '../taskactions/contracts.ts';
 import type { PeopleReply } from '../ownersettings.ts';
 import { commentNotices, taskNotices, projectNotices, memberTaskNotices, memberCommentNotices, type Notice } from './notices.ts';
 import { MemberIndex, type Reach } from './memberindex.ts';
@@ -36,6 +37,7 @@ export interface HubDeps {
   zoneOf?: (user: string) => string;
 }
 interface Given { keeper: string; id: string; users: string[] }
+export interface ActionTarget { keeper: string; space: Space; task: Any; scope: 'keeper' | 'given' | 'project' | 'queue'; access?: Any; project: Any | null }
 const AUTHOR = /^contact:user:(.+)$/;
 const COMMENT_OPS = new Set(['edit', 'delete', 'restore']);
 const dataOf = (event: JournalEvent | undefined, key: string) => event?.payload.data?.[key] as Any | undefined;
@@ -194,6 +196,35 @@ export class ShareHub {
     const view = given ? this.#view(given, user) : reach ? this.#memberView(reach, user) : null;
     return view ? (foldTasks(own.store.triage.taskEvents(id), { given: [view] }) as Any[])[0] ?? null : null;
   }
+  // Internal action authorization: resolves the actual keeper, never returns raw tasks through HTTP.
+  actionTarget(user: string, id: string): ActionTarget | null {
+    const own = this.#deps.space(user);
+    if (!own) return null;
+    const target = (keeper: string, task: Any, scope: ActionTarget['scope'], access?: Any): ActionTarget => ({
+      keeper, task, scope, access, space: this.#deps.space(keeper)!, project: this.#members.projects(keeper).find((p) => p.id === task.project) ?? null,
+    });
+    if (this.#owns(own, id)) return target(user, this.#task(own, id)!, 'keeper');
+    const given = this.#find(user, id);
+    if (given) { const task = this.#task(this.#deps.space(given.keeper)!, id); if (task && !task.trashed) return target(given.keeper, task, 'given'); }
+    const reach = this.#members.reach(user, id);
+    if (reach) return target(reach.keeper, reach.task, 'project', reach.access);
+    for (const place of this.#members.projectsFor(user)) {
+      if (!place.member.queue || place.project.status !== 'active') continue;
+      const task = this.#members.tasks(place.keeper).find((t) => t.id === id && t.project === place.project.id && !t.trashed && t.remote?.status === 'open');
+      if (task) return target(place.keeper, task, 'queue');
+    }
+    return null;
+  }
+  // Local commands reuse the same sharing rules and event path as an ordinary permitted edit.
+  applyAction(user: string, id: string, change: Any, eventId: string): void {
+    const own = this.#deps.space(user);
+    if (!own) throw new HttpError(403, 'Доступ закрыт');
+    const target = this.actionTarget(user, id);
+    if (!target) throw new HttpError(404, 'Задача недоступна');
+    if (target.space.store.getEvent(eventId)) return;
+    const event: JournalEvent = { id: eventId, schema_version: 1, source: 'app', author: 'me', ts: new Date(Math.max(Date.now(), Date.parse(target.task.updatedAt ?? target.task.updated_at) + 1)).toISOString(), kind: 'task_change', payload: { ref: { type: 'task', id }, data: { task: { op: 'update', ...change } } } };
+    if (!this.route(user, event)) this.#append(own, event);
+  }
   // The journal holding a file of a shared comment the user can see.
   media(user: string, id: string): JournalStore | null {
     const given = this.#givenTo(user).find((item) => this.#view(item, user)?.comments.some((comment: JournalEvent) => comment.payload.media?.some((media) => media.media_id === id)));
@@ -209,6 +240,8 @@ export class ShareHub {
     if (event.kind === 'task_change') {
       const change = dataOf(event, 'task')!;
       const id = event.payload.ref!.id;
+      const managed = this.actionTarget(user, id)?.task.remote;
+      if (managed && actionConfig.managed_fields.some((key) => Object.hasOwn(change, key))) throw new HttpError(409, 'Для заявки обработчика используйте действие задачи');
       if (change.op === 'create' && change.project && !this.#owns(own, id)) {
         const place = this.#members.projectOf(user, change.project); // a new task in a project the person is a member of
         if (place) return this.#createInProject(user, place, event, change);

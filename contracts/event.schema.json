@@ -736,7 +736,8 @@
                     "sees": { "enum": ["all", "own"] },
                     "money": { "type": "boolean" },
                     "clients": { "type": "boolean" },
-                    "nested": { "type": "boolean" }
+                    "nested": { "type": "boolean" },
+                    "queue": { "type": "boolean", "description": "Explicit permission to claim free orders of this project through the task-action API; does not grant access to other assigned tasks." }
                   } }
                 },
                 "handler": {
@@ -1335,6 +1336,7 @@
                   "additionalProperties": false,
                   "properties": {
                     "connector": { "type": "string", "pattern": "^[a-z][a-z_]{1,30}$" }, "id": { "type": "integer", "minimum": 1 }, "number": { "type": "string", "maxLength": 20 }, "status": { "type": "string", "maxLength": 20 },
+                    "version": { "type": "integer", "minimum": 0 }, "field": { "type": "boolean" }, "warranty": { "type": "boolean" },
                     "title": { "type": "string", "maxLength": 200 }, "text": { "type": "string", "maxLength": 40 }, "works": { "type": "string", "maxLength": 40 }, "url": { "type": "string", "maxLength": 300 },
                     "executor": { "type": "string", "maxLength": 100 }, "executor_id": { "type": "integer" }, "accepted_at": { "type": "string", "maxLength": 40 }, "closed_at": { "type": "string", "maxLength": 40 }
                   }

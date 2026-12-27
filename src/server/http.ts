@@ -70,8 +70,9 @@ export function createApp({ store, ownerToken, phoneToken, viberToken, telegram,
   const live = liveFeed ?? new LiveFeed();
   const connections = createConnections({ store, live, ownerToken, telegram, telegramUser, whatsapp, triage, google, secrets, switches });
   const mail = email ? createMail({ store, live, options: email }) : null;
-  const orderBots = orders ? createOrders({ store, live, options: orders, isOn: connections.isOn, secret: (name) => secrets?.get(name as never) ?? process.env[name],
+  const orderBots = orders ? createOrders({ store, live, options: orders, isOn: connections.isOn, partyFor: giving?.orderParty, secret: (name) => secrets?.get(name as never) ?? process.env[name],
     me: (account) => { const session = connections.sessions.find((item) => item.account === account); return { id: session?.me ?? '', name: session?.me ? session.name : '' }; } }) : null;
+  for (const [connector, worker] of orderBots?.workers ?? []) giving?.actions?.register(connector, worker);
   const { bots, sessions, whatsappClients, google: googleConnector } = connections;
   // A channel that sends from a device (the phone, the Viber bridge) switched off answers 503: the device keeps its
   // queue and sends it once the channel is on again (both retry on 5xx).
@@ -104,7 +105,7 @@ export function createApp({ store, ownerToken, phoneToken, viberToken, telegram,
           return await system(request, response, url.pathname.slice('/api/'.length), store, live, { bots, isOn: connections.isOn });
         }
         // The tasks app's people (CONCEPT.md §2.16); the app itself listens elsewhere (src/server/people/app.ts).
-        if (people && (url.pathname === '/api/people' || url.pathname.startsWith('/api/people/'))) return await peopleAdmin(request, response, url.pathname.slice('/api/people'.length), people);
+        if (people && (url.pathname === '/api/people' || url.pathname.startsWith('/api/people/'))) return await peopleAdmin(request, response, url.pathname.slice('/api/people'.length), { ...people, identityChanged: (connector) => { void orderBots?.workers.get(connector)?.refresh(); } });
         if (giving && await shareRoutes(request, response, url.pathname, giving.owner, giving)) return;
         if (await settingsRoutes(request, response, url.pathname, { switches, settings })) return;
         if (await aiRoutes(request, response, url.pathname, { store, live, connections })) return;
@@ -170,7 +171,7 @@ export function createApp({ store, ownerToken, phoneToken, viberToken, telegram,
     ...connections.whatsappClients.map((client) => ({ channel: 'whatsapp', asker: { account: client.account,
       ask: async (phone: string) => { const has = await client.hasAccount(phone); return has === undefined ? undefined : { found: has }; } } })),
   ] });
-  server.on('listening', () => { lookup.start(); connections.start(); mail?.start(); orderBots?.start(); });
-  server.on('close', () => { lookup.stop(); stopWatching(); connections.stop(); mail?.stop(); orderBots?.stop(); });
+  server.on('listening', () => { lookup.start(); connections.start(); mail?.start(); orderBots?.start(); giving?.actions?.start(); });
+  server.on('close', () => { lookup.stop(); stopWatching(); connections.stop(); mail?.stop(); orderBots?.stop(); giving?.actions?.stop(); });
   return server;
 }

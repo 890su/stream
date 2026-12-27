@@ -31,6 +31,7 @@ export function episodeLines(connector: string, order: Order): WorkLine[] {
 
 export function remoteOf(connector: string, order: Order): Remote {
   return { connector, id: order.id, number: order.number, status: order.status, title: titleOf(order), text: hash(order.text), works: hash(episodeLines(connector, order)),
+    ...(order.version === undefined ? {} : { version: order.version, field: order.field, warranty: order.warranty }),
     ...(order.url ? { url: order.url } : {}), ...(order.executor ? { executor: order.executor.name.slice(0, 100) || String(order.executor.id), executor_id: order.executor.id ?? 0 } : {}),
     ...(order.accepted_at ? { accepted_at: order.accepted_at } : {}), ...(order.closed_at ? { closed_at: order.closed_at } : {}) };
 }
@@ -40,11 +41,11 @@ const noteOf = (order: Order): string => order.text.trim().slice(0, 1000);
 export function orderChange(order: Order, task: Task | null, ctx: SyncContext): Record<string, unknown> | null {
   const remote = remoteOf(ctx.connector, order);
   const before = task?.remote ?? null;
-  if (before && JSON.stringify(before) === JSON.stringify(remote)) return null;
   const lines = episodeLines(ctx.connector, order);
   const author = ctx.party(order.author);
   const mine = author === 'me' || order.source === 'stream';
   const executors = [order.executor ? ctx.party(order.executor) : `name:${ctx.executor}`];
+  if (before && JSON.stringify(before) === JSON.stringify(remote) && JSON.stringify(task?.roles.executors) === JSON.stringify(executors)) return null;
   const controller = mine && !executors.includes('me') ? 'me' : null;
   const state = stateOf(ctx.states, order.status);
   const closed = isClosed(ctx.states, order.status);
@@ -64,7 +65,7 @@ export function orderChange(order: Order, task: Task | null, ctx: SyncContext): 
   const change: Record<string, unknown> = { op: 'update', remote };
   if (before && before.title !== remote.title && task.title === before.title) change.title = remote.title;
   if (before && before.text !== remote.text && hash(task.note ?? '') === before.text) change.note = noteOf(order);
-  if (!before || before.executor_id !== remote.executor_id) change.roles = { executors, controller, ...(executors.includes('me') ? { responsible: 'me' } : {}) };
+  if (!before || before.executor_id !== remote.executor_id || JSON.stringify(task.roles.executors) !== JSON.stringify(executors)) change.roles = { executors, controller, ...(executors.includes('me') ? { responsible: 'me' } : {}) };
   const was = before ? isClosed(ctx.states, before.status) : false;
   if (stage && before?.status !== order.status && isOpen(task)) { change.stage = stage.id; if (task.status !== stage.base) change.status = stage.base; }
   if (closed && !was && isOpen(task)) { change.status = state.status; change.report = report; }

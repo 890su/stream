@@ -73,5 +73,9 @@ folds) — hence the `@ts-expect-error` lines in `src/share/`.
 
 ## Checking a change in both apps
 
+The common server-side task-command foundation (§2.18, 2026-12-27) is documented in
+`docs/architecture/task-actions.md`: both entrances expose the same authorized action API. The 890 adapter keeps
+claiming and timing in the existing bot, with explicit identity links and durable receipts; no new UI is wired yet.
+
 Tests run both sides over real HTTP: `share`, `sharemany`, `projectshare`, `clientshare`, `people-app`, `access`. In the
 browser, check Stream as the owner and the tasks app as a made-up person invited from a contact card, at 375 and 1440 px.

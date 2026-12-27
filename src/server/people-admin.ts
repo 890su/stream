@@ -7,9 +7,9 @@ import { peopleConfig } from '../config.ts';
 import type { AccessStore } from '../people/access.ts';
 import type { Spaces } from '../people/spaces.ts';
 
-export interface PeopleOptions { access: AccessStore; spaces: Spaces; url: string; changed?: () => void }
+export interface PeopleOptions { access: AccessStore; spaces: Spaces; url: string; changed?: () => void; identityChanged?: (connector: string) => void }
 
-export async function peopleAdmin(request: IncomingMessage, response: ServerResponse, rest: string, { access, spaces, url, changed = () => {} }: PeopleOptions): Promise<void> {
+export async function peopleAdmin(request: IncomingMessage, response: ServerResponse, rest: string, { access, spaces, url, changed = () => {}, identityChanged }: PeopleOptions): Promise<void> {
   const { method } = request;
   const body = async (): Promise<Record<string, unknown>> => {
     try { return JSON.parse((await readBody(request, 4096)).toString('utf8') || '{}') ?? {}; } catch (error) { if (error instanceof HttpError) throw error; throw new HttpError(400, 'Некорректный JSON'); }
@@ -20,6 +20,17 @@ export async function peopleAdmin(request: IncomingMessage, response: ServerResp
   if (rest === '' && method === 'POST') { const { name, contact } = await body(); json(response, 201, invitation(access.invite({ name, contact }))); return; }
   // The name people see on what the owner gives them.
   if (rest === '/owner' && method === 'PUT') { const owner = access.setOwnerName((await body()).name); changed(); json(response, 200, { owner }); return; }
+  const identity = /^\/([0-9a-f-]{36})\/order-identities\/([a-z][a-z_]{1,30})$/.exec(rest);
+  if (identity) {
+    if (method === 'GET') { json(response, 200, { telegram_id: access.orderIdentity(identity[1]!, identity[2]!) }); return; }
+    if (method === 'PUT') {
+      const value = await body();
+      if (Object.keys(value).length !== 1 || !Object.hasOwn(value, 'telegram_id')) throw new HttpError(400, 'Укажите только telegram_id');
+      const telegram_id = access.linkOrderIdentity(identity[1]!, identity[2]!, value.telegram_id);
+      identityChanged?.(identity[2]!); changed(); json(response, 200, { telegram_id }); return;
+    }
+    throw new HttpError(405, 'Метод не поддерживается');
+  }
   const match = /^\/([0-9a-f-]{36})(?:\/(link|state|features|devices\/([0-9a-f-]{36})))?$/.exec(rest);
   if (!match) throw new HttpError(404, 'Маршрут не найден');
   const [, id, action, device] = match as unknown as [string, string, string | undefined, string | undefined];

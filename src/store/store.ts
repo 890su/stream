@@ -17,6 +17,7 @@ import { checkReview } from '../contracts/review.ts';
 import { checkEmail } from '../contracts/email.ts';
 import { checkReceipt, checkReceiptTarget } from '../contracts/receipt.ts';
 import { ActionStore } from './actions.ts';
+import { TaskCommandStore } from './taskcommands.ts';
 import { StatusStore } from './status.ts';
 import { TelegramQueries } from './telegram.ts';
 import { ViberQueries } from './viber.ts';
@@ -54,6 +55,7 @@ export class JournalStore {
   #db: DatabaseSync;
   #mediaDirectory: string;
   readonly actions: ActionStore;
+  readonly taskCommands: TaskCommandStore;
   readonly status: StatusStore;
   readonly telegram: TelegramQueries;
   readonly viber: ViberQueries;
@@ -75,6 +77,7 @@ export class JournalStore {
     this.#db = new DatabaseSync(join(directory, 'stream.db'));
     this.#db.exec(readFileSync(new URL('./schema.sql', import.meta.url), 'utf8'));
     this.actions = new ActionStore(this.#db);
+    this.taskCommands = new TaskCommandStore(this.#db);
     this.status = new StatusStore(this.#db);
     this.telegram = new TelegramQueries(this.#db);
     this.viber = new ViberQueries(this.#db);

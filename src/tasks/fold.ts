@@ -41,7 +41,7 @@ export interface Task {
 }
 
 // The task's order in a bot (CONCEPT.md §2.15) as it was seen last; `text` and `works` are short hashes of what came from there.
-export interface Remote { connector: string; id: number; number: string; status: string; title: string; text: string; works: string; url?: string; executor?: string; executor_id?: number; accepted_at?: string; closed_at?: string }
+export interface Remote { connector: string; id: number; number: string; status: string; title: string; text: string; works: string; url?: string; executor?: string; executor_id?: number; accepted_at?: string; closed_at?: string; version?: number; field?: boolean; warranty?: boolean }
 
 // Who the task is given to in the tasks app (CONCEPT.md §2.16).
 export interface SharePerson { user: string; state: 'offered' | 'accepted' | 'declined' | 'revoked'; reason: string; at: string; since: string }

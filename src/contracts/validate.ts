@@ -26,7 +26,7 @@ export interface JournalEvent {
   topic_hint?: string | null;
 }
 
-interface Schema {
+export interface Schema {
   type?: string | string[];
   const?: unknown;
   enum?: unknown[];

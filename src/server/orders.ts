@@ -13,11 +13,11 @@ import { json, readBody } from './body.ts';
 
 export type OrdersOptions = { fetch?: OrderFetch; me?: (account: string) => { id: string; name: string } };
 
-export function createOrders({ store, live, secret, isOn, me, options }: {
-  store: JournalStore; live: LiveFeed; secret: (name: string) => string | undefined; isOn: (id: string) => boolean; me: (account: string) => { id: string; name: string }; options: OrdersOptions;
+export function createOrders({ store, live, secret, isOn, me, options, partyFor }: {
+  store: JournalStore; live: LiveFeed; secret: (name: string) => string | undefined; isOn: (id: string) => boolean; me: (account: string) => { id: string; name: string }; options: OrdersOptions; partyFor?: (id: number, connector: string) => string | null;
 }) {
   const workers = new Map(Object.entries(ordersConfig.connectors).map(([id, config]) => [id, new OrdersWorker(id, config, { store, live, secret: () => secret(config.secret), isOn: () => isOn(id),
-    me: () => (options.me ?? me)(config.me_account), ...(options.fetch ? { fetch: options.fetch } : {}) })]));
+    me: () => (options.me ?? me)(config.me_account), partyFor: (person) => partyFor?.(person, id) ?? null, ...(options.fetch ? { fetch: options.fetch } : {}) })]));
 
   async function route(request: IncomingMessage, response: ServerResponse): Promise<void> {
     let body: Record<string, unknown>;

@@ -147,6 +147,10 @@ all devices through SSE (`/api/live`). The tasks app (§2.16) is the same `web/`
 | **exchange/**, **orders/** (§2.15) | another system's states by a registry table; the link with an order bot | |
 | `src/exchange/states.ts` | pure: the states of another system in ours by its registry table — status, closed, stage forward (`stateOf`, `isClosed`, `stageTo`) | |
 | `src/orders/` | the link with an order bot (§2.15): `client.ts` — its `/stream/*` entry, `sync.ts` — pure: an order → the task's change, works → the sheet, `orders.ts` — `OrdersWorker` (poll, take, send); routes in `src/server/orders.ts`, connectors in `registry/orders.json` | |
+| `src/taskactions/` | shared command foundation (§2.18): `contracts.ts` loads schemas/registry and checks inputs; `service.ts` authorizes, serializes and recovers local and external commands. Same HTTP entry on both servers in `src/server/taskactions.ts` via `shareroutes.ts`; wiring in `share/setup.ts` and `server/http.ts` | `TaskActions`, `validateCommand` |
+| `src/store/taskcommands.ts` | durable command requests and final receipts in each keeper's journal database; stable actor identity/name, duplicate-body check, pending recovery | `TaskCommandStore` |
+| `registry/task-actions.json`, `contracts/{task-command,task-actions,task-command-result,order-command,order-command-result}.schema.json` | action definitions, permitted states/actor roles/forms, internal transitions and checked API/wire contracts | |
+| `docs/architecture/task-actions.md` | implemented task-action API, identity setup, authorization, retries and the 890 bridge; `test/actionworld.ts` is its fictional two-app/bot fixture; `test/taskcommands.test.ts`, `test/ordercommands.test.ts` test the API; `scripts/check-order-command-bridge.ts` checks real Python HTTP on loopback | |
 | **Tasks app: people/, share/, push/** (§2.16) | invited people, their journals, given tasks and shared projects, notifications — how it fits together: `docs/architecture/tasks-app.md` | |
 | `src/people/` | the tasks app's people (§2.16): `access.ts` — invitations, device codes, tokens (hashes in `access.db`), `spaces.ts` — a journal and a live feed per person, `export.ts` and `zip.ts` — «Скачать мои данные» | `AccessStore`, `Spaces`, `exportOf` |
 | `src/server/people/` | the tasks app's own server and port (§2.16), without the owner's routes: `app.ts` — the router, `guard.ts` — what a person may write, `me.ts` — name, devices, export, deletion | `createPeopleApp`, `guardEvent` |
@@ -452,6 +456,15 @@ Notes are my records with no addressee (`CONCEPT.md` §2.13): the rules in `note
 ### Tasks app
 
 The same client for invited people: what differs, the share hub and where each feature lives — `docs/architecture/tasks-app.md`.
+
+The requested executor mode of a project (§2.18) is still a design: `docs/plans/2026-12-27-executor-app-design.md`
+audits the 890 bot and the command bridge; `2026-12-27-active-work-design.md` specifies the global work strip and phone
+notification boundary. The isolated `docs/plans/2026-12-27-executor-app-prototype/` opens directly as `index.html`:
+`fixtures.js` — fictional orders and presets; `model.js` — local transitions and elapsed time; `render.js` — escaped cards,
+work strip and notification preview; `app.js` — forms/navigation, no networking; `style.css` — responsive layout;
+`model.test.mjs` — transition/render tests (`node --test docs/plans/2026-12-27-executor-app-prototype/model.test.mjs`);
+`README.md` — the manual QA inventory and the checks actually completed.
+These are not application assets, and are not added to VERSIONED or the service worker.
 
 | File | Job |
 |---|---|

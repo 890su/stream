@@ -1,0 +1,34 @@
+<!-- Hosts the fictional executor-app prototype with five sections and a globally visible active-work strip. -->
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>890 · Приложение исполнителя — макет</title>
+  <link rel="stylesheet" href="style.css">
+  <script defer src="fixtures.js"></script>
+  <script defer src="model.js"></script>
+  <script defer src="render.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <div class="demo-note">Интерактивный макет · все заявки вымышленные · изменения только до перезагрузки</div>
+  <header class="top">
+    <a class="brand" href="#" aria-label="Входящие"><b>890</b><span>Работа</span></a>
+    <label class="project"><span class="sr-only">Проект</span><select id="project"><option value="by">890.by · Беларусь</option><option value="demo">Другой проект · пример</option></select></label>
+    <button class="icon-button" data-action="phone" aria-label="Предпросмотр уведомления телефона">▣</button>
+    <button class="avatar" data-action="help" aria-label="О макете">Я</button>
+  </header>
+  <div class="workspace">
+    <nav id="navigation" aria-label="Разделы"></nav>
+    <div class="centre">
+      <section id="active" aria-label="Текущая работа"></section>
+      <main id="content"></main>
+    </div>
+    <aside id="phone" aria-label="Предпросмотр уведомления телефона"></aside>
+  </div>
+  <button class="fab" data-action="create" aria-label="Добавить заявку">+</button>
+  <div id="toast" role="status" aria-live="polite" hidden></div>
+  <dialog id="sheet"><form id="sheet-form"><div id="sheet-content"></div></form></dialog>
+</body>
+</html>

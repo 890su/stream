@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema", "$id": "stream/contracts/order-command-result/v1",
+  "title": "890 command receipt and confirmed snapshot", "type": "object", "additionalProperties": false,
+  "required": ["ok", "duplicate", "command", "order"],
+  "properties": {
+    "ok": { "const": true }, "duplicate": { "type": "boolean" }, "command": { "type": "string", "format": "uuid" },
+    "order": { "type": "object", "required": ["id", "number", "version", "status", "source", "key", "title", "text", "urgent", "field", "warranty", "author", "executor", "contact", "created_at", "accepted_at", "closed_at", "result", "episodes", "url"],
+      "properties": {
+        "id": { "type": "integer", "minimum": 1 }, "version": { "type": "integer", "minimum": 0 }, "number": { "type": "string" },
+        "status": { "enum": ["open", "accepted", "paused", "done", "cancelled"] }, "source": { "type": "string" }, "key": { "type": ["string", "null"] },
+        "title": { "type": "string" }, "text": { "type": "string" }, "result": { "type": "string" },
+        "urgent": { "type": "boolean" }, "field": { "type": "boolean" }, "warranty": { "type": "boolean" },
+        "author": { "type": "object", "required": ["id", "name"], "properties": { "id": { "type": ["integer", "null"] }, "name": { "type": "string" } } },
+        "executor": { "type": ["object", "null"], "required": ["id", "name"], "properties": { "id": { "type": ["integer", "null"] }, "name": { "type": "string" } } },
+        "contact": { "type": "object", "required": ["phone", "name", "counterparty"], "properties": { "phone": { "type": "string" }, "name": { "type": "string" }, "counterparty": { "type": "string" } } },
+        "created_at": { "type": "string", "format": "date-time" }, "accepted_at": { "type": ["string", "null"], "format": "date-time" }, "closed_at": { "type": ["string", "null"], "format": "date-time" },
+        "url": { "type": ["string", "null"] }, "episodes": { "type": "array", "items": { "type": "object", "required": ["n", "status", "warranty", "field", "executor", "started_at", "ended_at", "actual_min", "billable_min", "result"], "properties": {
+          "n": { "type": "integer", "minimum": 1 }, "status": { "type": "string" }, "warranty": { "type": "boolean" }, "field": { "type": "boolean" },
+          "executor": { "type": "object", "required": ["id", "name"], "properties": { "id": { "type": ["integer", "null"] }, "name": { "type": "string" } } },
+          "started_at": { "type": "string", "format": "date-time" }, "ended_at": { "type": ["string", "null"], "format": "date-time" }, "actual_min": { "type": ["number", "null"], "minimum": 0 }, "billable_min": { "type": ["number", "null"], "minimum": 0 }, "result": { "type": "string" },
+          "intervals": { "type": "array", "items": { "type": "object", "required": ["start", "end"], "properties": { "start": { "type": "string", "format": "date-time" }, "end": { "type": ["string", "null"], "format": "date-time" } } } }
+        } } }
+      }
+    }
+  }
+}

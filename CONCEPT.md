@@ -1071,8 +1071,9 @@ bot (`it890-orders`): Telegram group, accepting, the timer and the Google sheet 
   project of visits «Б-12 accepted» moves the task to «Назначено»; a stage only goes forward, what the owner set here is not taken back. The next system —
   a CRM, Planfix — is a new table and a connector, the tasks and their stages stay as they are.
 - **The works of the task's parts** (§2.8) go to the same row of the sheet; a part that is an order itself has its own.
-- **Stream does not accept, close or time an order.** Closing a task here leaves its order as it is — that is for the
-  partners' app. The bot without the key knows nothing of Stream and works as before.
+- **Command bridge (2026-12-27).** Stream and the existing tasks app can submit authorized order commands through the shared
+  task-action API (§2.18). Claims, intervals and billing still execute once in the bot; the confirmed result appends to the same
+  Stream task. Raw edits of managed execution fields are refused. The bot without the key works as before.
 
 ### 2.16 The tasks app: other people's own spaces (2026-12-14)
 
@@ -1142,6 +1143,53 @@ tied to the project alone would be copied from one to another.
   unless said. `stage` is kept in the task; one its kind no longer has reads as the first. The next time of a repeating task begins at the first stage.
 - **Lists** say the stage in place of the status; a board has «Вид» → «Этапы».
 - Nothing is sent to a client by a stage. A person a task is given to sees its status, not my stages.
+
+### 2.18 Executor mode of the existing tasks app (owner, 2026-12-27)
+
+The owner requested the working mechanics of the 890 order bot in the existing tasks app of §2.16, integrated with Stream and the
+890 project. The app keeps receiving tasks from Stream; this is a mode of that app, not another application or another task store.
+It uses the same client and shared tasks. The requested navigation replaces the
+general task manager in this mode: **«Входящие · Сегодня · Запланировано · Ожидание · Выполнено»**. Other projects keep their current app.
+The implementation design and source audit are in `docs/plans/2026-12-27-executor-app-design.md`. Stage 1 is the common
+server command API and 890 bridge (`docs/architecture/task-actions.md`); new buttons/navigation are still pending.
+
+- **Incoming:** free orders offered to this project's executors, in «Удалёнка» and «Выезд». «Принять» assigns an order to the person
+  and puts it in Today. «Могу через» is an availability response, not an assignment or a scheduled order; «Не могу» is this person's
+  response, not cancellation of the order for everyone. Claiming must be serialized across the app and Telegram.
+- **Today:** the person's accepted orders, grouped by the same work modes, with start/stop, work reports, a new subtask or an already
+  completed subtask, pause, scheduling, waiting, returning to the pool and cancellation. Pausing time keeps the order assigned.
+- **Scheduled:** an assigned order deferred to a day or an exact time. Its start comes back to Today when due, without starting time
+  accounting. This includes a time later today, unlike the general task manager's day-based boxes.
+- **Waiting:** assigned orders awaiting the client, with the reason and the relevant conversation. A client reply must be visible to the
+  executor and must never start a work timer. The exact return rule is proposed in the design, not an existing automatic behavior.
+- **Completed:** completed orders and their reports; warranty return preserves previous work. Cancellation is a distinct outcome,
+  accessible within this section without introducing a sixth main section.
+- **Capture everywhere:** a floating «+» opens an order form for the selected project, including from an open task. Sharing a message or
+  contact from another app opens the same form as a draft. The source survives normalization; the person reviews the contact,
+  counterparty, ways to reach them, task description and work mode before publishing. No order is published just by sharing.
+- **Integration:** one task, one order number and one work log across the app, Stream and the existing 890 bot/table. The current bot
+  entry (§2.15) cannot yet perform executor commands. The design specifies a command bridge and a staged migration; there must be no
+  independent second claim, timer or billable report. Odoo remains a separate connector under §2.3.
+
+**Acceptance starts work** (owner's clarification in this session): keep the bot's accounting rules. Remote acceptance opens the
+timer immediately; on-site billing remains manual. The active task stays visible above every app section, with pause, completion,
+subtask and cancellation actions, or a compact strip leading to that task. It must also be visible in the phone's notifications.
+The proposed global strip, multiple active tasks, notification actions and the PWA/Android boundary are specified in
+`docs/plans/2026-12-27-active-work-design.md`. Native phone integration is proposed, not shipped or approved as a platform choice.
+
+**One task operation model** (design clarification): the kind defines stages and supported actions; the project selects its presentation
+and execution handler. A server-authorized action is presented in both Stream and the tasks app, with roles deciding who may use it.
+The existing project membership is not itself an offer of a free order. Queue visibility and claiming need explicit rules.
+An external execution handler is reached through Stream, never directly from a person's device. During migration the existing 890
+executor remains authoritative for claims and time; its confirmed result becomes the same Stream task's next event. Later switching
+execution to Stream must be explicit, not a second timer started in parallel. Native notification/share support only adds device
+capabilities to the existing interface and never becomes a second workflow. Details: the executor design, «Как расширяем существующее приложение».
+
+**Stage 1 authorized:** implement the common server action API and the 890 bridge before any new buttons or navigation
+(`docs/plans/2026-12-27-task-actions-stage1.md`). Commands carry an operation id and expected version; the server resolves the keeper
+and actor. For 890, a Telegram identity must be explicitly linked by the owner at this stage. Commands use the existing bot's
+transactional state transitions; a receipt survives retries/restarts, and confirmed snapshots append changes to the same Stream task.
+No new scheduling/waiting states or automatic changes to billing are introduced by this foundation.
 
 ## 3. Pipeline
 

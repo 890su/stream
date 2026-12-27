@@ -1,0 +1,9 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema", "$id": "stream/contracts/task-command-result/v1",
+  "title": "Confirmed task command receipt", "type": "object", "additionalProperties": false,
+  "required": ["id", "task", "status", "version"],
+  "properties": {
+    "id": { "type": "string", "format": "uuid" }, "task": { "type": "string", "format": "uuid" },
+    "status": { "const": "done" }, "version": { "type": "string", "pattern": "^(task:[0-9a-f-]{36}|order:[0-9]+)$" }
+  }
+}

@@ -6,12 +6,15 @@ import { json, readBody } from './body.ts';
 import type { ShareHub } from '../share/hub.ts';
 import type { Pusher } from '../push/pusher.ts';
 import type { Reminders } from '../push/reminders.ts';
+import type { TaskActions } from '../taskactions/service.ts';
+import { taskActionRoutes } from './taskactions.ts';
 
-export interface ShareOptions { hub: ShareHub; pusher: Pusher; reminders: Reminders }
+export interface ShareOptions { hub: ShareHub; pusher: Pusher; reminders: Reminders; actions?: TaskActions; orderParty?: (id: number, connector: string) => string | null }
 
 // true — the route was one of these.
-export async function shareRoutes(request: IncomingMessage, response: ServerResponse, path: string, user: string, { hub, pusher, reminders }: ShareOptions): Promise<boolean> {
+export async function shareRoutes(request: IncomingMessage, response: ServerResponse, path: string, user: string, { hub, pusher, reminders, actions }: ShareOptions): Promise<boolean> {
   const { method } = request;
+  if (actions && await taskActionRoutes(request, response, path, user, actions)) return true;
   if (path === '/api/shared' && method === 'GET') { json(response, 200, hub.snapshot(user)); return true; }
   if (path !== '/api/push') return false;
   const { store } = pusher;

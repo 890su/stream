@@ -1,0 +1,14 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema", "$id": "stream/contracts/task-actions/v1",
+  "title": "Permission-filtered task action state", "type": "object", "additionalProperties": false,
+  "required": ["task", "version", "state", "actions"],
+  "properties": {
+    "task": { "type": "string", "format": "uuid" },
+    "version": { "type": "string", "pattern": "^(task:[0-9a-f-]{36}|order:[0-9]+)$" },
+    "state": { "type": "string", "maxLength": 40 },
+    "unavailable": { "type": "string", "maxLength": 300 },
+    "actions": { "type": "array", "maxItems": 32, "items": { "type": "object", "additionalProperties": false, "required": ["id", "title", "params"], "properties": {
+      "id": { "type": "string", "pattern": "^[a-z][a-z_]{0,40}$" }, "title": { "type": "string", "maxLength": 100 }, "params": { "type": "object" }
+    } } }
+  }
+}

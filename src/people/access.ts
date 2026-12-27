@@ -4,7 +4,7 @@
 import { createHash, randomBytes, randomInt, randomUUID } from 'node:crypto';
 import { DatabaseSync } from 'node:sqlite';
 import { HttpError } from '../server/errors.ts';
-import { peopleConfig } from '../config.ts';
+import { peopleConfig, ordersConfig } from '../config.ts';
 
 export interface Person { id: string; name: string; contact: string | null; state: 'invited' | 'active' | 'closed'; created_at: string }
 export interface Device { id: string; title: string; created_at: string; seen_at: string }
@@ -18,6 +18,7 @@ CREATE TABLE IF NOT EXISTS people (id TEXT PRIMARY KEY, name TEXT NOT NULL, cont
 CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS codes (hash TEXT PRIMARY KEY, person TEXT NOT NULL REFERENCES people(id) ON DELETE CASCADE, kind TEXT NOT NULL, expires_at INTEGER NOT NULL, used_at INTEGER);
 CREATE TABLE IF NOT EXISTS devices (id TEXT PRIMARY KEY, person TEXT NOT NULL REFERENCES people(id) ON DELETE CASCADE, hash TEXT NOT NULL UNIQUE, title TEXT NOT NULL, created_at TEXT NOT NULL, seen_at TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS order_identities (connector TEXT NOT NULL, user TEXT NOT NULL, telegram_id INTEGER NOT NULL, PRIMARY KEY(connector,user), UNIQUE(connector,telegram_id));
 `;
 // No 0/O, 1/I/L: the code is read from one screen and typed on another.
 const ALPHABET = '23456789ABCDEFGHJKMNPQRSTUVWXYZ';
@@ -73,6 +74,23 @@ export class AccessStore {
     return value;
   }
   ownerName(): string { return (this.#db.prepare("SELECT value FROM meta WHERE key = 'owner_name'").get() as { value: string } | undefined)?.value ?? ''; }
+  orderIdentity(user: string, connector: string): number | null {
+    return (this.#db.prepare('SELECT telegram_id FROM order_identities WHERE user=? AND connector=?').get(user, connector) as { telegram_id: number } | undefined)?.telegram_id ?? null;
+  }
+  orderUser(telegramId: number, connector: string): string | null {
+    const row = this.#db.prepare('SELECT user FROM order_identities WHERE connector=? AND telegram_id=?').get(connector, telegramId) as { user: string } | undefined;
+    return row && (row.user === this.ownerId() || this.get(row.user)?.state === 'active') ? row.user : null;
+  }
+  linkOrderIdentity(user: string, connector: string, telegramId: unknown): number | null {
+    if (!ordersConfig.connectors[connector]) throw new HttpError(400, 'Неизвестный обработчик заявок');
+    if (user !== this.ownerId() && this.#person(user).state !== 'active') throw new HttpError(409, 'Человек ещё не вошёл или доступ закрыт');
+    if (telegramId === null) { this.#db.prepare('DELETE FROM order_identities WHERE user=? AND connector=?').run(user, connector); return null; }
+    if (!Number.isSafeInteger(telegramId) || Number(telegramId) < 1 || Number(telegramId) > 2 ** 52 - 1) throw new HttpError(400, 'Укажите числовой Telegram ID');
+    const other = this.#db.prepare('SELECT user FROM order_identities WHERE connector=? AND telegram_id=? AND user<>?').get(connector, telegramId as number, user);
+    if (other) throw new HttpError(409, 'Этот Telegram ID уже связан с другим человеком');
+    this.#db.prepare('INSERT INTO order_identities VALUES(?,?,?) ON CONFLICT(connector,user) DO UPDATE SET telegram_id=excluded.telegram_id').run(connector, user, telegramId as number);
+    return telegramId as number;
+  }
   setOwnerName(name: unknown): string {
     this.#db.prepare("INSERT INTO meta (key, value) VALUES ('owner_name', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value").run(cleanName(name));
     return this.ownerName();
@@ -183,5 +201,5 @@ export class AccessStore {
   dropDevice(person: string, device: string): void {
     if (!this.#db.prepare('DELETE FROM devices WHERE id = ? AND person = ?').run(device, person).changes) throw new HttpError(404, 'Устройство не найдено');
   }
-  remove(id: string): void { this.#person(id); this.#db.prepare('DELETE FROM people WHERE id = ?').run(id); this.#db.prepare('DELETE FROM meta WHERE key = ?').run(`features:${id}`); }
+  remove(id: string): void { this.#person(id); this.#db.prepare('DELETE FROM people WHERE id = ?').run(id); this.#db.prepare('DELETE FROM meta WHERE key = ?').run(`features:${id}`); this.#db.prepare('DELETE FROM order_identities WHERE user=?').run(id); }
 }
