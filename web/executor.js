@@ -3,8 +3,7 @@ import { element, button } from './dom.js';
 import { getSetting } from './db.js';
 import { orderActionBlock } from './orderactions.js';
 
-const sections = ['Входящие', 'Сегодня', 'Запланировано', 'Ожидание', 'Выполнено'];
-const selected = new Map();
+export const EXECUTOR_SECTIONS = ['Входящие', 'Сегодня', 'Запланировано', 'Ожидание', 'Выполнено'];
 export function executorSection(task, now = Date.now()) {
   if (['done', 'cancelled'].includes(task.remote?.status)) return 4;
   if (task.remote?.status === 'open') return 0;
@@ -25,22 +24,11 @@ async function request(path) {
   if (!response.ok) throw new Error('Не удалось обновить заявки');
   return response.json();
 }
-export function executorProject(project, tasks, open, notify) {
+export function executorProject(project, tasks, open, notify, section = 1) {
   const root = element('div', 'executor-project');
-  const tabs = element('div', 'chips');
-  tabs.setAttribute('role', 'navigation');
-  tabs.setAttribute('aria-label', 'Разделы заявок');
   const content = element('div');
-  const index = selected.get(project.id) ?? 1;
-  sections.forEach((title, i) => {
-    const tab = button('chip ' + (index === i ? 'on' : 'suggest'), title, () => {
-      selected.set(project.id, i);
-      root.replaceWith(executorProject(project, tasks, open, notify));
-    });
-    tab.setAttribute('aria-current', index === i ? 'page' : 'false');
-    tabs.append(tab);
-  });
-  root.append(tabs, content);
+  const index = Number.isInteger(section) && section >= 0 && section < EXECUTOR_SECTIONS.length ? section : 1;
+  root.append(content);
   const draw = (items) => {
     content.replaceChildren();
     for (const [field, title] of [[false, 'Удалёнка'], [true, 'Выезд']]) {

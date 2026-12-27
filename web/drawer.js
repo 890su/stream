@@ -15,7 +15,7 @@ import { favourites, searchConversations } from './favourites.js';
 import { convGroupNodes } from './convgroups.js';
 import { convFilter } from './convfilter.js';
 import { has } from './features.js';
-import { PROJECT_ROOT_VIEW, isMineView } from './projectapp.js';
+import { PROJECT_ROOT_VIEW, isMineView, executorHome } from './projectapp.js';
 import { APP_TODAY, APP_BOXES } from './roleswitch.js';
 import { applyView } from './viewstate.js';
 import { appPanelNodes } from './apppanel.js';
@@ -218,10 +218,18 @@ export function setupDrawer({ feed, onProject = () => {}, onMine = () => {}, onN
     if (!has('own')) { // the project app (apppanel.js): the projects, «Мои», «Уведомления»
       const view = viewStore.get();
       const tasks = feed.tasks();
+      const workspace = executorHome(feed.projects(), view.where?.project);
+      const current = feed.mode() === 'notices' ? { notices: true, project: workspace?.id }
+        : workspace ? { project: workspace.id, executor_section: view.executor_section ?? 1 }
+        : feed.mode() === 'tasks' ? (view.box ? { box: view.box } : isMineView(view) ? { mine: true } : { project: view.where?.project }) : {};
       const boxes = has('focus') ? APP_BOXES.map((box) => ({ ...box, count: applyView(tasks, { ...APP_TODAY, whose: view.box ? view.whose ?? 'all' : 'all', box: box.id }).length })) : null;
       modeBox.replaceChildren(...appPanelNodes({ projects: feed.projects(), tasks, unseen: feed.noticesUnseen?.() ?? 0, boxes,
         onBox: (box) => leaveFor(() => { viewStore.replace({ ...APP_TODAY, whose: viewStore.get().box ? viewStore.get().whose ?? 'all' : 'all', box }); onTasks(); }),
-        current: feed.mode() === 'notices' ? { notices: true } : feed.mode() === 'tasks' ? (view.box ? { box: view.box } : isMineView(view) ? { mine: true } : { project: view.where?.project }) : {},
+        current,
+        onExecutor: (project, executor_section) => leaveFor(() => {
+          viewStore.replace({ ...PROJECT_ROOT_VIEW, where: { project }, executor_section });
+          onTasks();
+        }),
         onProject: (id) => leaveFor(() => onProject(id)), onMine: () => leaveFor(() => onMine()), onNotices: () => leaveFor(() => onNotices()) }));
       return;
     }

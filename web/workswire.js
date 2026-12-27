@@ -124,7 +124,7 @@ export function setupWorks({ config, feed, queue, notify, redraw, comment }) {
   const types = () => openTypesSheet({ types: () => feed.workTypes(), units, notify,
     save: (id, change) => queue(makeWorkTypeChange(id, change)).then(async () => { await feed.render(); return true; }, failed) });
 
-  const context = () => ({ types: feed.workTypes(), step, reading, hint, onAdd: add, onLine: edit, onRead: has('ai') ? read : null,
+  const context = () => ({ types: feed.workTypes(), step, reading, hint, onAdd: add, onRecord: record, onLine: edit, onRead: has('ai') ? read : null,
     onReadNote: has('ai') ? (task, view) => readNote(task, view.id, view.text ?? '', true) : null, onTypes: types, onExpand: open });
 
   // The log in a window, as a table on a wide screen.

@@ -6,7 +6,6 @@ import { isInactive } from './projects.js';
 import { isOpen } from './taskfold.js';
 import { popMenu } from './popmenu.js';
 import { listSwitch } from './listswitch.js';
-import { openOrderQueue } from './orderactions.js';
 
 const LIVE = new Set(['active', 'paused']);
 const byTitle = (a, b) => a.title.localeCompare(b.title, 'ru');
@@ -60,9 +59,6 @@ export function projectBarHead(ctx) {
   ]);
   const board = listView?.view === 'board';
   const actions = [];
-  if (project.status === 'active' && (project.handler || project.order_queue)) {
-    actions.push({ id: 'order-queue', label: 'Входящие заявки', icon: 'list', onClick: () => openOrderQueue(project.id) });
-  }
   if (listView?.views?.length > 1) {
     // A computer: the views side by side; a phone: the current view's icon with a menu (the board's filter and look in it: the
     // name needs the room).
@@ -98,6 +94,7 @@ export function projectBarHead(ctx) {
   if (board && ctx.filter) actions.push({ id: 'board-filter', label: 'Фильтр', icon: 'filter', wide: Boolean(ctx.look), pressed: ctx.filter.shown || ctx.filter.count > 0, badge: ctx.filter.count || null, onClick: ctx.filter.toggle });
   if (board && ctx.look) actions.push({ id: 'board-look', label: 'Колонки и карточки', icon: 'gear', wide: true, pressed: ctx.look.open, onClick: ctx.look.toggle });
   if (!virtual && !project.shared) actions.push({ id: 'project-settings', label: 'Настройки проекта', icon: 'edit', pressed: ctx.settings.open, onClick: ctx.settings.toggle });
+  if (project.handler || project.executor_mode || project.order_queue) actions.splice(0, actions.length, ...actions.filter((action) => action.id === 'project-settings'));
   return {
     title: project.title,
     // A project someone else keeps (project app stage 2): who leads it and how many are in it.

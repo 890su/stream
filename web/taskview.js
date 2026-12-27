@@ -40,17 +40,7 @@ export function taskViewNodes(ctx) {
   const { viewsOf, now, quick } = ctx;
   const workspace = executorHome(ctx.projects ?? [], ctx.project?.id);
   if (!has('own') && workspace && (!ctx.project || ctx.project.virtual)) {
-    ctx.onHead?.({ title: workspace.title, actions: [] });
-    const picker = element('div', 'chips');
-    for (const project of (ctx.projects ?? []).filter((item) => item.executor_mode || item.order_queue)) {
-      const choice = document.createElement('button');
-      choice.type = 'button';
-      choice.className = 'chip suggest';
-      choice.textContent = project.title;
-      choice.onclick = () => ctx.onOpenProject?.(project.id);
-      picker.append(choice);
-    }
-    return [picker, executorProject(workspace, ctx.tasks, ctx.onOpen, ctx.notify)];
+    ctx = { ...ctx, project: workspace };
   }
 
   const view = ctx.view ?? DEFAULT_VIEW;
@@ -113,7 +103,7 @@ export function taskViewNodes(ctx) {
       filter: { shown: filterShown(project.id), count: filterCount(filterOf(project.id)), toggle: () => { toggleFilter(project.id); redraw(); } },
       look: ctx.onBoardView ? { open: boardLookOpen(listId), toggle: () => { toggleBoardLook(listId); redraw(); } } : null }));
     if (project.handler || project.executor_mode || project.order_queue) {
-      nodes.push(executorProject(project, tasks, ctx.onOpen, ctx.notify));
+      nodes.push(executorProject(project, tasks, ctx.onOpen, ctx.notify, view.executor_section));
       nodes.push(...shown.filter((task) => !task.remote).map((task) => row(task, { showProject: false })));
       return nodes;
     }

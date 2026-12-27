@@ -220,4 +220,3 @@ dialog input { width: 100%; border: 0; border-bottom: 2px solid var(--accent); b
 .executor-clock { font-variant-numeric: tabular-nums; margin: 0 8px; }
 .has-executor-active { padding-bottom: 180px; }
 .executor-active[data-stale]::after { content: 'Нет связи · последнее подтверждённое состояние'; display: block; }
-.executor-project > .chips { position: sticky; top: 0; background: var(--panel); padding: 8px 0; z-index: 2; }

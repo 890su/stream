@@ -141,7 +141,7 @@ export function processPane(task, ctx) {
   const totals = works ? totalsRow(familyWorks(task), works) : null; // the subtasks' lines count too
   if (totals) box.append(totals);
   if (mode === 'works' && works) {
-    const block = worksBlock(task, { ...works, form: false });
+    const block = worksBlock(task, { ...works, form: true, onAdd: works.onRecord ?? works.onAdd });
     block.querySelector('.works-totals')?.remove(); // they stand on top already
     box.append(block);
   } else {
@@ -158,7 +158,7 @@ export function processPane(task, ctx) {
     if (!records.length) list.append(element('p', 'feed-empty', works ? 'Пишите, что сделано и что важно. Время, километры и суммы станут строками отчёта.' : 'Записей пока нет.'));
     box.append(list);
   }
-  if (works) {
+  if (works && mode !== 'works') {
     const tools = element('div', 'works-tools');
     tools.append(button('link-button', '+ Строка отчёта', () => works.onLine(task, null)));
     if (mode === 'works') tools.append(button('link-button', 'Виды', () => works.onTypes()));
@@ -168,7 +168,7 @@ export function processPane(task, ctx) {
   if (works || ctx.onComment) {
     const audience = commentAudience(task, ctx.redraw);
     if (audience) box.append(audience);
-    if (ctx.form) box.append(inputForm(task, ctx));
+    if (ctx.form && mode !== 'works') box.append(inputForm(task, ctx));
   }
   return box;
 }

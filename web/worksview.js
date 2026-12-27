@@ -25,20 +25,31 @@ function phraseForm(task, ctx) {
   const form = element('form', 'works-form');
   const input = Object.assign(element('textarea', 'details-input works-input'), { rows: 2, maxLength: 1000, placeholder: 'Что сделал: поставил камеру за 280, полтора часа, 40 км…', value: typed.get(task.id) ?? '' });
   input.setAttribute('aria-label', 'Запись в журнал работ');
-  input.oninput = () => typed.set(task.id, input.value);
   const send = element('button', 'chip on works-send', 'Записать');
   send.type = 'submit';
+  send.disabled = !input.value.trim();
+  input.oninput = () => { typed.set(task.id, input.value); send.disabled = busy || !input.value.trim(); };
+
   form.append(input, send);
+  let busy = false;
   form.onsubmit = async (event) => {
     event.preventDefault();
     const text = input.value.trim();
-    if (!text) { input.focus(); return; }
-    typed.delete(task.id);
-    input.value = '';
-    input.blur(); // the field in use holds redraws (holdrender.js): the new line must show
-    if (!await ctx.onAdd(task, text)) { typed.set(task.id, text); if (input.isConnected) input.value = text; }
+    if (!text || busy) return;
+    busy = true;
+    send.disabled = true;
+    try {
+      if (!await ctx.onAdd(task, text)) return;
+      if (input.value.trim() === text) { input.value = ''; typed.delete(task.id); }
+      input.blur();
+    } finally { busy = false; send.disabled = !input.value.trim(); }
   };
-  input.addEventListener('keydown', (event) => { if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) { event.preventDefault(); form.requestSubmit(); } });
+  input.addEventListener('keydown', (event) => {
+    if (event.key === 'Enter' && !event.shiftKey && !event.isComposing) {
+      event.preventDefault();
+      form.requestSubmit();
+    }
+  });
   return form;
 }
 
