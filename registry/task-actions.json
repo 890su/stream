@@ -3,12 +3,12 @@
   "version": 1,
   "max_request_bytes": 16384,
   "recover_ms": 10000,
-  "managed_fields": ["status", "roles", "stage", "kind_id", "project", "parent", "remote", "report", "share", "share_set", "trashed", "filed", "start"],
+  "managed_fields": ["execution", "status", "roles", "stage", "kind_id", "project", "parent", "remote", "report", "share", "share_set", "trashed", "filed", "start"],
   "actions": {
     "accept": { "title": "Принять", "params": {}, "local": { "states": ["inbox", "offered"], "role": "take", "claim": true, "change": { "status": "todo" } }, "orders": { "states": ["open"], "role": "take" } },
-    "start": { "title": "Начать работу", "params": {}, "local": { "states": ["todo"], "role": "doer", "worked": false, "change": { "status": "doing" } } },
+    "start": { "title": "Начать работу", "params": {}, "local": { "states": ["todo", "waiting"], "role": "doer", "worked": false, "change": { "status": "doing" } } },
     "pause": { "title": "Пауза", "params": {}, "local": { "states": ["doing"], "role": "doer", "change": { "status": "todo" } }, "orders": { "states": ["accepted"], "role": "doer" } },
-    "resume": { "title": "Продолжить", "params": {}, "local": { "states": ["todo"], "role": "doer", "worked": true, "change": { "status": "doing" } }, "orders": { "states": ["paused"], "role": "doer" } },
+    "resume": { "title": "Продолжить", "params": {}, "local": { "states": ["todo", "waiting"], "role": "doer", "worked": true, "change": { "status": "doing" } }, "orders": { "states": ["paused"], "role": "doer" } },
     "finish": { "title": "Завершить", "params": { "result": { "type": "string", "pattern": "\\S", "maxLength": 3000 }, "billable_min": { "type": "integer", "minimum": 0, "maximum": 100000 } }, "required": ["result"], "local": { "states": ["todo", "doing", "waiting", "review"], "role": "doer", "report": "result", "change": { "status": "done" } }, "orders": { "states": ["accepted", "paused"], "role": "doer" } },
     "cancel": { "title": "Отменить заявку", "params": { "reason": { "type": "string", "pattern": "\\S", "maxLength": 1000 } }, "required": ["reason"], "local": { "states": ["inbox", "todo", "doing", "waiting", "review"], "role": "keeper", "report": "reason", "change": { "status": "cancelled" } }, "orders": { "states": ["accepted", "paused"], "role": "doer" } },
     "availability": { "title": "Могу через", "params": { "code": { "enum": ["5m", "10m", "15m", "30m", "1h", "3h", "lunch", "eve", "tmr"] } }, "required": ["code"], "orders": { "states": ["open"], "role": "take" } },
@@ -16,6 +16,9 @@
     "release": { "title": "Отказаться от принятой", "params": {}, "orders": { "states": ["accepted", "paused"], "role": "doer" } },
     "nonurgent": { "title": "Вернуть в несрочные", "params": {}, "orders": { "states": ["accepted", "paused"], "role": "doer" } },
     "need_field": { "title": "Необходим выезд", "params": {}, "orders": { "states": ["accepted", "paused"], "role": "doer", "remote_only": true } },
-    "warranty": { "title": "Вернуть по гарантии", "params": {}, "orders": { "states": ["done"], "role": "doer" } }
+    "warranty": { "title": "Вернуть по гарантии", "params": {}, "orders": { "states": ["done"], "role": "doer" } },
+    "schedule": {"title": "Запланировать", "params": {"until": {"type": "string", "format": "date-time"}}, "required": ["until"], "execution": "scheduled", "local": {"states": ["todo", "doing", "waiting"], "role": "doer", "change": {"status": "todo"}}, "orders": {"states": ["accepted", "paused"], "role": "doer"}},
+    "wait": {"title": "Жду клиента", "params": {"reason": {"type": "string", "pattern": "\\S", "maxLength": 1000}}, "required": ["reason"], "execution": "waiting", "local": {"states": ["todo", "doing", "waiting"], "role": "doer", "change": {"status": "waiting"}}, "orders": {"states": ["accepted", "paused"], "role": "doer"}},
+    "record": {"title": "Записать работу", "entry": true, "params": {"text": {"type": "string", "pattern": "\\S", "maxLength": 1000}, "kind": {"enum": ["work", "step", "done_step"]}}, "required": ["text", "kind"], "local": {"states": ["todo", "doing", "waiting", "review"], "role": "doer"}, "orders": {"states": ["accepted", "paused"], "role": "doer"}}
   }
 }

@@ -109,7 +109,7 @@ export function viewFor(input: ViewInput): Any | null {
   const order = remote && { number: remote.number, status: remote.status, field: remote.field, warranty: remote.warranty, version: remote.version, elapsed_ms: remote.elapsed_ms, running_since: remote.running_since };
   return {
     id: task.id, title: task.title, status: person.state === 'offered' ? 'inbox' : task.status, due: task.due ?? null, ...(task.note ? { note: task.note } : {}),
-    items: task.items, works, ...(Object.keys(report).length ? { report } : {}), ...(order ? { remote: order } : {}), roles, assignee: 'me', filed: false, messages: [], ownerTitled: false,
+    items: task.items, works, ...(task.execution ? { execution: task.execution } : {}), ...(Object.keys(report).length ? { report } : {}), ...(order ? { remote: order } : {}), roles, assignee: 'me', filed: false, messages: [], ownerTitled: false,
     history: historyFor(task, person.since, works, input), createdBy: access ? authorFor(task.createdBy ?? 'me', input) : userAuthor(keeper), // a member's own new task is theirs
     createdAt: person.since, updatedAt: task.updatedAt, ...(task.doneAt ? { doneAt: task.doneAt } : {}),
     // A task of a project the person is a member of (project app stage 2): its place, stage and time are the project's, seen by all its people.

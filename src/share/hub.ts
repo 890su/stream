@@ -205,6 +205,37 @@ export class ShareHub {
     const view = given ? this.#view(given, user) : reach ? this.#memberView(reach, user) : null;
     return view ? (foldTasks(own.store.triage.taskEvents(id), { given: [view] }) as Any[])[0] ?? null : null;
   }
+  workspace(user: string): Any {
+    const own = this.#deps.space(user);
+    if (!own) throw new HttpError(403, 'Доступ закрыт');
+    const shared = this.snapshot(user);
+    const tasks: Any[] = foldTasks(own.store.triage.taskEvents());
+    const projects = this.#members.projects(user).filter((project) => project.status !== 'archived');
+    return { me: user, name: shared.name, projects: [...projects, ...shared.projects],
+      tasks: [...tasks.filter((task) => !task.trashed && !task.filed).map((task) => ({ ...task,
+        attachments: own.store.triage.comments(task.id).flatMap((event) => event.payload.media ?? []) })),
+        ...shared.tasks.map((task) => ({ ...task, attachments: (task.comments ?? []).flatMap((event: JournalEvent) => event.payload.media ?? []) }))],
+      incoming: [...projects, ...shared.projects].flatMap((project) => (this.orderQueue(user, project.id) ?? []).map((task) => ({ ...task, project: project.id }))) };
+  }
+  writeExecution(user: string, id: string, change: Any, eventId: string): void {
+    const target = this.actionTarget(user, id);
+    if (!target) throw new HttpError(404, 'Задача недоступна');
+    if (target.space.store.getEvent(eventId)) return;
+    this.#append(target.space, { id: eventId, schema_version: 1, source: 'app',
+      author: user === target.keeper ? 'me' : userAuthor(user), ts: new Date(Math.max(Date.now(), Date.parse(target.task.updatedAt) + 1)).toISOString(),
+      kind: 'task_change', payload: { ref: { type: 'task', id }, data: { task: { op: 'update', ...change } } } });
+  }
+  capture(user: string, event: JournalEvent): void {
+    const own = this.#deps.space(user);
+    if (!own) throw new HttpError(403, 'Доступ закрыт');
+    const project = (event.payload.data?.task as Any)?.project;
+    if (project && !this.#members.projects(user).some((item) => item.id === project && item.status === 'active') &&
+        !this.#members.projectsFor(user).some((item) => item.project.id === project && item.project.status === 'active')) throw new HttpError(403, 'Проект недоступен');
+    const place = this.#members.projectsFor(user).find((item) => item.project.id === project);
+    const destination = place ? this.#deps.space(place.keeper)! : own;
+    if (destination.store.triage.taskEvents(event.payload.ref!.id).length && !destination.store.getEvent(event.id)) throw new HttpError(409, 'Такой идентификатор заявки уже занят');
+    if (!this.route(user, event)) this.#append(own, event);
+  }
   activeOrders(user: string): Any[] {
     const own = this.#deps.space(user);
     const tasks: Any[] = own ? foldTasks(own.store.triage.taskEvents()) : [];

@@ -4,12 +4,16 @@ import { check } from '../contracts/validate.ts';
 import type { ShareHub, ActionTarget } from '../share/hub.ts';
 import type { JournalStore } from '../store/store.ts';
 import { nameId } from '../ids.ts';
+import { worksConfig } from '../config.ts';
+// @ts-expect-error The same deterministic report parser runs in the browser and on the server.
+import { readRows, linesOfWork } from '../../web/wordrows.js';
 import { actionsSchema, config, parameterSchema, resultSchema, validateCommand, type Command, type Definition, type Params, type Receipt, type Rule } from './contracts.ts';
 
 export interface CommandActor { user: string; id: number | null; name: string }
 export interface Provider {
   command(task: string, command: Command, actor: CommandActor): Promise<number>;
   refresh(): Promise<void>;
+  send?(input: { task: string; title: string; text: string; urgent: boolean; field: boolean; actor?: CommandActor }): Promise<unknown>;
 }
 interface Deps {
   hub: ShareHub; owner: string; active(user: string): boolean; name(user: string): string;
@@ -17,7 +21,7 @@ interface Deps {
   journals(): JournalStore[];
 }
 const localVersion = (target: ActionTarget) => `task:${nameId(target.space.store.triage.taskEvents(target.task.id).map((e) => e.id).sort().join('|'))}`;
-const version = (target: ActionTarget) => target.task.remote ? `order:${target.task.remote.version ?? 0}` : localVersion(target);
+const version = (target: ActionTarget) => target.task.remote ? `order:${target.task.remote.version ?? 0}${target.task.execution ? ':' + target.task.execution.id : ''}` : localVersion(target);
 
 export class TaskActions {
   #deps: Deps;
@@ -46,7 +50,7 @@ export class TaskActions {
     if (remote) {
       if (remote.version === undefined || !actor.id || !this.#providers.has(remote.connector)) return false;
       if (target.project?.handler?.connector !== remote.connector) return false;
-      return rule.role === 'take' ? target.scope === 'keeper' || target.scope === 'queue' || (target.scope === 'project' && (target.access?.sees === 'all' || target.access?.member?.queue)) || target.scope === 'given'
+      return rule.role === 'take' ? target.scope === 'keeper' || target.scope === 'queue' || (target.scope === 'project' && (target.access?.sees === 'all' || target.access?.member?.queue || target.task.createdBy === `contact:user:${user}`)) || target.scope === 'given'
         : remote.executor_id === actor.id;
     }
     if (rule.worked !== undefined) {
@@ -86,29 +90,49 @@ export class TaskActions {
     if (record?.result) return record.result;
     if (record?.failure) throw new HttpError(record.failure.status, record.failure.error);
     const definition = config.actions[command.action]!;
+    if (!record && definition.execution === 'scheduled' && (!Number.isFinite(Date.parse(String(command.params.until))) || Date.parse(String(command.params.until)) <= Date.now())) throw new HttpError(400, 'Выберите время в будущем');
     const remote = target.task.remote;
     const rule = remote ? definition.orders : definition.local;
     const eventId = nameId(`task-command|${user}|${command.id}`);
     const alreadyLocal = !remote && target.space.store.getEvent(eventId);
     if (!record && command.expected_version !== version(target)) throw new HttpError(409, 'Задача изменилась — обновите её');
-    if (!record || !remote) {
+    if (!record || !remote || definition.entry || definition.execution) {
       if (!alreadyLocal && (!rule || !this.#allowed(target, user, actor, rule))) throw new HttpError(403, 'Действие недоступно для этой задачи');
     }
     store.begin(user, task, command, actor.id, actor.name);
     try {
       let confirmed: number | null = null;
-      if (remote) {
+      if (definition.entry) {
+        const at = new Date().toISOString(), id = nameId(`entry|${command.id}`);
+        const change = command.params.kind === 'step' || command.params.kind === 'done_step'
+          ? { items_add: [{ id, text: command.params.text, ...(command.params.kind === 'done_step' ? { done: true } : {}) }] }
+          : { works_set: linesOfWork(readRows(command.params.text), { id, at, said: command.params.text, types: worksConfig.types,
+              newId: (index: number) => nameId(`entry|${command.id}|${index}`) }).map((line: Params) => ({ ...line, by: user === target.keeper ? 'me' : `user:${user}` })) };
+        this.#deps.hub.writeExecution(user, task, change, eventId);
+      } else if (remote) {
         if (!actor.id) throw new HttpError(409, 'Нет подтверждённой связи с Telegram');
         const provider = this.#providers.get(remote.connector);
         if (!provider) throw new HttpError(503, 'Обработчик заявок не подключён');
         // A pending operation may already have committed at the bot; replay its original version and key.
-        confirmed = await provider.command(task, command, actor);
+        if (definition.execution) {
+          if (!['accepted', 'paused'].includes(remote.status) || remote.executor_id !== actor.id) throw new HttpError(409, 'Заявка уже изменилась');
+          if (remote.status === 'accepted') confirmed = await provider.command(task, { ...command, action: 'pause', params: {} }, actor);
+        } else confirmed = await provider.command(task, command, actor);
       } else if (!alreadyLocal) {
         if (command.expected_version !== version(target)) throw new HttpError(409, 'Задача изменилась — обновите её');
-        this.#deps.hub.applyAction(user, task, this.#local(target, user, command, definition), eventId);
+        const change = this.#local(target, user, command, definition);
+        if (definition.execution) this.#deps.hub.writeExecution(user, task, { ...change, execution: { id: command.id, mode: definition.execution, at: new Date().toISOString(), ...command.params } }, eventId);
+        else this.#deps.hub.applyAction(user, task, change, eventId);
+      }
+      if (definition.execution && remote) {
+        const fresh = this.#deps.hub.actionTarget(user, task);
+        if (remote && (fresh?.task.remote?.status !== 'paused' || fresh.task.remote.executor_id !== actor.id)) throw new HttpError(409, 'Работа изменилась после паузы. Обновите заявку.');
+        this.#deps.hub.writeExecution(user, task, { execution: { id: command.id, mode: definition.execution, at: new Date().toISOString(), ...command.params } }, eventId);
+      } else if (['resume', 'start', 'finish', 'cancel', 'release', 'warranty'].includes(command.action) && target.task.execution) {
+        this.#deps.hub.writeExecution(user, task, { execution: null }, nameId(`clear|${command.id}`));
       }
       target = this.#deps.hub.actionTarget(user, task) ?? target;
-      const receipt: Receipt = { id: command.id, task, status: 'done', version: confirmed === null ? version(target) : `order:${confirmed}` };
+      const receipt: Receipt = { id: command.id, task, status: 'done', version: confirmed !== null && !target.task.execution ? `order:${confirmed}` : version(target) };
       check(receipt, resultSchema, 'receipt');
       store.finish(user, command.id, receipt); return receipt;
     } catch (error) {
@@ -124,6 +148,24 @@ export class TaskActions {
     }
     if (definition.local!.report) change.report = { ...(target.task.report ?? {}), note: command.params[definition.local!.report], missing: [], ...(command.params.billable_min !== undefined ? { billable_min: command.params.billable_min } : {}) };
     return change;
+  }
+  async capture(user: string, input: { id: string; project: string; title: string; text: string; field: boolean; urgent: boolean }) {
+    if (!this.#deps.active(user)) throw new HttpError(403, 'Доступ закрыт');
+    const eventId = nameId(`capture|${user}|${input.id}`);
+    const existing = this.#deps.hub.actionTarget(user, input.id);
+    const original = existing?.space.store.getEvent(eventId)?.payload.data?.task as Params | undefined;
+    if (existing && (!original || original.title !== input.title || original.note !== input.text || original.project !== input.project)) throw new HttpError(409, 'Ключ заявки уже использован');
+    if (!existing) this.#deps.hub.capture(user, { id: eventId, schema_version: 1, source: 'app', author: 'me', ts: new Date().toISOString(),
+      kind: 'task_change', payload: { ref: { type: 'task', id: input.id }, data: { task: { op: 'create', title: input.title, note: input.text,
+        status: 'todo', project: input.project, roles: { author: 'me', executors: ['me'] } } } } });
+    const target = this.#target(user, input.id);
+    if (target.project?.handler && !target.task.remote) {
+      const provider = this.#providers.get(target.project.handler.connector);
+      if (!provider?.send) throw new HttpError(503, 'Публикация заявок пока недоступна');
+      await provider.send({ task: input.id, title: input.title, text: input.text, field: input.field, urgent: input.urgent,
+        actor: { user, name: this.#deps.name(user), id: this.#deps.identity(user, target.project.handler.connector) } });
+    }
+    return { id: input.id };
   }
   async recover(): Promise<void> {
     if (this.#recovering) return;

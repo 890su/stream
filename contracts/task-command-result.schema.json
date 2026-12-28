@@ -4,6 +4,6 @@
   "required": ["id", "task", "status", "version"],
   "properties": {
     "id": { "type": "string", "format": "uuid" }, "task": { "type": "string", "format": "uuid" },
-    "status": { "const": "done" }, "version": { "type": "string", "pattern": "^(task:[0-9a-f-]{36}|order:[0-9]+)$" }
+    "status": { "const": "done" }, "version": { "type": "string", "pattern": "^(task:[0-9a-f-]{36}|order:[0-9]+(?::[0-9a-f-]{36})?)$" }
   }
 }

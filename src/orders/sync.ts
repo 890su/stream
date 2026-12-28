@@ -67,6 +67,7 @@ export function orderChange(order: Order, task: Task | null, ctx: SyncContext): 
       ...(closed ? { report } : {}), ...(lines.length ? { works_set: lines } : {}) };
   }
   const change: Record<string, unknown> = { op: 'update', remote };
+  if (task.execution && before?.status !== order.status && order.status !== 'paused') change.execution = null;
   if (before && before.title !== remote.title && task.title === before.title) change.title = remote.title;
   if (before && before.text !== remote.text && hash(task.note ?? '') === before.text) change.note = noteOf(order);
   if (!before || before.executor_id !== remote.executor_id || JSON.stringify(task.roles.executors) !== JSON.stringify(executors)) change.roles = { executors, controller, ...(executors.includes('me') ? { responsible: 'me' } : {}) };

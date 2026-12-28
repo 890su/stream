@@ -21,7 +21,7 @@ import type { CommandActor } from '../taskactions/service.ts';
 import { foldKinds, kindOf } from '../../web/kinds.js';
 
 export interface OrdersDeps { store: JournalStore; live: LiveFeed; secret: () => string | undefined; isOn: () => boolean; me: () => { id: string; name: string }; fetch?: OrderFetch; partyFor?: (id: number) => string | null }
-export interface SendInput { task: string; title: string; text: string; urgent: boolean; field: boolean }
+export interface SendInput { actor?: CommandActor; task: string; title: string; text: string; urgent: boolean; field: boolean }
 
 export class OrdersWorker {
   #id: string; #config: OrderConnector; #deps: OrdersDeps;
@@ -147,7 +147,7 @@ export class OrdersWorker {
       if (task.remote) throw new HttpError(409, `Эта задача уже в работе: заявка ${task.remote.number}`);
       if (!isOpen(task)) throw new HttpError(409, 'Задача закрыта');
       if (!this.#projects().some((project) => project.id === task.project)) throw new HttpError(409, 'Проект задачи не связан с ботом заявок');
-      const me = this.#deps.me();
+      const me = input.actor ? { id: String(input.actor.id ?? ''), name: input.actor.name } : this.#deps.me();
       const order = await client.create({ key: task.id, title: input.title, text: input.text, urgent: input.urgent, field: input.field,
         ...(me.name ? { author: { ...(/^\d+$/.test(me.id) ? { id: Number(me.id) } : {}), name: me.name } } : {}) });
       const fresh = this.#task(task.id)!;
@@ -164,9 +164,9 @@ export class OrdersWorker {
       const client = this.#client(), task = this.#task(taskId);
       if (!client) throw new HttpError(503, 'Не задан ключ обработчика заявок');
       if (!task?.remote || task.remote.connector !== this.#id || !this.#projects().some((p) => p.id === task.project)) throw new HttpError(409, 'Обработчик задачи изменился');
-      if (!actor.id || !/^order:\d+$/.test(command.expected_version)) throw new HttpError(409, 'Нет связи с Telegram или версии заявки');
+      if (!actor.id || !/^order:\d+(?::[0-9a-f-]{36})?$/.test(command.expected_version)) throw new HttpError(409, 'Нет связи с Telegram или версии заявки');
       try {
-        const order = await client.command(task.remote.id, { id: command.id, operation: command.action, expected_version: Number(command.expected_version.slice(6)), actor: { id: actor.id, name: actor.name }, params: command.params });
+        const order = await client.command(task.remote.id, { id: command.id, operation: command.action, expected_version: Number(command.expected_version.split(':')[1]), actor: { id: actor.id, name: actor.name }, params: command.params });
         this.#seen.delete(order.id);
         this.#apply(order, this.#projects());
         return order.version!;

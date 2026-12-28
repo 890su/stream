@@ -1,0 +1,13 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "description": "The authenticated user's project workspace, using existing permission-filtered task views.",
+  "type": "object", "additionalProperties": false,
+  "required": ["me", "name", "projects", "tasks", "incoming"],
+  "properties": {
+    "me": { "type": "string", "format": "uuid" },
+    "name": { "type": "string" },
+    "projects": { "type": "array", "items": { "type": "object", "required": ["id", "title"], "properties": { "id": { "type": "string", "format": "uuid" }, "title": { "type": "string" } } } },
+    "tasks": { "type": "array", "items": { "type": "object", "required": ["id", "title"], "properties": { "id": { "type": "string", "format": "uuid" }, "title": { "type": "string" } } } },
+    "incoming": { "type": "array", "items": { "type": "object", "required": ["id", "title", "project", "remote"], "properties": { "id": { "type": "string", "format": "uuid" }, "title": { "type": "string" }, "project": { "type": "string", "format": "uuid" }, "remote": { "type": "object" } } } }
+  }
+}

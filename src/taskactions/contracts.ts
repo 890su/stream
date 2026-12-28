@@ -7,7 +7,7 @@ export type Params = Record<string, unknown>;
 export interface Command { id: string; action: string; expected_version: string; params: Params }
 export interface Receipt { id: string; task: string; status: 'done'; version: string }
 export interface Rule { states: string[]; role: 'take' | 'doer' | 'keeper'; change?: Params; remote_only?: boolean; claim?: boolean; report?: string; worked?: boolean }
-export interface Definition { title: string; params: Record<string, Schema>; required?: string[]; local?: Rule; orders?: Rule }
+export interface Definition { entry?: boolean; execution?: 'scheduled' | 'waiting'; title: string; params: Record<string, Schema>; required?: string[]; local?: Rule; orders?: Rule }
 const schema = (name: string) => JSON.parse(readFileSync(new URL(`../../contracts/${name}.schema.json`, import.meta.url), 'utf8'));
 export const commandSchema = schema('task-command');
 export const actionsSchema = schema('task-actions');

@@ -4,8 +4,19 @@ import { HttpError } from './errors.ts';
 import { json, readBody } from './body.ts';
 import { config } from '../taskactions/contracts.ts';
 import type { TaskActions } from '../taskactions/service.ts';
+import { readFileSync } from 'node:fs';
+import { check } from '../contracts/validate.ts';
+
+const captureSchema = JSON.parse(readFileSync(new URL('../../contracts/executor-capture.schema.json', import.meta.url), 'utf8'));
 
 export async function taskActionRoutes(request: IncomingMessage, response: ServerResponse, path: string, user: string, actions: TaskActions): Promise<boolean> {
+  if (path === '/api/executor/capture' && request.method === 'POST') {
+    let input;
+    try { input = JSON.parse((await readBody(request, 16384)).toString('utf8')); }
+    catch { throw new HttpError(400, 'Не удалось прочитать заявку'); }
+    check(input, captureSchema, 'capture');
+    json(response, 200, await actions.capture(user, input)); return true;
+  }
   const match = /^\/api\/tasks\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\/actions$/.exec(path);
   if (!match) return false;
   if (request.method === 'GET') { json(response, 200, actions.describe(user, match[1]!)); return true; }

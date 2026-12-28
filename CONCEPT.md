@@ -1146,13 +1146,20 @@ tied to the project alone would be copied from one to another.
 
 ### 2.18 Executor mode of the existing tasks app (owner, 2026-12-27)
 
+The owner authorized replacing the project tasks application's UI from scratch. Stream keeps its current UI.
+The replacement provides a dedicated workspace with five left navigation sections, a project selector in the header,
+searchable order cards, a readable detail panel, a single report input and persistent active-work controls.
+Capture accepts pasted/shared text and contacts as reviewed drafts. Scheduling and waiting pause bot timing before
+writing Stream execution metadata. Resume clears this metadata. No records are deleted by the UI replacement.
+The workspace reuses the authenticated shared command API and existing task journals.
+
 The owner requested the working mechanics of the 890 order bot in the existing tasks app of §2.16, integrated with Stream and the
 890 project. The app keeps receiving tasks from Stream; this is a mode of that app, not another application or another task store.
 It uses the same client and shared tasks. The requested navigation replaces the
-general task manager in this mode: **«Входящие · Сегодня · Запланировано · Ожидание · Выполнено»**. Other projects keep their current app.
+general task manager in this mode: **«Входящие · Сегодня · Запланировано · Ожидание · Выполнено»**. The project tasks application uses this workspace; the Stream owner interface keeps its existing navigation.
 The implementation design and source audit are in `docs/plans/2026-12-27-executor-app-design.md`. Stage 1 is the common
 server command API and 890 bridge (`docs/architecture/task-actions.md`). The existing order page now shows authorized
-commands. The project header opens an incoming queue grouped by work mode. A member limited to their own tasks needs
+commands. The new project workspace opens an incoming queue grouped by work mode. A member limited to their own tasks needs
 explicit queue access to see its minimal cards. The executor mode is advertised independently of queue permission and opens from the tasks app home for members of handler projects. The five executor sections live in the left navigation. The project is selected through its header. The executor project shows five sections and a globally visible active-order strip. Remote elapsed time comes from confirmed bot intervals. Web notifications show the latest confirmed state and open the order controls. Browser support controls their persistence and actions.
 
 - **Incoming:** free orders offered to this project's executors, in «Удалёнка» and «Выезд». «Принять» assigns an order to the person
@@ -1169,9 +1176,8 @@ explicit queue access to see its minimal cards. The executor mode is advertised 
 - **Capture everywhere:** a floating «+» opens an order form for the selected project, including from an open task. Sharing a message or
   contact from another app opens the same form as a draft. The source survives normalization; the person reviews the contact,
   counterparty, ways to reach them, task description and work mode before publishing. No order is published just by sharing.
-- **Integration:** one task, one order number and one work log across the app, Stream and the existing 890 bot/table. The current bot
-  entry (§2.15) cannot yet perform executor commands. The design specifies a command bridge and a staged migration; there must be no
-  independent second claim, timer or billable report. Odoo remains a separate connector under §2.3.
+- **Integration:** one task, one order number and one work log across the app, Stream and the existing 890 bot/table. The common
+  command bridge executes bot operations. Stream stores scheduling and waiting metadata after confirmed pauses, and clears it on a bot resume. Odoo remains a separate connector under §2.3.
 
 **Acceptance starts work** (owner's clarification in this session): keep the bot's accounting rules. Remote acceptance opens the
 timer immediately; on-site billing remains manual. The active task stays visible above every app section, with pause, completion,

@@ -1329,6 +1329,7 @@
                 "tags_remove": { "type": "array", "items": { "type": "string" } },
                 "context": { "type": ["string", "null"], "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$", "description": "The task's context: one, or none." },
                 "goal": { "type": ["string", "null"], "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$", "description": "The goal the task belongs to directly (CONCEPT.md 2.12); a project's goal is the project's." },
+                "execution": {"anyOf": [{"type": "null"}, {"type": "object", "additionalProperties": false, "required": ["id", "mode", "at"], "properties": {"id": {"type": "string", "format": "uuid"}, "mode": {"enum": ["scheduled", "waiting"]}, "at": {"type": "string", "format": "date-time"}, "until": {"type": "string", "format": "date-time"}, "reason": {"type": "string", "maxLength": 1000}}}]},
                 "remote": {
                   "type": ["object", "null"],
                   "description": "The task's order in a bot as Stream saw it last (CONCEPT.md 2.15, 2026-12-14), written by the system; text and works are short hashes of what came from there.",

@@ -1,0 +1,13 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "description": "A reviewed project request with an idempotent task identifier.",
+  "type": "object", "additionalProperties": false,
+  "required": ["id", "project", "title", "text", "field", "urgent"],
+  "properties": {
+    "id": { "type": "string", "format": "uuid" },
+    "project": { "type": "string", "format": "uuid" },
+    "title": { "type": "string", "pattern": "\\S", "maxLength": 120 },
+    "text": { "type": "string", "maxLength": 1000 },
+    "field": { "type": "boolean" }, "urgent": { "type": "boolean" }
+  }
+}

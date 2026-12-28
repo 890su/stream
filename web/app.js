@@ -1,6 +1,7 @@
 // Stream PWA entry point (the tasks app too, CONCEPT.md §2.16): wires the centre (the conversation queue, a conversation, a list of
 // Задачи, «Заметки», the Лента from ⋮), the left panel, details on the right, the composer, and starts sync and live updates.
 // Self-contained parts live beside it: notify.js, msgmenu.js, magicwire.js, givewire.js, projectwire.js, launch.js.
+import { startRequestApp } from './requestapp.js';
 import { startActiveOrders } from './executor.js';
 import { setupExpandedEditor } from './expandededitor.js';
 import { notify } from './notify.js';
@@ -285,6 +286,7 @@ async function main() {
   const response = await fetch('/capture-config.json');
   if (!response.ok) throw new Error('Не удалось загрузить настройки приложения. Повторите запуск');
   const config = await response.json();
+  if (config.app) { setFeatures(config.app); await startRequestApp(); return; }
   setFeatures(config.app); // Stream, or the tasks app of an invited person (CONCEPT.md §2.16)
   if (config.app) {
     startPersonFeatures(); // a person's own set (appfeatures.js): the owner's, less what they switched off

@@ -549,3 +549,11 @@ Channels and services by cards (`system.js`), their keys, QR codes and accounts.
 Executor discovery uses `projectapp.js:executorHome` and the independent `executor_mode` snapshot flag; `test/projectapp.test.ts` and `test/taskcommands.test.ts` cover own-task members without queue rights.
 
 Executor sidebar sections use `apppanel.js` and `viewStore.executor_section`; the project header selects the project. `test/executor-navigation.test.ts` exercises sidebar routing and direct report submission, including retry and multiline input.
+
+| Project request workspace | Responsibility |
+|---|---|
+| web/requestapp.js | dedicated tasks app entry, project/section navigation, polling, drafts and command wiring |
+| web/requestui.js, web/requests.css | request cards, detail and report input, persistent active-work controls, desktop/mobile layout |
+| web/requestforms.js, web/requestapi.js | reviewed capture and action forms, attachment uploads, durable command retries and section classification |
+| contracts/executor-{capture,workspace}.schema.json | project capture input and permission-filtered workspace output |
+| test/request-workspace.test.ts | real two-app HTTP tests of capture, pause/planning, waiting, reporting and authorization |
