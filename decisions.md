@@ -22,23 +22,26 @@ live acceptance remains pending.
 **Affected:** `web/channels.js`, `web/channelsettings.js`, `web/system.js`, `web/systemcards.js`, `web/settings.js`,
 `web/index.html`, chat surfaces, `web/convquick.js` and task chat renderers.
 
-## 2026-12-28 — Exact inbox read synchronization
+## 2026-12-28 — Read state as one boundary per native chat
 
-**What:** The main Stream app appends `read_message` for each incoming message explicitly viewed within the history cutoff. Native observations
-and acknowledged native writes append a deterministic system correction for the original incoming event. Existing
-conversation-wide `read` markers still fold but are never replayed to external services.
+**What:** Read state is a `read_up_to` correction on an incoming message: everything of that message's native chat
+(Telegram account+chat, WhatsApp account+jid, mailbox+address, phone number, Viber chat) up to it is read. The app marks
+each shown native chat once, past its boundary; connectors append a system mark with a deterministic id only when the
+channel's boundary moves past Stream's. Outbound state lives in the server table `read_marks`, not in the journal.
 
-**Why:** Personal conversations may combine different accounts and channels. Native reads must clear only the exact
-message or Telegram inbox watermark for that account/chat; a time-only watermark would hide unrelated unread messages.
-Retries are safe and survive restart; confirmations suppress echo and queued push retries.
+**Why:** The same morning's exact per-message `read_message` marks wrote 2955 events in hours (1375 in one minute of
+Telegram reconciliation), one native confirmation per message, duplicates from two trackers, and full model rebuilds per
+event that froze the app. The reason for exact marks — a merged conversation must not clear another channel's unread —
+is met by a boundary per native chat. Telegram and WhatsApp themselves keep read state as such a boundary.
 
-**Boundary:** Mark-read only, not manual mark-unread. TDLib and WhatsApp own sessions and exact IMAP inbox Message-IDs
-support native writes. The recent reconciliation window is seven days; live native reads may cover older known messages.
-Legacy WhatsApp events need their native key to be rediscovered on replay before outward sync. Android SMS reports reads
-only; no default SMS ownership or Viber database writes are attempted. Real account/device acceptance remains open.
+**Boundary:** Mark-read only. Seen-but-not-scrolled messages above the newest shown one count as read, as in the
+messengers. Email marks every inbox letter of that address up to the boundary. SMS reports only, Viber is local, legacy
+WhatsApp events without a native key stay local. Old `read_message` and `read` marks fold and seed the table; nothing is
+replayed outward. Replaces "Exact inbox read synchronization" (moved to the archive).
 
-**Affected:** `src/read-sync.ts`, `src/store/read-sync.ts`, `registry/read-sync.json`, `contracts/event.schema.json`,
-Telegram/WhatsApp/email connectors, phone API and Android companion, queue projection and push notices.
+**Affected:** `web/readchat.js`, `src/read-sync.ts`, `src/store/read-sync.ts`, `src/store/schema.sql`, `src/store/store.ts`,
+`src/contracts/correction.ts`, `contracts/event.schema.json`, Telegram/WhatsApp/email connectors, `src/server/phone.ts`,
+`src/push/chatnotices.ts`, `web/convquick.js`, `web/projection.js`, `web/queue.js`, `web/chatview.js`, `web/detailspanel.js`.
 
 ## 2026-12-27 — Общие команды задач перед кнопками приложения
 

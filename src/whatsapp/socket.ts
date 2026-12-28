@@ -73,7 +73,7 @@ export const createSocket: SocketFactory = async (authDir) => {
     onHistory: (fn) => { sock.ev.on('messaging-history.set', (history) => { void fn((history.messages ?? []) as unknown as WaMessage[]); }); },
     onReceipts: (fn) => { sock.ev.on('messages.update', (updates) => { const receipts = receiptsOf(updates); if (receipts.length) fn(receipts); }); },
     onRead: (fn) => { sock.ev.on('messages.update', updates => { const keys = incomingReads(updates); if (keys.length) fn(keys); }); },
-    readMessage: async (key) => { await sock.readMessages([{ remoteJid: key.remoteJid, id: key.id, fromMe: key.fromMe }]); },
+    readMessages: async (keys) => { await sock.readMessages(keys.map(key => ({ remoteJid: key.remoteJid, id: key.id, fromMe: key.fromMe }))); },
     sendText: async (jid, text) => {
       const sent = await sock.sendMessage(jid, { text });
       if (!sent?.key.id) throw new Error('WhatsApp did not return the message id');

@@ -21,8 +21,7 @@ CREATE INDEX IF NOT EXISTS events_received ON events(received_at);
 -- forward's origin, by a letter's Message-ID, by a Viber chat. Expression indexes: a query must use the same expression.
 CREATE INDEX IF NOT EXISTS events_kind ON events(kind, ts);
 CREATE INDEX IF NOT EXISTS events_ref ON events(json_extract(payload, '$.ref.id')) WHERE json_extract(payload, '$.ref.id') IS NOT NULL;
-CREATE INDEX IF NOT EXISTS events_exact_reads ON events(author, json_extract(payload, '$.ref.id'))
-  WHERE kind = 'correction' AND json_extract(payload, '$.data.op') = 'read_message';
+DROP INDEX IF EXISTS events_exact_reads;
 -- The parts of a task (2026-12-24): asked by the order bot's poll and by a closing repeat.
 CREATE INDEX IF NOT EXISTS events_parent ON events(json_extract(payload, '$.data.task.parent')) WHERE json_extract(payload, '$.data.task.parent') IS NOT NULL;
 CREATE INDEX IF NOT EXISTS events_telegram_chat ON events(json_extract(payload, '$.data.telegram.account'), json_extract(payload, '$.data.telegram.chat_id')) WHERE source = 'telegram';
@@ -35,8 +34,12 @@ BEGIN SELECT RAISE(ABORT, 'events are append-only'); END;
 CREATE TRIGGER IF NOT EXISTS events_no_delete BEFORE DELETE ON events
 BEGIN SELECT RAISE(ABORT, 'events are append-only'); END;
 
--- Derived retry scheduling and legacy WhatsApp key recovery; the read corrections stay append-only.
-CREATE TABLE IF NOT EXISTS read_sync_attempts (id TEXT PRIMARY KEY, attempted_at TEXT NOT NULL);
+-- Read boundaries per native chat (src/store/read-sync.ts): connector state, rebuilt from the journal's read marks when
+-- empty. Legacy WhatsApp keys of messages read back from history. The read corrections themselves stay append-only.
+DROP TABLE IF EXISTS read_sync_attempts;
+CREATE TABLE IF NOT EXISTS read_marks (chat TEXT PRIMARY KEY, source TEXT NOT NULL, account TEXT NOT NULL,
+  mine_id TEXT, mine_t INTEGER, mine_r TEXT, native_id TEXT, native_t INTEGER, native_r TEXT, sent_id TEXT);
+CREATE INDEX IF NOT EXISTS read_marks_source ON read_marks(source, account);
 CREATE TABLE IF NOT EXISTS read_sync_wa_keys (id TEXT PRIMARY KEY, jid TEXT NOT NULL, message_id TEXT NOT NULL);
 
 CREATE TABLE IF NOT EXISTS media (

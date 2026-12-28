@@ -91,6 +91,7 @@ export class JournalStore {
     this.email = new EmailQueries(this.#db);
     this.receipts = new ReceiptQueries(this.#db);
     this.readSync = new ReadSyncQueries(this.#db);
+    this.readSync.rebuild((id) => this.getEvent(id), () => this.#readMarks());
     this.lookups = new LookupStore(this.#db);
   }
 
@@ -120,6 +121,7 @@ export class JournalStore {
       const related = next ? this.#insertEvent(next).event : undefined;
       const kids = related ? repeatKids(result.event.payload.ref!.id, related, { eventsOf: (id) => this.triage.taskEvents(id), kidsOf: (id) => this.triage.partsOf(id) }).map((item) => this.#insertEvent(item).event) : [];
       if (result.created) this.ailog.observe(result.event); // the owner's answers settle the AI's proposals
+      if (result.created && result.event.kind === 'correction') this.readSync.observe(result.event, this.getEvent(String(result.event.payload.ref?.id)));
       this.#db.exec('COMMIT');
       return related ? { ...result, related, kids } : result;
     } catch (error) { this.#db.exec('ROLLBACK'); throw error; }
@@ -196,6 +198,12 @@ export class JournalStore {
   getEvent(id: string): JournalEvent | undefined {
     const row = this.#db.prepare('SELECT * FROM events WHERE id = ?').get(id) as unknown as EventRow | undefined;
     return row && fromRow(row);
+  }
+
+  // Every read mark of any kind, in the order received: seeds the read boundaries once (src/store/read-sync.ts).
+  #readMarks(): JournalEvent[] {
+    return (this.#db.prepare(`SELECT * FROM events WHERE kind = 'correction'
+      AND json_extract(payload, '$.data.op') IN ('read_up_to', 'read_message', 'read') ORDER BY received_at`).all() as unknown as EventRow[]).map(fromRow);
   }
 
   getMedia(id: string): MediaRecord | undefined {

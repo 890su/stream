@@ -55,7 +55,7 @@ test('readMark: the latest incoming message, only with unread', () => {
   assert.equal(readMark(answered), null);
 });
 
-test('exact read marks follow shown incoming messages, not whether the task queue considers them pending', () => {
+test('read marks: the newest shown incoming message of each chat, not whether the task queue considers it pending', () => {
   const first = tg('1', '2026-11-18T09:00:00', 'a');
   const second = tg('1', '2026-11-18T09:05:00', 'b');
   const [thread] = run([first, second, mine('1', '2026-11-18T09:10:00', 'ok')]);

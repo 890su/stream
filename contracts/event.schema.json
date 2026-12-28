@@ -153,7 +153,7 @@
         "data": {
           "type": "object",
           "properties": {
-            "op": { "type": "string", "description": "Correction operation. read_message marks one exact incoming event; app/me is owner intent, system/system is native confirmation. Legacy read is a conversation watermark." },
+            "op": { "type": "string", "description": "Correction operation. read_up_to: everything of the target incoming message's native chat up to it is read (app/me — mine, sent outward; system/system — the channel's own read). Legacy: read_message marked one exact incoming event, read a conversation watermark." },
             "written_in": {
               "description": "Where a record of mine was written (owner, 2026-12-24): «Заметки» (note), a task or a chat (a comment). «Заметки» shows notes; comments behind their filter.",
               "enum": ["note", "task", "chat"]

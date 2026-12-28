@@ -112,7 +112,7 @@ test('a person\'s comment rings as their chat «Задачи»; my comment in th
   const store = new Map<string, JournalEvent>();
   const live = new LiveFeed();
   const sent: ChatNotice[] = [];
-  const notices = new ChatNotices({ store: { getEvent: (id: string) => store.get(id) } as never, live, send: (notice) => sent.push(notice), quiet: () => ({ on: false, from: '22:00', to: '08:00', tz: 'UTC' }), now: () => now });
+  const notices = new ChatNotices({ store: { getEvent: (id: string) => store.get(id), readSync: { isRead: () => false } } as never, live, send: (notice) => sent.push(notice), quiet: () => ({ on: false, from: '22:00', to: '08:00', tz: 'UTC' }), now: () => now });
   const publish = (event: any) => { const full = { ...event, ts: new Date(now).toISOString(), received_at: new Date(now).toISOString() } as JournalEvent; store.set(full.id, full); live.publish(full); };
   const message = comment('t1', `contact:user:${ANNA}`, 10, 'Буду в 14:00', 'Анна');
   publish(message);

@@ -3,7 +3,7 @@ import { nameId } from '../ids.ts';
 import type { JournalStore } from '../store/store.ts';
 import type { JournalEvent } from '../contracts/validate.ts';
 import { captureConfig, readSyncConfig } from '../config.ts';
-import { nativeRead } from '../read-sync.ts';
+import { nativeReads } from '../read-sync.ts';
 import { HttpError } from './errors.ts';
 import { json, readBody } from './body.ts';
 import type { LiveFeed } from './live.ts';
@@ -135,7 +135,8 @@ export async function phone(request: IncomingMessage, response: ServerResponse, 
     if (request.method !== 'POST') throw new HttpError(405, 'Метод не поддерживается');
     const body = await readJson(request);
     if (!Array.isArray(body.ids) || body.ids.length > readSyncConfig.batch_size || !body.ids.every(id => typeof id === 'string' && UUID.test(id))) throw new HttpError(400, 'Неверный список SMS');
-    for (const id of body.ids as string[]) if (store.getEvent(id)?.kind === 'sms') nativeRead(store, live, id, 'android_phone');
+    // Read on the phone: one boundary per number for the batch (its SMS and calls before it).
+    nativeReads(store, live, (body.ids as string[]).filter(id => store.getEvent(id)?.kind === 'sms'), 'android_phone');
     return json(response, 200, { ok: true });
   }
   if (path === 'ping') {

@@ -23,7 +23,7 @@ export class FakeSocket implements WaSocket {
   onReceipts(fn: (receipts: WaReceipt[]) => void): void { this.#receipts.push(fn); }
   onRead(fn: (keys: WaKey[]) => void): void { this.#reads.push(fn); }
   emitReads(keys: WaKey[]): void { for (const fn of this.#reads) fn(keys); }
-  async readMessage(key: WaKey): Promise<void> { this.readKeys.push(key); }
+  async readMessages(keys: WaKey[]): Promise<void> { this.readKeys.push(...keys); }
   async sendText(jid: string, text: string): Promise<string> {
     if (this.failSend) throw new Error('fake send failed');
     this.sent.push({ jid, text });

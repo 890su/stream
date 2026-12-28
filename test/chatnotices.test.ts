@@ -14,7 +14,7 @@ function world() {
   const live = new LiveFeed();
   const sent: ChatNotice[] = [];
   let quiet = { on: false, from: '22:00', to: '08:00', tz: 'UTC' };
-  const notices = new ChatNotices({ store: { getEvent: (id: string) => events.get(id) } as never, live, send: (notice) => sent.push(notice), quiet: () => quiet, now: () => now });
+  const notices = new ChatNotices({ store: { getEvent: (id: string) => events.get(id), readSync: { isRead: () => false } } as never, live, send: (notice) => sent.push(notice), quiet: () => quiet, now: () => now });
   let n = 0;
   const add = (event: Partial<JournalEvent> & { payload: JournalEvent['payload'] }) => {
     const at = new Date(now).toISOString();
@@ -55,6 +55,22 @@ test('reading, archiving or answering the newest message stops the repeats; an o
   const before = w.sent.length;
   w.tick(10);
   assert.equal(w.sent.length, before);
+});
+
+test('a read boundary clears its chat up to that message; another account of the same person keeps ringing', () => {
+  const w = world();
+  const first = w.tg('1', 'раз');
+  w.tick(0.5);
+  const second = w.tg('1', 'два');
+  w.tg('1', 'с другого аккаунта', { account: 'pl' });
+  w.add({ kind: 'correction', author: 'system', source: 'system', payload: { ref: { id: first.id }, data: { op: 'read_up_to' } } } as never);
+  assert.equal(w.notices.unread, 1, 'the second and the other account still wait');
+  w.add({ kind: 'correction', author: 'me', source: 'app', payload: { ref: { id: second.id }, data: { op: 'read_up_to' } } } as never);
+  assert.equal(w.notices.unread, 1, 'the message in the other account still waits');
+  const before = w.sent.length;
+  w.tick(1);
+  assert.equal(w.sent.length, before + 1);
+  assert.equal(w.sent.at(-1)?.body, 'Не прочитано: с другого аккаунта');
 });
 
 test('groups, my own messages, letters and history read back do not ring; quiet hours skip repeats', () => {

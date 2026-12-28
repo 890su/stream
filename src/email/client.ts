@@ -6,7 +6,7 @@ import type { LiveFeed } from '../server/live.ts';
 import type { SourceState } from '../store/status.ts';
 import type { MediaRef } from '../contracts/validate.ts';
 import { captureConfig, emailConfig, readSyncConfig } from '../config.ts';
-import { flushReads, nativeRead } from '../read-sync.ts';
+import { flushReads, nativeRead, nativeReads } from '../read-sync.ts';
 import { actionChanged, stateChanged } from '../server/system.ts';
 import { foldCounterparties, foldPeople } from '../contacts/fold.ts';
 import { keeps, mailEvent, mailEventId, otherSide } from './convert.ts';
@@ -120,11 +120,13 @@ export class EmailClient {
       const box = this.#box;
       if (!box || !this.#open) return;
       const since = new Date(Date.now() - readSyncConfig.history_days * 86_400_000);
-      if (box.seenMessages) for (const id of await box.seenMessages(since)) nativeRead(this.#store, this.#live, mailEventId(this.connector, id), 'email');
-      if (box.markSeen) await flushReads(this.#store, this.#live, 'email', this.connector, async event => {
+      if (box.seenMessages) nativeReads(this.#store, this.#live, (await box.seenMessages(since)).map(id => mailEventId(this.connector, id)), 'email');
+      if (box.markSeen) await flushReads(this.#store, 'email', this.connector, async event => {
         if (box !== this.#box || !this.#open) return false;
-        const id = (event.payload.data?.email as { message_id: string }).message_id;
-        return mailEventId(this.connector, id) === event.id && await box.markSeen!(id);
+        // That address's inbox letters up to my boundary; a letter already seen stays seen.
+        // A letter no longer in the box (moved, deleted) is skipped; an IMAP error throws and the boundary is tried again.
+        for (const id of this.#store.readSync.mailUpTo(event, readSyncConfig.batch_size)) await box.markSeen!(id);
+        return true;
       });
     }).catch(() => { /* An interrupted IMAP read/flag operation will retry. */ }).finally(() => { this.#readPolling = false; });
   }
@@ -148,34 +150,37 @@ export class EmailClient {
     const from = this.#seen?.[folder] ?? 0;
     const letters = await box.fetch(folder, from, since);
     let last = from ? from - 1 : 0;
+    const seen: string[] = []; // read in the box already: one boundary per address after the batch
     for (const letter of letters) {
       last = Math.max(last, letter.uid);
-      try { this.#write(letter); }
+      try { if (this.#write(letter) && letter.seen) seen.push(mailEventId(this.connector, letter.messageId)); }
       catch (error) { console.error(`E-mail ${this.account.key}: letter ${letter.uid} failed — ${error instanceof Error ? `${error.name} ${(error as { status?: number }).status ?? ''}` : 'error'}`.trim()); }
     }
+    if (seen.length) nativeReads(this.#store, this.#live, seen, 'email');
     const next = Math.max(last + 1, from || (await box.uidNext(folder)));
     this.#seen = { inbox: this.#seen?.inbox ?? 0, sent: this.#seen?.sent ?? 0, [folder]: next };
     writeFileSync(this.#file, JSON.stringify(this.#seen));
   }
 
-  #write(letter: ParsedMail): void {
-    if (this.#sent.has(letter.messageId)) return; // the copy of a reply sent from the feed
+  // True when the letter is in the journal (now or before).
+  #write(letter: ParsedMail): boolean {
+    if (this.#sent.has(letter.messageId)) return false; // the copy of a reply sent from the feed
     const other = otherSide(letter, this.account);
-    if (this.#store.actions.byExternal(this.connector, `${other}:${letter.messageId}`)) return;
+    if (this.#store.actions.byExternal(this.connector, `${other}:${letter.messageId}`)) return false;
     const known = this.#knownAddresses();
     if (!keeps(letter, this.account, { known: (address) => known.has(address), threadKnown: (ids) => this.#store.email.threadKnown(ids) })) {
       if (other && letter.folder === 'inbox') this.#noteUnknown(other);
-      return;
+      return false;
     }
     const media = this.#files(letter);
     const event = mailEvent(letter, this.account, media);
-    if (this.#store.getEvent(event.id)) { if (letter.seen) nativeRead(this.#store, this.#live, event.id, 'email'); return; }
+    if (this.#store.getEvent(event.id)) return true;
     const result = this.#store.appendEvent(event);
     if (result.created) {
       this.#live.publish(result.event);
       this.#store.status.seen(this.connector, result.event.received_at!);
     }
-    if (letter.seen) nativeRead(this.#store, this.#live, event.id, 'email');
+    return true;
   }
 
   // Addresses of the directory, people and companies; asked once per reading is enough (a few hundred events).

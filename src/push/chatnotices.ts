@@ -10,7 +10,8 @@ import type { LiveFeed } from '../server/live.ts';
 import { conversationOf } from '../tasks/sessions.ts';
 import { quietLeft } from './pusher.ts';
 import type { Quiet } from './store.ts';
-import { remoteReadId } from '../read-sync.ts';
+// @ts-expect-error One rule for the server and the app.
+import { readChat, position, later } from '../../web/readchat.js';
 // @ts-expect-error One rule for the server and the app.
 import { chatOf } from '../../web/projection.js';
 // @ts-expect-error One rule for the server and the app.
@@ -24,7 +25,8 @@ const MESSAGE_KINDS = new Set(['text', 'voice', 'photo', 'file', 'link', 'sms'])
 const KIND_WORDS: Record<string, string> = { voice: '🎤 Голосовое', photo: '📷 Фото', file: '📎 Файл', link: '🔗 Ссылка' };
 
 export interface ChatNotice { title: string; body: string; tag: string; chat: string; message: string; badge: number; urgent: boolean }
-interface Waiting { title: string; body: string; last: number; at: number; step: number; task?: string; ids: Map<string, { last: number; title: string; body: string }> }
+type Place = { t: number; r: string };
+interface Waiting { title: string; body: string; last: number; at: number; step: number; task?: string; ids: Map<string, { last: number; title: string; body: string; chat: string | null; place: Place }> }
 
 type Any = Record<string, any>;
 const short = (text: string, size = 140) => (text.length > size ? `${text.slice(0, size - 1)}…` : text);
@@ -76,7 +78,7 @@ export class ChatNotices {
     }
     const chat = chatOf(event) as Any | null;
     if (!chat || chat.group || event.payload.data?.email) return;
-    if (this.#store.getEvent(remoteReadId(event.id))) return; // imported with an already confirmed native read
+    if (this.#store.readSync.isRead(event)) return; // imported already read in its channel
     const now = this.#now();
     const came = Date.parse(event.received_at ?? event.ts);
     if (came - Date.parse(event.ts) > FRESH_MS) return;
@@ -84,7 +86,7 @@ export class ChatNotices {
     const title = channel ? `${chat.title} · ${channel}` : chat.title;
     const body = bodyOf(event), last = Date.parse(event.ts);
     const ids = this.#waiting.get(key)?.ids ?? new Map();
-    ids.set(event.id, { title, body, last });
+    ids.set(event.id, { title, body, last, chat: readChat(event), place: position(event) });
     this.#waiting.set(key, { title, body, last, at: now, step: 0, ids, ...(task ? { task } : {}) });
     this.#ring(key, false);
   }
@@ -92,18 +94,19 @@ export class ChatNotices {
   // The owner read, archived or put off the chat at its newest message (or later): it is not waiting any more.
   #corrected(event: JournalEvent): void {
     const op = String(event.payload.data?.op);
-    if (!CLEARING.has(op) && op !== 'read_message') return;
+    if (!CLEARING.has(op) && op !== 'read_up_to') return;
     const target = event.payload.ref?.id ? this.#store.getEvent(event.payload.ref.id) : undefined;
     if (!target) return;
-    if (op === 'read_message') this.#cancel(target.id);
     const key = this.#key(target);
     const waiting = this.#waiting.get(key);
     if (!waiting) return;
-    if (op === 'read_message') {
-      if (!waiting.ids.delete(target.id)) return;
+    if (op === 'read_up_to') {
+      // Read up to that message in its own chat: another channel of the same person keeps ringing.
+      const chat = readChat(target), upTo = position(target);
+      for (const [id, message] of waiting.ids) if (message.chat === chat && !later(message.place, upTo)) { waiting.ids.delete(id); this.#cancel(id); }
       const newest = [...waiting.ids.values()].sort((a, b) => a.last - b.last).at(-1);
       if (!newest) this.#waiting.delete(key);
-      else Object.assign(waiting, newest);
+      else Object.assign(waiting, { title: newest.title, body: newest.body, last: newest.last });
     } else {
       for (const [id, message] of waiting.ids) if (message.last <= Date.parse(target.ts)) { waiting.ids.delete(id); this.#cancel(id); }
       if (!waiting.ids.size) this.#waiting.delete(key);

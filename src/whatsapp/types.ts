@@ -27,7 +27,7 @@ export interface WaSocket {
   onHistory(fn: (messages: WaMessage[]) => Promise<void>): void;   // the recent history WhatsApp sends at linking
   onReceipts(fn: (receipts: WaReceipt[]) => void): void;           // delivered / read of the owner's messages
   onRead?(fn: (keys: WaKey[]) => void): void;                     // exact incoming reads from another device
-  readMessage?(key: WaKey): Promise<void>;
+  readMessages?(keys: WaKey[]): Promise<void>;                    // my read boundary: one receipt for the chat's messages
   sendText(jid: string, text: string): Promise<string>;   // the id of the message sent
   download(message: WaMessage): Promise<Buffer>;
   pnForLid(lid: string): Promise<string | null>;

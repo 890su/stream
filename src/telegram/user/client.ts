@@ -306,7 +306,8 @@ export class TelegramUser {
     if (!this.#ready || !api || !this.#directory || !Number.isSafeInteger(lastRead) || lastRead <= 0) return;
     const chat = await this.#directory.info(chatId);
     if (api !== this.#api || !this.#ready || !chat || this.#store.telegram.exclusions(this.account).some(item => item.chat_id === String(chatId)) || (chat.kind === 'group' && !this.#store.connections.groupAllowed(this.account, String(chatId)))) return;
-    for (const id of this.#store.readSync.telegramInbox(this.account, String(chatId), serverId(lastRead))) nativeRead(this.#store, this.#live, id, 'telegram');
+    const id = this.#store.readSync.telegramUpTo(this.account, String(chatId), serverId(lastRead));
+    if (id) nativeRead(this.#store, this.#live, id, 'telegram'); // one boundary per chat, only when it moved
   }
 
   async #inboxSnapshot(api: TgApi, chatId: number): Promise<void> {
@@ -326,10 +327,12 @@ export class TelegramUser {
     const api = this.#api;
     if (!api || !this.#ready || this.#readBusy) return;
     this.#readBusy = true;
-    try { await flushReads(this.#store, this.#live, 'telegram', this.account, async event => {
+    try { await flushReads(this.#store, 'telegram', this.account, async event => {
       const target = event.payload.data?.telegram as { chat_id: string; message_id: number; chat_type: string };
-      if (api !== this.#api || !this.#ready || this.#store.telegram.exclusions(this.account).some(item => item.chat_id === target.chat_id)) return false;
-      if (target.chat_type === 'group' && !this.#store.connections.groupAllowed(this.account, target.chat_id)) return false;
+      if (api !== this.#api || !this.#ready) return false;
+      // A chat not followed (excluded, a group not allowed) is not written: done, not retried.
+      if (this.#store.telegram.exclusions(this.account).some(item => item.chat_id === target.chat_id)) return true;
+      if (target.chat_type === 'group' && !this.#store.connections.groupAllowed(this.account, target.chat_id)) return true;
       await api.invoke({ _: 'viewMessages', chat_id: Number(target.chat_id), message_ids: [target.message_id * SERVER_SHIFT], source: null, force_read: true });
       return true;
     }); } finally { this.#readBusy = false; }

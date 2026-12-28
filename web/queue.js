@@ -4,12 +4,14 @@
 // the AI waited for, but leaves the conversation in «Прочитанные» (owner, 2026-12-15: «в архив — только вручную»).
 // A reply without a task goes to «Прочитанные». A new incoming brings an archived conversation back to «Новые»; a message of mine brings it back to
 // «Прочитанные». Unread is incoming after the later of my handling and the message time of the latest `read` mark
-// (the correction's own time is activity for the quiet-days clock only). Notes («me», a task's notes) are not
+// (the correction's own time is activity for the quiet-days clock only), and anything at or before its native chat's
+// `read_up_to` boundary (readchat.js). Notes («me», a task's notes) are not
 // conversations and wait for nothing (§2.13). Pure — no DOM.
 import { conversationOf, directionOf } from './conversations.js';
 import { involvesMe, isOpen } from './taskfold.js';
 import { whenOf } from './dayplan.js';
 import { fromV21 } from './questions.js';
+import { boundaries, readByBoundary } from './readchat.js';
 
 // Times are ISO strings parsed again and again by every redraw: parsed once each (a bounded cache).
 const PARSED = new Map();
@@ -41,7 +43,7 @@ function readWatermark(views) {
 
 function latestReadAt(views) {
   let at = null;
-  for (const view of views) for (const mark of [view.readAt, view.exactReadAt]) if (mark && (!at || time(mark) > time(at))) at = mark;
+  for (const view of views) for (const mark of [view.readAt, view.exactReadAt, view.readUpToAt]) if (mark && (!at || time(mark) > time(at))) at = mark;
   return at;
 }
 
@@ -96,7 +98,9 @@ export function queueOf(conversation, { now = new Date(), config, owner = new Se
   // Messages from before the queue started (`queue.since`) wait for nobody: the history imported with the channels.
   const start = time(config.queue.since);
   const seen = Math.max(handled, seenUpTo);
-  const pending = views.filter((view) => !view.exactRead && time(view.event.ts) > seen && time(view.event.ts) >= start && directionOf(view.event) === 'in'
+  // Each native chat's own read boundary (readchat.js): reading WhatsApp never clears an SMS of the same number.
+  const marks = boundaries(views);
+  const pending = views.filter((view) => !view.exactRead && !readByBoundary(view, marks) && time(view.event.ts) > seen && time(view.event.ts) >= start && directionOf(view.event) === 'in'
     && !answeredCall(view) && !note(view) && meaningful(view) && matters(view));
   const unread = pending.length;
   const requeue = views.flatMap((view) => view.requeues ?? []).filter((ts) => time(ts) > handled).sort((a, b) => time(a) - time(b)).at(-1);

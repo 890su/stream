@@ -68,7 +68,7 @@ test('an option with a chat still chooses that chat', () => {
 
 test('only the rendered task chat marks incoming messages, not the folded overview or a hidden page', () => {
   const { card, calls } = setup(() => anna);
-  const shown = { id: 'actual', event: { kind: 'text', author: 'contact:example', ts: '2026-12-28T10:00:00Z' } };
+  const shown = { id: 'actual', event: { kind: 'text', author: 'contact:example', ts: '2026-12-28T10:00:00Z', payload: { data: { telegram: { account: 'pl', chat_id: '7' } } } } };
   const conversation = { views: [shown], queue: { pending: [] } };
   const result = { talk: { scope: 'chat' }, order: [], chats: [], hint: 'COMMENT', conversation, parties: [], comments: false };
   card.apply(result);

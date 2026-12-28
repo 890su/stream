@@ -292,18 +292,26 @@ Opening the person shows their combined history. Reading and queue actions use e
   (the end of the queue), not to the archive. «ждёт меня» keeps its rules: in a group only a reply to me or a message
   of my task; an answered incoming call is not new, a missed or rejected one is; messages of closed records only are
   not new; «Я · мои записи» sits only in «Ждут решения». My outgoing call or SMS is a reply.
-  **Read synchronization (2026-12-28).** In the main Stream app, viewing a conversation while the page is visible
-  records exact `read_message` corrections for the incoming messages actually shown, from the queue's history cutoff,
-  independent of whether they require a task decision. This applies to the main conversation and the chat inside a task,
-  but not a hidden tab or an unfolded task overview. A native read records the same operation as
-  a system correction for that exact message. Old `read` watermarks remain valid, but exact marks never clear unrelated
-  messages in another account, channel or chat. Only explicit owner marks are sent outward; remote observations
-  terminate retries rather than starting another write. The transition is monotonic (manual "mark unread" is outside
-  this contract). Reading does not decide AI proposals, archive, or trigger triage again. Telegram's own sessions use
-  native inbox watermarks; WhatsApp uses exact incoming message keys; IMAP uses `\\Seen` for the matching message.
-  SMS can report the Android provider's read flag, but cannot write it without default SMS ownership. Viber's read-only
-  desktop database bridge has no verified read-state interface; it remains local-only. Unsupported or unidentifiable
-  messages are never guessed. No historical owner marks are replayed on deployment.
+  **Read synchronization (2026-12-28, per-chat watermark).** Read state is one boundary per *native chat* — a chat in
+  the channel itself: Telegram (account, chat), WhatsApp (account, jid), a mailbox and the other side's address, a phone
+  number's SMS and calls, a Viber chat. A conversation of «Чат» may join several native chats (`tel:` joins WhatsApp, SMS
+  and Viber of one number); each keeps its own boundary, so reading one never clears another. The boundary is the
+  correction `read_up_to` on an incoming message: everything of that native chat up to it (by message time, then by the
+  order the journal received them) is read. It only moves forward; manual "mark unread" stays outside the contract.
+  In the main Stream app, while the page is visible, an open conversation (and the chat inside a task, not its folded
+  overview or a queue tile) marks each native chat whose newest shown incoming message is past its boundary — one mark
+  per chat, from the queue's history cutoff, independent of task decisions. One tracker serves every surface. A native
+  read (Telegram's inbox watermark, a WhatsApp read, an IMAP `\Seen`, Android's SMS read flag) appends the same
+  operation from the system with a deterministic id, and only when it moves the boundary forward: the channel echoing
+  a boundary Stream set writes nothing. Reconciliation after a start writes at most one mark per chat. Only my
+  boundaries go outward, one command per chat: Telegram `viewMessages` at the boundary, WhatsApp `readMessages` with the
+  keys of the incoming messages up to it, IMAP `\Seen` on that address's inbox letters up to it. What is still to send
+  is connector state, not a journal fact: a server table (chat → my boundary, the channel's boundary, what was sent),
+  rebuilt from the journal when empty, retried every `poll_s` and across restarts. SMS cannot be written without default
+  SMS ownership; Viber stays local-only; legacy WhatsApp messages without a native key stay read only in Stream. Older
+  exact `read_message` marks and conversation `read` watermarks still fold and seed the boundaries, and are never
+  replayed outward. Reading does not decide AI proposals, archive, or trigger triage again. The design and why the exact
+  per-message marks of the same morning were replaced: `docs/plans/2026-12-28-read-watermark-design.md`.
   **The archive** only by my action — 🗄 (card head and swipe) — or by itself after
   N quiet days (default 3, set in the ⋮ settings dialog, 1–30, 0 = never; stored on the server like the triage mode):
   a read conversation with nothing new, nothing for me to decide, and no incoming, no message of mine and no mark of

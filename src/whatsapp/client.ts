@@ -3,7 +3,7 @@ import type { JournalStore } from '../store/store.ts';
 import type { LiveFeed } from '../server/live.ts';
 import type { SourceState } from '../store/status.ts';
 import { captureConfig, whatsappConfig, readSyncConfig } from '../config.ts';
-import { flushReads, nativeRead } from '../read-sync.ts';
+import { flushReads, nativeReads } from '../read-sync.ts';
 import { actionChanged, stateChanged } from '../server/system.ts';
 import { toItem } from './convert.ts';
 import { messageEventId, toEvent } from './ingest.ts';
@@ -124,10 +124,10 @@ export class WhatsAppClient {
     });
     socket.onRead?.(keys => {
       if (socket !== this.#socket) return;
-      for (const key of keys) {
-        if (!key.id || key.fromMe !== false) continue;
-        const id = messageEventId(this.account, false, key.id);
-        if (!nativeRead(this.#store, this.#live, id, 'whatsapp')) this.#earlyReads.add(id);
+      const ids = keys.filter(key => key.id && key.fromMe === false).map(key => messageEventId(this.account, false, key.id!));
+      // One boundary per chat for the whole batch; reads of messages not here yet wait for them.
+      for (const id of nativeReads(this.#store, this.#live, ids, 'whatsapp')) {
+        this.#earlyReads.add(id);
         if (this.#earlyReads.size > readSyncConfig.batch_size * 20) this.#earlyReads.delete(this.#earlyReads.values().next().value!);
       }
     });
@@ -135,14 +135,13 @@ export class WhatsAppClient {
 
   async #flushReadMarks(): Promise<void> {
     const socket = this.#socket;
-    if (!socket?.readMessage || !this.#open || this.#readBusy) return;
+    if (!socket?.readMessages || !this.#open || this.#readBusy) return;
     this.#readBusy = true;
-    try { await flushReads(this.#store, this.#live, 'whatsapp', this.account, async event => {
+    try { await flushReads(this.#store, 'whatsapp', this.account, async event => {
       if (socket !== this.#socket || !this.#open) return false;
-      const data = event.payload.data?.whatsapp as { jid: string; message_id?: string };
-      const target = data.message_id ? { jid: data.jid, message_id: data.message_id } : this.#store.readSync.whatsappKey(event.id);
-      if (!target) return false;
-      await socket.readMessage!({ remoteJid: target.jid, fromMe: false, id: target.message_id });
+      // The incoming messages of the chat up to my boundary, in one receipt; old ones without a native key stay local.
+      const keys = this.#store.readSync.whatsappUpTo(event, readSyncConfig.batch_size);
+      if (keys.length) await socket.readMessages!(keys.map(key => ({ remoteJid: key.jid, fromMe: false, id: key.message_id })));
       return true;
     }); } finally { this.#readBusy = false; }
   }
@@ -194,6 +193,7 @@ export class WhatsAppClient {
   async #onMessages(socket: WaSocket, messages: WaMessage[], hours: number): Promise<void> {
     const files = this.#files(socket);
     const oldest = Date.now() - hours * 3_600_000;
+    const reads: string[] = []; // read on the phone already: one boundary per chat after the batch
     for (const message of messages) {
       let id = '?';
       try {
@@ -204,9 +204,9 @@ export class WhatsAppClient {
         const event = toEvent(item, this.account);
         if (!item.out) this.#store.readSync.keepWhatsAppKey(event.id, item.jid, item.id);
         const read = !item.out && (message.status === 4 || message.status === 5 || this.#earlyReads.delete(event.id));
-        if (this.#store.getEvent(event.id)) { if (read) nativeRead(this.#store, this.#live, event.id, 'whatsapp'); continue; }
+        if (read) reads.push(event.id);
+        if (this.#store.getEvent(event.id)) continue;
         const result = this.#store.appendEvent(event);
-        if (read) nativeRead(this.#store, this.#live, event.id, 'whatsapp');
         if (result.created) {
           this.#live.publish(result.event);
           this.#store.status.seen(this.connector, result.event.received_at!);
@@ -215,6 +215,7 @@ export class WhatsAppClient {
         console.error(`WhatsApp ${this.account}: message failed (${id}) — ${error instanceof Error ? error.name : 'error'}`);
       }
     }
+    if (reads.length) nativeReads(this.#store, this.#live, reads, 'whatsapp');
   }
 
   // One approved reply. While the connection is coming back, replies wait in the queue; while the channel needs the

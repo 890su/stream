@@ -4,14 +4,18 @@
 Начальная сверка **2026-12-03**, исходный коммит `8413b0a`; навигация обновлена 2026-12-04. Перечисленные проверки
 на телефоне не закрыты. Полный прежний план сохранён в локальном архиве.
 
-## Native inbox read synchronization — 2026-12-28
+## Прочтение — граница на каждый чат, 2026-12-28
 
-- [ ] Read a new message in a desktop task's folded chat (both central and right panel); repeat in the mobile task chat. A task overview and other filtered-out channels must not mark it read.
-- [ ] With each Telegram account and WhatsApp linked device, open a real incoming message in Stream, then check the native app; repeat in the opposite direction. A later incoming message must remain unread.
-- [ ] Read a letter in Stream and in another IMAP client; check `\\Seen` and the unread counter on both sides. A background fetch must not set the flag.
-- [ ] Open a combined contact chat; a native read in one channel must not clear other channels. Keep Stream in a background tab while receiving a new message; it must stay unread until visible.
-- [ ] Install the rebuilt Android companion and read a recent SMS in the default SMS app; Stream should clear that exact SMS. The companion cannot write SMS read flags without default SMS ownership.
-- [ ] Confirm repeats cease after external read even when no Stream tab is open; an already delivered system notification may stay until the PWA is opened.
+- [ ] Открытие чата с непрочитанными больше не подвешивает приложение — ни на телефоне, ни на компьютере.
+- [ ] Каждым аккаунтом Telegram и WhatsApp: открыть в Stream настоящее входящее и проверить, что в самом мессенджере
+  чат прочитан; затем наоборот — прочитать в мессенджере, в Stream чат уходит из «Новых». Следующее входящее остаётся непрочитанным.
+- [ ] Почта: прочитать письмо в Stream — во «Входящих» у других клиентов прочитаны письма этого собеседника до него; и наоборот.
+- [ ] Беседа одного номера (WhatsApp и SMS вместе): прочтение в одном канале не снимает непрочитанное в другом.
+- [ ] Чат внутри задачи (свёрнутый кат и правая панель на компьютере, задача на телефоне) отмечает прочтение; обзор задачи
+  и вкладка в фоне — нет.
+- [ ] Обновлённое приложение «Stream · телефон»: прочитанное в приложении SMS снимает в Stream этот номер до этого SMS.
+- [ ] После прочтения в канале повторы уведомлений прекращаются и без открытого Stream; уже показанное уведомление
+  может остаться до открытия приложения.
 
 ## Unified settings and channel marks — 2026-12-28
 
