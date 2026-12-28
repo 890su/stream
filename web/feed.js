@@ -28,7 +28,7 @@ import { isWide } from './layout.js';
 import { boxShortcuts } from './viewpanel.js';
 import { createQueueHome } from './queuehome.js';
 import { viewStore } from './viewstore.js';
-import { holdRender } from './holdrender.js';
+import { holdRender, serialRender, gathered } from './holdrender.js';
 import { conversations } from './conversations.js';
 import { telegramPeople } from './contactlinks.js';
 import { personThreads } from './personthreads.js';
@@ -96,6 +96,8 @@ export function setupFeed({ notify, onQueue, limits, recipients = () => [], onRe
   let groupNodes = new Map(); // 'done' -> rows under that header, for smooth folding
   // Who does a task, for the circle of its row: the contact's name, else their chat's.
   const doerName = (party) => personOf(party, peopleList)?.name ?? partyConversation(party, convList)?.title ?? null;
+  // One redraw at a time: a burst of live events or read marks folds into one more rebuild (holdrender.js).
+  const render = serialRender(renderNow);
   // The task list's view, grouping, order, tags, saved filter and unfolded sections (feedlists.js).
   const lists = listChoices({ limits, onViewChange, quick, render: (options) => render(options) });
   const { shownList, setListView, setSort, setGrouping, taskTags, toggleTaskTag, clearTaskTags, taskFilters, taskFilter, setTaskFilter, openSections } = lists;
@@ -127,7 +129,7 @@ export function setupFeed({ notify, onQueue, limits, recipients = () => [], onRe
     return { events: cal.busy(), titles: cal.titles(), canWrite: cal.canWrite, edit: cal.edit };
   };
 
-  async function render({ bottom = false, keep = null, quiet = false, top = false, pin = null } = {}) {
+  async function renderNow({ bottom = false, keep = null, quiet = false, top = false, pin = null } = {}) {
     if (mode !== 'tasks') document.body.classList.remove('wide-board');
     const queued = await listEntries();
     // What the journal says (feedmodel.js): rebuilt only when the journal, the outbox or the config changed.
@@ -297,10 +299,9 @@ export function setupFeed({ notify, onQueue, limits, recipients = () => [], onRe
   // A live event from any device: cache it like a fetched page and redraw.
   // Updates from outside wait while a project form or a list of choices in the centre is in use (holdrender.js).
   const draw = holdRender(list, render);
-  async function receive(event) {
-    await cacheEvents([event]);
-    await draw();
-  }
+  // Events that arrive together (a burst of read marks, a channel's reconciliation) are cached in one transaction
+  // and drawn once: one at a time, each waited for its own write while a redraw held the thread (2026-12-28).
+  const receive = gathered(async (batch) => { await cacheEvents(batch); await draw(); });
 
   // Opens a conversation (with null it closes, and Беседы give the screen back to the queue, on the tile it was
   // opened from); in Задачи and Лента it filters.
