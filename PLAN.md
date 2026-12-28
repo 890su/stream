@@ -169,14 +169,16 @@
 
 ## Done
 
-- [x] **2026-12-28 — Проверка и подготовка изменений из соседней сессии к выкладке.** GitHub push доступен;
+- [x] **2026-12-28 — Проверка и выкладка изменений из соседней сессии.** GitHub push доступен;
   SSH работает через `admin890brain@192.168.0.149`, скрипт установки разрешён через `sudo -n`.
   Обновлены DOM-заглушка `test/contactview.test.ts` и ожидание поля `message` в `test/taskchat.test.ts`.
   Общий прогон: 1324/1327; оставшиеся три проверки прошли при повторе соответствующих файлов (32/32:
   одно устаревшее ожидание и два локальных `ETIMEDOUT`). `pnpm typecheck` — PASS;
   Android `testDebugUnitTest assembleDebug` — PASS, 13 тестов, сборка в отдельном временном каталоге.
-  Точка возврата: `before-2026-12-28-read-sync` (`e443aa7`). Выкладка — следующий шаг; реальная приёмка каналов
-  и обновление приложения на телефоне остаются в `docs/OWNER-CHECKS.md`.
+  Код `0c7bfc8` отправлен в GitHub и выложен через `deploy/install.sh`; оба `/healthz` по HTTPS отвечают
+  `{"ok":true}`, публичная сборка `ae89710e4ae9` совпадает с коммитом, `channels.js` — 200 с новыми значками.
+  Точка возврата: `before-2026-12-28-read-sync` (`e443aa7`). Реальная приёмка каналов и обновление приложения
+  на телефоне остаются в `docs/OWNER-CHECKS.md`.
 
 - [x] **2026-12-28 — Channel presentation and unified settings; visible chat read tracking.** Account index on the icon,
   optional saved caption beside it, shared rendering in the chat surfaces. The single settings dialog groups Telegram bot
@@ -184,7 +186,7 @@
   Read marks now use the actually drawn incoming messages, including task chats on desktop; a folded overview, hidden
   page or another filtered-out channel does not mark them. `web/channels.js`, `web/channelsettings.js`, `web/system.js`,
   `web/convquick.js`, `web/cardtalk.js`; tests `channels`, `systemcards`, `queuehome`, `cardpick`, `shell`, `read-sync`.
-  Deployment and live-account acceptance are pending (execution environment has no network access to the server).
+  Deployed as `0c7bfc8` (verification above); live-account acceptance remains pending.
 
 - [x] **2026-12-28 — Incoming read-state synchronization for the main Stream app.** Exact append-only
   `read_message` corrections, native receipt reconciliation and retry, independent unread counters and push cancellation.

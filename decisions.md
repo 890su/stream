@@ -16,7 +16,8 @@ bot and personal session have one shared appearance editor; email shares an edit
 **Boundary:** Existing explicitly stored labels and icons are preserved. No connector credentials, identity, switches or API
 contracts are changed. Administrative names and accessible routing descriptions may still name the service. Incoming-read
 intent follows actually drawn chat messages within the configured history cutoff, including desktop task chats, rather than
-AI task-pending state; a hidden tab or a task overview does not create intent. Live acceptance and deployment are pending.
+AI task-pending state; a hidden tab or a task overview does not create intent. Deployed on 2026-12-28 as `0c7bfc8`;
+live acceptance remains pending.
 
 **Affected:** `web/channels.js`, `web/channelsettings.js`, `web/system.js`, `web/systemcards.js`, `web/settings.js`,
 `web/index.html`, chat surfaces, `web/convquick.js` and task chat renderers.
