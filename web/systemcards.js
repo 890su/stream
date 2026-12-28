@@ -7,7 +7,7 @@ import { element } from './dom.js';
 
 const STATE = { ok: 'работает', silent: 'молчит', login_required: 'нужен вход', error: 'ошибка', off: 'выключен', unset: 'не подключён' };
 const CHANNELS = ['telegram_by', 'telegram_pl', 'telegram_user_by', 'telegram_user_pl', 'whatsapp_pl', 'viber', 'android_phone'];
-const SERVICES = ['google_calendar', 'ai_triage', 'phone_lookup'];
+const SERVICES = ['google_calendar', 'ai_triage', 'phone_lookup', 'orders_by'];
 const GUIDES = { telegram_by: 'TELEGRAM.md', telegram_pl: 'TELEGRAM.md', telegram_user_by: 'TELEGRAM.md', telegram_user_pl: 'TELEGRAM.md', whatsapp_pl: 'WHATSAPP.md', viber: 'DESKTOP.md', android_phone: 'PHONE.md', google_calendar: 'GOOGLE.md' };
 const REPO = 'https://github.com/890su/stream/blob/main/deploy/';
 
@@ -24,6 +24,27 @@ export function systemGroups(sources) {
     channels: sorted.filter((item) => !SERVICES.includes(item.source)),
     services: sorted.filter((item) => SERVICES.includes(item.source)),
   };
+}
+
+// Account appearance is shared by the Telegram bot and the owner's session, not by technical connector id.
+export function connectionChannelKey(source) {
+  if (/^telegram_(user_)?[a-z0-9]+$/.test(source)) return source.replace(/^telegram_user_/, 'telegram_');
+  if (/^whatsapp_[a-z0-9]+$/.test(source) || source === 'viber') return source;
+  if (source === 'android_phone') return 'phone';
+  if (source.startsWith('email_')) return 'email';
+  return null;
+}
+
+export function groupedConnections(sources) {
+  const groups = new Map();
+  for (const source of sources) {
+    const key = connectionChannelKey(source.source);
+    if (key === 'email') continue; // the mailbox section already manages every box and their shared look
+    const group = key ?? source.source;
+    if (!groups.has(group)) groups.set(group, { key, sources: [] });
+    groups.get(group).sources.push(source);
+  }
+  return [...groups.values()];
 }
 
 function ago(iso, now) {
@@ -103,7 +124,7 @@ export function card(item, { open = false, onToggle, onSwitch, body }) {
   if (open) {
     const inside = element('div', 'system-card-body');
     if (item.detail && !['ok', 'off'].includes(item.state)) inside.append(element('p', 'system-detail', item.detail));
-    if (item.state === 'off') inside.append(element('p', 'system-detail', 'Выключен на «Системе»: настройки и ключи сохранены, включите — продолжит с места остановки.'));
+    if (item.state === 'off') inside.append(element('p', 'system-detail', 'Выключен в «Настройках»: настройки и ключи сохранены, включите — продолжит с места остановки.'));
     box.append(inside);
     void body().then((nodes) => {
       inside.append(...nodes);

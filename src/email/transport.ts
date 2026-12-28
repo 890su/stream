@@ -17,6 +17,8 @@ export const createMailbox: MailboxFactory = (account: MailAccount): Mailbox => 
   let sentPath: string | null = null;
   const onNew: (() => void)[] = [];
   const onClose: ((reason: string) => void)[] = [];
+  const onSeen: ((messageId: string) => void)[] = [];
+  const checkingFlags = new Set<number>();
   const pathOf = (folder: Folder) => (folder === 'inbox' ? 'INBOX' : sentPath);
   const smtp = nodemailer.createTransport({ host: account.smtp_host, port: account.smtp_port, secure: account.smtp_port === 465, auth: { user: account.user, pass: account.password } });
   const builder = nodemailer.createTransport({ streamTransport: true, buffer: true, newline: 'windows' });
@@ -30,12 +32,12 @@ export const createMailbox: MailboxFactory = (account: MailAccount): Mailbox => 
     try {
       const uids = fromUid > 0 ? `${fromUid}:*` : ((await imap.search({ since }, { uid: true })) || []).join(',');
       if (!uids) return [];
-      for await (const message of imap.fetch(uids, { uid: true, source: true }, { uid: true })) {
+      for await (const message of imap.fetch(uids, { uid: true, source: true, flags: true }, { uid: true })) {
         if (message.uid < fromUid || !message.source) continue; // «n:*» returns the last one even when it is older
         const parsed = await simpleParser(message.source);
         const references = [parsed.references ?? []].flat().map(String);
         letters.push({
-          uid: message.uid, folder, messageId: String(parsed.messageId ?? `<${account.key}-${folder}-${message.uid}@stream>`),
+          uid: message.uid, folder, messageId: String(parsed.messageId ?? `<${account.key}-${folder}-${message.uid}@stream>`), seen: message.flags?.has('\\Seen'),
           ...(parsed.inReplyTo ? { inReplyTo: String(parsed.inReplyTo) } : {}), references,
           from: { address: addresses(parsed.from)[0] ?? '', name: String(parsed.from?.value?.[0]?.name ?? '') },
           to: addresses(parsed.to), cc: addresses(parsed.cc), subject: String(parsed.subject ?? ''),
@@ -56,6 +58,21 @@ export const createMailbox: MailboxFactory = (account: MailAccount): Mailbox => 
       client.on('error', (error: Error) => console.error(`E-mail ${account.key}: IMAP ${error.name}`));
       client.on('close', () => { if (imap === client) { imap = null; for (const fn of onClose) fn('соединение закрыто'); } });
       client.on('exists', () => { for (const fn of onNew) fn(); });
+      // An unsolicited flags change can identify an older letter outside the periodic reconciliation window.
+      client.on('flags', event => {
+        const selected = client.mailbox, uid = event.uid;
+        if (!selected || selected.path.toUpperCase() !== 'INBOX' || !uid || !event.flags.has('\\Seen') || checkingFlags.has(uid)) return;
+        const validity = selected.uidValidity;
+        checkingFlags.add(uid);
+        void (async () => {
+          const lock = await client.getMailboxLock('INBOX');
+          try {
+            if (imap !== client || !client.mailbox || client.mailbox.uidValidity !== validity) return;
+            const message = await client.fetchOne(uid, { envelope: true, flags: true }, { uid: true });
+            if (message && message.flags?.has('\\Seen') && message.envelope?.messageId) for (const fn of onSeen) fn(message.envelope.messageId);
+          } finally { lock.release(); }
+        })().catch(() => {}).finally(() => checkingFlags.delete(uid));
+      });
       await client.connect();
       imap = client;
       const folders = await client.list();
@@ -69,8 +86,33 @@ export const createMailbox: MailboxFactory = (account: MailAccount): Mailbox => 
       return status ? Number(status.uidNext ?? 1) : 1;
     },
     fetch: read,
+    async seenMessages(since) {
+      const client = imap;
+      if (!client) return [];
+      const lock = await client.getMailboxLock('INBOX');
+      try {
+        const found = await client.search({ seen: true, since }, { uid: true });
+        if (!found || !found.length) return [];
+        const messages = await client.fetchAll(found, { envelope: true, flags: true }, { uid: true });
+        return messages.flatMap(message => message.flags?.has('\\Seen') && message.envelope?.messageId ? [message.envelope.messageId] : []);
+      } finally { lock.release(); }
+    },
+    async markSeen(messageId) {
+      const client = imap;
+      if (!client) return false;
+      const lock = await client.getMailboxLock('INBOX');
+      try {
+        const found = await client.search({ header: { 'message-id': messageId } }, { uid: true });
+        if (!found || !found.length) return false;
+        const matches = (await client.fetchAll(found, { uid: true, envelope: true }, { uid: true })).filter(message => message.envelope?.messageId === messageId);
+        // Header search is not exact on all servers. Never mark an ambiguous or missing message.
+        if (matches.length !== 1) return false;
+        return await client.messageFlagsAdd(matches[0]!.uid, ['\\Seen'], { uid: true });
+      } finally { lock.release(); }
+    },
     onNew(fn) { onNew.push(fn); },
     onClose(fn) { onClose.push(fn); },
+    onSeen(fn) { onSeen.push(fn); },
     async send(mail: OutgoingMail) {
       const domain = account.address.split('@')[1] ?? 'stream.local';
       const messageId = `<${randomUUID()}@${domain}>`;

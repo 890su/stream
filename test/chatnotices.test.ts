@@ -29,9 +29,9 @@ function world() {
 
 test('a private message rings at once and after 1, 3, 7, 15 and 30 minutes, then stops', () => {
   const w = world();
-  w.tg('1', 'Привет, когда приедешь?');
+  const message = w.tg('1', 'Привет, когда приедешь?');
   assert.equal(w.sent.length, 1);
-  assert.deepEqual(w.sent[0], { title: 'Чат 1 · Telegram', body: 'Привет, когда приедешь?', tag: 'chat:tg:1', chat: 'tg:1', badge: 1, urgent: false });
+  assert.deepEqual(w.sent[0], { title: 'Чат 1 · Telegram', body: 'Привет, когда приедешь?', tag: 'chat:tg:1', chat: 'tg:1', message: message.id, badge: 1, urgent: false });
   for (const minutes of [1, 2, 4, 8, 15]) w.tick(minutes);
   assert.equal(w.sent.length, 6);
   assert.ok(w.sent.slice(1).every((notice) => notice.body.startsWith('Не прочитано:') && notice.urgent));

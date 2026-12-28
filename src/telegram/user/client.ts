@@ -2,7 +2,8 @@ import { rmSync, mkdirSync, readFileSync } from 'node:fs';
 import type { JournalStore } from '../../store/store.ts';
 import type { LiveFeed } from '../../server/live.ts';
 import type { SourceState } from '../../store/status.ts';
-import { captureConfig, telegramConfig } from '../../config.ts';
+import { captureConfig, telegramConfig, readSyncConfig } from '../../config.ts';
+import { flushReads, nativeRead } from '../../read-sync.ts';
 import { actionChanged, stateChanged } from '../../server/system.ts';
 import { ingest, markDeleted } from '../ingest.ts';
 import { toItem } from './convert.ts';
@@ -10,13 +11,13 @@ import { Directory, fullName } from './directory.ts';
 import { Outcomes, passwordError, sendText } from './send.ts';
 import { rejection, retractCopies, wrongUser, type Peer, type WrongUser } from './identity.ts';
 import { readOutbox } from './receipts.ts';
-import { serverId, type TdObject, type TgApi, type TgFactory, type TgFiles } from './types.ts';
+import { serverId, SERVER_SHIFT, type TdObject, type TgApi, type TgFactory, type TgFiles } from './types.ts';
 
 // The owner's own session of one Telegram account, inside the server like the WhatsApp linked device (CONCEPT.md §8.2.1,
 // deploy/TELEGRAM.md): signs in by a QR (and the cloud password, if the account has one), writes the chats' messages to
 // the journal exactly as the bot does (one event per message, whoever read it first) and sends the owner's replies
 // from the feed as the owner — in any chat, without the bot's 24-hour window; the other side's «read up to» becomes
-// receipts of the owner's messages (receipts.ts). It never shows as online and never marks anything read. A session
+// receipts of the owner's messages (receipts.ts). It stays offline and syncs reads only after an explicit owner mark. A session
 // signed in as another account's user is signed out at once (identity.ts). Nothing that
 // happens in a handler may stop the server; only ids and states reach the log.
 
@@ -39,6 +40,7 @@ export class TelegramUser {
   #outcomes = new Outcomes();
   #running = false;
   #ready = false;
+  #readBusy = false;
   #qr: string | null = null;
   #hint: string | null = null;
   #waitingPassword = false;
@@ -96,6 +98,8 @@ export class TelegramUser {
     const beat = setInterval(() => { if (this.#state) this.#health(...this.#state); }, config.pulse_s * 1000);
     beat.unref();
     this.#timers.add(beat);
+    const reads = setInterval(() => { void this.#flushReadMarks(); }, readSyncConfig.poll_s * 1000).unref();
+    this.#timers.add(reads);
     void this.#sendLoop();
     void this.#connect();
   }
@@ -158,6 +162,7 @@ export class TelegramUser {
         this.#outcomes.settle(update.old_message_id, { ok: false, error: String(update.error?.message ?? 'error') });
         return;
       case 'updateChatReadOutbox': return this.#readOutbox(update.chat_id, update.last_read_outbox_message_id);
+      case 'updateChatReadInbox': return this.#readInbox(update.chat_id, update.last_read_inbox_message_id);
       case 'updateDeleteMessages':
         if (this.#ready && update.is_permanent && !update.from_cache) markDeleted(this.account, String(update.chat_id), (update.message_ids as number[]).map(serverId), new Date().toISOString(), this.#store, this.#live);
         return;
@@ -182,13 +187,13 @@ export class TelegramUser {
         return;
       case 'authorizationStateWaitOtherDeviceConfirmation':
         this.#qr = state.link;
-        this.#health('login_required', this.#rejected ?? 'отсканируйте QR на экране «Система»: Telegram → Настройки → Устройства → Подключить устройство', { qr: true, qr_refresh_s: config.qr_refresh_s });
+        this.#health('login_required', this.#rejected ?? 'отсканируйте QR в «Настройках»: Telegram → Настройки → Устройства → Подключить устройство', { qr: true, qr_refresh_s: config.qr_refresh_s });
         return;
       case 'authorizationStateWaitPassword':
         this.#qr = null;
         this.#waitingPassword = true;
         this.#hint = state.password_hint || null;
-        this.#health('login_required', `введите облачный пароль аккаунта на экране «Система»${this.#hint ? ` (подсказка: ${this.#hint})` : ''}`, { qr: false, password: true });
+        this.#health('login_required', `введите облачный пароль аккаунта в «Настройках»${this.#hint ? ` (подсказка: ${this.#hint})` : ''}`, { qr: false, password: true });
         return;
       case 'authorizationStateReady': {
         this.#qr = null;
@@ -205,6 +210,7 @@ export class TelegramUser {
         this.#delay = this.#retryMs;
         console.log(`Telegram session ${this.account}: ready`);
         this.#health('ok', null, { qr: false, user: fullName(me) });
+        void this.#reconcileInbox(api);
         return;
       }
       case 'authorizationStateLoggingOut': case 'authorizationStateClosing':
@@ -215,7 +221,7 @@ export class TelegramUser {
         this.#ready = false;
         console.log(`Telegram session ${this.account}: signed out`);
         this.#drop();
-        this.#health('login_required', 'сессия завершена — отсканируйте новый QR на экране «Система»', { qr: false });
+        this.#health('login_required', 'сессия завершена — отсканируйте новый QR в «Настройках»', { qr: false });
         this.#later(this.#retryMs);
         return;
       case 'authorizationStateClosed':
@@ -285,7 +291,48 @@ export class TelegramUser {
     const item = await toItem(message, chat, from, this.#directory, this.#files(), edited);
     if (!item) return;
     if (!edited && Date.parse(item.date as string) < Date.now() - config.max_age_h * 3_600_000) return;
-    ingest(this.account, [item], this.#store, this.#live);
+    const api = this.#api;
+    let read = false;
+    if (!out && !edited && api) {
+      try { const state = await api.invoke({ _: 'getChat', chat_id: chat.id }); read = Number(state.last_read_inbox_message_id) >= Number(message.id); } catch { /* live inbox updates are still authoritative */ }
+    }
+    if (!this.#ready || api !== this.#api) return;
+    const outcomes = ingest(this.account, [item], this.#store, this.#live, event => { if (read) nativeRead(this.#store, this.#live, event.id, 'telegram'); });
+    if (read) for (const outcome of outcomes) if (outcome.id) nativeRead(this.#store, this.#live, outcome.id, 'telegram');
+  }
+
+  async #readInbox(chatId: number, lastRead: number): Promise<void> {
+    const api = this.#api;
+    if (!this.#ready || !api || !this.#directory || !Number.isSafeInteger(lastRead) || lastRead <= 0) return;
+    const chat = await this.#directory.info(chatId);
+    if (api !== this.#api || !this.#ready || !chat || this.#store.telegram.exclusions(this.account).some(item => item.chat_id === String(chatId)) || (chat.kind === 'group' && !this.#store.connections.groupAllowed(this.account, String(chatId)))) return;
+    for (const id of this.#store.readSync.telegramInbox(this.account, String(chatId), serverId(lastRead))) nativeRead(this.#store, this.#live, id, 'telegram');
+  }
+
+  async #inboxSnapshot(api: TgApi, chatId: number): Promise<void> {
+    try { const chat = await api.invoke({ _: 'getChat', chat_id: chatId }); if (api === this.#api) await this.#readInbox(chatId, chat.last_read_inbox_message_id); }
+    catch { /* The next inbox update or reconnection will reconcile. */ }
+  }
+
+  async #reconcileInbox(api: TgApi): Promise<void> {
+    const since = new Date(Date.now() - readSyncConfig.history_days * 86_400_000).toISOString();
+    for (const id of this.#store.readSync.telegramChats(this.account, since)) {
+      if (api !== this.#api || !this.#ready) return;
+      await this.#inboxSnapshot(api, Number(id));
+    }
+  }
+
+  async #flushReadMarks(): Promise<void> {
+    const api = this.#api;
+    if (!api || !this.#ready || this.#readBusy) return;
+    this.#readBusy = true;
+    try { await flushReads(this.#store, this.#live, 'telegram', this.account, async event => {
+      const target = event.payload.data?.telegram as { chat_id: string; message_id: number; chat_type: string };
+      if (api !== this.#api || !this.#ready || this.#store.telegram.exclusions(this.account).some(item => item.chat_id === target.chat_id)) return false;
+      if (target.chat_type === 'group' && !this.#store.connections.groupAllowed(this.account, target.chat_id)) return false;
+      await api.invoke({ _: 'viewMessages', chat_id: Number(target.chat_id), message_ids: [target.message_id * SERVER_SHIFT], source: null, force_read: true });
+      return true;
+    }); } finally { this.#readBusy = false; }
   }
 
   // The other side read the chat up to a message: the owner's messages up to it are read (CONCEPT.md §8.4).

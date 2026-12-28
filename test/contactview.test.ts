@@ -11,6 +11,7 @@ import { personCard } from '../web/personcard.js';
 
 class Node {
   children: any[] = []; dataset: Record<string, string> = {}; attributes: Record<string, string> = {};
+  style = { setProperty: (_name: string, _value: string) => {} };
   textContent = ''; className = ''; onclick?: () => void; oninput?: () => void; value = ''; hidden = false; href = '';
   tag: string;
   constructor(tag: string) { this.tag = tag; }

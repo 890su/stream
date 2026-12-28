@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 // @ts-expect-error Browser modules are deliberately buildless JavaScript.
-import { channelInfo, lookOf, CHANNELS } from '../web/channels.js';
+import { channelInfo, lookOf, CHANNELS, channelBadge, conversationChannelInfos, accountInfo } from '../web/channels.js';
 // @ts-expect-error Browser modules are deliberately buildless JavaScript.
 import { tileFacts } from '../web/convlist.js';
 // @ts-expect-error Browser modules are deliberately buildless JavaScript.
@@ -22,15 +22,43 @@ test('a message belongs to one channel: Telegram and WhatsApp by account, Viber,
   assert.deepEqual(channelInfo({ kind: 'text', payload: {} }), { key: 'me', glyph: 'note' });
 });
 
-test('the caption is the account for BY and PL only; the owner may change it, colour and icon, or leave the caption empty', () => {
+test('the account index and optional configured caption are separate for every channel', () => {
   const plain = (key: string, glyph = 'telegram') => lookOf({ key, glyph }, {});
-  assert.deepEqual([plain('telegram_by').label, plain('telegram_pl').label, plain('whatsapp_pl').label], ['BY', 'PL', 'PL']);
+  assert.deepEqual([plain('telegram_by').index, plain('telegram_pl').index, plain('whatsapp_pl').index], ['BY', 'PL', 'PL']);
+  assert.deepEqual([plain('telegram_by').label, plain('telegram_pl').label, plain('whatsapp_pl').label], ['', '', '']);
   assert.deepEqual([plain('viber', 'viber').label, plain('phone', 'sms').label, plain('me', 'note').label], ['', '', '']);
   assert.equal(plain('telegram_by').color, plain('telegram_pl').color, 'one brand colour for both accounts');
   const own = lookOf({ key: 'telegram_by', glyph: 'telegram' }, { telegram_by: { label: '', color: '#112233', icon: 'data:image/png;base64,AA==' } });
-  assert.deepEqual([own.label, own.color, own.image], ['', '#112233', 'data:image/png;base64,AA==']);
-  assert.equal(lookOf({ key: 'telegram_xx', glyph: 'telegram' }, {}).label, 'XX', 'a new account shows its code');
+  assert.deepEqual([own.index, own.label, own.color, own.image], ['BY', '', '#112233', 'data:image/png;base64,AA==']);
+  assert.equal(lookOf({ key: 'telegram_xx', glyph: 'telegram' }, {}).index, 'XX', 'a new account shows its code');
+  assert.deepEqual([lookOf(accountInfo('telegram_user_by'), { telegram_by: { label: 'Work' } }).label, lookOf(accountInfo('telegram_by')).index], ['Work', 'BY']);
   assert.ok(CHANNELS.every((item: any) => /^#[0-9a-f]{6}$/.test(item.color)));
+});
+
+test('the rendered badge puts the account index inside the icon and the configured caption to its right', () => {
+  const old = globalThis.document;
+  class Node {
+    className = ''; textContent = ''; children: Node[] = [];
+    style = { setProperty: () => {} };
+    setAttribute(name: string, value: string) { if (name === 'class') this.className = value; }
+    append(...nodes: Node[]) { this.children.push(...nodes); }
+  }
+  const make = () => new Node();
+  Object.defineProperty(globalThis, 'document', { configurable: true, value: { createElement: make, createElementNS: make } });
+  try {
+    const badge = channelBadge(accountInfo('by'), { telegram_by: { label: 'Работа' } }, 18);
+    assert.deepEqual(badge.children.map((node: Node) => node.className), ['chan-glyph', 'chan-label']);
+    assert.equal(badge.children[0].children[1].className, 'chan-index');
+    assert.equal(badge.children[0].children[1].textContent, 'BY');
+    assert.equal(badge.children[1].textContent, 'Работа');
+    assert.equal(channelBadge(accountInfo('pl'), {}).children.length, 1);
+    assert.equal(channelBadge(accountInfo('viber'), { viber: { label: 'Дом' } }).children[1].textContent, 'Дом');
+  } finally { Object.defineProperty(globalThis, 'document', { configurable: true, value: old }); }
+});
+
+test('combined chat uses real channel accounts, not display names or the collapsed family', () => {
+  const views = [telegram('by'), telegram('pl'), telegram('by'), { kind: 'text', payload: { data: { whatsapp: { account: 'pl' } } } }, { kind: 'sms', payload: {} }].map(event => ({ event }));
+  assert.deepEqual(conversationChannelInfos({ views }).map((info: { key: string }) => info.key), ['telegram_by', 'telegram_pl', 'whatsapp_pl', 'phone']);
 });
 
 test('a tile: the unread count and the hourglass wait are facts of their own; no «ждёт» in the reason line', () => {

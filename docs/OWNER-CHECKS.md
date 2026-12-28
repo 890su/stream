@@ -4,6 +4,20 @@
 Начальная сверка **2026-12-03**, исходный коммит `8413b0a`; навигация обновлена 2026-12-04. Перечисленные проверки
 на телефоне не закрыты. Полный прежний план сохранён в локальном архиве.
 
+## Native inbox read synchronization — 2026-12-28
+
+- [ ] Read a new message in a desktop task's folded chat (both central and right panel); repeat in the mobile task chat. A task overview and other filtered-out channels must not mark it read.
+- [ ] With each Telegram account and WhatsApp linked device, open a real incoming message in Stream, then check the native app; repeat in the opposite direction. A later incoming message must remain unread.
+- [ ] Read a letter in Stream and in another IMAP client; check `\\Seen` and the unread counter on both sides. A background fetch must not set the flag.
+- [ ] Open a combined contact chat; a native read in one channel must not clear other channels. Keep Stream in a background tab while receiving a new message; it must stay unread until visible.
+- [ ] Install the rebuilt Android companion and read a recent SMS in the default SMS app; Stream should clear that exact SMS. The companion cannot write SMS read flags without default SMS ownership.
+- [ ] Confirm repeats cease after external read even when no Stream tab is open; an already delivered system notification may stay until the PWA is opened.
+
+## Unified settings and channel marks — 2026-12-28
+
+- [ ] On desktop and phone, open «Настройки», expand Telegram BY and PL, verify bot and personal session controls and the single appearance editor per account; verify authorization, QR, mail, Google and logs remain accessible.
+- [ ] Set a caption, custom color and image; check the queue, chat header, message headers, recipient selector and contact card. The account index stays on the icon, and only the configured caption is beside it. Reset to an empty caption.
+
 ## Переписка исполнителя с клиентом — 2026-12-25
 
 - [ ] «Система» → «Люди в приложении» → «Отвечают клиентам через» — включить канал (например, бот Telegram BY).

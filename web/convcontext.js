@@ -6,8 +6,7 @@
 import { chatPerson, chatProof } from './contactlinks.js';
 import { chatTasks } from './chatlinks.js';
 import { snoozeTiles } from './snoozetiles.js';
-import { accountTitle } from './tgbubble.js';
-import { chatOf } from './projection.js';
+import { channelBadge, conversationChannelInfos } from './channels.js';
 import { icon } from './icons.js';
 import { reachIcons } from './reachicons.js';
 import { personFromConversation } from './personcard.js';
@@ -20,13 +19,6 @@ export function chatContact(conversation, { people = [], counterparties = [] } =
   const ids = new Set((person?.roles ?? []).map((role) => role.counterparty));
   return { person, organizations: counterparties.filter((item) => ids.has(item.id) && item.status !== 'archived') };
 }
-
-// The channel a chat comes by: the account of its newest message.
-const channelOf = (conversation) => {
-  if (conversation.parts) return [...new Set(conversation.views.map((v) => chatOf(v.event)?.account).filter(Boolean).map(accountTitle))].join(' · ');
-  const view = conversation.views?.findLast?.((item) => !item.deleted && chatOf(item.event));
-  return view ? accountTitle(chatOf(view.event).account) : '';
-};
 
 // A field for a new task with what waits in the chat. ctx: { quick (convquick.js) }.
 export function newTaskForm(conversation, ctx) {
@@ -79,8 +71,12 @@ export function convContextNodes(conversation, ctx) {
   const nodes = [];
   const who = element('div', 'context-who');
   who.append(element('h3', 'details-title context-name', conversation.title));
-  const channel = channelOf(conversation);
-  if (channel) who.append(element('p', 'details-meta', channel));
+  const channels = conversationChannelInfos(conversation);
+  if (channels.length) {
+    const marks = element('div', 'context-channels');
+    marks.append(...channels.map(info => channelBadge(info, undefined, 22)));
+    who.append(marks);
+  }
   nodes.push(who);
   const acts = chatActs(conversation, ctx);
   if (acts) nodes.push(acts);

@@ -4,7 +4,6 @@
 import { getSetting, setSetting } from './db.js';
 import { synchronize } from './outbox.js';
 import { popMenu } from './popmenu.js';
-import { setupChannelSettings } from './channelsettings.js';
 import { has, signsInByLink, appTitle } from './features.js';
 
 const $ = (selector) => document.querySelector(selector);
@@ -84,15 +83,12 @@ export async function setupSettings(config, feed, onToken, { notify, drawer, sys
       await feed.render();
     } catch (error) { notify(error.message); days.value = String(savedDays()); }
   };
-  // How channels look in the conversation list: caption, colour, own icon (channelsettings.js).
-  setupChannelSettings({ box: $('#channel-looks'), config, notify, onChange: () => feed.render({ quiet: true }) });
   const menuButton = $('#menu-button');
   menuButton.onclick = () => popMenu(menuButton, [
-    { icon: 'gear', label: 'Настройки', run: () => dialog.showModal() },
+    { icon: 'gear', label: 'Настройки', run: () => { if (has('system')) system().open({ top: true }); else dialog.showModal(); } },
     // Manual sync beside the automatic one (Doit.im «Cloud Sync», owner 2026-12-06): the device's queue, the journal,
     // the calendar.
     { icon: 'cloud', label: 'Обновить сейчас', hint: 'отправить и получить всё', run: () => refreshNow() },
-    ...(has('system') ? [{ icon: 'pulse', label: 'Система', hint: 'каналы, ключи, журнал', run: () => system().open() }] : []),
     ...(has('chat') ? [{ icon: 'list', label: 'Лента', hint: 'все записи подряд', run: () => openFeed() }] : []),
   ]);
   $('#settings-close').onclick = () => dialog.close();

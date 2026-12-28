@@ -12,6 +12,7 @@ import { phoneBlock, isPhoneEvent } from './phonebubble.js';
 import { messengerBlock, deliveryLine, deliveryText, isMessenger } from './tgbubble.js';
 import { tickOf } from './receipts.js';
 import { element } from './dom.js';
+import { channelLooksRevision } from './channels.js';
 
 // Static, trusted icon markup. User content is only ever set through textContent.
 const ICONS = {
@@ -41,7 +42,7 @@ function sizeLabel(bytes) {
 export function bubbleSignature(view, queued, chain) {
   const reply = view.replyTo && [view.replyTo.id, snippet(view.replyTo)];
   return JSON.stringify([view.event.payload.media, view.event.ts, view.text, view.richText, view.tags, view.edited, view.archived, view.pending, view.replies, reply, view.delivery, view.receipt, view.remoteDeleted, view.taskIds, view.question, view.remind, reminderOf(view),
-    chain && [chain.index, chain.ids.length, chain.title],
+    chain && [chain.index, chain.ids.length, chain.title], channelLooksRevision(),
     queued ? queued.error || 'queued' : 'accepted']);
 }
 

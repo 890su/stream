@@ -5,7 +5,7 @@
 import { element, button } from './dom.js';
 
 export function keyFacts(item) {
-  const status = !item.set ? 'не задан' : `задан ${item.source === 'app' ? 'на «Системе»' : 'в .env на сервере'}${item.tail ? `, …${item.tail}` : ''}`;
+  const status = !item.set ? 'не задан' : `задан ${item.source === 'app' ? 'в «Настройках»' : 'в .env на сервере'}${item.tail ? `, …${item.tail}` : ''}`;
   return { status, editable: !item.set, removable: item.set && item.source === 'app' };
 }
 

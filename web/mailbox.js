@@ -29,11 +29,12 @@ function input(name, label, type = 'text', value = '') {
 }
 
 // The block. ctx: { call(path, init), notify, rerender }.
-export async function mailBlock({ call, notify, rerender }) {
+export async function mailBlock({ call, notify, rerender, appearance }) {
   let data;
   try { data = await call('/api/email/accounts'); } catch (error) { return [element('p', 'picker-section', 'Почта'), element('p', 'system-empty', error.message)]; }
   known = data.accounts.map((item) => ({ key: item.key, address: item.address }));
   const nodes = [element('p', 'picker-section', 'Почта')];
+  if (appearance) nodes.push(appearance);
   if (!data.accounts.length) nodes.push(element('p', 'system-empty', 'Ящиков нет. Письма людей и компаний из справочника появятся в чатах, ответить можно оттуда же.'));
   for (const box of data.accounts) {
     const row = element('div', 'system-row');

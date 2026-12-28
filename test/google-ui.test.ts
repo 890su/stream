@@ -41,7 +41,7 @@ test('calendar switches: by account, the account\'s own calendar first, then by 
 
 test('the notice after Google sends the owner back', () => {
   assert.equal(googleNotice('?google=ok'), 'Google подключён: календари появятся в «Плане» через минуту');
-  assert.equal(googleNotice('?google=error'), 'Не удалось подключить Google — попробуйте ещё раз на экране «Система»');
+  assert.equal(googleNotice('?google=error'), 'Не удалось подключить Google — попробуйте ещё раз в «Настройках»');
   assert.equal(googleNotice('?google=expired'), 'Ссылка входа устарела — нажмите «Подключить Google» ещё раз');
   assert.match(googleNotice('?google=scope'), /разрешите доступ к календарю/);
   assert.equal(googleNotice('?mode=tasks'), null);
@@ -50,7 +50,7 @@ test('the notice after Google sends the owner back', () => {
 test('a key row: set — where from and its last four characters; not set — a field to enter it', async () => {
   // @ts-expect-error Browser modules are deliberately buildless JavaScript.
   const { keyFacts } = await import('../web/keysbox.js');
-  assert.equal(keyFacts({ title: 'Telegram BY — токен бота', set: true, source: 'app', tail: 'oVrc' }).status, 'задан на «Системе», …oVrc');
+  assert.equal(keyFacts({ title: 'Telegram BY — токен бота', set: true, source: 'app', tail: 'oVrc' }).status, 'задан в «Настройках», …oVrc');
   assert.equal(keyFacts({ title: 'Google — Client ID', set: true, source: 'env', tail: '.com' }).status, 'задан в .env на сервере, ….com');
   assert.deepEqual([keyFacts({ title: 'x', set: false, source: null, tail: '' }).status, keyFacts({ set: false }).editable], ['не задан', true]);
   assert.equal(keyFacts({ set: true, source: 'env' }).removable, false, 'a .env key is changed by replacing, not removed here');

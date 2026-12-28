@@ -1,13 +1,8 @@
 // Calls and SMS from the phone companion (CONCEPT.md §8.1): the header block inside a feed bubble.
 // phoneLabel is pure (tested in node); phoneBlock builds the DOM. User content goes in through textContent only.
 import { element } from './dom.js';
+import { channelInfo, channelBadge } from './channels.js';
 
-const ICONS = {
-  in: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.6 3.5h2.6l1.5 4-2 1.3a10.5 10.5 0 0 0 6.5 6.5l1.3-2 4 1.5v2.6a2 2 0 0 1-2.2 2A16.5 16.5 0 0 1 4.6 5.7a2 2 0 0 1 2-2.2Z"/><path d="M20 4l-5 5M15 5v4h4"/></svg>',
-  out: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.6 3.5h2.6l1.5 4-2 1.3a10.5 10.5 0 0 0 6.5 6.5l1.3-2 4 1.5v2.6a2 2 0 0 1-2.2 2A16.5 16.5 0 0 1 4.6 5.7a2 2 0 0 1 2-2.2Z"/><path d="M15 9l5-5M16 4h4v4"/></svg>',
-  missed: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.6 3.5h2.6l1.5 4-2 1.3a10.5 10.5 0 0 0 6.5 6.5l1.3-2 4 1.5v2.6a2 2 0 0 1-2.2 2A16.5 16.5 0 0 1 4.6 5.7a2 2 0 0 1 2-2.2Z"/><path d="M15 4l5 5M20 4l-5 5"/></svg>',
-  sms: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 5.5h15a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H9l-4.5 3v-14a1 1 0 0 1 1-1Z"/><path d="M8 10h8M8 13.5h5"/></svg>',
-};
 const CALL_TITLES = { in: 'Входящий', out: 'Исходящий', missed: 'Пропущенный', rejected: 'Отклонённый', unknown: 'Звонок' };
 
 function duration(seconds) {
@@ -38,9 +33,7 @@ export function phoneBlock(view) {
   const label = phoneLabel(view.event);
   const box = element('div', 'phone-block');
   const head = element('div', `phone-head ${label.icon}`);
-  const icon = element('span', 'phone-icon');
-  icon.innerHTML = label.icon.startsWith('sms') ? ICONS.sms : ICONS[label.icon];
-  head.append(icon, element('span', '', label.title));
+  head.append(channelBadge(channelInfo(view.event), undefined, 17), element('span', '', label.title));
   const who = element('div', 'phone-who');
   if (label.number) {
     const link = element('a', '', label.who);

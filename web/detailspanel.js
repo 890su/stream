@@ -23,6 +23,7 @@ import { createPlanCalendar } from './planevents.js';
 import { sideFits } from './sidetask.js';
 import { cutOpen } from './taskcut.js';
 import { element } from './dom.js';
+import { createReadTracker } from './convquick.js';
 
 const clock = new Intl.DateTimeFormat('ru', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 const SOURCES = { me: 'мои заметки', phone: 'телефон', system: 'система' };
@@ -30,6 +31,8 @@ const SOURCES = { me: 'мои заметки', phone: 'телефон', system: 
 export function setupPanelBase(d, state) {
   const { feed, composer, notify, config, onRender, reach, context, chat, openNote,
     panel, backdrop, body, heading, closeButton, save, queue, tasksById, directory, place, keepTyping } = d;
+  const trackRead = createReadTracker({ queue: composer.queue, notify, since: () => feed.queueConfig().queue.since });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && !panel.hidden && state.base?.kind === 'task' && !state.current) draw(); });
 
   function messageDetails(view) {
     const box = element('div', 'details-messagecard');
@@ -152,7 +155,9 @@ export function setupPanelBase(d, state) {
     } else if (next.kind === 'task') {
       const side = isWide() || !state.taskId;
       const task = feed.task(isWide() ? state.sideId : state.taskId ?? state.sideId);
-      body.replaceChildren(...(task ? [taskDetails(task, { ...d.cardCtx(task), ...(side ? d.sideCtx(task, () => draw()) : {}), part: side ? 'side' : 'page', redraw: () => draw() }).node] : []));
+      const drawn = task ? taskDetails(task, { ...d.cardCtx(task), ...(side ? d.sideCtx(task, () => draw()) : {}), part: side ? 'side' : 'page', redraw: () => draw() }) : null;
+      body.replaceChildren(...(drawn ? [drawn.node] : []));
+      if (drawn?.readable) trackRead(drawn.readable.conversation, drawn.readable.views);
       const talk = side && task && !cutOpen(task.id) ? body.querySelector('.cut-folded .cut-body > .card-talk') : null;
       if (talk) { body.scrollTop = 0; requestAnimationFrame(() => { talk.scrollTop = talk.scrollHeight; }); } // the conversation scrolls by itself: its newest in view
       if (side) d.headTools(); // ⚡ ⋯ beside «Задача» and ×

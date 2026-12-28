@@ -5,10 +5,11 @@ import type { JournalStore } from '../store/store.ts';
 import type { LiveFeed } from '../server/live.ts';
 import type { SourceState } from '../store/status.ts';
 import type { MediaRef } from '../contracts/validate.ts';
-import { captureConfig, emailConfig } from '../config.ts';
+import { captureConfig, emailConfig, readSyncConfig } from '../config.ts';
+import { flushReads, nativeRead } from '../read-sync.ts';
 import { actionChanged, stateChanged } from '../server/system.ts';
 import { foldCounterparties, foldPeople } from '../contacts/fold.ts';
-import { keeps, mailEvent, otherSide } from './convert.ts';
+import { keeps, mailEvent, mailEventId, otherSide } from './convert.ts';
 import type { Folder, MailAccount, Mailbox, MailboxFactory, ParsedMail } from './types.ts';
 
 // One mailbox as a channel, inside the server like the WhatsApp linked device (CONCEPT.md §8.5): reads INBOX (idling for
@@ -34,6 +35,7 @@ export class EmailClient {
   #running = false;
   #seen: Seen | null;
   #reading = Promise.resolve();
+  #readPolling = false;
   #timers = new Set<ReturnType<typeof setTimeout>>();
   #wakers = new Set<() => void>();
   #sent = new Set<string>(); // Message-IDs sent from the feed: their copy in «Отправленные» is not a new letter
@@ -64,6 +66,8 @@ export class EmailClient {
     const sentPoll = setInterval(() => { if (this.#open) this.#queueRead('sent'); }, emailConfig.sent_poll_s * 1000);
     sentPoll.unref();
     this.#timers.add(sentPoll);
+    const readPoll = setInterval(() => { this.#queueReadSync(); }, readSyncConfig.poll_s * 1000).unref();
+    this.#timers.add(readPoll);
     void this.#sendLoop();
     void this.#connect();
   }
@@ -84,7 +88,7 @@ export class EmailClient {
     try { await box.open(); }
     catch (error) {
       const auth = /auth|login|credentials|password/i.test(error instanceof Error ? error.message : String(error));
-      this.#health(auth ? 'login_required' : 'error', auth ? 'почта не приняла логин или пароль — проверьте на экране «Система»' : 'нет связи с почтовым сервером', {});
+      this.#health(auth ? 'login_required' : 'error', auth ? 'почта не приняла логин или пароль — проверьте в «Настройках»' : 'нет связи с почтовым сервером', {});
       try { box.close(); } catch { /* not open */ }
       this.#later(this.#backoff());
       return;
@@ -94,6 +98,7 @@ export class EmailClient {
     this.#open = true;
     this.#delay = this.#retryMs;
     box.onNew(() => this.#queueRead('inbox'));
+    box.onSeen?.(id => { if (this.#box === box && this.#open) nativeRead(this.#store, this.#live, mailEventId(this.connector, id), 'email'); });
     box.onClose(() => {
       if (this.#box !== box) return;
       this.#open = false;
@@ -105,6 +110,23 @@ export class EmailClient {
     console.log(`E-mail ${this.account.key}: connected`);
     this.#queueRead('inbox');
     this.#queueRead('sent');
+    this.#queueReadSync();
+  }
+
+  #queueReadSync(): void {
+    if (!this.#open || this.#readPolling) return;
+    this.#readPolling = true;
+    this.#reading = this.#reading.then(async () => {
+      const box = this.#box;
+      if (!box || !this.#open) return;
+      const since = new Date(Date.now() - readSyncConfig.history_days * 86_400_000);
+      if (box.seenMessages) for (const id of await box.seenMessages(since)) nativeRead(this.#store, this.#live, mailEventId(this.connector, id), 'email');
+      if (box.markSeen) await flushReads(this.#store, this.#live, 'email', this.connector, async event => {
+        if (box !== this.#box || !this.#open) return false;
+        const id = (event.payload.data?.email as { message_id: string }).message_id;
+        return mailEventId(this.connector, id) === event.id && await box.markSeen!(id);
+      });
+    }).catch(() => { /* An interrupted IMAP read/flag operation will retry. */ }).finally(() => { this.#readPolling = false; });
   }
 
   // Reads both folders now (a test, or «Обновить сейчас» later); resolves when they are read.
@@ -147,12 +169,13 @@ export class EmailClient {
     }
     const media = this.#files(letter);
     const event = mailEvent(letter, this.account, media);
-    if (this.#store.getEvent(event.id)) return;
+    if (this.#store.getEvent(event.id)) { if (letter.seen) nativeRead(this.#store, this.#live, event.id, 'email'); return; }
     const result = this.#store.appendEvent(event);
     if (result.created) {
       this.#live.publish(result.event);
       this.#store.status.seen(this.connector, result.event.received_at!);
     }
+    if (letter.seen) nativeRead(this.#store, this.#live, event.id, 'email');
   }
 
   // Addresses of the directory, people and companies; asked once per reading is enough (a few hundred events).
@@ -198,7 +221,7 @@ export class EmailClient {
       if (this.#sent.size > 500) this.#sent.delete(this.#sent.values().next().value!);
       finish('done', `${params.chat_id}:${messageId}`, null);
     } catch (error) {
-      finish('failed', null, /auth/i.test(error instanceof Error ? error.message : '') ? 'Почта не приняла логин — проверьте ящик на экране «Система»' : 'Письмо не отправлено — проверьте в почте, не ушло ли оно');
+      finish('failed', null, /auth/i.test(error instanceof Error ? error.message : '') ? 'Почта не приняла логин — проверьте ящик в «Настройках»' : 'Письмо не отправлено — проверьте в почте, не ушло ли оно');
     }
     return true;
   }

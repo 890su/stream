@@ -131,7 +131,7 @@ export function createConnections({ store, live, ownerToken, telegram, telegramU
     const at = new Date().toISOString();
     const result = store.appendEvent({
       id: nameId(`switch|${id}|${at}`), schema_version: 1, source: 'system', author: 'system', ts: at, kind: 'system',
-      payload: { text: `${sourceTitle(id)}: ${on ? 'включён' : 'выключен'} на «Системе»`, data: { system: { source: id, state: on ? 'ok' : 'off', previous: on ? 'off' : 'ok' } } },
+      payload: { text: `${sourceTitle(id)}: ${on ? 'включён' : 'выключен'} в «Настройках»`, data: { system: { source: id, state: on ? 'ok' : 'off', previous: on ? 'off' : 'ok' } } },
     });
     if (result.created) live.publish(result.event);
     console.log(`Switch: ${id} ${on ? 'on' : 'off'}`);

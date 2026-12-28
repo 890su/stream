@@ -139,9 +139,9 @@ export class OrdersWorker {
   // «Отдать в работу»: the task published as an order. A retry after a lost answer returns the same order (the key is the task).
   send(input: SendInput): Promise<Order> {
     return this.#turn(async () => {
-      if (!this.#deps.isOn()) throw new HttpError(409, 'Связь с ботом заявок выключена на «Системе»');
+      if (!this.#deps.isOn()) throw new HttpError(409, 'Связь с ботом заявок выключена в «Настройках»');
       const client = this.#client();
-      if (!client) throw new HttpError(409, 'Нет ключа бота заявок — введите его на «Системе»');
+      if (!client) throw new HttpError(409, 'Нет ключа бота заявок — введите его в «Настройках»');
       const task = this.#task(input.task);
       if (!task) throw new HttpError(404, 'Задача ещё не дошла до сервера — повторите через несколько секунд');
       if (task.remote) throw new HttpError(409, `Эта задача уже в работе: заявка ${task.remote.number}`);

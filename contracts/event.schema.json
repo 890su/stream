@@ -153,6 +153,7 @@
         "data": {
           "type": "object",
           "properties": {
+            "op": { "type": "string", "description": "Correction operation. read_message marks one exact incoming event; app/me is owner intent, system/system is native confirmation. Legacy read is a conversation watermark." },
             "written_in": {
               "description": "Where a record of mine was written (owner, 2026-12-24): «Заметки» (note), a task or a chat (a comment). «Заметки» shows notes; comments behind their filter.",
               "enum": ["note", "task", "chat"]
@@ -521,6 +522,7 @@
               ],
               "additionalProperties": false,
               "properties": {
+                "message_id": { "type": "string", "maxLength": 128, "description": "Exact native message key for owner read synchronization; absent in legacy events." },
                 "account": {
                   "type": "string",
                   "pattern": "^[a-z]{2,8}$"

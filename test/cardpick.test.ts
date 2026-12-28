@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 // The task card's recipient wiring (web/cardpick.js) against a fake composer. Names and chats are made up.
-(globalThis as any).document = { querySelector: () => ({ addEventListener() {} }) };
+(globalThis as any).document = { hidden: false, addEventListener() {}, querySelector: () => ({ addEventListener() {} }) };
 // @ts-expect-error Browser modules are deliberately buildless JavaScript.
 const { setupCardTalk } = await import('../web/cardpick.js');
 
@@ -23,7 +23,7 @@ function setup(chatOf: (party: string) => unknown) {
     chat: (chat: any) => { calls.push(`chat:${chat?.key ?? null}`); recipient = chat; },
     chooseMany: () => {}, dropDefault: () => { calls.push('dropDefault'); }, dropReply: () => {},
     hint: (value: string) => { calls.push(`hint:${value}`); },
-    queue: async () => {}, reply: () => {},
+    queue: async (entry: any) => { calls.push(`read:${entry.event.payload.ref.id}`); }, reply: () => {},
   };
   let card: any;
   const result = () => ({ talk: { scope: 'task', chosen: [], party: null, channels: {} }, order: [ANNA], chats: [], hint: 'COMMENT',
@@ -64,4 +64,20 @@ test('an option with a chat still chooses that chat', () => {
   option.choose();
   assert.ok(calls.includes(`choose:${anna.key}`));
   assert.equal(composer.recipient()?.key, anna.key);
+});
+
+test('only the rendered task chat marks incoming messages, not the folded overview or a hidden page', () => {
+  const { card, calls } = setup(() => anna);
+  const shown = { id: 'actual', event: { kind: 'text', author: 'contact:example', ts: '2026-12-28T10:00:00Z' } };
+  const conversation = { views: [shown], queue: { pending: [] } };
+  const result = { talk: { scope: 'chat' }, order: [], chats: [], hint: 'COMMENT', conversation, parties: [], comments: false };
+  card.apply(result);
+  assert.ok(!calls.includes('read:actual'));
+  (globalThis as any).document.hidden = true;
+  card.apply({ ...result, readable: { conversation, views: [shown] } });
+  assert.ok(!calls.includes('read:actual'));
+  (globalThis as any).document.hidden = false;
+  card.apply({ ...result, readable: { conversation, views: [shown] } });
+  card.apply({ ...result, readable: { conversation, views: [shown] } });
+  assert.equal(calls.filter(item => item === 'read:actual').length, 1);
 });

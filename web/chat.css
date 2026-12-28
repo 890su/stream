@@ -7,7 +7,6 @@
 .phone-head { display: flex; align-items: center; gap: 6px; font-size: var(--fs-md); font-weight: 600; color: var(--bubble-meta); }
 .bubble.incoming .phone-head { color: var(--muted); }
 .phone-head.missed, .phone-head.rejected { color: var(--danger); }
-.phone-icon svg { width: 20px; height: 20px; display: block; }
 .phone-who { font-size: var(--fs-md); display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; }
 .phone-who a { color: var(--link); text-decoration: none; font-weight: 500; }
 .phone-number { font-size: var(--fs-sm); color: var(--muted); }

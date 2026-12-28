@@ -9,7 +9,7 @@ import type { WaItem } from './types.ts';
 export const messageEventId = (account: string, out: boolean, id: string): string => nameId(`whatsapp|${account}|${out ? 'out' : 'in'}|${id}`);
 
 export function toEvent(item: WaItem, account: string): JournalEvent {
-  const whatsapp = { account, chat: item.chat, jid: item.jid, ...(item.phone ? { phone: item.phone } : {}), received_at: item.date };
+  const whatsapp = { account, chat: item.chat, jid: item.jid, message_id: item.id, ...(item.phone ? { phone: item.phone } : {}), received_at: item.date };
   return {
     id: messageEventId(account, item.out, item.id), schema_version: 1, source: 'whatsapp',
     author: item.out ? 'me' : `contact:whatsapp:${item.phone ?? item.chat}`, ts: item.date, kind: item.kind,

@@ -69,7 +69,7 @@ export function accountPanel(person, ctx) {
       }
       if (free.length) slots.append(node('h4', 'person-label', copies.length ? 'Добавить копию' : 'Сохранить в Google'));
       for (const to of free) slots.append(action('Создать в ' + to.email + (to.primary ? ' · основной' : ''), () => run(to.email, { action: 'create' })));
-      if (!warning && !accounts.some((a) => a.writable)) slots.append(node('p', 'person-caption', 'Разрешите запись в «Система» → «Google Контакты».'));
+      if (!warning && !accounts.some((a) => a.writable)) slots.append(node('p', 'person-caption', 'Разрешите запись в «Настройках» → «Google Контакты».'));
       const removed = new Set((source.google ?? []).filter((c) => c.deleted).map((c) => c.account));
       for (const email of removed) if (!copies.some((c) => c.account === email)) {
         slots.append(node('p', 'person-caption', email + ' · копия удалена'));

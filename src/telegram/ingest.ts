@@ -91,7 +91,7 @@ function message(account: string, body: Body, store: JournalStore): JournalEvent
 }
 
 // Items in Telegram order. Chats switched off with «Не отслеживать» are skipped (CONCEPT.md §8.2).
-export function ingest(account: string, items: Item[], store: JournalStore, live: LiveFeed): Outcome[] {
+export function ingest(account: string, items: Item[], store: JournalStore, live: LiveFeed, beforePublish?: (event: JournalEvent) => void): Outcome[] {
   const excluded = new Set(store.telegram.exclusions(account).map((item) => item.chat_id));
   const outcomes: Outcome[] = [];
   for (const item of items) {
@@ -100,7 +100,7 @@ export function ingest(account: string, items: Item[], store: JournalStore, live
     if (!('schema_version' in built)) { outcomes.push(built); continue; }
     try {
       const result = store.appendEvent(built);
-      if (result.created) live.publish(result.event);
+      if (result.created) { beforePublish?.(result.event); live.publish(result.event); }
       outcomes.push({ message_id: item.message_id as number, status: result.created ? 'created' : 'exists', id: built.id });
     } catch (error) {
       // The same message again with a renamed chat: it is in the journal already.

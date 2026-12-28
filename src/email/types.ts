@@ -13,6 +13,7 @@ export interface ParsedMail {
   uid: number; folder: Folder; messageId: string; inReplyTo?: string; references: string[];
   from: { address: string; name: string }; to: string[]; cc: string[]; subject: string; date: string; text: string;
   attachments: { filename: string; contentType: string; content: Buffer }[];
+  seen?: boolean;
 }
 
 export interface OutgoingMail { from: string; to: string; subject: string; text: string; inReplyTo?: string; references?: string[] }
@@ -25,6 +26,9 @@ export interface Mailbox {
   fetch(folder: Folder, fromUid: number, since: Date): Promise<ParsedMail[]>;
   onNew(fn: () => void): void;     // something came into INBOX
   onClose(fn: (reason: string) => void): void;
+  seenMessages?(since: Date): Promise<string[]>;
+  onSeen?(fn: (messageId: string) => void): void;
+  markSeen?(messageId: string): Promise<boolean>;
   send(mail: OutgoingMail): Promise<{ messageId: string }>;
   close(): void;
 }

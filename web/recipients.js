@@ -4,13 +4,13 @@
 import { getSetting } from './db.js';
 import { makeCorrection } from './shared.js';
 import { accountTitle } from './tgbubble.js';
+import { accountInfo, channelBadge } from './channels.js';
 import { replyWindowClosed } from './outbound.js';
 import { has } from './features.js';
 
 const CACHE = 'stream.recipients';
 const GROUP = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8.5" r="3"/><path d="M3.5 19a5.5 5.5 0 0 1 11 0"/><path d="M15.5 5.8a3 3 0 0 1 0 5.4M17.5 14.2A5.5 5.5 0 0 1 20.5 19"/></svg>';
 
-const short = (account) => accountTitle(account).replace(/^Telegram\s*/, '');
 const readCache = () => { try { return JSON.parse(localStorage.getItem(CACHE) ?? '[]'); } catch { return []; } };
 const writeCache = (list) => { try { localStorage.setItem(CACHE, JSON.stringify(list.map(({ phone, ...item }) => item))); } catch { /* private mode: the list is fetched again */ } };
 
@@ -49,9 +49,7 @@ export function createRecipients({ getViews, notify, queue, onChange }) {
     node.setAttribute('aria-label', `Кому: ${chosen.title}, ${accountTitle(chosen.account)}${isOpen(chosen) ? '' : ', окно 24 часа закрыто'}. Убрать`);
     if (chosen.group) node.innerHTML = GROUP;
     node.append(chosen.title);
-    const badge = document.createElement('small');
-    badge.textContent = short(chosen.account);
-    node.append(badge);
+    node.append(channelBadge(accountInfo(chosen.account), undefined, 17));
     node.onclick = () => choose(null);
     return node;
   }

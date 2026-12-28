@@ -7,21 +7,20 @@
 import { talkNext, recipientOptions, partyOfChat, recipientHint } from './tasktalk.js';
 import { conversationParty, frontOrder, writeOrder } from './cardtalk.js';
 import { chatOf } from './projection.js';
-import { readMark } from './convquick.js';
-import { makeCorrection } from './shared.js';
+import { createReadTracker } from './convquick.js';
 import { openRecipientSheet } from './recipientsheet.js';
 
 // `conversations()` — the feed's; `taskId()` — the open card's task; `redraw()` — draws the card now; `showTalk()` —
 // draws it with the cuts folded and the newest messages in view; `onComments()` — the card's «Процесс», where a comment is
 // written (owner, 2026-12-19: the «Комментарии» tile is gone).
-export function setupCardTalk({ composer, notify, conversations, taskId, redraw, showTalk, onComments = () => {} }) {
+export function setupCardTalk({ composer, notify, conversations, taskId, redraw, showTalk, since, onComments = () => {} }) {
   let state = null; // the talk of the open card; null — no card
   let drawn = null; // what the last draw returned (taskdetails.js): { talk, chats, chatOf, parties, name, conversation, comments }
   let replyKey; // the single chat put into the composer (undefined — none yet: the first draw applies)
   let before = null; // the composer's recipient when the card opened, given back when it closes
   let swipedTo = null; // after a swipe the chosen tile goes leftmost once the owner types
   let outside = null; // a recipient the owner picked in «связь» who is not one of the task's people
-  const marked = new Set(); // `read` marks sent (one per message id)
+  const trackRead = createReadTracker({ queue: composer.queue, notify, since });
 
   const steer = (chat) => {
     const key = chat?.key ?? null;
@@ -29,12 +28,10 @@ export function setupCardTalk({ composer, notify, conversations, taskId, redraw,
     replyKey = key;
     composer.chat(chat ?? null);
   };
-  const markRead = (conversation) => {
-    const id = readMark(conversation);
-    if (!id || marked.has(id)) return;
-    marked.add(id);
-    composer.queue(makeCorrection(id, 'read')).catch((error) => { marked.delete(id); notify(error.message); });
-  };
+  const markRead = (readable) => { if (readable) trackRead(readable.conversation, readable.views); };
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden && taskId()) markRead(drawn?.readable);
+  });
   const act = (action) => { state = talkNext(state, action); return state; };
 
   composer.onRecipient((chat) => {
@@ -85,7 +82,7 @@ export function setupCardTalk({ composer, notify, conversations, taskId, redraw,
       if (outside && (result.chats.length || composer.recipient()?.key !== outside.key)) outside = null;
       composer.hint(outside ? recipientHint(outside.key, null, outside.title, outside) : result.hint);
       if (result.chats.length > 1) { composer.chooseMany(result.chats); steer(null); composer.dropReply(); } else { composer.chooseMany([]); steer(result.chats[0] ?? null); }
-      if (state.scope === 'chat' && result.conversation) markRead(result.conversation);
+      markRead(result.readable);
     },
     // A tap on a tile: that person's conversation.
     tap(party) {

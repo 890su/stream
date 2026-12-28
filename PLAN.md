@@ -1,7 +1,7 @@
 <!-- Tracks current Stream work, unresolved decisions and completed maintenance. -->
 # Plan: Stream
 
-Обновлено: **2026-12-27**. Концепция — `CONCEPT.md`, реализация — `docs/CODEMAP.md`.
+Обновлено: **2026-12-28**. Концепция — `CONCEPT.md`, реализация — `docs/CODEMAP.md`.
 Сделано и выложено ≠ проверено владельцем. История не является списком будущих задач.
 
 ## Поэтапная доработка Stream по [ревью 13 декабря](docs/reviews/2026-12-13-stream-review.md)
@@ -168,6 +168,29 @@
   Подключение не доказывает работу каждого мессенджера и восстановимость копий.
 
 ## Done
+
+- [x] **2026-12-28 — Проверка и подготовка изменений из соседней сессии к выкладке.** GitHub push доступен;
+  SSH работает через `admin890brain@192.168.0.149`, скрипт установки разрешён через `sudo -n`.
+  Обновлены DOM-заглушка `test/contactview.test.ts` и ожидание поля `message` в `test/taskchat.test.ts`.
+  Общий прогон: 1324/1327; оставшиеся три проверки прошли при повторе соответствующих файлов (32/32:
+  одно устаревшее ожидание и два локальных `ETIMEDOUT`). `pnpm typecheck` — PASS;
+  Android `testDebugUnitTest assembleDebug` — PASS, 13 тестов, сборка в отдельном временном каталоге.
+  Точка возврата: `before-2026-12-28-read-sync` (`e443aa7`). Выкладка — следующий шаг; реальная приёмка каналов
+  и обновление приложения на телефоне остаются в `docs/OWNER-CHECKS.md`.
+
+- [x] **2026-12-28 — Channel presentation and unified settings; visible chat read tracking.** Account index on the icon,
+  optional saved caption beside it, shared rendering in the chat surfaces. The single settings dialog groups Telegram bot
+  and personal session by account and embeds each channel's appearance editor beside its connection controls.
+  Read marks now use the actually drawn incoming messages, including task chats on desktop; a folded overview, hidden
+  page or another filtered-out channel does not mark them. `web/channels.js`, `web/channelsettings.js`, `web/system.js`,
+  `web/convquick.js`, `web/cardtalk.js`; tests `channels`, `systemcards`, `queuehome`, `cardpick`, `shell`, `read-sync`.
+  Deployment and live-account acceptance are pending (execution environment has no network access to the server).
+
+- [x] **2026-12-28 — Incoming read-state synchronization for the main Stream app.** Exact append-only
+  `read_message` corrections, native receipt reconciliation and retry, independent unread counters and push cancellation.
+  Telegram BY/PL, WhatsApp and IMAP Inbox support both directions in code; Android SMS reports native reads to Stream,
+  Viber stays local-only. Implementation: `src/read-sync.ts`, `src/store/read-sync.ts`, channel clients and web projection;
+  `test/read-sync.test.ts`. Live account acceptance and the updated Android companion remain pending in `docs/OWNER-CHECKS.md`.
 
 - [x] **2026-12-27 — Новое приложение заявок проекта.** Заменён интерфейс tasks.sekond.pl, добавлены захват,
   карточки, работа/подзадачи/отчёт, реальное планирование и ожидание с паузой бота. Контракты и проверки —

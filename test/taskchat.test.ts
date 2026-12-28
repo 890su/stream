@@ -114,8 +114,9 @@ test('a person\'s comment rings as their chat «Задачи»; my comment in th
   const sent: ChatNotice[] = [];
   const notices = new ChatNotices({ store: { getEvent: (id: string) => store.get(id) } as never, live, send: (notice) => sent.push(notice), quiet: () => ({ on: false, from: '22:00', to: '08:00', tz: 'UTC' }), now: () => now });
   const publish = (event: any) => { const full = { ...event, ts: new Date(now).toISOString(), received_at: new Date(now).toISOString() } as JournalEvent; store.set(full.id, full); live.publish(full); };
-  publish(comment('t1', `contact:user:${ANNA}`, 10, 'Буду в 14:00', 'Анна'));
-  assert.deepEqual(sent[0], { title: 'Анна · Задачи', body: 'Буду в 14:00', tag: `chat:user:${ANNA}`, chat: `user:${ANNA}`, badge: 1, urgent: false });
+  const message = comment('t1', `contact:user:${ANNA}`, 10, 'Буду в 14:00', 'Анна');
+  publish(message);
+  assert.deepEqual(sent[0], { title: 'Анна · Задачи', body: 'Буду в 14:00', tag: `chat:user:${ANNA}`, chat: `user:${ANNA}`, message: message.id, badge: 1, urgent: false });
   now += 61_000; notices.tick();
   assert.equal(sent.length, 2, 'repeats while unread');
   publish(comment('t2', 'me', 11, 'Другая задача'));

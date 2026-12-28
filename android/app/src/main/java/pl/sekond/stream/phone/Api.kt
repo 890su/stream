@@ -22,6 +22,10 @@ class Api(private val settings: Settings) {
     @Throws(IOException::class)
     fun postSms(body: JSONObject): Response = request("POST", "/api/phone/sms", body)
 
+    fun smsReadConfig(): Response = request("GET", "/api/phone/sms-read", null)
+
+    fun postSmsRead(body: JSONObject): Response = request("POST", "/api/phone/sms-read", body)
+
     /** The next SMS to send, the server holding the request up to [waitS] seconds; 204 — none (CONCEPT.md §8.1). */
     @Throws(IOException::class)
     fun nextAction(waitS: Int): Response = request("GET", "/api/phone/actions/next?wait=$waitS", null, readTimeoutMs = (waitS + 20) * 1000)

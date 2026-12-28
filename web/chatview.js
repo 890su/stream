@@ -1,12 +1,10 @@
 // Keep the conversation header and composer in sync with the current person and their raw chats.
 import { backStack } from './backclose.js';
-import { actionParts } from './personthreads.js';
 import { setupChatRoutes } from './channelpicker.js';
 import { keepsConversation } from './viewswitch.js';
 import { noteCount } from './notes.js';
 import { paintNoteButton } from './notemode.js';
-import { accountTitle } from './tgbubble.js';
-import { accountInfo, channelBadge } from './channels.js';
+import { conversationChannelInfos, channelBadge } from './channels.js';
 import { chatOf, snippet } from './projection.js';
 import { makeTaskChange, makePersonChange, ownTask } from './shared.js';
 import { chatPerson, chatProof } from './contactlinks.js';
@@ -24,8 +22,7 @@ import { chatTasks } from './chatlinks.js';
 import { chatTaskLine } from './chattasks.js';
 import { answerEvents, conversationQuestions } from './askline.js';
 import { pendingDraft, draftLine } from './taskdraft.js';
-import { readMark } from './convquick.js';
-import { makeCorrection } from './shared.js';
+import { createReadTracker } from './convquick.js';
 import { headParts } from './chathead.js';
 
 const $ = (selector) => document.querySelector(selector);
@@ -149,16 +146,16 @@ export function setupChatView({ feed, composer, correct, notify, choosePerson, o
     $('#chat-back').hidden = !inList;
     $('#chat-close').hidden = inList;
     const chat = conversation?.reply ?? null;
-    const channels = (conversation?.channels ?? []).filter((channel) => channel === 'by' || channel === 'pl').map(accountTitle);
+    const channels = conversationChannelInfos(conversation);
     // One row (review 2026-12-01): the name, the channel quiet beside it; under it the task or how long it waits.
     const name = document.createElement('span');
     name.className = 'chat-name';
     name.textContent = conversation?.title ?? 'Чат';
     const channel = document.createElement('span');
     channel.className = 'chat-channel';
-    if (!conversation?.person) channel.append(...(conversation?.channels ?? []).filter((item) => item === 'by' || item === 'pl').map((item) => channelBadge(accountInfo(item), undefined, 14)));
+    if (!conversation?.person) channel.append(...channels.map((item) => channelBadge(item, undefined, 17)));
     $('#chat-title').replaceChildren(name, ...(channel.childNodes.length ? [channel] : []));
-    $('#chat-title').setAttribute('aria-label', `${conversation?.title ?? 'Чат'}${channels.length ? `, ${channels.join(', ')}` : ''}: карточка собеседника`);
+    $('#chat-title').setAttribute('aria-label', `${conversation?.title ?? 'Чат'}: карточка собеседника`);
     // The topic line and the facts: own notes and task notes have no topic of their own; the AI's questions show in
     // any conversation, «Я» included.
     const topical = conversation && key !== 'me' && !key.startsWith('task:');
@@ -199,18 +196,13 @@ export function setupChatView({ feed, composer, correct, notify, choosePerson, o
     markRead(conversation, inList);
   };
 
-  // Opening a conversation reads it, and so does a live message while it is open (design 2026-11-25): one `read` mark
-  // per latest incoming message, no toast. A tile's text in the queue never gets here.
-  const marked = new Set();
+  // Only messages actually shown in an open conversation are eligible, never a queue tile or a background tab.
+  const trackRead = createReadTracker({ queue: composer.queue, notify, since: () => feed.queueConfig().queue.since });
   const markRead = (conversation, inList) => {
-    if (!inList || !conversation) return;
-    for (const part of actionParts(conversation)) {
-      const id = readMark(part);
-      if (!id || marked.has(id)) continue;
-      marked.add(id);
-      composer.queue(makeCorrection(id, 'read')).catch((error) => { marked.delete(id); notify(error.message); });
-    }
+    if (!inList || !conversation || document.hidden) return;
+    for (const part of conversation.parts ?? [conversation]) trackRead(part, feed.visible());
   };
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && key) sync(); });
 
   // The drawer closes by going back in history; a new entry pushed before that back lands would be popped by it.
   const settled = () => new Promise((resolve) => {

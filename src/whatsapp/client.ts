@@ -2,10 +2,11 @@ import { rmSync } from 'node:fs';
 import type { JournalStore } from '../store/store.ts';
 import type { LiveFeed } from '../server/live.ts';
 import type { SourceState } from '../store/status.ts';
-import { captureConfig, whatsappConfig } from '../config.ts';
+import { captureConfig, whatsappConfig, readSyncConfig } from '../config.ts';
+import { flushReads, nativeRead } from '../read-sync.ts';
 import { actionChanged, stateChanged } from '../server/system.ts';
 import { toItem } from './convert.ts';
-import { toEvent } from './ingest.ts';
+import { messageEventId, toEvent } from './ingest.ts';
 import { applyReceipts } from './receipts.ts';
 import type { SocketFactory, WaFiles, WaMessage, WaSocket, WaUpdate } from './types.ts';
 
@@ -34,6 +35,8 @@ export class WhatsAppClient {
   #state: [SourceState, string | null, Info] | null = null;
   #timers = new Set<ReturnType<typeof setTimeout>>();
   #open = false;
+  #readBusy = false;
+  #earlyReads = new Set<string>();
   #pairing = false;                     // a QR was shown on this connection and not scanned yet
   #idle = false;                        // the QR expired unscanned: no connection until the System screen asks
   #sent = new Set<string>();            // ids of replies sent from the feed: their echo is not a new message
@@ -79,6 +82,8 @@ export class WhatsAppClient {
     const beat = setInterval(() => { if (this.#state) this.#health(...this.#state); }, this.#pulseMs);
     beat.unref();
     this.#timers.add(beat);
+    const reads = setInterval(() => { void this.#flushReadMarks(); }, readSyncConfig.poll_s * 1000).unref();
+    this.#timers.add(reads);
     void this.#sendLoop();
     await this.#connect();
   }
@@ -117,6 +122,29 @@ export class WhatsAppClient {
       try { applyReceipts(this.#store, this.#live, this.account, this.connector, receipts, new Date().toISOString()); }
       catch (error) { console.error(`WhatsApp ${this.account}: receipts failed — ${error instanceof Error ? error.name : 'error'}`); }
     });
+    socket.onRead?.(keys => {
+      if (socket !== this.#socket) return;
+      for (const key of keys) {
+        if (!key.id || key.fromMe !== false) continue;
+        const id = messageEventId(this.account, false, key.id);
+        if (!nativeRead(this.#store, this.#live, id, 'whatsapp')) this.#earlyReads.add(id);
+        if (this.#earlyReads.size > readSyncConfig.batch_size * 20) this.#earlyReads.delete(this.#earlyReads.values().next().value!);
+      }
+    });
+  }
+
+  async #flushReadMarks(): Promise<void> {
+    const socket = this.#socket;
+    if (!socket?.readMessage || !this.#open || this.#readBusy) return;
+    this.#readBusy = true;
+    try { await flushReads(this.#store, this.#live, 'whatsapp', this.account, async event => {
+      if (socket !== this.#socket || !this.#open) return false;
+      const data = event.payload.data?.whatsapp as { jid: string; message_id?: string };
+      const target = data.message_id ? { jid: data.jid, message_id: data.message_id } : this.#store.readSync.whatsappKey(event.id);
+      if (!target) return false;
+      await socket.readMessage!({ remoteJid: target.jid, fromMe: false, id: target.message_id });
+      return true;
+    }); } finally { this.#readBusy = false; }
   }
 
   #onUpdate(socket: WaSocket, update: WaUpdate): void {
@@ -124,7 +152,7 @@ export class WhatsAppClient {
     if (update.qr) {
       this.#qr = update.qr;
       this.#pairing = true;
-      this.#health('login_required', 'отсканируйте QR на экране «Система»: WhatsApp → Связанные устройства', { qr: true, qr_refresh_s: whatsappConfig.qr_refresh_s });
+      this.#health('login_required', 'отсканируйте QR в «Настройках»: WhatsApp → Связанные устройства', { qr: true, qr_refresh_s: whatsappConfig.qr_refresh_s });
     }
     if (update.connection === 'open') {
       this.#qr = null;
@@ -149,7 +177,7 @@ export class WhatsAppClient {
       console.log(`WhatsApp ${this.account}: unlinked`);
       try { rmSync(this.#authDir, { recursive: true, force: true }); }
       catch (error) { console.error(`WhatsApp ${this.account}: removing keys failed — ${messageOf(error)}`); }
-      this.#health('login_required', 'устройство отвязано — отсканируйте новый QR на экране «Система»', { qr: false });
+      this.#health('login_required', 'устройство отвязано — отсканируйте новый QR в «Настройках»', { qr: false });
     } else if (update.restart) {
       this.#later(0);                        // WhatsApp asks for a new connection (right after linking): not an error
     } else if (pairing) {
@@ -174,8 +202,11 @@ export class WhatsAppClient {
         if (!item || Date.parse(item.date) < oldest) continue;
         if (item.out && this.#sent.has(item.id)) continue;   // the echo of a reply sent from the feed
         const event = toEvent(item, this.account);
-        if (this.#store.getEvent(event.id)) continue;   // delivered again (reconnect, `append` after `notify`)
+        if (!item.out) this.#store.readSync.keepWhatsAppKey(event.id, item.jid, item.id);
+        const read = !item.out && (message.status === 4 || message.status === 5 || this.#earlyReads.delete(event.id));
+        if (this.#store.getEvent(event.id)) { if (read) nativeRead(this.#store, this.#live, event.id, 'whatsapp'); continue; }
         const result = this.#store.appendEvent(event);
+        if (read) nativeRead(this.#store, this.#live, event.id, 'whatsapp');
         if (result.created) {
           this.#live.publish(result.event);
           this.#store.status.seen(this.connector, result.event.received_at!);
@@ -200,7 +231,7 @@ export class WhatsAppClient {
       actionChanged(this.#store, this.#live, this.#store.actions.finish(action.id, this.connector, status, externalId, error).action);
     };
     const socket = this.#socket;
-    if (!this.#open || !socket) { finish('failed', null, 'WhatsApp не подключён — отсканируйте QR на экране «Система»'); return true; }
+    if (!this.#open || !socket) { finish('failed', null, 'WhatsApp не подключён — отсканируйте QR в «Настройках»'); return true; }
     let id: string;
     try { id = await socket.sendText(`${params.chat_id.slice(1)}@s.whatsapp.net`, params.text); }
     catch { finish('failed', null, 'Нет ответа от WhatsApp — проверьте в WhatsApp, ушло ли сообщение'); return true; }

@@ -327,8 +327,11 @@
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
       </button>
       <h2 id="settings-title">Настройки</h2>
+      <button id="system-refresh" data-feature="system" type="button" class="icon-button" aria-label="Обновить подключения">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3"/><path d="M19.5 4.5v4h-4"/></svg>
+      </button>
     </header>
-    <form id="token-form" class="sheet-body settings-body" method="dialog">
+    <div class="sheet-body settings-body">
       <h3 class="settings-section">Вид</h3>
       <div id="theme-choice" class="chips theme-choice" role="group" aria-label="Тема оформления">
         <button type="button" class="chip" data-theme-mode="auto">Как в системе</button>
@@ -341,13 +344,11 @@
         <input id="archive-read-days" type="number" min="0" max="30" step="1" inputmode="numeric" value="3">
         <span>дн. (0 — никогда)</span>
       </p>
-      <h3 class="settings-section" data-feature="chat">Каналы</h3>
-      <p class="hint" data-feature="chat">Значок, подпись справа от него (можно оставить пустой) и цвет в списке чатов. Телефон и SMS — один значок и один цвет. Свой значок — любая картинка.</p>
-      <div id="channel-looks" class="channel-looks" data-feature="chat"></div>
       <h3 class="settings-section">Доступ</h3>
       <p id="queue-count" class="hint" role="status"></p>
       <div id="push-box" class="account-box push-box" hidden></div>
       <div id="account-box" class="account-box" data-feature="link"></div>
+      <form id="token-form" class="token-form" method="dialog" data-feature="token">
       <label for="owner-token" data-feature="token">Токен владельца</label>
       <input id="owner-token" data-feature="token" type="password" autocomplete="off" spellcheck="false">
       <p class="hint" data-feature="token">Токен хранится только в этом браузере. Без сети записи ждут на устройстве и уходят сами.</p>
@@ -356,7 +357,9 @@
         <button id="token-copy" type="button" class="link-button" hidden>Скопировать токен</button>
         <button type="submit" class="primary">Сохранить токен</button>
       </div>
-    </form>
+      </form>
+      <section id="system-body" data-feature="system" aria-label="Каналы, сервисы и журнал"></section>
+    </div>
   </dialog>
   <dialog id="contact-dialog" aria-labelledby="contact-heading"></dialog>
   <dialog id="channel-picker" aria-labelledby="channel-heading"></dialog>
@@ -372,18 +375,6 @@
     </form>
   </dialog>
 
-  <dialog id="system" class="sheet" aria-labelledby="system-heading">
-    <header class="sheet-head">
-      <h2 id="system-heading">Система</h2>
-      <button id="system-refresh" type="button" class="icon-button" aria-label="Обновить">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3"/><path d="M19.5 4.5v4h-4"/></svg>
-      </button>
-      <button id="system-close" type="button" class="icon-button" aria-label="Закрыть">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
-      </button>
-    </header>
-    <div id="system-body" class="sheet-body"></div>
-  </dialog>
   <noscript>Для записи и офлайн-очереди включите JavaScript.</noscript>
 </body>
 </html>

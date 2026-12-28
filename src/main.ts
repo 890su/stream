@@ -34,7 +34,7 @@ const tokens = Object.fromEntries(Object.keys(telegramConfig.accounts)
 const aiKey = process.env.ANTHROPIC_API_KEY || '';
 // The owner's settings from the System screen (src/ownersettings.ts): how the AI makes new tasks.
 const settings = new OwnerSettings(resolve(dataDir, 'settings.json'));
-const triage = { newTasks: () => settings.triageNewTasks(), planner: aiKey ? anthropicPlanner(aiKey) : null, namer: aiKey ? anthropicNamer(aiKey) : null, rechecker: aiKey ? anthropicRechecker(aiKey) : null, writer: aiKey ? anthropicWriter(aiKey) : null, reporter: aiKey ? anthropicReportReader(aiKey) : null, workReader: aiKey ? anthropicWorkReader(aiKey) : null, reason: 'нет ключа Anthropic — введите его на «Системе» (Разбор задач)',
+const triage = { newTasks: () => settings.triageNewTasks(), planner: aiKey ? anthropicPlanner(aiKey) : null, namer: aiKey ? anthropicNamer(aiKey) : null, rechecker: aiKey ? anthropicRechecker(aiKey) : null, writer: aiKey ? anthropicWriter(aiKey) : null, reporter: aiKey ? anthropicReportReader(aiKey) : null, workReader: aiKey ? anthropicWorkReader(aiKey) : null, reason: 'нет ключа Anthropic — введите его в «Настройках» (Разбор задач)',
   factory: (key: string) => ({ planner: anthropicPlanner(key), namer: anthropicNamer(key), rechecker: anthropicRechecker(key), writer: anthropicWriter(key), reporter: anthropicReportReader(key), workReader: anthropicWorkReader(key) }) };
 // WhatsApp linked devices (deploy/WHATSAPP.md): STREAM_WA_<ACCOUNT>_ENABLED=1; session keys in <DATA_DIR>/whatsapp/<account>.
 const whatsappAccounts = Object.keys(whatsappConfig.accounts).filter((account) => process.env[`STREAM_WA_${account.toUpperCase()}_ENABLED`] === '1');

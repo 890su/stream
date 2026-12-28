@@ -176,6 +176,7 @@ export function project(events, pendingIds = new Set()) {
       case 'note_style': view.noteStyle = { ...view.noteStyle, ...correction.payload.data.note_style }; break;
       // «Прочитано» (CONCEPT.md §2.5): the owner has seen incoming up to this message.
       case 'read': view.read = true; view.readAt = correction.ts; break;
+      case 'read_message': view.exactRead = true; if (correction.author === 'me') view.exactReadAt = correction.ts; break;
       // My answer to the AI's question (askline.js) names its latest message: it and what came before are dealt with.
       case 'answer_question': view.decided = true; view.decidedAt = correction.ts; break;
       default: break;

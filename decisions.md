@@ -5,6 +5,40 @@
 
 > Superseded decisions are moved to `archive/decisions-superseded.md` (local, outside git).
 
+## 2026-12-28 — One channel presentation and settings surface
+
+**What:** The account code is a derived corner index on the channel icon; the saved `channel_looks.label` is independently
+displayed to its right, with an empty default. The former System dialog is embedded in Settings. Each Telegram account's
+bot and personal session have one shared appearance editor; email shares an editor across mailboxes.
+
+**Why:** Duplicate channel names and isolated appearance controls made it difficult to recognize and manage channels consistently.
+
+**Boundary:** Existing explicitly stored labels and icons are preserved. No connector credentials, identity, switches or API
+contracts are changed. Administrative names and accessible routing descriptions may still name the service. Incoming-read
+intent follows actually drawn chat messages within the configured history cutoff, including desktop task chats, rather than
+AI task-pending state; a hidden tab or a task overview does not create intent. Live acceptance and deployment are pending.
+
+**Affected:** `web/channels.js`, `web/channelsettings.js`, `web/system.js`, `web/systemcards.js`, `web/settings.js`,
+`web/index.html`, chat surfaces, `web/convquick.js` and task chat renderers.
+
+## 2026-12-28 — Exact inbox read synchronization
+
+**What:** The main Stream app appends `read_message` for each incoming message explicitly viewed within the history cutoff. Native observations
+and acknowledged native writes append a deterministic system correction for the original incoming event. Existing
+conversation-wide `read` markers still fold but are never replayed to external services.
+
+**Why:** Personal conversations may combine different accounts and channels. Native reads must clear only the exact
+message or Telegram inbox watermark for that account/chat; a time-only watermark would hide unrelated unread messages.
+Retries are safe and survive restart; confirmations suppress echo and queued push retries.
+
+**Boundary:** Mark-read only, not manual mark-unread. TDLib and WhatsApp own sessions and exact IMAP inbox Message-IDs
+support native writes. The recent reconciliation window is seven days; live native reads may cover older known messages.
+Legacy WhatsApp events need their native key to be rediscovered on replay before outward sync. Android SMS reports reads
+only; no default SMS ownership or Viber database writes are attempted. Real account/device acceptance remains open.
+
+**Affected:** `src/read-sync.ts`, `src/store/read-sync.ts`, `registry/read-sync.json`, `contracts/event.schema.json`,
+Telegram/WhatsApp/email connectors, phone API and Android companion, queue projection and push notices.
+
 ## 2026-12-27 — Общие команды задач перед кнопками приложения
 
 **What:** По прямому поручению владельца реализован серверный этап существующих «Задач»: общий API действий,

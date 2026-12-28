@@ -1,6 +1,6 @@
 import { mkdirSync } from 'node:fs';
 import makeWASocket, { Browsers, DisconnectReason, downloadMediaMessage, fetchLatestBaileysVersion, useMultiFileAuthState, type WAMessage } from 'baileys';
-import type { SocketFactory, WaMessage, WaReceipt, WaUpdate } from './types.ts';
+import type { SocketFactory, WaKey, WaMessage, WaReceipt, WaUpdate } from './types.ts';
 
 // The only file that imports Baileys (docs/plans/2026-11-20-whatsapp-baileys-design.md): one linked-device
 // connection behind the narrow WaSocket interface. The session keys live in `authDir` (the data volume, never git).
@@ -55,6 +55,10 @@ export function receiptsOf(updates: { key?: { id?: string | null; fromMe?: boole
   return receipts;
 }
 
+export function incomingReads(updates: { key?: WaKey | null; update?: { status?: unknown } | null }[]): WaKey[] {
+  return updates.flatMap(({key, update}) => key?.fromMe === false && key.id && key.remoteJid && (update?.status === 4 || update?.status === 5) ? [key] : []);
+}
+
 export const createSocket: SocketFactory = async (authDir) => {
   mkdirSync(authDir, { recursive: true });
   const { state, saveCreds } = await useMultiFileAuthState(authDir);
@@ -68,6 +72,8 @@ export const createSocket: SocketFactory = async (authDir) => {
     onMessages: (fn) => { sock.ev.on('messages.upsert', (upsert) => { void fn({ messages: upsert.messages as unknown as WaMessage[], type: upsert.type }); }); },
     onHistory: (fn) => { sock.ev.on('messaging-history.set', (history) => { void fn((history.messages ?? []) as unknown as WaMessage[]); }); },
     onReceipts: (fn) => { sock.ev.on('messages.update', (updates) => { const receipts = receiptsOf(updates); if (receipts.length) fn(receipts); }); },
+    onRead: (fn) => { sock.ev.on('messages.update', updates => { const keys = incomingReads(updates); if (keys.length) fn(keys); }); },
+    readMessage: async (key) => { await sock.readMessages([{ remoteJid: key.remoteJid, id: key.id, fromMe: key.fromMe }]); },
     sendText: async (jid, text) => {
       const sent = await sock.sendMessage(jid, { text });
       if (!sent?.key.id) throw new Error('WhatsApp did not return the message id');

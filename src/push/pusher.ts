@@ -49,11 +49,11 @@ export class Pusher {
   start(): void { this.#timer ??= setInterval(() => void this.flush(), TICK_MS).unref(); void this.flush(); }
   stop(): void { clearInterval(this.#timer); this.#timer = undefined; }
 
-  tell({ to, title, body, task, chat, badge, tag = task, urgent = false }: Notice): void {
+  tell({ to, title, body, task, chat, message, badge, tag = task, urgent = false }: Notice): void {
     const now = this.#now();
     const due = now + (urgent ? 0 : quietLeft(this.#store.quiet(to), now));
     // One task — one notification on the screen: the newer takes the place of the older.
-    for (const { id } of this.#store.of(to)) this.#store.add(id, JSON.stringify({ title, body, tag, task, chat, badge }), due);
+    for (const { id } of this.#store.of(to)) this.#store.add(id, JSON.stringify({ title, body, tag, task, chat, message, badge }), due);
     if (due <= now) void this.flush();
   }
 
@@ -64,9 +64,11 @@ export class Pusher {
   async #round(): Promise<void> {
     for (let batch = this.#store.due(this.#now()); batch.length; batch = this.#store.due(this.#now())) {
       for (const waiting of batch) {
+        if (!this.#store.queued(waiting.id, waiting.payload)) continue; // read while a previous delivery was in flight
         const subscription = this.#store.get(waiting.subscription);
         if (!subscription) { this.#store.done(waiting.id); continue; }
-        try { await this.#send(subscription, waiting.payload); this.#store.done(waiting.id); } catch (error) {
+        try { await this.#send(subscription, waiting.payload); if (this.#store.queued(waiting.id, waiting.payload)) this.#store.done(waiting.id); } catch (error) {
+          if (!this.#store.queued(waiting.id, waiting.payload)) continue;
           const status = (error as { statusCode?: number }).statusCode;
           if (status === 404 || status === 410) { this.#store.drop(subscription.id); continue; } // the browser took the permission back
           const wait = RETRY_MS[waiting.tries];

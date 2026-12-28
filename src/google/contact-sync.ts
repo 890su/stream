@@ -138,7 +138,7 @@ export async function readSource(input: Pick<Input, 'person' | 'identity'>, emai
   url.searchParams.set('sources', 'READ_SOURCE_TYPE_CONTACT');
   const headers = { Authorization: 'Bearer ' + deps.token, 'Content-Type': 'application/json' };
   const response = await deps.fetch(url, { headers });
-  if (!response.ok) throw new HttpError(409, 'Не удалось прочитать контакт. Обновите аккаунт на экране «Система»');
+  if (!response.ok) throw new HttpError(409, 'Не удалось прочитать контакт. Обновите аккаунт в «Настройках»');
   const remote = await response.json() as GoogleContact;
   const sources = remote.metadata?.sources?.filter((s) => s.type === 'CONTACT') ?? [];
   if (!deps.valid() || remote.resourceName !== copy.resourceName || remote.metadata?.deleted || sources.length !== 1
@@ -161,14 +161,14 @@ export async function syncContact(input: Input, email: string, deps: ContactAcce
   if (input.action === 'pull') {
     deps.publish(deps.store.appendEvent(review.pull(fields), true).event);
   } else {
-    if (!deps.writable) throw new HttpError(403, 'Разрешите запись в Google Контакты на экране «Система»');
+    if (!deps.writable) throw new HttpError(403, 'Разрешите запись в Google Контакты в «Настройках»');
     const target = new URL(url.origin + url.pathname + ':updateContact');
     target.searchParams.set('updatePersonFields', fields.join(','));
     target.searchParams.set('personFields', CONTACT_FIELDS);
     target.searchParams.set('sources', 'READ_SOURCE_TYPE_CONTACT');
     const saved = await deps.fetch(target, { method: 'PATCH', headers, body: JSON.stringify(review.push(fields)) });
     if (saved.status === 400 || saved.status === 409 || saved.status === 412) throw conflict();
-    if (!saved.ok) throw new HttpError(409, 'Не удалось записать контакт. Проверьте доступ Google на экране «Система»');
+    if (!saved.ok) throw new HttpError(409, 'Не удалось записать контакт. Проверьте доступ Google в «Настройках»');
     current = await saved.json() as GoogleContact;
   }
   const updated = recordSource(email, person.id, current, fields, deps, copy);

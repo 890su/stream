@@ -2,9 +2,10 @@
 import { HttpError } from '../server/errors.ts';
 import { captureConfig } from '../config.ts';
 import type { JournalEvent } from './validate.ts';
+import { incomingMessage } from '../read-sync.ts';
 
 // Owner actions on a message are new journal events (CONCEPT.md §2.4); the original never changes.
-export const CORRECTION_OPS = ['edit', 'archive', 'unarchive', 'delete', 'restore', 'link', 'unlink', 'topic', 'topic_archive', 'topic_unarchive', 'untrack', 'track', 'remote_delete', 'pin', 'unpin', 'answered', 'unanswered', 'split', 'unsplit', 'snooze', 'unsnooze', 'requeue', 'unrequeue', 'read', 'reject_proposal', 'answer_question', 'refs', 'remind', 'unremind', 'note_style'] as const;
+export const CORRECTION_OPS = ['edit', 'archive', 'unarchive', 'delete', 'restore', 'link', 'unlink', 'topic', 'topic_archive', 'topic_unarchive', 'untrack', 'track', 'remote_delete', 'pin', 'unpin', 'answered', 'unanswered', 'split', 'unsplit', 'snooze', 'unsnooze', 'requeue', 'unrequeue', 'read', 'read_message', 'reject_proposal', 'answer_question', 'refs', 'remind', 'unremind', 'note_style'] as const;
 
 // Shape rules that need no database. `target` is checked separately, inside the write transaction.
 export function checkCorrectionShape(event: JournalEvent): void {
@@ -92,6 +93,9 @@ export function checkCorrectionTarget(event: JournalEvent, target: JournalEvent 
   }
   // "Не отслеживать" / back (CONCEPT.md §8.2) name a chat through one of its messages.
   const op = event.payload.data?.op;
+  if (op === 'read_message' && (!incomingMessage(target) || !((event.source === 'app' && event.author === 'me') || (event.source === 'system' && event.author === 'system')))) {
+    throw new HttpError(400, 'Отметка прочтения относится только к входящему сообщению');
+  }
   if ((op === 'untrack' || op === 'track') && !target.payload.data?.telegram) throw new HttpError(400, 'Не отслеживать можно только чат мессенджера');
   // Pinning a recipient of the «кому» row (CONCEPT.md §2.9) names the chat through a message of it.
   if ((op === 'pin' || op === 'unpin') && !target.payload.data?.telegram && !target.payload.data?.outbound) throw new HttpError(400, 'Закрепить можно только чат мессенджера');

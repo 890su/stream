@@ -102,7 +102,7 @@ export function createGoogle({ store, live, ownerToken, options }: { store: Jour
   async function route(request: IncomingMessage, response: ServerResponse, url: URL): Promise<boolean> {
     const contactsGrant = url.pathname === '/api/google/contacts/connect';
     if ((url.pathname === '/api/google/connect' || contactsGrant) && request.method === 'GET') {
-      if (!isConfigured()) throw new HttpError(409, 'Google не настроен: введите Client ID и Client secret на экране «Система» (deploy/GOOGLE.md)');
+      if (!isConfigured()) throw new HttpError(409, 'Google не настроен: введите Client ID и Client secret в «Настройках» (deploy/GOOGLE.md)');
       const { clientId } = credentials();
       const now = Date.now();
       for (const [nonce, { until }] of issued) if (until < now) issued.delete(nonce);

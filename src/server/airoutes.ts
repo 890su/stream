@@ -12,14 +12,14 @@ import { readReport } from '../tasks/reportread.ts';
 import { readWorks } from '../tasks/workread.ts';
 import { draftAssist } from '../tasks/draft.ts';
 
-const NO_KEY = 'Нет ключа ИИ — введите его на «Системе» (Разбор задач)';
+const NO_KEY = 'Нет ключа ИИ — введите его в «Настройках» (Разбор задач)';
 
 // true — the route was one of these.
 export async function aiRoutes(request: IncomingMessage, response: ServerResponse, path: string, { store, live, connections }: { store: JournalStore; live: LiveFeed; connections: ReturnType<typeof createConnections> }): Promise<boolean> {
   if (request.method !== 'POST') return false;
   // «✨ Разобрать заново» (src/tasks/retriage.ts): the open conversation's last session goes to the AI again.
   if (path === '/api/triage/again') {
-    if (!connections.triage || !connections.isOn('ai_triage')) throw new HttpError(409, 'Разбор задач выключен на «Системе»');
+    if (!connections.triage || !connections.isOn('ai_triage')) throw new HttpError(409, 'Разбор задач выключен в «Настройках»');
     if (!connections.triage.canRun) throw new HttpError(409, NO_KEY);
     let body: { ids?: unknown };
     try { body = JSON.parse((await readBody(request, 64 * 1024)).toString('utf8') || '{}'); } catch { throw new HttpError(400, 'Некорректный JSON'); }
@@ -62,7 +62,7 @@ export async function aiRoutes(request: IncomingMessage, response: ServerRespons
   // «✨ Сверить с перепиской» (src/tasks/recheck.ts): the record's conversations to the AI; only proposals come back.
   const recheckOf = /^\/api\/tasks\/([0-9a-f-]{36})\/recheck$/i.exec(path);
   if (recheckOf) {
-    if (!connections.triage || !connections.isOn('ai_triage')) throw new HttpError(409, 'Разбор задач выключен на «Системе»');
+    if (!connections.triage || !connections.isOn('ai_triage')) throw new HttpError(409, 'Разбор задач выключен в «Настройках»');
     const rechecker = connections.rechecker();
     if (!rechecker) throw new HttpError(409, NO_KEY);
     json(response, 200, await recheck({ store, live, rechecker, taskId: recheckOf[1]!.toLowerCase() }));

@@ -19,12 +19,12 @@ export function calendarToggles(calendars) {
 export function googleNotice(search) {
   const query = new URLSearchParams(search);
   const contacts = query.get('google_contacts');
-  if (contacts === 'ok') return 'Google Контакты подключены, читаю аккаунт. Результат — на «Системе».';
+  if (contacts === 'ok') return 'Google Контакты подключены, читаю аккаунт. Результат — в «Настройках».';
   if (contacts === 'scope') return 'Разрешите запрошенный доступ к контактам при повторном входе.';
-  if (contacts === 'error') return 'Не удалось подключить Google Контакты. Попробуйте ещё раз на «Системе».';
+  if (contacts === 'error') return 'Не удалось подключить Google Контакты. Попробуйте ещё раз в «Настройках».';
   const result = query.get('google');
   if (result === 'ok') return 'Google подключён: календари появятся в «Плане» через минуту';
-  if (result === 'error') return 'Не удалось подключить Google — попробуйте ещё раз на экране «Система»';
+  if (result === 'error') return 'Не удалось подключить Google — попробуйте ещё раз в «Настройках»';
   if (result === 'expired') return 'Ссылка входа устарела — нажмите «Подключить Google» ещё раз';
   if (result === 'scope') return 'Google подключён без календаря — подключите снова и разрешите доступ к календарю';
   return null;

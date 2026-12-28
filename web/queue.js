@@ -41,7 +41,7 @@ function readWatermark(views) {
 
 function latestReadAt(views) {
   let at = null;
-  for (const view of views) if (view.read && view.readAt && (!at || time(view.readAt) > time(at))) at = view.readAt;
+  for (const view of views) for (const mark of [view.readAt, view.exactReadAt]) if (mark && (!at || time(mark) > time(at))) at = mark;
   return at;
 }
 
@@ -96,7 +96,7 @@ export function queueOf(conversation, { now = new Date(), config, owner = new Se
   // Messages from before the queue started (`queue.since`) wait for nobody: the history imported with the channels.
   const start = time(config.queue.since);
   const seen = Math.max(handled, seenUpTo);
-  const pending = views.filter((view) => time(view.event.ts) > seen && time(view.event.ts) >= start && directionOf(view.event) === 'in'
+  const pending = views.filter((view) => !view.exactRead && time(view.event.ts) > seen && time(view.event.ts) >= start && directionOf(view.event) === 'in'
     && !answeredCall(view) && !note(view) && meaningful(view) && matters(view));
   const unread = pending.length;
   const requeue = views.flatMap((view) => view.requeues ?? []).filter((ts) => time(ts) > handled).sort((a, b) => time(a) - time(b)).at(-1);

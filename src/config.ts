@@ -2,6 +2,10 @@
 import { readFileSync } from 'node:fs';
 import type { StateTable } from './exchange/states.ts';
 
+export const readSyncConfig = JSON.parse(readFileSync(new URL('../registry/read-sync.json', import.meta.url), 'utf8')) as {
+  poll_s: number; batch_size: number; history_days: number;
+};
+
 export const composerConfig = JSON.parse(readFileSync(new URL('../registry/composer.json', import.meta.url), 'utf8')) as {
   ai: { max_chars: number; max_tokens: number; instructions: string; styles: { id: string; title: string; instruction: string }[]; languages: { id: string; title: string }[] };
 };

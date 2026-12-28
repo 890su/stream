@@ -244,7 +244,7 @@ function setupPanels(feed, composer, config, openNote) {
   details.calendar.subscribe(() => feed.render()); // new calendar events: the boxes' lists show them (boxevents.js)
   calendarScreen = setupCalendarWire({ quick: () => taskQuick, details: () => details, setView: (view) => feed.setListView({ view }), onHeadChange: () => viewSwitch?.update(),
     addTask: (prefix) => taskAddRef?.open({ prefix }) });
-  system = setupSystem({ notify, onTrack: (messageId) => composer.queue(makeCorrection(messageId, 'track')).catch((error) => notify(error.message)) });
+  system = setupSystem({ config, notify, onLooksChanged: () => feed.render({ quiet: true }), onTrack: (messageId) => composer.queue(makeCorrection(messageId, 'track')).catch((error) => notify(error.message)) });
   onCancelSend((view) => system.cancelSend(view, (text) => composer.prefill(text))); // an SMS in its minute (tgbubble.js)
   filterTools = setupFilters({ feed, queue: composer.queue, notify, store: viewStore, open: (view) => { viewStore.replace(view); goView?.('tasks'); } });
   setupPanelSize(); // the side columns' widths by dragging their edges (wide screens)

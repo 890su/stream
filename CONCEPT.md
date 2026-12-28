@@ -230,10 +230,11 @@ Opening the person shows their combined history. Reading and queue actions use e
   задачами» — an open task of mine's, confirmed and not filed, in the conversation; the archive keeps its own order, the
   last handled first. The queue moment (`moment`) still decides the waiting time shown on a tile, no longer the place.
   **The tile** (owner, 2026-12-02): left — a channel icon (a coloured round standard mark: Telegram, WhatsApp, Viber, a
-  phone for calls and SMS of one number, a note for my own) with a short caption to its right (default «BY» / «PL» for the
-  accounts, none otherwise), the contact's name, the task line (below; none without a task) and the last message. Right — the time; under it a round accent
+  phone for calls and SMS of one number, a note for my own). The account code (e.g. BY/PL) is a small index on the icon's
+  corner, independent of the optional user-configured caption to its right (empty by default). Then the contact's name,
+  the task line (below; none without a task) and the last message. Right — the time; under it a round accent
   badge with the number of unread messages (as in Telegram); under it an hourglass with the waiting time in minutes, hours
-  or days. The line «ждёт … · N новых» is gone. **Channel looks** («Настройки → Каналы», server-side in `settings.json`,
+  or days. The line «ждёт … · N новых» is gone. **Channel looks** (in the matching connection card under «Настройки», server-side in `settings.json`,
   `channel_looks`, same on every device): per channel a caption (may be empty), a colour, or an own icon (a picture shrunk
   to 64 px); defaults live in `web/channels.js`. Calls and SMS of a number are one channel, `phone`, one colour.
   **Personal conversations** (2026-12-14, supersedes the earlier chat tiles over the input below). The history
@@ -249,7 +250,7 @@ Opening the person shows their combined history. Reading and queue actions use e
   **Remind** (owner, 2026-12-02; on a phone too): a tile with no unread badge (and not in the archive) has a bell in its bottom
   right corner — it opens the same tiles as a long press: put it off or to the archive. «В конец очереди» is no longer among them
   (owner, 2026-12-02); it stays in the open conversation's ⋮.
-  **Channel marks everywhere** (owner, 2026-12-02): the small coloured channel icon with its short caption (as on the tile,
+  **Channel marks everywhere** (owner, 2026-12-02, refined 2026-12-28): the small coloured channel icon with the account index and optional configured caption (as on the tile,
   a little smaller there) replaces the text «Telegram BY» in a message's head, in the conversation's header and on the
   recipient tiles (people row, task card). On a computer (mouse pointer) opening a conversation, or the «Переписка» tab
   of a task, puts the cursor in the input at once; a phone keeps its keyboard down.
@@ -291,6 +292,18 @@ Opening the person shows their combined history. Reading and queue actions use e
   (the end of the queue), not to the archive. «ждёт меня» keeps its rules: in a group only a reply to me or a message
   of my task; an answered incoming call is not new, a missed or rejected one is; messages of closed records only are
   not new; «Я · мои записи» sits only in «Ждут решения». My outgoing call or SMS is a reply.
+  **Read synchronization (2026-12-28).** In the main Stream app, viewing a conversation while the page is visible
+  records exact `read_message` corrections for the incoming messages actually shown, from the queue's history cutoff,
+  independent of whether they require a task decision. This applies to the main conversation and the chat inside a task,
+  but not a hidden tab or an unfolded task overview. A native read records the same operation as
+  a system correction for that exact message. Old `read` watermarks remain valid, but exact marks never clear unrelated
+  messages in another account, channel or chat. Only explicit owner marks are sent outward; remote observations
+  terminate retries rather than starting another write. The transition is monotonic (manual "mark unread" is outside
+  this contract). Reading does not decide AI proposals, archive, or trigger triage again. Telegram's own sessions use
+  native inbox watermarks; WhatsApp uses exact incoming message keys; IMAP uses `\\Seen` for the matching message.
+  SMS can report the Android provider's read flag, but cannot write it without default SMS ownership. Viber's read-only
+  desktop database bridge has no verified read-state interface; it remains local-only. Unsupported or unidentifiable
+  messages are never guessed. No historical owner marks are replayed on deployment.
   **The archive** only by my action — 🗄 (card head and swipe) — or by itself after
   N quiet days (default 3, set in the ⋮ settings dialog, 1–30, 0 = never; stored on the server like the triage mode):
   a read conversation with nothing new, nothing for me to decide, and no incoming, no message of mine and no mark of
@@ -1729,8 +1742,11 @@ bottom right opens a sheet: the title and a box (Входящие · Сегод�
 list's box chosen; in a project's list the task goes into the project. An empty list says the next step («+ Задача»,
 «Когда?», «Свой фильтр»); a reply not sent is red with a mark and «Повторить».
 
-**⋮ is a menu** (review step 4, 2026-12-01): Настройки · Система · Лента. «Настройки» is a screen on a phone (a card on a
-wide one): «Чат» — quiet days before a read conversation is archived; «Доступ» — the outbox state and the owner token.
+**⋮ is a menu** (owner, 2026-12-28): Настройки · Обновить сейчас · Лента. One «Настройки» screen (a card on a wide device)
+includes the ordinary preferences and the former System screen: «Чат», «Доступ», channel and service cards, journal.
+Each channel has one appearance editor next to its connection controls; Telegram's bot and own session share one appearance.
+Mailbox appearance is common to all mailboxes. Local-only channels (notes and tasks) have their own appearance editors.
+Connection status, keys, authorization and logs stay intact; local general settings remain available without a network.
 **AI triage off by default** (owner, 2026-12-01: «отключить обработку чатов ИИ»): the switch «Разбор задач (ИИ)» on
 «Система» is off until switched on; while off nothing of the AI is shown — no proposals, questions, unconfirmed AI tasks,
 nor «Ждут решения» for the AI; only a day of my task brings a conversation back to the queue.
@@ -1933,8 +1949,8 @@ them, one session per account, like the WhatsApp linked device (§8.3, `deploy/W
   written exactly as a bot's — same event id (`tg|account|chat|message`, TDLib's message number shifted to the
   Bot API's), same payload — so the two paths never duplicate each other while both run. Edits and deletions as
   before. **History** of chats comes with the session; the feed takes the last `user.max_age_h` hours of what
-  arrives. Files up to the `capture` limit. The session never shows as online and never marks anything read: the
-  phone keeps its notifications and unread marks.
+  arrives. Files up to the `capture` limit. The session never shows as online. Background ingestion does not mark
+  anything read; native read marks are synchronized only after the owner reads the message (§2.5).
 - **Groups:** a group is read once the owner allows it (for now — those the bot was added to; a list of all
   the account's groups with a switch on «Система» is the next step), and written to **as the owner**, not as a bot.
 - **Replies:** the same `outbound` event and the same action as before; the session sends them as the owner in any
@@ -1977,7 +1993,7 @@ say so honestly show it; nothing is guessed from silence.
   messengers' blue); ◷ while it waits, a red mark when it was not sent. The newest state wins (read over delivered); the
   words and the time it came are the mark's hint («Прочитано в Telegram, 19 дек., 18:16»). Under the bubble stays only
   what needs the owner: not sent with «Повторить», waits for the phone, the SMS countdown, a scheduled time.
-- The session still never marks anything read itself (§8.2.1): receipts are only read, never sent.
+- Outgoing receipts remain separate from the owner's inbox read synchronization (§2.5); background ingestion never sends read marks.
 
 ### 8.5 E-mail as a channel (2026-12-06)
 

@@ -59,6 +59,6 @@ export async function reviewGoogle(source, person, copy, ctx) {
     push.onclick = () => act('push');
     update();
     result.append(pull, push);
-    status.textContent = writable ? '' : 'Сейчас доступно только чтение. В разделе «Система» откройте «Google Контакты» и разрешите запись для этого аккаунта.';
+    status.textContent = writable ? '' : 'Сейчас доступно только чтение. В «Настройках» откройте «Google Контакты» и разрешите запись для этого аккаунта.';
   } catch (error) { status.textContent = error.message; }
 }

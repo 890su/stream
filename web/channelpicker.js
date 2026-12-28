@@ -70,13 +70,19 @@ function routeLabel(chat) {
   return chat ? sender(chat) + ' → ' + destination(chat) : 'Заметка в чате';
 }
 
+// The channel badge identifies the service and account. Only a mailbox needs its separate sender address.
+function visibleRoute(chat) {
+  if (!chat) return 'Заметка в чате';
+  return isMail(chat.account) ? `${sender(chat)} → ${destination(chat)}` : destination(chat);
+}
+
 export function paintChannel(button, chat) {
   if (!button) return;
   const label = routeLabel(chat);
   button.title = 'Отправить через · ' + label;
   button.setAttribute('aria-label', 'Канал отправки · ' + label);
   button.replaceChildren(...(chat ? [channelBadge(accountInfo(chat.account), undefined, 17)] : []),
-    node('span', label), node('span', '▾'));
+    node('span', visibleRoute(chat)), node('span', '▾'));
 }
 
 export function channelButton(thread, current, options, choose, notify) {
@@ -104,8 +110,9 @@ export function channelButton(thread, current, options, choose, notify) {
         const on = current()?.key === chat?.key;
         pick.setAttribute('aria-pressed', String(on));
         if (chat) pick.append(channelBadge(accountInfo(chat.account), undefined, 20));
-        const text = node('span', chat ? sender(chat) : 'Заметка в чате');
-        text.append(node('small', chat ? destination(chat) : 'Сохранить без отправки'));
+        const text = node('span', chat ? visibleRoute(chat) : 'Заметка в чате');
+        if (!chat) text.append(node('small', 'Сохранить без отправки'));
+        pick.setAttribute('aria-label', routeLabel(chat));
         pick.append(text);
         if (on) pick.append('✓');
         pick.onclick = () => { dialog.close(); choose(chat); };

@@ -11,6 +11,7 @@ export interface WaMessage {
   message?: Record<string, any> | null;
   messageTimestamp?: number | { toNumber(): number } | null;
   pushName?: string | null;
+  status?: number | null;
 }
 
 // `loggedOut` — the phone unlinked this device; `restart` — WhatsApp asks for a new connection (right after linking).
@@ -25,6 +26,8 @@ export interface WaSocket {
   onMessages(fn: (upsert: { messages: WaMessage[]; type: string }) => Promise<void>): void;
   onHistory(fn: (messages: WaMessage[]) => Promise<void>): void;   // the recent history WhatsApp sends at linking
   onReceipts(fn: (receipts: WaReceipt[]) => void): void;           // delivered / read of the owner's messages
+  onRead?(fn: (keys: WaKey[]) => void): void;                     // exact incoming reads from another device
+  readMessage?(key: WaKey): Promise<void>;
   sendText(jid: string, text: string): Promise<string>;   // the id of the message sent
   download(message: WaMessage): Promise<Buffer>;
   pnForLid(lid: string): Promise<string | null>;

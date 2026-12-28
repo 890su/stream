@@ -2,7 +2,7 @@
 // the icon (may be left empty), the icon's colour, or an own icon (a picture, shrunk to 64 px here). Saved on the server
 // as a whole (`/api/settings/channel-looks`, same on every device) and drawn at once. Defaults — channels.js.
 import { getSetting } from './db.js';
-import { CHANNELS, lookOf, channelIcon, setChannelLooks } from './channels.js';
+import { CHANNELS, accountInfo, lookOf, channelBadge, setChannelLooks } from './channels.js';
 import { element } from './dom.js';
 
 const SIZE = 64;
@@ -20,9 +20,8 @@ export async function smallIcon(file) {
   return canvas.toDataURL('image/png');
 }
 
-// `box` — where the rows go; `config` — the capture config (`channel_looks` is read and kept in it); `onChange()` —
-// redraw what shows channels.
-export function setupChannelSettings({ box, config, notify, onChange }) {
+// One editor per channel, embedded into its connection card. All editors share a single serialized save queue.
+export function setupChannelSettings({ config, notify, onChange }) {
   const current = () => config.channel_looks ?? {};
 
   async function save(next) {
@@ -44,17 +43,19 @@ export function setupChannelSettings({ box, config, notify, onChange }) {
       const next = { ...current() };
       if (Object.keys(own).length) next[key] = own; else delete next[key];
       try { await save(next); } catch (error) { notify(error.message); }
-      draw();
     });
     return queue;
   }
 
-  function row(channel) {
+  function row(key, { titled = false } = {}) {
+    const channel = CHANNELS.find(item => item.key === key) ?? { ...accountInfo(key), title: key };
     const look = lookOf({ key: channel.key, glyph: channel.glyph }, current());
     const item = element('div', 'channel-look');
     item.dataset.channel = channel.key;
     const name = element('span', 'channel-look-name');
-    name.append(channelIcon(look, 28), element('span', 'channel-look-title', channel.title));
+    name.append(channelBadge(channel, current(), 28), element('span', 'channel-look-title', titled ? channel.title : 'Внешний вид'));
+    const draw = () => { if (item.isConnected) item.replaceWith(row(key, { titled })); };
+    const update = (patch) => change(channel.key, patch).finally(draw);
 
     const label = element('input', 'channel-look-label');
     label.type = 'text';
@@ -63,13 +64,13 @@ export function setupChannelSettings({ box, config, notify, onChange }) {
     label.placeholder = 'подпись';
     label.setAttribute('aria-label', `Подпись справа от значка: ${channel.title} (можно оставить пустой)`);
     label.onkeydown = (event) => { if (event.key === 'Enter') { event.preventDefault(); label.blur(); } };
-    label.onchange = () => change(channel.key, { label: label.value.trim() });
+    label.onchange = () => update({ label: label.value.trim() });
 
     const color = element('input', 'channel-look-color');
     color.type = 'color';
     color.value = look.color;
     color.setAttribute('aria-label', `Цвет значка: ${channel.title}`);
-    color.onchange = () => change(channel.key, { color: color.value });
+    color.onchange = () => update({ color: color.value });
 
     const file = element('input');
     file.type = 'file';
@@ -78,7 +79,7 @@ export function setupChannelSettings({ box, config, notify, onChange }) {
     file.onchange = async () => {
       const picked = file.files?.[0];
       if (!picked) return;
-      try { await change(channel.key, { icon: await smallIcon(picked) }); } catch { notify('Не удалось прочитать картинку'); }
+      try { await update({ icon: await smallIcon(picked) }); } catch { notify('Не удалось прочитать картинку'); }
     };
     const own = element('button', 'link-button', look.image ? 'Другой значок…' : 'Свой значок…');
     own.type = 'button';
@@ -87,20 +88,18 @@ export function setupChannelSettings({ box, config, notify, onChange }) {
     if (look.image) {
       const standard = element('button', 'link-button', 'Стандартный');
       standard.type = 'button';
-      standard.onclick = () => change(channel.key, { icon: undefined });
+      standard.onclick = () => update({ icon: undefined });
       actions.push(standard);
     }
     if (current()[channel.key]) {
       const reset = element('button', 'link-button', 'Сбросить');
       reset.type = 'button';
-      reset.onclick = () => { const next = { ...current() }; delete next[channel.key]; save(next).catch((error) => notify(error.message)).finally(draw); };
+      reset.onclick = () => update({ label: undefined, color: undefined, icon: undefined });
       actions.push(reset);
     }
     item.append(name, label, color, ...actions, file);
     return item;
   }
 
-  function draw() { box.replaceChildren(...CHANNELS.map(row)); }
-  draw();
-  return { draw };
+  return { row };
 }

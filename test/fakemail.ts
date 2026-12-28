@@ -5,6 +5,7 @@ import type { Folder, Mailbox, MailboxFactory, OutgoingMail, ParsedMail } from '
 export class FakeMailbox implements Mailbox {
   folders: Record<Folder, ParsedMail[]> = { inbox: [], sent: [] };
   sent: OutgoingMail[] = [];
+  marked: string[] = [];
   failOpen = false;
   closed = false;
   #new: (() => void)[] = [];
@@ -18,6 +19,12 @@ export class FakeMailbox implements Mailbox {
   }
   onNew(fn: () => void) { this.#new.push(fn); }
   onClose(fn: (reason: string) => void) { this.#close.push(fn); }
+  async seenMessages(since: Date) { return this.folders.inbox.filter(mail => mail.seen && Date.parse(mail.date) >= since.getTime()).map(mail => mail.messageId); }
+  async markSeen(messageId: string) {
+    const mail = this.folders.inbox.find(mail => mail.messageId === messageId);
+    if (!mail) return false;
+    this.marked.push(messageId); mail.seen = true; return true;
+  }
   async send(mail: OutgoingMail) {
     this.sent.push(mail);
     const messageId = `<sent${++this.#counter}@box.example>`;

@@ -9,6 +9,8 @@ import android.provider.Telephony
 import androidx.work.Worker
 import androidx.work.WorkerParameters
 import java.io.IOException
+import org.json.JSONArray
+import org.json.JSONObject
 
 /**
  * Reads the call log and SMS rows newer than the last one sent and posts them in order. The row pointer moves
@@ -31,7 +33,7 @@ class SyncWorker(context: Context, params: WorkerParameters) : Worker(context, p
         if (settings.token.isBlank()) return Result.success()
         return try {
             if (settings.callsOn && granted(Manifest.permission.READ_CALL_LOG)) syncCalls()
-            if (settings.smsOn && granted(Manifest.permission.READ_SMS)) syncSms()
+            if (settings.smsOn && granted(Manifest.permission.READ_SMS)) { syncSms(); syncReadSms() }
             settings.lastError = rejected
             Result.success()
         } catch (error: IOException) {
@@ -98,6 +100,32 @@ class SyncWorker(context: Context, params: WorkerParameters) : Worker(context, p
     private val smsColumns = arrayOf(
         Telephony.Sms._ID, Telephony.Sms.TYPE, Telephony.Sms.ADDRESS, Telephony.Sms.DATE, Telephony.Sms.BODY, Telephony.Sms.SUBSCRIPTION_ID,
     )
+
+    /** A non-default SMS app may observe READ, never change the provider's read flag. */
+    private fun syncReadSms() {
+        val response = api.smsReadConfig()
+        if (response.status == 404) return // older server
+        if (!accept(response)) return
+        val config = JSONObject(response.body)
+        val since = config.getLong("since_ms")
+        val size = config.getInt("batch_size").coerceAtLeast(1)
+        val ids = mutableListOf<String>()
+        fun flush() {
+            if (ids.isNotEmpty()) { accept(api.postSmsRead(JSONObject().put("ids", JSONArray(ids)))); ids.clear() }
+        }
+        applicationContext.contentResolver.query(Telephony.Sms.Inbox.CONTENT_URI,
+            arrayOf(Telephony.Sms.ADDRESS, Telephony.Sms.DATE, Telephony.Sms.BODY),
+            "${Telephony.Sms.READ} = 1 AND ${Telephony.Sms.DATE} >= ?", arrayOf(since.toString()), null)?.use { cursor ->
+            while (cursor.moveToNext()) {
+                val address = cursor.getString(0) ?: ""
+                val body = cursor.getString(2) ?: ""
+                if (body.isBlank() || !SmsFilter.accept(address, settings.exclusions)) continue
+                ids += PhoneIds.fromKey(PhoneIds.smsKey("in", address, cursor.getLong(1), body))
+                if (ids.size >= size) flush()
+            }
+        }
+        flush()
+    }
 
     private fun syncSms() {
         if (settings.lastSmsRow < 0) { settings.lastSmsRow = latestRow(Telephony.Sms.CONTENT_URI); return }

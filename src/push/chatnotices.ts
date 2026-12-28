@@ -10,6 +10,7 @@ import type { LiveFeed } from '../server/live.ts';
 import { conversationOf } from '../tasks/sessions.ts';
 import { quietLeft } from './pusher.ts';
 import type { Quiet } from './store.ts';
+import { remoteReadId } from '../read-sync.ts';
 // @ts-expect-error One rule for the server and the app.
 import { chatOf } from '../../web/projection.js';
 // @ts-expect-error One rule for the server and the app.
@@ -22,8 +23,8 @@ const CLEARING = new Set(['read', 'archive', 'snooze', 'answered']);
 const MESSAGE_KINDS = new Set(['text', 'voice', 'photo', 'file', 'link', 'sms']);
 const KIND_WORDS: Record<string, string> = { voice: '🎤 Голосовое', photo: '📷 Фото', file: '📎 Файл', link: '🔗 Ссылка' };
 
-export interface ChatNotice { title: string; body: string; tag: string; chat: string; badge: number; urgent: boolean }
-interface Waiting { title: string; body: string; last: number; at: number; step: number; task?: string }
+export interface ChatNotice { title: string; body: string; tag: string; chat: string; message: string; badge: number; urgent: boolean }
+interface Waiting { title: string; body: string; last: number; at: number; step: number; task?: string; ids: Map<string, { last: number; title: string; body: string }> }
 
 type Any = Record<string, any>;
 const short = (text: string, size = 140) => (text.length > size ? `${text.slice(0, size - 1)}…` : text);
@@ -39,14 +40,16 @@ export class ChatNotices {
   #store: JournalStore;
   #send: (notice: ChatNotice) => void;
   #quiet: () => Quiet;
+  #cancel: (id: string) => void;
   #now: () => number;
   #waiting = new Map<string, Waiting>();
   #timer: NodeJS.Timeout | undefined;
 
-  constructor({ store, live, send, quiet, now = Date.now }: { store: JournalStore; live: LiveFeed; send: (notice: ChatNotice) => void; quiet: () => Quiet; now?: () => number }) {
+  constructor({ store, live, send, quiet, cancel = () => {}, now = Date.now }: { store: JournalStore; live: LiveFeed; send: (notice: ChatNotice) => void; quiet: () => Quiet; cancel?: (id: string) => void; now?: () => number }) {
     this.#store = store;
     this.#send = send;
     this.#quiet = quiet;
+    this.#cancel = cancel;
     this.#now = now;
     live.onPublish((event) => { try { this.published(event); } catch (error) { console.error('Chat notices', error instanceof Error ? error.message : error); } });
   }
@@ -73,22 +76,38 @@ export class ChatNotices {
     }
     const chat = chatOf(event) as Any | null;
     if (!chat || chat.group || event.payload.data?.email) return;
+    if (this.#store.getEvent(remoteReadId(event.id))) return; // imported with an already confirmed native read
     const now = this.#now();
     const came = Date.parse(event.received_at ?? event.ts);
     if (came - Date.parse(event.ts) > FRESH_MS) return;
     const channel = channelOf(event, chat.account);
-    this.#waiting.set(key, { title: channel ? `${chat.title} · ${channel}` : chat.title, body: bodyOf(event), last: Date.parse(event.ts), at: now, step: 0, ...(task ? { task } : {}) });
+    const title = channel ? `${chat.title} · ${channel}` : chat.title;
+    const body = bodyOf(event), last = Date.parse(event.ts);
+    const ids = this.#waiting.get(key)?.ids ?? new Map();
+    ids.set(event.id, { title, body, last });
+    this.#waiting.set(key, { title, body, last, at: now, step: 0, ids, ...(task ? { task } : {}) });
     this.#ring(key, false);
   }
 
   // The owner read, archived or put off the chat at its newest message (or later): it is not waiting any more.
   #corrected(event: JournalEvent): void {
-    if (!CLEARING.has(String(event.payload.data?.op))) return;
+    const op = String(event.payload.data?.op);
+    if (!CLEARING.has(op) && op !== 'read_message') return;
     const target = event.payload.ref?.id ? this.#store.getEvent(event.payload.ref.id) : undefined;
     if (!target) return;
+    if (op === 'read_message') this.#cancel(target.id);
     const key = this.#key(target);
     const waiting = this.#waiting.get(key);
-    if (waiting && Date.parse(target.ts) >= waiting.last) this.#waiting.delete(key);
+    if (!waiting) return;
+    if (op === 'read_message') {
+      if (!waiting.ids.delete(target.id)) return;
+      const newest = [...waiting.ids.values()].sort((a, b) => a.last - b.last).at(-1);
+      if (!newest) this.#waiting.delete(key);
+      else Object.assign(waiting, newest);
+    } else {
+      for (const [id, message] of waiting.ids) if (message.last <= Date.parse(target.ts)) { waiting.ids.delete(id); this.#cancel(id); }
+      if (!waiting.ids.size) this.#waiting.delete(key);
+    }
   }
 
   tick(): void {
@@ -105,6 +124,7 @@ export class ChatNotices {
   #ring(key: string, repeat: boolean): void {
     const waiting = this.#waiting.get(key);
     if (!waiting) return;
-    this.#send({ title: waiting.title, body: repeat ? `Не прочитано: ${waiting.body}` : waiting.body, tag: `chat:${key}`, chat: key, badge: this.#waiting.size, urgent: repeat });
+    const newest = [...waiting.ids.entries()].sort((a, b) => a[1].last - b[1].last).at(-1);
+    if (newest) this.#send({ title: newest[1].title, body: repeat ? `Не прочитано: ${newest[1].body}` : newest[1].body, tag: `chat:${key}`, chat: key, message: newest[0], badge: this.#waiting.size, urgent: repeat });
   }
 }

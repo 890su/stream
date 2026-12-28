@@ -126,7 +126,7 @@ export class CalendarPoller {
     const accounts = this.#accounts.list();
     if (!accounts.length) {
       this.#calendars.clear(); this.#events.clear(); this.#states.clear(); // the last account was removed: nothing stays
-      this.#onHealth('login_required', 'подключите Google на экране «Система»');
+      this.#onHealth('login_required', 'подключите Google в «Настройках»');
       return true;
     }
     const now = this.#now();

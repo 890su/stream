@@ -26,6 +26,7 @@ import { RecipientQueries } from './recipients.ts';
 import { TriageStore } from './triage.ts';
 import { EmailQueries } from './email.ts';
 import { ReceiptQueries } from './receipts.ts';
+import { ReadSyncQueries } from './read-sync.ts';
 import { LookupStore } from './lookups.ts';
 import { AiLog } from './ailog.ts';
 import { GoogleContactStore, type GoogleCopy } from './google-contacts.ts';
@@ -66,6 +67,7 @@ export class JournalStore {
   readonly googleContacts: GoogleContactStore;
   readonly email: EmailQueries;
   readonly receipts: ReceiptQueries;
+  readonly readSync: ReadSyncQueries;
   readonly lookups: LookupStore;
   // The time zone of the journal's person, for the next task of a repeat; set where the people are known (src/share/setup.ts).
   zone: () => string = () => DEFAULT_ZONE;
@@ -88,6 +90,7 @@ export class JournalStore {
     this.googleContacts = new GoogleContactStore(this.#db);
     this.email = new EmailQueries(this.#db);
     this.receipts = new ReceiptQueries(this.#db);
+    this.readSync = new ReadSyncQueries(this.#db);
     this.lookups = new LookupStore(this.#db);
   }
 

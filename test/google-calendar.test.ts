@@ -76,7 +76,7 @@ test('an account that must sign in again: «нужен вход», the other kee
     assert.equal(poller.events('2026-11-20T00:00:00Z', '2026-11-23T00:00:00Z').length, 2);
     const none = new CalendarPoller({ accounts: { list: () => [], accessToken: async () => '' }, fetch: google.fetch, config, dir, onHealth: (state, detail) => health.push([state, detail]) });
     await none.poll();
-    assert.deepEqual(health.at(-1), ['login_required', 'подключите Google на экране «Система»']);
+    assert.deepEqual(health.at(-1), ['login_required', 'подключите Google в «Настройках»']);
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
 

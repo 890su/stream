@@ -36,7 +36,7 @@ test('a switched-off channel from a device answers 503 (the device keeps its que
     const system = await (await f.request('/api/system')).json() as { sources: { source: string; on: boolean; state: string }[] };
     assert.deepEqual(system.sources.filter((item) => item.source === 'viber').map((item) => [item.on, item.state]), [[false, 'off']]);
     const { events } = await (await f.request('/api/events?limit=20')).json() as { events: { kind: string; payload: { text?: string } }[] };
-    assert.ok(events.some((event) => event.kind === 'system' && /Viber: выключен на «Системе»/.test(event.payload.text ?? '')));
+    assert.ok(events.some((event) => event.kind === 'system' && /Viber: выключен в «Настройках»/.test(event.payload.text ?? '')));
     assert.equal((await toggle('viber', true)).status, 200);
     assert.notEqual((await viber()).status, 503);
     assert.equal((await toggle('nope', false)).status, 404);

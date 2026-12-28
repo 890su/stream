@@ -42,7 +42,7 @@ export function createShare({ access, spaces, url, owner, dataDir, send, setting
     users: () => [me, ...access.list().filter((person) => person.state === 'active').map((person) => person.id)] });
   reminders.start();
   // New messages of the owner's private chats (the people's apps have no chats).
-  const chats = new ChatNotices({ store: owner.store, live: owner.live, quiet: () => pusher.store.quiet(me), send: (notice) => pusher.tell({ to: me, ...notice }) });
+  const chats = new ChatNotices({ store: owner.store, live: owner.live, quiet: () => pusher.store.quiet(me), send: (notice) => pusher.tell({ to: me, ...notice }), cancel: (id) => pusher.store.cancelMessage(me, id) });
   chats.start();
   return { hub, pusher, reminders, chats, owner: me, actions, orderParty: (id, connector) => {
     const user = access.orderUser(id, connector); return user === me ? 'me' : user ? `user:${user}` : null;

@@ -187,5 +187,5 @@ export function talkPane({ task, party, conversation, chat = null, taskViews, bu
     if (!views.length) list.append(element('p', 'drawer-empty', 'Сообщений с этим участником пока нет'));
   }
   box.append(list);
-  return box;
+  return { node: box, readable: internal || !conversation ? null : { conversation, views } };
 }

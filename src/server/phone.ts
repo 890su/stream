@@ -2,7 +2,8 @@ import type { IncomingMessage, ServerResponse } from 'node:http';
 import { nameId } from '../ids.ts';
 import type { JournalStore } from '../store/store.ts';
 import type { JournalEvent } from '../contracts/validate.ts';
-import { captureConfig } from '../config.ts';
+import { captureConfig, readSyncConfig } from '../config.ts';
+import { nativeRead } from '../read-sync.ts';
 import { HttpError } from './errors.ts';
 import { json, readBody } from './body.ts';
 import type { LiveFeed } from './live.ts';
@@ -129,6 +130,14 @@ function finishAction(response: ServerResponse, store: JournalStore, live: LiveF
 }
 
 export async function phone(request: IncomingMessage, response: ServerResponse, path: string, store: JournalStore, live: LiveFeed): Promise<void> {
+  if (path === 'sms-read') {
+    if (request.method === 'GET') return json(response, 200, { since_ms: Date.now() - readSyncConfig.history_days * 86_400_000, batch_size: readSyncConfig.batch_size });
+    if (request.method !== 'POST') throw new HttpError(405, 'Метод не поддерживается');
+    const body = await readJson(request);
+    if (!Array.isArray(body.ids) || body.ids.length > readSyncConfig.batch_size || !body.ids.every(id => typeof id === 'string' && UUID.test(id))) throw new HttpError(400, 'Неверный список SMS');
+    for (const id of body.ids as string[]) if (store.getEvent(id)?.kind === 'sms') nativeRead(store, live, id, 'android_phone');
+    return json(response, 200, { ok: true });
+  }
   if (path === 'ping') {
     if (request.method !== 'GET') throw new HttpError(405, 'Метод не поддерживается');
     response.writeHead(204, { 'Cache-Control': 'no-store' }).end();

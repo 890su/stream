@@ -1,10 +1,18 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 // @ts-expect-error Browser modules are deliberately buildless JavaScript.
-import { systemGroups, cardFacts, aiStatsLines, triageModeChoice } from '../web/systemcards.js';
+import { systemGroups, groupedConnections, cardFacts, aiStatsLines, triageModeChoice } from '../web/systemcards.js';
 
 // The System screen by cards (owner, 2026-11-21): channels and services; what needs attention first.
 const source = (id: string, state: string, extra: Record<string, unknown> = {}) => ({ source: id, title: id, state, on: state !== 'off', pulse_at: null, last_event_at: null, detail: null, failed_24h: 0, ...extra });
+
+test('one appearance editor for a Telegram account, irrespective of bot/session; mail has its own section', () => {
+  const groups = groupedConnections(['telegram_by', 'telegram_pl', 'telegram_user_by', 'telegram_user_pl', 'whatsapp_pl', 'viber', 'android_phone', 'email_aabb'].map(id => source(id, 'ok')));
+  assert.deepEqual(groups.map((group: any) => [group.key, group.sources.map((item: any) => item.source)]), [
+    ['telegram_by', ['telegram_by', 'telegram_user_by']], ['telegram_pl', ['telegram_pl', 'telegram_user_pl']],
+    ['whatsapp_pl', ['whatsapp_pl']], ['viber', ['viber']], ['phone', ['android_phone']],
+  ]);
+});
 
 test('channels and services in a fixed order; a connection with a problem is lifted into «Требуют внимания»; one switched off is not a problem', () => {
   const groups = systemGroups([

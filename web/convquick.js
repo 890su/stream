@@ -19,6 +19,7 @@ import { archiveDecisions, decisionActs, openArchiveSheet } from './archivesheet
 import { openTaskLink } from './tasklink.js';
 import { chatTasks, linkPartyChange, unlinkPartyChange, restoreChange } from './chatlinks.js';
 import { conversationParty } from './cardtalk.js';
+import { signsInByLink } from './features.js';
 
 export { pickTask };
 
@@ -33,6 +34,32 @@ export const sourceOf = (conversation) => live(conversation).filter((view) => di
 // The message a `read` mark goes on when I open the conversation: the latest incoming one — only while something is
 // unread (queue.js), else null. Seeing a tile's text never calls it.
 export const readMark = (conversation) => ((conversation.queue?.unread ?? 0) > 0 ? sourceOf(conversation)?.id ?? null : null);
+// Reading is independent of task handling. Only drawn incoming messages in the current history window are eligible.
+export function readMarks(conversation, shown = conversation.queue?.pending ?? [], since) {
+  const visible = new Set(shown.map(view => view.id));
+  return (conversation.views ?? []).filter(view => {
+    const event = view.event;
+    const incoming = ['sms', 'call'].includes(event.kind) ? directionOf(event) === 'in'
+      : ['text', 'voice', 'photo', 'file', 'link'].includes(event.kind) && event.author.startsWith('contact:');
+    return visible.has(view.id) && !view.deleted && !view.exactRead && incoming && (!since || Date.parse(event.ts) >= Date.parse(since));
+  }).map(view => view.id);
+}
+
+// A single tracker can serve any visible chat surface. Never treat a background or folded-away chat as read.
+export function createReadTracker({ queue, notify, since }) {
+  const marked = new Set();
+  return (conversation, shown) => {
+    if (!conversation || !shown?.length || document.hidden) return;
+    const invited = signsInByLink();
+    const legacy = invited ? readMark(conversation) : null;
+    const ids = invited ? [legacy].filter(id => id && shown.some(view => view.id === id)) : readMarks(conversation, shown, since?.());
+    for (const id of ids) {
+      if (marked.has(id)) continue;
+      marked.add(id);
+      queue(makeCorrection(id, invited ? 'read' : 'read_message')).catch(error => { marked.delete(id); notify(error.message); });
+    }
+  };
+}
 
 const pendingIds = (conversation) => (conversation.queue?.pending ?? []).map((view) => view.id);
 

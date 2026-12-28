@@ -1,0 +1,5 @@
+{
+  "poll_s": 15,
+  "batch_size": 50,
+  "history_days": 7
+}

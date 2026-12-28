@@ -8,8 +8,10 @@ import { mailBlock } from './mailbox.js';
 import { peopleBlock } from './peoplebox.js';
 import { keyRows, passwordRow } from './keysbox.js';
 import { viberScreenBlock } from './viberscreen.js';
-import { systemGroups, card, aiStatsLines, triageModeChoice, lookupLines } from './systemcards.js';
+import { systemGroups, groupedConnections, connectionChannelKey, card, aiStatsLines, triageModeChoice, lookupLines } from './systemcards.js';
 import { element, button } from './dom.js';
+import { setupChannelSettings } from './channelsettings.js';
+import { CHANNELS } from './channels.js';
 
 const ACTION = { proposed: 'ждёт', approved: 'в очереди', running: 'отправляется', done: 'отправлено', failed: 'не отправлено', rejected: 'отменено' };
 const clock = new Intl.DateTimeFormat('ru', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
@@ -36,9 +38,10 @@ export function ago(iso, now = Date.now()) {
   return clock.format(new Date(iso));
 }
 
-export function setupSystem({ notify, onTrack }) {
-  const dialog = document.querySelector('#system');
+export function setupSystem({ config, notify, onTrack, onLooksChanged }) {
+  const dialog = document.querySelector('#settings');
   const body = document.querySelector('#system-body');
+  const looks = setupChannelSettings({ config, notify, onChange: onLooksChanged });
   const opened = new Set(); // cards the owner opened, kept across redraws
   const viberScreen = { open: false };   // the desktop's screen in the Viber card, kept open across redraws
   let triageMode = null; // the AI mode just chosen here, before the triage reports it (src/ownersettings.ts)
@@ -136,10 +139,11 @@ export function setupSystem({ notify, onTrack }) {
   };
 
   // What one card shows inside: its keys, its own things, its failed sends.
-  function cardBody(item, data) {
+  function cardBody(item, data, appearance = null) {
     return async () => {
       const ctx = { call, notify, rerender: render };
       const nodes = [];
+      if (appearance) nodes.push(looks.row(appearance));
       const own = /^telegram_user_(.+)$/.exec(item.source)?.[1];
       if (own) {
         nodes.push(...await keyRows(['telegram:user'], ctx));
@@ -191,15 +195,30 @@ export function setupSystem({ notify, onTrack }) {
     };
   }
 
-  function cardOf(item, data) {
-    return card(item, {
+  function cardOf(item, data, appearance = null, title = item.title) {
+    const node = card({ ...item, title }, {
       open: opened.has(item.source),
       onToggle: (open) => { if (open) opened.add(item.source); else opened.delete(item.source); render(); },
       onSwitch: async (on, input) => {
         try { await call(`/api/connectors/${item.source}`, { method: 'POST', body: JSON.stringify({ on }) }); notify(`${item.title}: ${on ? 'включён' : 'выключен'}`); render(); }
         catch (error) { input.checked = !on; notify(error.message); }
       },
-      body: cardBody(item, data),
+      body: cardBody(item, data, appearance),
+    });
+    node.dataset.card = item.source;
+    return node;
+  }
+
+  function channelCards(sources, data) {
+    return groupedConnections(sources).map(({ key, sources: items }) => {
+      if (items.length === 1) return cardOf(items[0], data, key);
+      const box = element('section', 'system-channel-group');
+      const heading = element('div', 'system-channel-heading');
+      heading.append(element('strong', '', CHANNELS.find(item => item.key === key)?.title ?? key));
+      const appearance = element('details', 'system-channel-appearance');
+      appearance.append(element('summary', 'system-detail', 'Внешний вид'), looks.row(key));
+      box.append(heading, ...items.map(item => cardOf(item, data, null, item.source.startsWith('telegram_user_') ? 'Личный аккаунт' : 'Бот')), appearance);
+      return box;
     });
   }
 
@@ -216,26 +235,33 @@ export function setupSystem({ notify, onTrack }) {
           ...groups.attention.map((item) => button('system-attention-item', `${item.title} — ${item.detail ?? (item.failed_24h ? `не отправлено: ${item.failed_24h}` : '')}`.replace(/ — $/, ''), async () => {
             opened.add(item.source);
             await render();
-            body.querySelector(`[data-card="${item.source}"]`)?.scrollIntoView({ block: 'start', behavior: 'smooth' });
+            const target = connectionChannelKey(item.source) === 'email' ? body.querySelector('[data-card="email"]') : body.querySelector(`[data-card="${item.source}"]`);
+            target?.scrollIntoView({ block: 'start', behavior: 'smooth' });
           })));
         nodes.push(banner);
       } else nodes.push(element('p', 'system-all-ok', '✓ Всё подключённое работает'));
-      const cards = (list) => list.map((item) => { const node = cardOf(item, data); node.dataset.card = item.source; return node; });
-      nodes.push(...section('Каналы', cards(groups.channels)), ...section('Сервисы', cards(groups.services)));
-      // Mailboxes (CONCEPT.md §8.5): their own block — a box is added here, not switched on like the others.
-      nodes.push(...await mailBlock({ call, notify, rerender: render }));
-      nodes.push(...await peopleBlock({ call, notify, rerender: render })); // the tasks app (CONCEPT.md §2.16)
+      nodes.push(...section('Каналы', channelCards(groups.channels, data)));
+      const mail = element('section', 'system-channel-group');
+      mail.dataset.card = 'email';
+      mail.append(...await mailBlock({ call, notify, rerender: render, appearance: looks.row('email') }));
+      nodes.push(mail, looks.row('me', { titled: true }), ...section('Сервисы', groups.services.map(item => cardOf(item, data))));
+      const people = await peopleBlock({ call, notify, rerender: render });
+      nodes.push(looks.row('tasks', { titled: true }), ...people); // the tasks app (CONCEPT.md §2.16)
       nodes.push(element('p', 'picker-section', 'Журнал'),
         fold(`Отправки наружу${data.actions.some((action) => action.status === 'failed') ? ` · не отправлено: ${data.actions.filter((action) => action.status === 'failed').length}` : ''}`, data.actions.map(actionRow), 'Ответов наружу ещё не было'),
         fold(`Неотслеживаемые чаты · ${data.exclusions.length}`, data.exclusions.map(exclusionRow), 'Все чаты отслеживаются'));
       body.replaceChildren(...nodes);
     } catch (error) {
-      body.replaceChildren(element('p', 'system-empty', `${error.message}. Экран «Система» работает только в сети`));
+      body.replaceChildren(element('p', 'system-empty', `${error.message}. Подключения доступны только в сети`));
     }
   }
 
-  document.querySelector('#system-close').onclick = () => dialog.close();
   dialog.addEventListener('close', stopQr);
   document.querySelector('#system-refresh').onclick = render;
-  return { call, open: () => { dialog.showModal(); render(); }, retry: retryAction, cancelSend };
+  return { call, open: async ({ top = false } = {}) => {
+    if (!dialog.open) dialog.showModal();
+    if (top) dialog.querySelector('.settings-body').scrollTop = 0;
+    await render();
+    if (!top && dialog.open) body.scrollIntoView({ block: 'start' });
+  }, retry: retryAction, cancelSend };
 }

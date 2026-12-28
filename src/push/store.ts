@@ -80,6 +80,11 @@ export class PushStore {
   }
 
   add(subscription: string, payload: string, due: number): void { this.#db.prepare('INSERT INTO push_queue (subscription, payload, due) VALUES (?, ?, ?)').run(subscription, payload, due); }
+  queued(id: number, payload: string): boolean { return Boolean(this.#db.prepare('SELECT 1 FROM push_queue WHERE id = ? AND payload = ?').get(id, payload)); }
+  cancelMessage(person: string, message: string): void {
+    this.#db.prepare(`DELETE FROM push_queue WHERE subscription IN (SELECT id FROM push_subscriptions WHERE person = ?)
+      AND json_extract(payload, '$.message') = ?`).run(person, message);
+  }
   due(now: number): Waiting[] { return this.#db.prepare('SELECT * FROM push_queue WHERE due <= ? ORDER BY id LIMIT 50').all(now) as unknown as Waiting[]; }
   later(id: number, due: number): void { this.#db.prepare('UPDATE push_queue SET due = ?, tries = tries + 1 WHERE id = ?').run(due, id); }
   done(id: number): void { this.#db.prepare('DELETE FROM push_queue WHERE id = ?').run(id); }

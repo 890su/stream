@@ -1,6 +1,6 @@
 // How a channel looks in the conversation list (owner, 2026-12-02): a coloured round icon with the channel's mark —
 // Telegram, WhatsApp, Viber, a phone (calls and SMS of one number share one icon colour), a note for my own — and, to the
-// right of it, a short caption: «BY» or «PL» for the accounts. Caption, colour and an own icon can be set per channel in
+// right of it, an optional configured caption. Account identity stays as a small corner index. Caption, colour and an own icon can be set per channel in
 // «Настройки» (channelsettings.js, saved on the server: `channel_looks`); an empty caption is a choice. `channelInfo`,
 // `lookOf` are pure (tested in node); `channelIcon` builds the DOM.
 
@@ -20,9 +20,9 @@ const GLYPHS = {
 
 // The channels the settings list: key, title, drawing, default colour and default caption.
 export const CHANNELS = [
-  { key: 'telegram_by', title: 'Telegram BY', glyph: 'telegram', color: '#229ed9', label: 'BY' },
-  { key: 'telegram_pl', title: 'Telegram PL', glyph: 'telegram', color: '#229ed9', label: 'PL' },
-  { key: 'whatsapp_pl', title: 'WhatsApp PL', glyph: 'whatsapp', color: '#25d366', label: 'PL' },
+  { key: 'telegram_by', title: 'Telegram BY', glyph: 'telegram', color: '#229ed9', label: '' },
+  { key: 'telegram_pl', title: 'Telegram PL', glyph: 'telegram', color: '#229ed9', label: '' },
+  { key: 'whatsapp_pl', title: 'WhatsApp PL', glyph: 'whatsapp', color: '#25d366', label: '' },
   { key: 'viber', title: 'Viber', glyph: 'viber', color: '#7360f2', label: '' },
   { key: 'phone', title: 'Телефон и SMS', glyph: 'call', color: '#f59e0b', label: '' },
   { key: 'email', title: 'Почта', glyph: 'mail', color: '#d9534f', label: '' },
@@ -53,17 +53,23 @@ export function channelInfo(event) {
 // The owner's looks (`channel_looks` of the capture config), kept here for the places that draw a channel without being
 // handed them — message heads, recipient tiles (app.js sets them, channelsettings.js on every change).
 let stored = {};
-export const setChannelLooks = (looks) => { stored = looks ?? {}; };
+let revision = 0;
+export const setChannelLooks = (looks) => { stored = looks ?? {}; revision++; };
 export const channelLooks = () => stored;
+export const channelLooksRevision = () => revision;
 
 // { key, glyph } of a reply chat's account: `by` / `pl` (Telegram), `whatsapp_pl`, `viber`, `sms`.
 export function accountInfo(account) {
   const name = String(account);
   if (name === 'viber') return { key: 'viber', glyph: 'viber' };
   if (name === 'sms') return { key: 'phone', glyph: 'sms' };
+  if (name === 'phone' || name === 'android_phone' || name === 'call') return { key: 'phone', glyph: 'call' };
   if (name === 'tasks') return { key: 'tasks', glyph: 'tasks' };
+  if (name === 'me') return { key: 'me', glyph: 'note' };
   if (name.startsWith('whatsapp_')) return { key: name, glyph: 'whatsapp' };
-  if (name.startsWith('email_')) return { key: 'email', glyph: 'mail' };
+  if (name === 'email' || name.startsWith('email_')) return { key: 'email', glyph: 'mail' };
+  if (name === 'telegram' || name === 'whatsapp') return { key: name, glyph: name };
+  if (name.startsWith('telegram_')) return { key: name.replace(/^telegram_user_/, 'telegram_'), glyph: 'telegram' };
   return { key: `telegram_${name}`, glyph: 'telegram' };
 }
 
@@ -77,7 +83,8 @@ export function lookOf(info, looks = {}) {
     key: info.key,
     glyph: info.glyph,
     color: own.color ?? known?.color ?? FAMILY_COLOR[family] ?? '#8a8f98',
-    label: own.label ?? known?.label ?? (account ? account.toUpperCase() : ''),
+    index: ['telegram', 'whatsapp'].includes(family) ? account.toUpperCase() : '',
+    label: own.label ?? known?.label ?? '',
     image: own.icon ?? null,
   };
 }
@@ -85,7 +92,7 @@ export function lookOf(info, looks = {}) {
 const SVG = 'http://www.w3.org/2000/svg';
 
 // The icon alone: a coloured circle with the white mark, or the owner's own image.
-export function channelIcon(look, size = 22) {
+function channelDrawing(look, size) {
   if (look.image) {
     const image = document.createElement('img');
     image.className = 'chan-icon chan-image';
@@ -101,6 +108,31 @@ export function channelIcon(look, size = 22) {
   svg.setAttribute('aria-hidden', 'true');
   svg.innerHTML = `<circle cx="12" cy="12" r="12" fill="${look.color}" stroke="none"/><g fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${GLYPHS[look.glyph] ?? GLYPHS.note}</g>`;
   return svg;
+}
+
+export function channelIcon(look, size = 22) {
+  const node = document.createElement('span');
+  node.className = 'chan-glyph';
+  node.style.setProperty('--chan-size', `${size}px`);
+  node.append(channelDrawing(look, size));
+  if (look.index) {
+    const index = document.createElement('span');
+    index.className = 'chan-index';
+    index.textContent = look.index;
+    node.append(index);
+  }
+  return node;
+}
+
+// Original message metadata keeps accounts distinct even in a combined conversation.
+export function conversationChannelInfos(conversation) {
+  const infos = new Map();
+  for (const view of conversation?.views ?? []) {
+    if (view.deleted) continue;
+    const info = channelInfo(view.event);
+    if (info.key !== 'me') infos.set(info.key, info);
+  }
+  return [...infos.values()];
 }
 
 // The icon with its caption to the right: <span class="chan"> icon [label] </span>.

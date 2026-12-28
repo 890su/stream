@@ -108,7 +108,7 @@ export class TelegramBot {
     const active = this.#store.connections.active(this.account);
     if (active) return active.can_reply ? ['ok', null] : ['login_required', this.#noReply()];
     const pending = this.#store.connections.list().some((item) => item.account === this.account && item.enabled && item.trusted === null);
-    return ['login_required', pending ? 'подтвердите подключение на экране «Система»'
+    return ['login_required', pending ? 'подтвердите подключение в «Настройках»'
       : `подключите @${this.#username ?? 'бота'}: Настройки → Telegram для бизнеса → Чат-боты`];
   }
 
@@ -123,7 +123,7 @@ export class TelegramBot {
         id: c.id, account: this.account, user_id: String(c.user.id), user_name: [c.user.first_name, c.user.last_name].filter(Boolean).join(' ') || null,
         can_reply: Boolean(c.rights?.can_reply ?? c.can_reply), enabled: Boolean(c.is_enabled),
       });
-      if (saved.trusted === null && saved.enabled) this.#note(`подключён аккаунт «${saved.user_name ?? saved.user_id}» — подтвердите на экране «Система»`, 'login_required', `connect|${c.id}|${c.date}`);
+      if (saved.trusted === null && saved.enabled) this.#note(`подключён аккаунт «${saved.user_name ?? saved.user_id}» — подтвердите в «Настройках»`, 'login_required', `connect|${c.id}|${c.date}`);
       return;
     }
     const business = update.business_message ?? update.edited_business_message;
@@ -179,8 +179,8 @@ export class TelegramBot {
     // business connection, from the account, within 24 hours of the client's last message.
     const group = params.chat_id.startsWith('-');
     const connection = this.#store.connections.active(this.account);
-    if (group && !this.#store.connections.groupAllowed(this.account, params.chat_id)) { fail('Бота нет в этой группе или его добавили не вы — экран «Система»'); return true; }
-    if (!group && !connection) { fail('Бот не подключён к аккаунту — экран «Система»'); return true; }
+    if (group && !this.#store.connections.groupAllowed(this.account, params.chat_id)) { fail('Бота нет в этой группе или его добавили не вы — «Настройки»'); return true; }
+    if (!group && !connection) { fail('Бот не подключён к аккаунту — «Настройки»'); return true; }
     if (!group && !connection!.can_reply) { fail(`Нет права отвечать — ${this.#noReply()}`); return true; }
     const last = this.#store.telegram.lastIncomingAt(this.account, params.chat_id);
     if (!group && (!last || Date.now() - Date.parse(last) > WINDOW_MS)) { fail('Окно 24 часа закрыто: клиент давно не писал — ответьте в Telegram'); return true; }

@@ -5,7 +5,7 @@ import { conversations } from '../web/conversations.js';
 // @ts-expect-error Browser modules are deliberately buildless JavaScript.
 import { filterConversations, filterCounts, convFilterId } from '../web/convfilter.js';
 // @ts-expect-error Browser modules are deliberately buildless JavaScript.
-import { readMark } from '../web/convquick.js';
+import { readMark, readMarks } from '../web/convquick.js';
 // @ts-expect-error Browser modules are deliberately buildless JavaScript.
 import { tileFacts } from '../web/convlist.js';
 // @ts-expect-error Browser modules are deliberately buildless JavaScript.
@@ -53,6 +53,16 @@ test('readMark: the latest incoming message, only with unread', () => {
   assert.equal(readMark(fresh), second.id);
   const [answered] = run([tg('2', '2026-11-18T09:00:00', 'a'), mine('2', '2026-11-18T09:10:00', 'ok')]);
   assert.equal(readMark(answered), null);
+});
+
+test('exact read marks follow shown incoming messages, not whether the task queue considers them pending', () => {
+  const first = tg('1', '2026-11-18T09:00:00', 'a');
+  const second = tg('1', '2026-11-18T09:05:00', 'b');
+  const [thread] = run([first, second, mine('1', '2026-11-18T09:10:00', 'ok')]);
+  assert.equal(thread.queue.unread, 0);
+  assert.deepEqual(readMarks(thread, thread.views.filter((view: any) => view.id !== second.id), '2026-11-10'), [first.id]);
+  assert.deepEqual(readMarks(thread, thread.views, '2026-11-18T09:04:00'), [second.id]);
+  assert.deepEqual(readMarks(thread, [], '2026-11-10'), []);
 });
 
 const mark = (target: string, ts: string) => ({

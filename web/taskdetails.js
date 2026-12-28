@@ -271,6 +271,7 @@ export function taskDetails(original, ctx) {
   // the input; with nobody to talk with — «Ход работы».
   let selected = null;
   let open = 'page';
+  let readable = null;
   if (part === 'side' || part === null) {
     const unfolded = cutOpen(task.id);
     const reach = chatless ? [] : groups.external.filter((party) => !muted.includes(party) && chatFor(party));
@@ -303,7 +304,9 @@ export function taskDetails(original, ctx) {
     } else if (selected) {
       box.classList.add('cut-folded'); // the top stays, the conversation scrolls by itself
       conversation = partyConversation(selected, conversations);
-      body.append(talkPane({ task, party: selected, conversation, chat: chatFor(selected), taskViews: views, bubble, name: nameOf(selected), onMode: redraw, offer: offerOf }));
+      const pane = talkPane({ task, party: selected, conversation, chat: chatFor(selected), taskViews: views, bubble, name: nameOf(selected), onMode: redraw, offer: offerOf });
+      readable = pane.readable;
+      body.append(pane.node);
     } else body.append(processPane(task, { ...panes, form: false }));
     box.append(body);
     if (reach.length) {
@@ -316,7 +319,7 @@ export function taskDetails(original, ctx) {
     if (part === 'side') {
       const input = ctx.panelInput?.(task, selected ? 'chats' : 'details', selected ? { party: selected, off, chat: chatFor(selected), conversation, name: nameOf(selected) } : null);
       if (input) box.append(input);
-      return { node: box, headline: null, tab: 'page', order: [], talk: state, hint: writeHint(task), chats: [], chatOf: chatFor, comments: false, conversation: null,
+      return { node: box, headline: null, tab: 'page', order: [], talk: state, hint: writeHint(task), chats: [], chatOf: chatFor, comments: false, conversation: null, readable,
         parties: groups.external.filter((party) => !muted.includes(party)), name: nameOf };
     }
     open = selected && !unfolded ? 'talk' : 'page';
@@ -335,7 +338,7 @@ export function taskDetails(original, ctx) {
   const hint = selected && state.off ? `Заметка в чате · ${nameOf(selected)}` : selected ? recipientHint(selected, chats[0] ? conversation : null, nameOf(selected), chats[0] ?? null)
     : isOpen(task) ? writeHint(task) : commentsShared(task) ? `Комментарий — увидит ${readersOf(task).join(', ')}` : 'Заметка';
   const drawnTalk = selected ? { ...state, party: selected, chosen: state.off ? [] : [selected] } : state;
-  return { node: box, headline: paged ? null : titleRow, tab: open, order, talk: drawnTalk, hint, chats, chatOf: chatFor, comments: !selected, conversation,
+  return { node: box, headline: paged ? null : titleRow, tab: open, order, talk: drawnTalk, hint, chats, chatOf: chatFor, comments: !selected, conversation, readable,
     parties: groups.external.filter((party) => !muted.includes(party)), name: nameOf };
 }
 

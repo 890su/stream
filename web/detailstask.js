@@ -194,7 +194,7 @@ export function setupMainTask(d, state) {
   }
 
   // The card's talk: who is chosen, what the composer sends to (cardpick.js).
-  const cardTalk = setupCardTalk({ composer, notify, conversations: () => feed.conversations(), taskId: () => state.taskId, redraw: redrawTask, showTalk,
+  const cardTalk = setupCardTalk({ composer, notify, conversations: () => feed.conversations(), taskId: () => state.taskId, redraw: redrawTask, showTalk, since: () => feed.queueConfig().queue.since,
     onComments: () => { // a record of the task is written on its page: a phone's input, a field of its own in a wide screen's panel
       if (isWide()) { body.querySelector('.task-comment-input')?.focus(); return; }
       setFold('page'); drawTask(); screenBody.scrollTop = screenBody.scrollHeight;

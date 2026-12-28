@@ -6,7 +6,7 @@
 import { chatOwners } from './contactlinks.js';
 import { numberAccounts } from './contactacts.js';
 import { replyChats } from './peoplerow.js';
-import { accountInfo, channelIcon, lookOf, channelLooks } from './channels.js';
+import { accountInfo, channelBadge } from './channels.js';
 import { accountTitle } from './tgbubble.js';
 import { emailTargets, targetText, boxFor, mailChat } from './emailtargets.js';
 import { mailboxes } from './mailbox.js';
@@ -75,9 +75,7 @@ export function reachRows(person, { conversations = [], people = [], known = [],
 
 function icon(tag, info, label, used) {
   const node = element(tag, 'reach-icon' + (used ? ' used' : ''));
-  const look = lookOf(info, channelLooks());
-  node.append(channelIcon(look, 32));
-  if (look.label) node.append(element('span', 'reach-mark', look.label));
+  node.append(channelBadge(info, undefined, 32));
   node.setAttribute('aria-label', label + (used ? ' · есть переписка' : ''));
   node.title = label + (used ? ' · есть переписка' : '');
   if (tag === 'button') node.type = 'button';
@@ -123,7 +121,7 @@ export function reachIcons(person, ctx) {
     const node = icon('button', { key: 'email', glyph: 'mail' }, `Написать письмо: ${target.address}${target.company ? ` (${target.company})` : ''}`);
     node.onclick = () => {
       const account = boxFor(target.address, ctx.conversations ?? [], mailboxes()); // read now: the list may come after the card
-      if (!account) { ctx.notify?.('Сначала добавьте почтовый ящик на экране «Система»'); return; }
+      if (!account) { ctx.notify?.('Сначала добавьте почтовый ящик в «Настройках»'); return; }
       ctx.writeTo?.(mailChat(target, account, target.company ? `${target.company} · ${target.label || target.address}` : person.name));
     };
     icons.append(node);

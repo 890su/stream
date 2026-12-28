@@ -102,7 +102,7 @@ export function inviteButton({ name, id, ids = [id] }, { call, notify }) {
     try {
       const { people } = await call('/api/people');
       const known = people.find((person) => ids.includes(person.contact));
-      if (known?.state === 'closed') { notify('Доступ этого человека закрыт. Открыть его можно на «Системе»'); return; }
+      if (known?.state === 'closed') { notify('Доступ этого человека закрыт. Открыть его можно в «Настройках»'); return; }
       if (known?.state === 'active' && !confirm(`${known.name} уже пользуется приложением. Выдать новую ссылку для входа?`)) return;
       linkSheet(await call(known ? `/api/people/${known.id}/link` : '/api/people', { method: 'POST', body: JSON.stringify(known ? {} : { name, contact: id }) }), notify);
     } catch (error) { errorOf(notify, error); } finally { press.disabled = false; }

@@ -41,6 +41,15 @@ test('every client file is versioned, so caches can never mix two builds', () =>
   assert.deepEqual([...files].sort(), [...VERSIONED].sort());
 });
 
+test('settings and connection controls use one dialog, with no nested token and mailbox forms', async () => {
+  const { readFileSync } = await import('node:fs');
+  const html = readFileSync(new URL('../web/index.html', import.meta.url), 'utf8');
+  const settings = /<dialog id="settings"[\s\S]*?<\/dialog>/.exec(html)?.[0] ?? '';
+  assert.match(settings, /<\/form>\s*<section id="system-body"/);
+  assert.match(settings, /id="system-refresh"/);
+  assert.doesNotMatch(html, /<dialog id="system"|id="channel-looks"/);
+});
+
 test('the conversation modules ship and the feed of cases is gone (P14)', async () => {
   const { readFileSync } = await import('node:fs');
   const worker = list(readFileSync(new URL('../web/sw.js', import.meta.url), 'utf8'), 'VERSIONED');
