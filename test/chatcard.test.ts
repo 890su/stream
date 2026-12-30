@@ -22,3 +22,29 @@ test('a fixed empty field is not offered', () => {
   assert.deepEqual(keys(when), ['start']);
   assert.deepEqual(keys(more), ['context']);
 });
+
+class Node {
+  children: any[] = []; attributes: Record<string, string> = {}; textContent = ''; className = ''; title = ''; type = ''; onclick: null | (() => void) = null; tag: string;
+  classList = { add: () => {}, contains: () => false };
+  set innerHTML(_: string) { this.children = [new Node('svg')]; }
+  get firstChild() { return this.children[0]; }
+  constructor(tag: string) { this.tag = tag; }
+  append(...items: any[]) { this.children.push(...items); }
+  replaceWith() {}
+  setAttribute(name: string, value: string) { this.attributes[name] = value; }
+  querySelector() { return null; }
+}
+const all = (node: any): any[] => [node, ...(node.children ?? []).flatMap(all)];
+
+test("a fixed value is shown, not offered: a closed task's time, a given task's due (review 2026-12-30)", async () => {
+  (globalThis as any).document = { createElement: (tag: string) => new Node(tag), createElementNS: (_: string, tag: string) => new Node(tag) };
+  // @ts-expect-error Browser modules are deliberately buildless JavaScript.
+  const { chatCard } = await import('../web/chatcard.js');
+  const opened: string[] = [];
+  const card = chatCard({ id: 't' }, { chips: [chip('start', 'Готово 30 дек 10:00', { fixed: true }), chip('due', 'срок 31.12', { fixed: true }), chip('remind', 'за 1 час')],
+    onField: (key: string) => opened.push(key) });
+  const when = all(card).filter((node) => String(node.className).startsWith('chat-when ') || node.className === 'chat-when');
+  assert.deepEqual(when.map((node) => node.tag), ['span', 'span', 'button']);
+  for (const node of when) node.onclick?.();
+  assert.deepEqual(opened, ['remind']);
+});

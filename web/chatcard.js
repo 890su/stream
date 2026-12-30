@@ -24,7 +24,9 @@ function whenStrip(chips, onField) {
   const strip = element('div', 'chat-card-when');
   for (const chip of chips) {
     const text = chip.key === 'due' ? chip.text.replace(/^срок /, 'до ') : chip.text; // the flag says «срок»: «до завтра»
-    const node = button(`chat-when${chip.empty ? ' empty' : ' set'}${chip.late ? ' late' : ''}`, '', () => onField(chip.key), chip.empty ? chip.title : `${chip.title}: ${chip.text}`);
+    const className = `chat-when${chip.empty ? ' empty' : ' set'}${chip.late ? ' late' : ''}`;
+    // A fixed value (a closed task's time, a given task's due — its keeper's) is shown, not offered (review 2026-12-30).
+    const node = chip.fixed ? element('span', `${className} fixed`) : button(className, '', () => onField(chip.key), chip.empty ? chip.title : `${chip.title}: ${chip.text}`);
     node.title = chip.empty ? chip.title : `${chip.title}: ${chip.text}`;
     node.append(icon(chip.icon, 'ui-icon'));
     if (!chip.empty) node.append(element('span', 'chat-when-text', text));
@@ -35,7 +37,8 @@ function whenStrip(chips, onField) {
 
 // A field as a line, as in Doit.im: its icon, its name, the value or «—»; a tap opens the field.
 function fieldLine(chip, onField) {
-  const line = button(`task-cut-line${chip.empty ? ' empty' : ''}${chip.late ? ' late' : ''}`, '', () => onField(chip.key), `${chip.title}: ${chip.empty ? 'не задано' : chip.text}`);
+  const className = `task-cut-line${chip.empty ? ' empty' : ''}${chip.late ? ' late' : ''}`;
+  const line = chip.fixed ? element('div', `${className} fixed`) : button(className, '', () => onField(chip.key), `${chip.title}: ${chip.empty ? 'не задано' : chip.text}`);
   line.append(icon(chip.icon, 'ui-icon'), element('span', 'task-cut-key', chip.title), element('span', 'task-cut-value', chip.empty ? '—' : chip.text));
   return line;
 }

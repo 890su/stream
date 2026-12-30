@@ -280,7 +280,8 @@ export function taskDetails(original, ctx) {
     box.append(head);
     box.classList.add('card-page-panel', 'chat-card');
     box.append(chatCard(task, { top: pageTop(), chips: pageChips(), onField: (key) => ctx.onField?.(key), links: contacts(),
-      people: ctx.people ? ctx.people(redraw, { plaques: true, onPerson: ctx.onPerson ?? null }) : null, subtasks: steps(),
+      // `shown`: the people of the task's messages are in it as plain members (review 2026-12-30: the chat's own person was missing).
+      people: ctx.people ? ctx.people(redraw, { plaques: true, onPerson: ctx.onPerson ?? null, shown: task }) : null, subtasks: steps(),
       feed: processPane(task, { ...panes, form: false }), rest: pageRest() }));
     const input = ctx.panelInput?.(task, 'details', null);
     if (input) box.append(input);

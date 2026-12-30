@@ -58,8 +58,9 @@ export function setupCardPage(deps) {
 
   // «Люди» of the task's cut (taskcut.js): the same list as the field's sheet, right on the page; `redraw()` — the page.
   // `plaques`, `onPerson` — the chat's task card (chatcard.js): roles as plaques, the name opens the person.
-  function people(task, redraw, { plaques = false, onPerson = null } = {}) {
-    return peopleNodes(task, { inline: true, plaques, onPerson, act: (change, message) => act(feed.task(task.id) ?? task, change, message), close: () => {},
+  // `shown` — the task as the card draws it (with the people of its messages), listed instead of the stored one.
+  function people(task, redraw, { plaques = false, onPerson = null, shown = null } = {}) {
+    return peopleNodes(shown ?? task, { inline: true, plaques, onPerson, act: (change, message) => act(feed.task(task.id) ?? task, change, message), close: () => {},
       deps: { assignOptions, nameOf: (now) => namer(deps.directory(), feed.conversations(), feed.taskViews(now.id)), openWho: (now) => onField(now, 'who'),
         redrawSheet: redraw, chatOf: (party) => partyConversation(party, feed.conversations()) } });
   }
