@@ -93,7 +93,7 @@ export function setupPeopleRow({ onAway = () => {} }) {
     body.title = `${chat.title} · ${accountTitle(chat.account)}`;
     const icon = element('span', 'person-tile-icon');
     icon.innerHTML = chat.group ? GROUP : PERSON;
-    body.append(icon, element('span', 'person-tile-caption', chat.title), channelMark(chat.account));
+    body.append(channelMark(chat.account), element('span', 'person-tile-caption', chat.title), icon); // the tiles' one order (owner, 2026-12-30)
     body.onclick = onTap;
     tile.append(body);
     return tile;

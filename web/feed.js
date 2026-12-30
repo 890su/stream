@@ -114,7 +114,7 @@ export function setupFeed({ notify, onQueue, limits, recipients = () => [], onRe
 
   const pinRow = (node) => rowOnScreen(scroller, list, node);
   const home = createQueueHome({ scroller, list, render: (options) => draw(options), active: atQueue, hasOlder, loadOlder, convQuick, limits,
-    open: (key) => onOpenConversation(key), openReminders: () => { notesList.show('fired'); onOpenNotes(); } });
+    open: (key, task) => onOpenConversation(key, task), openReminders: () => { notesList.show('fired'); onOpenNotes(); } });
   const notesList = createNotesList({ redraw: () => render({ quiet: true }), actions: noteActions, queueConfig: () => queueConfig(),
     colors: limits.notebook?.colors, hasOlder, loadOlder });
 

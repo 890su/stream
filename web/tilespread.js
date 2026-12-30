@@ -1,6 +1,7 @@
 // The task line of a conversation tile (owner, 2026-12-02): it only shows and leads to tasks. With one active task — its
-// title after a box that is a mark and does not react; a tap opens the task's card. With more — «Активных задач: N ⌄»,
-// which spreads the tile downwards with the titles, each opening its card. With none — no line. Linking, closing and
+// title after a box that is a mark and does not react; a tap opens the conversation with that task chosen beside it, as a tap
+// on the tile does (owner, 2026-12-30). With more — «Активных задач: N ⌄», which spreads the tile downwards with the titles, each
+// opening the conversation with that task. With none — no line. Linking, closing and
 // adding live in the head of the open conversation (chattasks.js). Only one tile is spread at a time: spreading another
 // folds the previous one; the spread tile stays spread across redraws (`expandedKey`). The tasks — tileTasks in convlist.js.
 import { icon } from './icons.js';
@@ -26,7 +27,7 @@ export function tileTaskLine(row, conversation, tasks, { openTask, guessed = fal
   if (!tasks.length) return null;
   if (tasks.length === 1) {
     const [task] = tasks;
-    const line = button('conv-taskone', () => openTask(task.id), `Открыть задачу «${task.title}»`);
+    const line = button('conv-taskone', () => openTask(task.id), `Открыть чат с задачей «${task.title}»`);
     const mark = element('span', 'conv-mark');
     mark.setAttribute('aria-hidden', 'true');
     line.append(mark, element('span', `conv-task${guessed ? ' guessed' : ''}`, `${task.title}${guessed ? ' ?' : ''}`));
@@ -48,7 +49,7 @@ export function tileTaskLine(row, conversation, tasks, { openTask, guessed = fal
     if (expandedKey !== key) foldPrevious?.(); // one tile at a time
     panel = element('div', 'conv-tasks');
     for (const task of tasks) {
-      const item = button('conv-titem', () => openTask(task.id), `Открыть задачу «${task.title}»`);
+      const item = button('conv-titem', () => openTask(task.id), `Открыть чат с задачей «${task.title}»`);
       item.textContent = task.title;
       panel.append(item);
     }

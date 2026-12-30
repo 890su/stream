@@ -1,5 +1,5 @@
 // The open chat's task in the right panel (owner, 2026-12-30, docs/plans/2026-12-30-chat-task-panel-design.md): a card edited in place,
-// like Doit.im — the time fields as a strip of icons, the others as lines, the contacts with their roles, the subtasks, «Ход работы» and the report; no conversation (the
+// like Doit.im — the time fields as a strip of icons, the others as lines, the contacts as tiles with their channel and roles, the subtasks, «Ход работы» and the report; no conversation (the
 // centre has it). `chatRows` is pure, tested in node; taskdetails.js gives `chatCard` the parts it already draws.
 import { icon } from './icons.js';
 import { element, button } from './dom.js';
@@ -51,9 +51,9 @@ function section(className, title, nodes) {
 }
 
 // The card's body under its head: `top` — what waits on top (the parent, the stages, «Принять», the order), `chips` — fieldChips,
-// `people` — the people's nodes (fieldsheet.js peopleNodes with plaques) or null, `subtasks`, `feed` — «Ход работы» (processpane.js),
+// `people` — the people's tiles (participants.js participantsBlock) or null, `onAdd(anchor)` — the person-plus, `subtasks`, `feed` — «Ход работы»,
 // `rest` — the closing report and «Результат», `links` — a call and a map, or null.
-export function chatCard(task, { top = [], chips, onField, people = null, subtasks = null, feed = null, rest = [], links = null }) {
+export function chatCard(task, { top = [], chips, onField, people = null, onAdd = null, subtasks = null, feed = null, rest = [], links = null }) {
   const body = element('div', 'card-tab-body chat-card-body');
   const { when, lines, more } = chatRows(chips);
   const fields = [when.length ? whenStrip(when, onField) : null, ...lines.map((chip) => fieldLine(chip, onField))];
@@ -66,11 +66,16 @@ export function chatCard(task, { top = [], chips, onField, people = null, subtas
   body.append(...top, section('chat-card-fields', '', fields));
   if (links) body.append(links);
   if (people) {
-    // «Контакты» (owner, 2026-12-30), the person with a plus at the right of the heading.
-    const add = people.find((node) => node.classList?.contains('person-add-icon'));
-    const box = section('task-cut-sec task-cut-people', 'Контакты', people.filter((node) => node !== add));
-    if (add) { const head = box.querySelector('.task-part-title'); const row = element('div', 'chat-card-head'); head.replaceWith(row); row.append(head, add); }
-    body.append(box);
+    // «Контакты» (owner, 2026-12-30): the same tiles as elsewhere, row after row; the person with a plus at the right of the heading.
+    const head = element('div', 'chat-card-head');
+    head.append(element('h3', 'task-part-title', 'Контакты'));
+    if (onAdd) {
+      const add = button('icon-button person-add-icon', '', (event) => onAdd(event.currentTarget), 'Добавить контакт');
+      add.title = 'Добавить контакт';
+      add.append(icon('person-add', 'ui-icon'));
+      head.append(add);
+    }
+    body.append(section('chat-card-people', '', [head, people]));
   }
   if (subtasks) body.append(section('chat-card-steps', '', [subtasks]));
   if (feed) body.append(section('chat-card-feed', '', [feed]));

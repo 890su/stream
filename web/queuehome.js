@@ -40,7 +40,8 @@ export function createQueueHome({ scroller, list, render, active, hasOlder, load
       const archived = !item.queue?.waiting;
       return convRow(item, { now, hotHours, counterparties, questions, archived, looks: limits.channel_looks ?? {}, decorate: archived ? convQuick?.decorateArchived : convQuick?.decorate, on: {
         open: (key) => open(key),
-        openTask: convQuick?.openTask ? (id) => convQuick.openTask(id) : null,
+        // A tap on the tile's task opens the chat too, that task chosen beside it (owner, 2026-12-30: «все открывает чат»).
+        openTask: (id) => open(item.key, id),
         remind: convQuick?.remind ? (row, conversation) => convQuick.remind(row, conversation) : null,
       } });
     };

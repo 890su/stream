@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 // @ts-expect-error Browser modules are deliberately buildless JavaScript.
-import { participants, taskParties, toggleRole, removeParticipant, toggleMuted, roleLabel, roleIcons, rolePlaques, ROLE_ICONS, ROLE_TITLES } from '../web/participants.js';
+import { participants, taskParties, toggleRole, removeParticipant, toggleMuted, roleLabel, roleIcons, ROLE_ICONS, ROLE_TITLES } from '../web/participants.js';
 // @ts-expect-error Browser modules are deliberately buildless JavaScript.
 import { whenChoices } from '../web/taskbar.js';
 
@@ -76,9 +76,4 @@ test('«Когда?» as icons: today, tomorrow, this week, each with its words 
   assert.deepEqual(choices.map((item: any) => [item.icon, item.label, item.due]), [
     ['sun', 'сегодня', '2026-11-19'], ['sunrise', 'завтра', '2026-11-20'], ['week', 'на неделе', '2026-11-20'], // drawn icons (icons.js)
   ]);
-});
-
-test("a person's plaques: their roles in menu order, «Участник» when none (chat task card, 2026-12-30)", () => {
-  assert.deepEqual(rolePlaques(['watchers', 'executors']), ['Исполнитель', 'Наблюдатель']);
-  assert.deepEqual(rolePlaques([]), ['Участник']);
 });

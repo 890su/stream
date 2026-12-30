@@ -182,6 +182,14 @@ body:has(.task-sheet:not(.beside)) .toast { top: calc(64px + env(safe-area-inset
 .person-tile-name { min-width: 0; min-height: 36px; padding: 0 12px 0 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--bar-text); }
 .person-tile-remove { flex: none; width: 32px; height: 36px; border-radius: 0 18px 18px 0; color: var(--muted); font-size: var(--fs-lg); }
 .person-tile.off { background: none; box-shadow: inset 0 0 0 1px var(--line); }
+/* One order everywhere (owner, 2026-12-30): the channel · the name · the role icons · ×. What starts the tile gets the left padding,
+   the role icons round the right end unless × follows. */
+.person-tile > .person-tile-channel:first-child { margin: 0 6px 0 10px; }
+.person-tile > .person-tile-name:first-child, .person-tile > .person-tile-body:first-child { padding-left: 12px; }
+.person-tile-name:not(:last-child), .person-tile-body:not(:last-child) { padding-right: 2px; }
+.person-tile-icon:not(:first-child) { border-radius: 0; }
+.person-tile-icon:not(:first-child):last-child { border-radius: 0 18px 18px 0; padding-right: 4px; }
+.person-tile-channel + .person-tile-name, .person-tile-channel + .person-tile-body { padding-left: 0; }
 .person-tile.off .person-tile-name { color: var(--muted); text-decoration: line-through; }
 .people-add { flex: none; width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; background: var(--accent-strong); color: #fff; font-size: 22px; line-height: 1; }
 .card-people-menu:empty { display: none; }

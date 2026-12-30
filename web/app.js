@@ -316,7 +316,7 @@ async function main() {
   const reviews = setupReviews({ config, feed: () => feedRef, details: () => details, act: (...args) => quick?.act(...args), queue: (entry) => composerRef.queue(entry), notify,
     openGoal: async (id) => { viewStore.replace({ when: 'all', whose: 'all', where: { goal: id } }); await goView?.('tasks'); } });
   const filterActions = { patch: (...args) => filterTools?.patch(...args), edit: (filter) => filterTools?.edit(filter) };
-  const feed = setupFeed({ notify, onQueue, recipients: () => composerRef?.knownRecipients() ?? [], filterActions, limits: config, onOpenTask: (id) => details.openTask(id), onOpenConversation: (key) => goView?.('conversations', key),
+  const feed = setupFeed({ notify, onQueue, recipients: () => composerRef?.knownRecipients() ?? [], filterActions, limits: config, onOpenTask: (id) => details.openTask(id), onOpenConversation: (key, task) => { if (task) chatView?.pick(key, task); goView?.('conversations', key); },
     quick: quickRef, convQuick: convQuickRef, onMoreLists: () => drawer?.open('tasks'), onReports: () => showReports(), onEdit: () => taskMoves?.enter(),
     onOpenNotes: () => goView?.('notes'),
     onReview: () => reviews.evening(), onMorning: () => reviews.morning(), onWeek: () => reviews.week(), calendar: () => details?.calendar, calendarScreen: () => calendarScreen,

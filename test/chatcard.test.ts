@@ -26,6 +26,8 @@ test('a fixed empty field is not offered', () => {
 class Node {
   children: any[] = []; attributes: Record<string, string> = {}; textContent = ''; className = ''; title = ''; type = ''; onclick: null | (() => void) = null; tag: string;
   classList = { add: () => {}, contains: () => false };
+  dataset: Record<string, string> = {}; style = { width: '' };
+  get childElementCount() { return this.children.length; }
   set innerHTML(_: string) { this.children = [new Node('svg')]; }
   get firstChild() { return this.children[0]; }
   constructor(tag: string) { this.tag = tag; }
@@ -47,4 +49,16 @@ test("a fixed value is shown, not offered: a closed task's time, a given task's 
   assert.deepEqual(when.map((node) => node.tag), ['span', 'span', 'button']);
   for (const node of when) node.onclick?.();
   assert.deepEqual(opened, ['remind']);
+});
+
+test('a tile is the channel, the name, the role icons and × at the right — one order everywhere (owner, 2026-12-30)', async () => {
+  (globalThis as any).document = { createElement: (tag: string) => new Node(tag), createElementNS: (_: string, tag: string) => new Node(tag) };
+  // @ts-expect-error Browser modules are deliberately buildless JavaScript.
+  const { participantsBlock } = await import('../web/participants.js');
+  const task = { id: 't', roles: { executors: ['tel:+48500100299'], members: ['tel:+48500100201'] } };
+  const block = participantsBlock(task, { wrap: true, hideAdd: true, nameOf: (party: string) => party, save: () => {},
+    select: { order: ['tel:+48500100299', 'tel:+48500100201'], selected: [], channelOf: () => new Node('span'), onSelect: () => {}, onRemove: () => {} } });
+  const tiles = all(block).filter((node) => String(node.className).startsWith('person-tile ') || node.className === 'person-tile');
+  assert.equal(tiles.length, 2);
+  for (const tile of tiles) assert.deepEqual(tile.children.map((node: any) => node.className.split(' ')[0]), ['person-tile-channel', 'person-tile-body', 'person-tile-icon', 'person-tile-remove']);
 });

@@ -119,6 +119,7 @@ export function channelIcon(look, size = 22) {
     const index = document.createElement('span');
     index.className = 'chan-index';
     index.textContent = look.index;
+    if (String(look.index).length > 2) node.style.setProperty('--chan-more', String(String(look.index).length - 2)); // feed.css moves the name
     node.append(index);
   }
   return node;

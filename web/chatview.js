@@ -344,5 +344,6 @@ export function setupChatView({ feed, composer, correct, notify, choosePerson, o
   // person() — the head's «Контакт», also from the right panel (convcontext.js).
   // selectedTask() — the open chat's selected task id (chattask.js): the right panel shows it, what is sent goes into it.
   const selectedTask = () => (key && feed.mode() === 'conversations' && feed.conversation()?.key === key && key !== 'me' ? rowTask(feed.conversation())?.id ?? null : null);
-  return { open, close, leave, sync, writeTo, selectedTask, key: () => key, makeTask: () => topicActs.makeTask(), person: () => $('#chat-person').onclick() };
+  // `pick(key, id)` — the chat opens with that task chosen (a tap on a tile's task line, owner 2026-12-30).
+  return { open, close, leave, sync, writeTo, selectedTask, pick: (conversationKey, id) => picked.set(conversationKey, id), key: () => key, makeTask: () => topicActs.makeTask(), person: () => $('#chat-person').onclick() };
 }

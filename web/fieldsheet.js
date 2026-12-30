@@ -16,7 +16,7 @@ import { contextList } from './contexts.js';
 import { counterpartyLine } from './counterpartyline.js';
 import { activeKinds, kindChange } from './kinds.js';
 import { canNestInto, nestChange, waitsFor } from './family.js';
-import { participants, toggleRole, toggleMuted, roleLabel, rolePlaques, ROLES, ROLE_TITLES } from './participants.js';
+import { participants, toggleRole, toggleMuted, roleLabel, ROLES, ROLE_TITLES } from './participants.js';
 import { icon } from './icons.js';
 import { leaveChange } from './chatlinks.js';
 import { element, button } from './dom.js';
@@ -68,9 +68,7 @@ function outButton(name, onClick) {
   return out;
 }
 
-// `plaques` (the chat's task card, 2026-12-30): a row is the name, the roles as plaques and ×; the name opens the person (`onPerson`),
-// a plaque the roles under the row.
-export function peopleNodes(task, { act, deps, close, inline = false, plaques = false, onPerson = null }) {
+export function peopleNodes(task, { act, deps, close, inline = false }) {
   const nameOf = deps.nameOf(task);
   const listed = participants(task);
   const nodes = [];
@@ -85,29 +83,14 @@ export function peopleNodes(task, { act, deps, close, inline = false, plaques = 
     const isOpen = openPerson === key;
     const toggle = () => { openPerson = isOpen ? null : key; deps.redrawSheet(); };
     const out = () => { openPerson = null; act(leaveChange(task, party, deps.chatOf?.(party) ?? null), `Убран из задачи: ${name}`, stay); };
-    if (plaques) {
-      const line = element('div', 'person-line person-plaques');
-      const card = onPerson && party !== 'me';
-      const marks = element('span', 'person-roles');
-      for (const title of rolePlaques(roles)) {
-        const plaque = button('chip role-plaque', title, toggle, `Роли: ${name}`);
-        plaque.setAttribute('aria-expanded', String(isOpen));
-        marks.append(plaque);
-      }
-      if (muted) marks.append(element('span', 'person-muted', 'не отвечать'));
-      line.append(button('person-name', name, card ? () => onPerson(party) : toggle, card ? `Карточка: ${name}` : `Роли: ${name}`), marks);
-      if (party !== 'me') line.append(outButton(name, out));
+    const head = row({ title: name, sub: [roleLabel(roles) || ROLE_TITLES.members, ...(muted ? ['не отвечать'] : [])].join(' · '), mark: 'person', className: 'person' }, toggle);
+    head.removeAttribute('aria-pressed');
+    head.setAttribute('aria-expanded', String(isOpen));
+    if (inline && party !== 'me') {
+      const line = element('div', 'person-line');
+      line.append(head, outButton(name, out));
       nodes.push(line);
-    } else {
-      const head = row({ title: name, sub: [roleLabel(roles) || ROLE_TITLES.members, ...(muted ? ['не отвечать'] : [])].join(' · '), mark: 'person', className: 'person' }, toggle);
-      head.removeAttribute('aria-pressed');
-      head.setAttribute('aria-expanded', String(isOpen));
-      if (inline && party !== 'me') {
-        const line = element('div', 'person-line');
-        line.append(head, outButton(name, out));
-        nodes.push(line);
-      } else nodes.push(head);
-    }
+    } else nodes.push(head);
     if (!isOpen) continue;
     const chips = element('div', 'chips field-roles');
     const chip = (title, on, run, className = '') => { const node = element('button', `chip ${on ? 'on' : 'suggest'} ${className}`.trim(), title); node.type = 'button'; if (!className) node.setAttribute('aria-pressed', String(on)); node.onclick = run; chips.append(node); };
@@ -121,9 +104,7 @@ export function peopleNodes(task, { act, deps, close, inline = false, plaques = 
   const add = (party, name) => { adding = null; openPerson = `${task.id}|${party}`; act({ roles: { members: [...new Set([...(task.roles?.members ?? []), party])] } }, `Участник: ${name}`, stay); };
   if (inline && adding !== task.id) {
     const start = () => { adding = task.id; deps.redrawSheet(); queueMicrotask(() => document.querySelector('.task-cut-people .details-input')?.focus()); };
-    // The chat's task card (owner, 2026-12-30): a person with a plus, not words; chatcard.js puts it beside «Контакты».
-    const more = plaques ? button('icon-button person-add person-add-icon', '', start, 'Добавить контакт') : button('link-button person-add', '+ Добавить человека', start);
-    if (plaques) { more.title = 'Добавить контакт'; more.append(icon('person-add', 'ui-icon')); }
+    const more = button('link-button person-add', '+ Добавить человека', start);
     nodes.push(more);
     return nodes;
   }

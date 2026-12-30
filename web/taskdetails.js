@@ -274,14 +274,22 @@ export function taskDetails(original, ctx) {
   let selected = null;
   let open = 'page';
   let readable = null;
+  // «Контакты» of the chat's card (owner, 2026-12-30): the tiles of every participant — the people of the task's messages too —, each
+  // with its channel, name and role icons, × at the right; the icons open the roles, the name the person's card one step deeper.
+  const chatTiles = () => {
+    const channelOf = (party) => { const chat = chatFor(party); return chat ? channelBadge(accountInfo(chat.account), undefined, 16) : null; };
+    return participantsBlock(task, { wrap: true, hideAdd: true, views, nameOf, people: directory?.people ?? [], save, savePerson: directory?.savePerson, menuGroup: 'chatcard',
+      emptyLabel: 'Только вы — значок справа добавляет контакт', select: { order: participants(task).map((item) => item.party), selected: [], channelOf,
+        onSelect: (party) => (party === 'me' || Object.hasOwn(PARTY_LABELS, party) || !ctx.onPerson ? false : ctx.onPerson(party)),
+        onRemove: ctx.act ? (party) => ctx.act(task, leaveChange(task, party, partyConversation(party, conversations)), `Убран из задачи: ${nameOf(party)}`) : null } });
+  };
   if (part === 'chat') {
     // The open chat's task beside it (owner, 2026-12-30, docs/plans/2026-12-30-chat-task-panel-design.md): everything edited in place,
     // no conversation, no tiles of people, the input writes into the task — the chat is in the centre.
     box.append(head);
     box.classList.add('card-page-panel', 'chat-card');
     box.append(chatCard(task, { top: pageTop(), chips: pageChips(), onField: (key) => ctx.onField?.(key), links: contacts(),
-      // `shown`: the people of the task's messages are in it as plain members (review 2026-12-30: the chat's own person was missing).
-      people: ctx.people ? ctx.people(redraw, { plaques: true, onPerson: ctx.onPerson ?? null, shown: task }) : null, subtasks: steps(),
+      people: chatless ? null : chatTiles(), onAdd: ctx.onAdd ?? null, subtasks: steps(),
       feed: processPane(task, { ...panes, form: false }), rest: pageRest() }));
     const input = ctx.panelInput?.(task, 'details', null);
     if (input) box.append(input);
