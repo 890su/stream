@@ -49,6 +49,10 @@
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17"/></svg>
       <span id="filter-count"></span>
     </button>
+    <!-- The one search (searchbar.js): the row becomes its field, the results take the centre. -->
+    <button id="search-button" type="button" class="icon-button search-open" aria-label="Поиск" title="Поиск (Ctrl+K)">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg>
+    </button>
   </header>
 
   <!-- The head of the card of a conversation (chatview.js, cardhead.js, design 2026-11-21): who and which channel,
@@ -64,6 +68,9 @@
         <button id="chat-title" type="button" class="chat-title" aria-label="Карточка собеседника"></button>
         <button id="chat-sub" type="button" class="chat-sub" hidden></button>
       </div>
+      <button id="chat-search" type="button" class="icon-button chat-queue search-open" aria-label="Поиск" title="Поиск (Ctrl+K)">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg>
+      </button>
       <button id="chat-snooze" type="button" class="icon-button chat-queue" aria-label="Отложить" title="Отложить">
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="7.5"/><path d="M12 9.5V13l2.5 1.5M9.5 3h5"/></svg>
       </button>
@@ -145,6 +152,7 @@
     <div id="history-state" class="service-pill" hidden></div>
     <div id="feed-list" role="log" aria-live="polite"></div>
   </main>
+  <section id="search-results" class="search-results" hidden aria-label="Результаты поиска"></section>
   <!-- A task on the main screen (details.js, design 2026-11-20 stage 2): its card over the list. -->
   <section id="task-screen" class="task-screen" hidden aria-labelledby="task-screen-heading">
     <header class="task-screen-head">

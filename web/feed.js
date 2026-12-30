@@ -110,7 +110,7 @@ export function setupFeed({ notify, onQueue, limits, recipients = () => [], onRe
   // The queue settings (registry/conversations.json); a cached registry of an older version has none.
   const queueConfig = () => (limits.conversations?.queue ? limits.conversations : DEFAULT_CONVERSATIONS);
   const load = createMediaLoader();
-  const { refresh, loadOlder, hasOlder, needsRefresh } = createPager({ scroller, historyState, notify, limits,
+  const { refresh, loadOlder, loadBack, hasOlder, needsRefresh } = createPager({ scroller, historyState, notify, limits,
     render: (...args) => draw(...args), fillSince: () => queueConfig().queue.since, onState: (sync) => onQueue({ sync }) });
 
   const pinRow = (node) => rowOnScreen(scroller, list, node);
@@ -367,7 +367,7 @@ export function setupFeed({ notify, onQueue, limits, recipients = () => [], onRe
     ];
   }
 
-  return { noticesUnseen: () => noticesUnseen, listViews: lists.views, setListView, listViewShown: () => shownList().view, review: (day) => reviewsAll.get(day) ?? null, partReview: (part, day) => partsAll.get(`${part}|${day}`) ?? null, listHead: () => (mode === 'tasks' ? (taskHead?.live ? taskHead.live() : taskHead) : mode === 'notes' ? notesList.head() : null), noteFilter: notesList.show, noteSelection: notesList.selection, keyOf: (id) => convKeys.get(id), pulseCount: pulseTotal, refresh, loadOlder, hasOlder, render: draw, receive, jump, setShowArchive, setTagFilter, tagFilter: () => [...tagFilter], setMode, mode: () => mode, taskViews, setTaskFilter, taskFilter, taskFilters: () => taskFilters, taskMatches,
+  return { noticesUnseen: () => noticesUnseen, listViews: lists.views, setListView, listViewShown: () => shownList().view, review: (day) => reviewsAll.get(day) ?? null, partReview: (part, day) => partsAll.get(`${part}|${day}`) ?? null, listHead: () => (mode === 'tasks' ? (taskHead?.live ? taskHead.live() : taskHead) : mode === 'notes' ? notesList.head() : null), noteFilter: notesList.show, noteSelection: notesList.selection, keyOf: (id) => convKeys.get(id), pulseCount: pulseTotal, refresh, loadOlder, loadBack, hasOlder, render: draw, receive, jump, setShowArchive, setTagFilter, tagFilter: () => [...tagFilter], setMode, mode: () => mode, taskViews, setTaskFilter, taskFilter, taskFilters: () => taskFilters, taskMatches,
     task: (id) => taskList.find((task) => task.id === id),
     needsRefresh, openConversation, noteMode: () => noteMode, setNoteMode, chatList: () => convCache.threads?.list ?? [], chatByKey: (key) => convCache.threads?.byKey.get(key) ?? null, conversation: () => current, queueConfig, conversationKey: () => conversationKey, conversations: () => convList,
     questions: () => asked, proposals: () => proposalList, rechecks: (taskId) => rechecks.get(taskId) ?? [], waitingCount: () => waitingCount(convCache.threads?.list ?? []) + (dueReminders(viewList) ? 1 : 0),

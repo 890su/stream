@@ -1618,11 +1618,21 @@ root; the paragraphs on «Беседы» states, «Завершённые» and 
 
 - **Top bar** (2026-11-19; reworked 2026-12-30, owner: «верхняя строка … по факту лишняя»): the first row of the centre column
   only — on a wide screen both side columns go up to the top. It names the list and carries its own tools (the list menu,
-  the calendar's ‹ ›, a filter's reset); «Чат» has none — the chat's own head or the list stands first. The network
+  the calendar's ‹ ›, a filter's reset) and 🔍 at its right end (2026-12-30, owner: «заголовка текущего раздела … не хватает»):
+  «Чат» has it too, an open chat has none — its own head stands first and carries 🔍 beside its icons. The network
   status is said by the window's title («нет сети · Stream»), and under the name only while something is wrong. ⋮ stands
   at the end of the sections (the left column's row on a wide screen, the bottom bar on a phone); «Архив» (archived
   messages shown) is its item. The top bar's «Заметки», «Архив» and the buttons of the side panels are gone: the sections,
   a second press on the section in front (the left panel) and the swipes from the edges do it.
+- **Search** (2026-12-30, owner): 🔍 turns its row (the top bar, or an open chat's head) into a field, the other buttons of the
+  row step aside until × or Esc; on a wide screen `Ctrl+K` and `/` open it too. One search over everything: the results take
+  the centre in groups — the section in front first, then «Чаты» (a chat by its name or number and a message by its words — one
+  group, a message row names its chat), «Контакты», «Задачи» (tasks with their description, subtasks and work, and projects),
+  «Заметки»; five rows each and «Ещё N». Every word of the query must be there, case and «ё»/«е» aside; a number matches by
+  its digits. Contacts, projects and tasks are whole on the device; messages and notes are only partly there (the feed's
+  pages), so Stream also asks the server, which reads the whole journal (`/api/search`); without the network the results say
+  «только загруженное». A tap opens what was found: a message — in its chat at its place (older pages load down to it).
+  The tasks app searches its own data on the device only.
 - **View switch** — the button at the right end of the input row: «Задачи» on Беседы, «Беседы» on Задачи and Лента.
   Its counter belongs to the open context: the Беседы list — tasks for «Сегодня»; an open conversation — its open
   tasks (a tap shows Задачи filtered by it); the Задачи list — conversations «срочно» and «ждёт меня»; an open task —

@@ -156,5 +156,26 @@ export function createPager({ scroller, historyState, notify, render, fillSince 
     finally { loadingOlder = false; historyState.hidden = true; }
   }
 
-  return { refresh, loadOlder, hasOlder: () => Boolean(before), needsRefresh: () => incomplete && !refreshing };
+  // Older pages down to `until` (a received_at): a found message (searchbar.js) is opened at its place, as scrolling would reach it.
+  async function loadBack(until) {
+    if (!before || !until || Date.parse(before) <= Date.parse(until)) return true;
+    const token = await readToken();
+    if (!token || !online()) return false;
+    loadingOlder = true; // no scroll-driven page in between
+    historyState.hidden = false;
+    historyState.textContent = 'Загружаем раньше…';
+    try {
+      while (before && Date.parse(before) > Date.parse(until)) {
+        const older = await page(token, { before });
+        await save(older.events);
+        before = older.next_before;
+      }
+      await remember();
+      await render({ quiet: true });
+      return true;
+    } catch (error) { notify(error.message); return false; }
+    finally { loadingOlder = false; historyState.hidden = true; }
+  }
+
+  return { refresh, loadOlder, loadBack, hasOlder: () => Boolean(before), needsRefresh: () => incomplete && !refreshing };
 }

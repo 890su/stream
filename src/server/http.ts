@@ -142,6 +142,11 @@ export function createApp({ store, ownerToken, phoneToken, viberToken, telegram,
         if (url.pathname === '/api/directory' && request.method === 'GET') {
           json(response, 200, { events: [...store.triage.contactEvents(), ...store.triage.projectEvents(), ...store.triage.dictionaryEvents(), ...store.triage.taskEvents(), ...store.triage.results()] }); return;
         }
+        // The one search (CONCEPT.md §5): messages and notes of the whole journal; the device searches the rest itself.
+        if (url.pathname === '/api/search' && request.method === 'GET') {
+          const q = (url.searchParams.get('q') ?? '').slice(0, 200);
+          json(response, 200, store.search.search(q)); return;
+        }
         if (url.pathname.startsWith('/api/media/')) return await media(request, response, url.pathname.slice('/api/media/'.length), store, giving && ((id) => giving.hub.media(giving.owner, id)));
         const qr = /^\/api\/whatsapp\/([a-z]{2,8})\/qr$/.exec(url.pathname);
         if (qr && request.method === 'GET') return await whatsappQr(response, whatsappClients.find((client) => client.account === qr[1]));

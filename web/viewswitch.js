@@ -27,7 +27,7 @@ export const toHome = (state) => (state?.view || state?.conversation ? 'back' : 
 
 // The head of the top bar: { title, count?, onMenu? }. `section` — a phone's panel in front; `group` — the chosen
 // group of «Чат»; `list` — the head of the open list of Задачи (taskview.js). A conversation has a head of its own
-// (cardhead.js), so the top bar says nothing there.
+// (cardhead.js, with 🔍 of its own), so the top bar is not shown there (chat.css).
 export function viewHead(mode, { section = null, group = null, list = null } = {}) {
   if (section === 'tasks' && !has('own')) return { title: has('focus') ? 'Задачи' : 'Проекты' }; // the project app's panel (apppanel.js)
   if (SECTIONS[section]) return { title: SECTIONS[section] };

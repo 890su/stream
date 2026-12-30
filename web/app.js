@@ -83,8 +83,10 @@ import { setupAccount, watchAccess } from './account.js';
 import { setupPush, renewPush, tellZone } from './push.js';
 import { refreshShared } from './sharedstore.js';
 import { commentsShared, prepareChange, refusedText, unanswered } from './given.js';
+import { setupSearch } from './searchbar.js';
 
 let details; // right panel «Подробности» (CONCEPT.md §5)
+let search = null; // the one search (searchbar.js)
 let rowWriter = null; // a subtask, work or a note from a few words (quickwrite.js): a row's window and a task's view on a computer
 // «Календарь» of the bottom bar and the wide panel (owner, 2026-12-19): «Сегодня» as the calendar; pressed again — today.
 // The project app's sections (projectapp.js, design 2026-12-25): «Проект» — the project open last, «Мои» — my tasks everywhere, «Уведомления».
@@ -276,6 +278,8 @@ function setupPanels(feed, composer, config, openNote) {
   setDragEdge({ open: () => { if (isWide() || drawer.isOpen()) return false; drawer.open('tasks'); return true; }, close: () => { if (!isWide()) drawer.close(); } });
   // The message menu, a part of a message and «☑+» (msgmenu.js).
   setupMessageMenu({ feed, composer, details, chatView, system, picker, bulk, correct, link, pickLink, forward, openNote, go: (...args) => goView?.(...args), notify });
+  search = setupSearch({ feed, go: (...args) => goView?.(...args), notify,
+    open: { task: (id) => details.openTask(id), person: (id) => details.openPerson(id), project: (id) => openProject(id), note: (view) => openNote({ view }) } });
 }
 
 async function main() {
@@ -430,9 +434,9 @@ async function main() {
       onPick: async (item) => { viewStore.replace(item.view); await goView?.('tasks'); } }),
   });
   const titleUpdate = viewSwitch.update;
-  // The top bar names the panel in front too. In «Чат» it has nothing to say (owner, 2026-12-30): it goes, unless a
-  // filter is to be reset or the network is not right (CSS, body.chat-section).
-  viewSwitch.update = () => { foundDates.draw(); nav.update(); composer.refreshContext(); titleUpdate(nav.section());
+  // The top bar names the section and the panel in front (owner, 2026-12-30: «заголовка текущего раздела … не хватает») and
+  // carries 🔍; an open chat has its own head instead (CSS, body.in-chat). A section changed under an open search closes it.
+  viewSwitch.update = () => { foundDates.draw(); nav.update(); composer.refreshContext(); titleUpdate(nav.section()); search?.follow();
     document.body.classList.toggle('chat-section', ['home', 'conversations'].includes(feed.mode())); };
   const navWatch = new MutationObserver(() => viewSwitch.update());
   for (const node of [$('#drawer'), $('#details')]) navWatch.observe(node, { attributes: true, attributeFilter: ['hidden', 'class'] });

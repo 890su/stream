@@ -108,9 +108,14 @@
 .chat-bar .chat-queue { width: 44px; height: 44px; color: var(--muted); }
 .chat-bar .chat-queue svg { width: 22px; height: 22px; }
 .chat-bar .card-more svg { width: 22px; height: 22px; }
-/* «Чат» has no top bar (owner, 2026-12-30): the chat's own head stands first; it comes back for a filter's reset or a network
-   that is not right. A phone keeps the contact filter of a task list under the chat's head too. */
-body.chat-section:not(.filtered):has(#network.online) .topbar { display: none; }
+/* An open chat has no top bar (owner, 2026-12-30): its own head stands first, with 🔍 beside its icons; the bar comes back for
+   a filter's reset or a network that is not right. The list of «Чат» has the bar: its name and 🔍. A phone keeps the contact
+   filter of a task list under the chat's head too. */
+body.chat-section.in-chat:not(.filtered):has(#network.online) .topbar { display: none; }
+/* 🔍 joined the head's icons (2026-12-30): on a narrow phone they are a little narrower, so the name keeps its room. */
+@media (max-width: 420px) {
+  .chat-bar .card-row > .icon-button { width: 38px; }
+}
 @media (max-width: 1099px) {
   body.in-chat:has(#network.online) .topbar { display: none; }
   body.in-chat .chat-bar { padding-top: max(2px, env(safe-area-inset-top)); }
