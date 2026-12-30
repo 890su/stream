@@ -111,6 +111,8 @@ export const toggleMuted = (task, party) => ((task.muted ?? []).includes(party) 
 // A personal chat of a switched-off participant gets no answer from the task or the conversation by default.
 export const answerable = (conversation, muted = []) => Boolean(conversation.reply) && (conversation.reply.group || !muted.includes(`tg:${conversation.reply.chat_id}`));
 
+// A person's roles as plaques in the row (the chat's task card, 2026-12-30): in the menu's order, «Участник» when none.
+export const rolePlaques = (roles) => (roles.length ? ROLES.filter((role) => roles.includes(role)).map((role) => ROLE_TITLES[role]) : [ROLE_TITLES.members]);
 // The tile's label: «Участник» is not shown; several roles are joined.
 export const roleLabel = (roles) => roles.map((role) => ROLE_TITLES[role]).join(', ');
 

@@ -57,8 +57,9 @@ export function setupCardPage(deps) {
   }
 
   // «Люди» of the task's cut (taskcut.js): the same list as the field's sheet, right on the page; `redraw()` — the page.
-  function people(task, redraw) {
-    return peopleNodes(task, { inline: true, act: (change, message) => act(feed.task(task.id) ?? task, change, message), close: () => {},
+  // `plaques`, `onPerson` — the chat's task card (chatcard.js): roles as plaques, the name opens the person.
+  function people(task, redraw, { plaques = false, onPerson = null } = {}) {
+    return peopleNodes(task, { inline: true, plaques, onPerson, act: (change, message) => act(feed.task(task.id) ?? task, change, message), close: () => {},
       deps: { assignOptions, nameOf: (now) => namer(deps.directory(), feed.conversations(), feed.taskViews(now.id)), openWho: (now) => onField(now, 'who'),
         redrawSheet: redraw, chatOf: (party) => partyConversation(party, feed.conversations()) } });
   }
@@ -105,7 +106,7 @@ export function setupCardPage(deps) {
   }
 
   return {
-    ctx: (task) => ({ act, people: (redraw) => people(task, redraw), onStage: (stage) => onStage(task, stage), onField: (key) => onField(task, key), onMenu: (anchor) => onMenu(task, anchor), onDate: (found) => onDate(task, found),
+    ctx: (task) => ({ act, people: (redraw, options) => people(task, redraw, options), onStage: (stage) => onStage(task, stage), onField: (key) => onField(task, key), onMenu: (anchor) => onMenu(task, anchor), onDate: (found) => onDate(task, found),
       onStep: async (step) => { const kid = await stepTask(task, step); if (kid) deps.openTask(kid.id); },
       onStepWho: async (step) => { const kid = await stepTask(task, step); if (kid) onField(kid, 'who'); },
       onStepDone: (kid) => (['done', 'cancelled'].includes(kid.status) ? act(kid, changeFor('reopen', kid), `Снова в работе: «${kid.title}»`) : quick ? quick.done(kid) : void deps.save(kid.id, { op: 'update', status: 'done' })) }),

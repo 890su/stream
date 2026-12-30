@@ -16,10 +16,10 @@ import { contextList } from './contexts.js';
 import { counterpartyLine } from './counterpartyline.js';
 import { activeKinds, kindChange } from './kinds.js';
 import { canNestInto, nestChange, waitsFor } from './family.js';
-import { participants, toggleRole, toggleMuted, roleLabel, ROLES, ROLE_TITLES } from './participants.js';
+import { participants, toggleRole, toggleMuted, roleLabel, rolePlaques, ROLES, ROLE_TITLES } from './participants.js';
 import { icon } from './icons.js';
 import { leaveChange } from './chatlinks.js';
-import { element } from './dom.js';
+import { element, button } from './dom.js';
 
 function row({ title, sub = '', mark = null, on = false, className = '' }, onPick) {
   const node = element('button', `field-option${on ? ' on' : ''} ${className}`.trim());
@@ -60,7 +60,17 @@ function pickList({ options, placeholder, onPick, onCreate = null, createLabel =
 let openPerson = null; // `<task id>|<party>` whose roles are open
 let adding = null; // the task whose «+ Добавить человека» is open (on the page)
 // `inline` — «Люди» of the task's page (taskcut.js): × on each row, the search behind «+ Добавить человека».
-export function peopleNodes(task, { act, deps, close, inline = false }) {
+// × beside a person (owner, 2026-12-24: «не понятно как убрать участника»), with «Вернуть».
+function outButton(name, onClick) {
+  const out = button('icon-button person-out', '', onClick, `Убрать из задачи: ${name}`);
+  out.title = `Убрать из задачи: ${name}`;
+  out.append(icon('cross', 'ui-icon'));
+  return out;
+}
+
+// `plaques` (the chat's task card, 2026-12-30): a row is the name, the roles as plaques and ×; the name opens the person (`onPerson`),
+// a plaque the roles under the row.
+export function peopleNodes(task, { act, deps, close, inline = false, plaques = false, onPerson = null }) {
   const nameOf = deps.nameOf(task);
   const listed = participants(task);
   const nodes = [];
@@ -73,28 +83,38 @@ export function peopleNodes(task, { act, deps, close, inline = false }) {
       continue;
     }
     const isOpen = openPerson === key;
-    const head = row({ title: name, sub: [roleLabel(roles) || ROLE_TITLES.members, ...(muted ? ['не отвечать'] : [])].join(' · '), mark: 'person', className: 'person' }, () => { openPerson = isOpen ? null : key; deps.redrawSheet(); });
-    head.removeAttribute('aria-pressed');
-    head.setAttribute('aria-expanded', String(isOpen));
-    if (inline && party !== 'me') {
-      // × beside a person (owner, 2026-12-24: «не понятно как убрать участника»), with «Вернуть».
-      const line = element('div', 'person-line');
-      const out = element('button', 'icon-button person-out');
-      out.type = 'button';
-      out.title = `Убрать из задачи: ${name}`;
-      out.setAttribute('aria-label', out.title);
-      out.append(icon('cross', 'ui-icon'));
-      out.onclick = () => { openPerson = null; act(leaveChange(task, party, deps.chatOf?.(party) ?? null), `Убран из задачи: ${name}`, stay); };
-      line.append(head, out);
+    const toggle = () => { openPerson = isOpen ? null : key; deps.redrawSheet(); };
+    const out = () => { openPerson = null; act(leaveChange(task, party, deps.chatOf?.(party) ?? null), `Убран из задачи: ${name}`, stay); };
+    if (plaques) {
+      const line = element('div', 'person-line person-plaques');
+      const card = onPerson && party !== 'me';
+      const marks = element('span', 'person-roles');
+      for (const title of rolePlaques(roles)) {
+        const plaque = button('chip role-plaque', title, toggle, `Роли: ${name}`);
+        plaque.setAttribute('aria-expanded', String(isOpen));
+        marks.append(plaque);
+      }
+      if (muted) marks.append(element('span', 'person-muted', 'не отвечать'));
+      line.append(button('person-name', name, card ? () => onPerson(party) : toggle, card ? `Карточка: ${name}` : `Роли: ${name}`), marks);
+      if (party !== 'me') line.append(outButton(name, out));
       nodes.push(line);
-    } else nodes.push(head);
+    } else {
+      const head = row({ title: name, sub: [roleLabel(roles) || ROLE_TITLES.members, ...(muted ? ['не отвечать'] : [])].join(' · '), mark: 'person', className: 'person' }, toggle);
+      head.removeAttribute('aria-pressed');
+      head.setAttribute('aria-expanded', String(isOpen));
+      if (inline && party !== 'me') {
+        const line = element('div', 'person-line');
+        line.append(head, outButton(name, out));
+        nodes.push(line);
+      } else nodes.push(head);
+    }
     if (!isOpen) continue;
     const chips = element('div', 'chips field-roles');
     const chip = (title, on, run, className = '') => { const node = element('button', `chip ${on ? 'on' : 'suggest'} ${className}`.trim(), title); node.type = 'button'; if (!className) node.setAttribute('aria-pressed', String(on)); node.onclick = run; chips.append(node); };
     chip(ROLE_TITLES.members, !roles.length, () => { if (roles.length) act({ roles: toggleRole(task.roles, party, 'members') }, `${name}: участник`, stay); });
     for (const role of ROLES) chip(ROLE_TITLES[role], roles.includes(role), () => act({ roles: toggleRole(task.roles, party, role) }, `${name}: ${roles.includes(role) ? 'не ' : ''}${ROLE_TITLES[role].toLowerCase()}`, stay));
     if (!['me', 'ai', 'system'].includes(party)) chip(muted ? 'Отвечать' : 'Не отвечать', false, () => act({ muted: toggleMuted(task, party) }, name, stay), 'plain');
-    if (party !== 'me') chip('Убрать из задачи', false, () => { openPerson = null; act(leaveChange(task, party, deps.chatOf?.(party) ?? null), `Убран из задачи: ${name}`, stay); }, 'danger');
+    if (party !== 'me') chip('Убрать из задачи', false, out, 'danger');
     nodes.push(chips);
   }
   const known = new Set(listed.map((item) => item.party));
