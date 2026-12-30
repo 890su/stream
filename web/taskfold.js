@@ -7,6 +7,8 @@ export const isOpen = (task) => OPEN.has(task.status);
 
 export const ASSIGNEES = { me: 'Я', ai: 'ИИ', system: 'Система', person: 'Человек' };
 export const STATUSES = { inbox: 'разобрать', todo: 'сделать', doing: 'в работе', waiting: 'ждёт', review: 'на проверке', deferred: 'отложено', done: 'готово', cancelled: 'отменено' };
+// A closed task's state in words: «не получилось» when its outcome was a failure (chat «Готово», 2026-12-30).
+export const statusWord = (task) => (task.status === 'done' && task.outcome === 'failure' ? 'не получилось' : STATUSES[task.status] ?? task.status);
 
 const order = (a, b) => a.ts.localeCompare(b.ts) || (a.received_at ?? '￿').localeCompare(b.received_at ?? '￿');
 
@@ -111,7 +113,7 @@ export function foldTasks(events, { filedTemplates = [], given = [], pending = n
       task = { id, title: change.title, status: 'todo', assignee: 'me', roles: emptyRoles(), filed: false, messages: [], items: [], ownerTitled: false, history: [], createdBy: event.author, createdAt: event.ts, updatedAt: event.ts };
       tasks.set(id, task);
     }
-    for (const key of ['title', 'status', 'assignee', 'person', 'template', 'due', 'confidence', 'processor', 'note', 'proposed', 'report', 'plan', 'promise', 'project', 'section', 'parent', 'after', 'kind_id', 'stage', 'project_options', 'counterparty', 'counterparty_options', 'counterparty_hint', 'muted', 'repeat', 'repeat_of', 'reminders', 'draft', 'start', 'someday', 'order', 'estimate_min', 'priority', 'context', 'goal', 'trashed', 'execution', 'remote', 'someday_year']) {
+    for (const key of ['title', 'status', 'assignee', 'person', 'template', 'due', 'confidence', 'processor', 'note', 'proposed', 'report', 'plan', 'promise', 'project', 'section', 'parent', 'after', 'kind_id', 'stage', 'project_options', 'counterparty', 'counterparty_options', 'counterparty_hint', 'muted', 'repeat', 'repeat_of', 'reminders', 'draft', 'start', 'someday', 'order', 'estimate_min', 'priority', 'context', 'goal', 'trashed', 'execution', 'remote', 'someday_year', 'outcome']) {
       if (change[key] === undefined || (KEEPERS_WHEN.has(key) && givenIds.has(id) && !pending.has(event.id) && (task[key] != null || touched(task, key)))) continue;
       task[key] = change[key];
     }
@@ -207,6 +209,7 @@ export function describeChange(change) {
   if (change.proposed === 'done') parts.push('похоже, готово');
   if (change.proposed === null) parts.push('вопрос снят');
   if (change.report) parts.push('отчёт');
+  if (change.outcome === 'failure') parts.push('не получилось');
   if (change.roles?.executors) parts.push('исполнитель изменён');
   if (change.draft) parts.push('черновик поручения');
   return parts.join(' · ') || 'изменена';

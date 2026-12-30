@@ -72,13 +72,13 @@ export function setupSideTask(d, state) {
 
   // A task beside the list (owner, 2026-12-24): ⚡ and ⋯ stand in the panel's head between «Задача» and ×, the checkbox and
   // the title have the row under it to themselves.
-  function headTools() {
+  // `id` — the task drawn: the one beside the list, or an open chat's selected task.
+  function headTools(id = state.sideId) {
     d.clearHeadTools();
     const row = body.querySelector('.card-page-panel .card-title-row');
     if (!row) return;
-    heading.replaceChildren(d.boxHead(state.sideId));
+    heading.replaceChildren(d.boxHead(id));
     // ⤢ — the same view in the centre (owner, 2026-12-24): the panel gives it up.
-    const id = state.sideId;
     const wide = Object.assign(document.createElement('button'), { type: 'button', className: 'icon-button card-wide', title: 'Открыть в центре' });
     wide.setAttribute('aria-label', 'Открыть в центре');
     wide.append(drawIcon('expand', 'ui-icon'));

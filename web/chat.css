@@ -114,7 +114,20 @@
 }
 .bubble.series .tg-head { display: none; }
 .bubble.series .tg-block:not(:has(.tg-forward, .tg-skipped)) { display: none; }
-.tag-row:has(#tag-chips:empty) { display: none; }
+.tag-row:has(#tag-chips:empty):not(:has(#note-once:not([hidden]))) { display: none; }
+/* The head of a chat (owner, 2026-12-30): the reply's channel icon left of the name, the other chats of the selected task
+   under the task line, the round note button over the input. */
+.chat-route { flex: none; display: flex; align-items: center; }
+.chat-route .channel-trigger.compact { min-height: 40px; min-width: 40px; padding: 0 8px; justify-content: center; border: 0; background: none; border-radius: 20px; }
+.chat-route .channel-trigger.compact:hover { background: var(--chip); }
+.chat-route .channel-note { font-size: var(--fs-lg); color: var(--muted); }
+.chat-bar #people-row { padding: 4px 10px 2px; }
+.chat-bar #people-row .people-grip { top: auto; bottom: -3px; }
+#people-row .people-empty { align-self: center; color: var(--muted); font-size: var(--fs-sm); padding: 0 4px; }
+.note-once { flex: none; width: 36px; height: 36px; display: grid; place-items: center; border: 1px solid var(--line); border-radius: 50%; background: var(--panel); color: var(--muted); }
+.note-once svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.note-once.on { background: var(--note-bg, var(--accent-strong)); border-color: transparent; color: var(--note-text, #fff); }
+.conv-trow[aria-current="true"] .conv-ttext { font-weight: 600; }
 .composer .attach-plus, .composer .magic-button { flex: none; width: 44px; height: 44px; color: var(--muted); }
 .composer .attach-plus[aria-expanded="true"] { color: var(--link); }
 .composer .magic-button svg { width: 22px; height: 22px; }
@@ -130,3 +143,11 @@
 .tg-delivery.sms-wait { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; font-weight: 600; }
 .sms-wait-text { font-variant-numeric: tabular-nums; }
 .bubble:has(> .tg-delivery.rejected) { opacity: 0.6; } /* a cancelled reply stays in the conversation, pale */
+
+/* «Готово» of a chat's task line (donesheet.js): how it went and the report. */
+.done-sheet-body { display: grid; gap: 10px; padding: 4px 16px 14px; }
+.done-sheet-outcome { display: flex; gap: 8px; }
+.done-sheet-outcome .chip[aria-pressed="true"] { background: var(--accent-strong); color: #fff; }
+.done-sheet-outcome .chip[data-outcome="failure"][aria-pressed="true"] { background: var(--danger, #b3261e); }
+.done-sheet-text { width: 100%; min-height: 72px; resize: vertical; }
+.done-sheet-acts { display: flex; align-items: center; justify-content: flex-end; gap: 12px; }

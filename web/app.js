@@ -56,7 +56,7 @@ import { setupQuestions } from './question.js';
 import { setupViewTitle, backTarget, toHome } from './viewswitch.js';
 import { isWide } from './layout.js';
 import { setDragEdge } from './taskdrag.js';
-import { setupSwipeZones, setRightEdge } from './swipezones.js';
+import { setupSwipeZones } from './swipezones.js';
 import { visibleTasks } from './filters.js';
 import { inWork } from './focus.js';
 import { setupBottomNav, navActive } from './bottomnav.js';
@@ -221,7 +221,7 @@ function setupPanels(feed, composer, config, openNote) {
   bulk = setupBulk(feed, composer, { correct, link, pickLink, notify, forward });
   const contacts = setupContactDialog({ feed, composer, notify, pageSize: config.default_page_size });
   chatView = setupChatView({ feed, composer, correct, notify, goTo: (key) => goView?.('conversations', key), addToTask: (id, button, options) => details.addToTask(id, button, options), openTask: (id) => details.openTask(id), openPerson: (id) => details.openPerson(id), openCounterparty: (id) => details.openCounterparty(id),
-    choosePerson: contacts.choosePerson, convQuick: convActions, queueConfig: () => feed.queueConfig() });
+    choosePerson: contacts.choosePerson, convQuick: convActions, queueConfig: () => feed.queueConfig(), onSelect: () => details?.render() });
   // «Отдать в работу» (orderline.js): the server publishes the task in the bot's group and writes the order into the task.
   const orders = { bots: config.order_bots ?? [], open: (task, bot, text) => openOrderSheet(task, bot, { text, send: async (order) => {
     try {
@@ -240,7 +240,7 @@ function setupPanels(feed, composer, config, openNote) {
     }, openChat: (key) => contactReach.openConversation(key), writeTo: (chat) => contactReach.writeTo(chat) },
     // The right panel follows the centre (contextpanel.js): the open chat's context and acts, a note edited in place.
     context: () => ({ mode: feed.mode(), conversation: feed.mode() === 'conversations' ? feed.conversation() : null }),
-    chat: { quick: () => convActions, writeTo: (chat) => chatView.writeTo(chat) || contactReach.writeTo(chat), person: () => chatView?.person(), leave: () => chatView?.leave() }, openNote });
+    chat: { quick: () => convActions, selectedTask: () => chatView?.selectedTask?.() ?? null, writeTo: (chat) => chatView.writeTo(chat) || contactReach.writeTo(chat), person: () => chatView?.person(), leave: () => chatView?.leave() }, openNote });
   details.calendar.subscribe(() => feed.render()); // new calendar events: the boxes' lists show them (boxevents.js)
   calendarScreen = setupCalendarWire({ quick: () => taskQuick, details: () => details, setView: (view) => feed.setListView({ view }), onHeadChange: () => viewSwitch?.update(),
     addTask: (prefix) => taskAddRef?.open({ prefix }) });
@@ -346,6 +346,7 @@ async function main() {
     intent: () => feed.mode() === 'tasks' && !details?.taskOpen() && !(details?.side() && !isWide()) ? 'task' : 'note', // the task beside the list has an input of its own // no task chosen — a new one of the open list
     contextTags: () => feed.mode() === 'notes' ? feed.noteSelection().tags : [],
     noteTask: () => feed.mode() === 'notes' && feed.noteSelection().facet?.field === 'tasks' ? feed.noteSelection().facet.id : null,
+    chatTask: () => chatView?.selectedTask?.() ?? null,
     noteRefs: () => {
       if (feed.mode() !== 'notes') return null;
       const facet = feed.noteSelection().facet;
@@ -395,7 +396,7 @@ async function main() {
     onHold: (task, at) => openTaskSheet(task, { at, feed, quick, writer, openConversation: (key) => goView?.('conversations', key) }) });
   taskMoves = setupTaskMoves({ feed, quick, queue: composer.queue, notify, config, host: $('#messages'), openProject: async (id) => { await goView?.('tasks'); feed.setProject(id); drawer?.render(); } });
   // A new task is opened once the feed has drawn it (the queue redraws without waiting).
-  convActions = convQuick = createConvQuick({ queue: composer.queue, notify, config: () => feed.queueConfig(), tasks: () => feed.tasks(), done: (task) => quick.done(task),
+  convActions = convQuick = createConvQuick({ queue: composer.queue, notify, config: () => feed.queueConfig(), tasks: () => feed.tasks(), done: (task, sheet) => quick.done(task, sheet),
     ai: () => ({ questions: feed.questions(), proposals: feed.proposals(), tasksById: new Map(feed.tasks().map((task) => [task.id, task])) }), openTask: async (id) => { if (!feed.task(id)) await feed.render(); details.openTask(id); } });
   // The work log of a task (workswire.js, 2026-12-14): the page's «Работы» tab and the window of a long press.
   reportsConfig = config.works;
@@ -485,9 +486,8 @@ async function main() {
   setupPanels(feed, composer, config, openNote);
   // ✨ in the tags row (magicwire.js).
   setupMagicWire({ button: $('#magic-button'), feed, composer, config: config.composer, quick, details: () => details, chatView: () => chatView, notify });
-  // Screen swipes (25 / 50 / 25): the left panel from the left, the right one from the right (one tab: no views to
-  // swipe between since the view switch is gone).
-  setRightEdge(() => !['home', 'conversations'].includes(feed.mode()) || Boolean(details?.taskOpen?.())); // not in the chats
+  // Screen swipes (edges 12 %): the left panel from the left, the right one from the right, in the chats too (owner,
+  // 2026-12-30); one tab: no views to swipe between since the view switch is gone.
   setupSwipeZones({ isWide, notify, drawer, details,
     tabs: { index: () => 0, count: () => 1, go: async () => {} },
     openRight: () => details.reopen() }); // what belongs to the centre, or the card open there

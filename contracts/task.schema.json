@@ -14,6 +14,7 @@
     "due": { "type": ["string", "null"], "description": "ISO date or date-time." },
     "priority": { "type": "integer", "minimum": 1, "maximum": 4, "description": "1 = highest." },
     "remind_at": { "type": ["string", "null"], "format": "date-time" },
+    "outcome": { "enum": ["success", "failure", null], "description": "How a closed task went (2026-12-30); null — not said." },
     "today": { "type": "boolean", "description": "Picked as one of the morning three." },
     "source_event_id": { "type": "string", "format": "uuid", "description": "The event the task was born from." },
     "external_refs": {

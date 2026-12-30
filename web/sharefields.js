@@ -7,7 +7,7 @@ const fields = (names, see, write) => Object.fromEntries(names.split(' ').map((n
 
 export const SHARE_FIELDS = {
   ...fields('title note due', 'yes', 'no'),
-  ...fields('status items_add items_set items_remove items_order', 'yes', 'shared'),
+  ...fields('status outcome items_add items_set items_remove items_order', 'yes', 'shared'), // outcome — how a closed task went (2026-12-30)
   ...fields('works_set works_remove report share_set', 'part', 'shared'),
   // When to take it on is the task's, seen by both (owner, 2026-12-25: everything of a given task is shared; design 2026-12-25-tasks-app-manager).
   ...fields('start someday someday_year priority', 'yes', 'shared'),
@@ -31,7 +31,7 @@ const rules = (names, write) => Object.fromEntries(names.split(' ').map((name) =
 export const PROJECT_FIELDS = {
   ...rules('title note due', 'maker'),
   ...rules('section', 'all'),
-  ...rules('kind_id stage start someday someday_year priority status items_add items_set items_remove items_order works_set works_remove report', 'doer'),
+  ...rules('kind_id stage start someday someday_year priority status outcome items_add items_set items_remove items_order works_set works_remove report', 'doer'),
   ...rules('remind_at reminders add remove', 'own'), // `add`/`remove` — a note «Только мне» joins the task in one's own journal
   ...rules('roles', 'roles'),
 };

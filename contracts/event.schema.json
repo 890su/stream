@@ -1375,6 +1375,7 @@
                 "works_remove": { "type": "array", "maxItems": 50, "description": "Work lines taken out, by id.", "items": { "type": "string", "pattern": "^[0-9a-z-]{1,64}$" } },
                 "trashed": { "type": "boolean", "description": "In the trash (CONCEPT.md 2.12, stage 4): a cancelled task the owner threw away; it shows in «Корзина», not in «Отменённые». Restored with status todo and trashed false; «Очистить корзину» files it away." },
                 "someday": { "type": "boolean", "description": "Someday / maybe: the box Когда-нибудь (CONCEPT.md 2.12)." },
+                "outcome": { "enum": ["success", "failure", null], "description": "How a closed task went (owner, 2026-12-30): asked by «Готово» of a chat's task line, success by default; null — not said." },
                 "someday_year": { "type": ["integer", "null"], "minimum": 2000, "maximum": 2100, "description": "The year a someday task is meant for (task views design §4): it only lifts the task inside Когда-нибудь; leaving the box clears it." },
                 "order": { "type": ["number", "null"], "description": "The manual order of rows (Doit's pos, 2026-11-30): lists sort by it, a drag writes it." },
                 "estimate_min": { "type": ["integer", "null"], "minimum": 0, "maximum": 100000, "description": "The owner's estimate of the work, minutes (CONCEPT.md 2.12)." },

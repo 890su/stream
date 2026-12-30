@@ -47,3 +47,13 @@ test('all selected party types can be stored in a task change', () => {
   const event = makeTaskChange(crypto.randomUUID(), { op: 'update', roles: { members: parties(options) } }).event;
   assert.doesNotThrow(() => validateEvent(event));
 });
+
+// «+» of a chat's task line (owner, 2026-12-30): a typed number offers a new contact; words beside it are the name.
+test('a typed number with or without a name offers a new contact', async () => {
+  // @ts-expect-error Browser modules are deliberately buildless JavaScript.
+  const { newContactOf } = await import('../web/participantpicker.js');
+  assert.deepEqual(newContactOf('Иван Петров +48 500 600 700'), { name: 'Иван Петров', phone: '+48500600700', party: 'tel:+48500600700' });
+  assert.deepEqual(newContactOf('+48 500 600 700'), { name: '+48500600700', phone: '+48500600700', party: 'tel:+48500600700' });
+  assert.equal(newContactOf('Иван'), null, 'a name alone has no way to reach them');
+  assert.equal(newContactOf('12'), null);
+});

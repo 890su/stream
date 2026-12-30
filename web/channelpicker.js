@@ -76,17 +76,22 @@ function visibleRoute(chat) {
   return isMail(chat.account) ? `${sender(chat)} → ${destination(chat)}` : destination(chat);
 }
 
+// `compact` (the head of a chat, owner 2026-12-30): the channel icon alone, the route in its tooltip; a note — the note icon.
 export function paintChannel(button, chat) {
   if (!button) return;
   const label = routeLabel(chat);
   button.title = 'Отправить через · ' + label;
   button.setAttribute('aria-label', 'Канал отправки · ' + label);
+  if (button.classList.contains('compact')) {
+    button.replaceChildren(chat ? channelBadge(accountInfo(chat.account), undefined, 22) : node('span', '✎', 'channel-note'));
+    return;
+  }
   button.replaceChildren(...(chat ? [channelBadge(accountInfo(chat.account), undefined, 17)] : []),
     node('span', visibleRoute(chat)), node('span', '▾'));
 }
 
-export function channelButton(thread, current, options, choose, notify) {
-  const button = node('button', '', 'channel-trigger');
+export function channelButton(thread, current, options, choose, notify, { compact = false } = {}) {
+  const button = node('button', '', `channel-trigger${compact ? ' compact' : ''}`);
   button.setAttribute('aria-haspopup', 'dialog');
   paintChannel(button, current());
   button.onclick = () => {
@@ -148,7 +153,15 @@ export function setupChatRoutes({ feed, composer, notify, sync, topic }) {
   let routes = [];
   const personal = (thread) => thread && !thread.group && /^(tg|tel|mail|wa|viber|user):/.test(thread.key);
   const options = (thread) => routesFor(thread, feed.people(), composer.knownRecipients(), mailboxes(), feed.tasks());
-  composer.onRoute((chat) => paintChannel(document.querySelector('#people-row .channel-trigger'), chat));
+  composer.onRoute((chat) => paintChannel(document.querySelector('#chat-route .channel-trigger'), chat));
+  // The round note button (owner, 2026-12-30): the next record of this chat is a note, then the reply goes as before.
+  let noting = null; // { key, prior } — the conversation whose next record is a note and the reply chosen before it
+  const restore = () => {
+    if (!noting) return;
+    if (noting.prior === undefined) picked.delete(noting.key); else picked.set(noting.key, noting.prior);
+    noting = null;
+  };
+  document.addEventListener('composer:sent', () => { if (noting) { restore(); sync(); } });
   // The default: the chat of the latest incoming message, unless its participant is switched off in the task.
   const chosen = (conversation) => {
     if (!conversation) return null;
@@ -179,6 +192,20 @@ export function setupChatRoutes({ feed, composer, notify, sync, topic }) {
     pick(route);
     return true;
   }
+  // The note button: on — the next record is a note (the reply switched off once), off — the reply as chosen before.
+  function noteOnce(on) {
+    const conversation = feed.conversation();
+    if (!conversation) return;
+    if (on) {
+      if (noting?.key !== conversation.key) noting = { key: conversation.key, prior: picked.has(conversation.key) ? picked.get(conversation.key) : undefined };
+      composer.dropReply();
+      picked.set(conversation.key, null);
+    } else if (noting?.key === conversation.key) restore();
+    else picked.delete(conversation.key);
+    sync();
+    composer.focusOnDesktop();
+  }
+  const notingNow = (conversation) => Boolean(conversation && !chosen(conversation));
   const picker = (thread) => personal(thread) && routes.length ? channelButton(thread, composer.recipient,
     () => options(thread), (chat) => {
       const current = feed.conversation();
@@ -186,8 +213,9 @@ export function setupChatRoutes({ feed, composer, notify, sync, topic }) {
         notify('Каналы изменились. Выберите канал ещё раз');
         return;
       }
+      if (noting?.key === current.key) noting = null;
       pick(chat);
-    }, notify) : null;
+    }, notify, { compact: true }) : null;
   // The composer follows the conversation: its reply chat once known (unless another recipient was chosen), else
   // a continuation of its last message. The details panel's task topic wins while it is open. A participant switched
   // off in the conversation (its task's `muted`) is not the recipient by default.
@@ -226,9 +254,10 @@ export function setupChatRoutes({ feed, composer, notify, sync, topic }) {
 
   function reset(key) {
     if (key) picked.delete(key); else picked.clear();
+    if (!key || noting?.key === key) noting = null;
     applied = null;
     composer.dropReply();
     composer.chat(null);
   }
-  return { chosen, picker, pick, writeTo, steer, reset, remember: (key, chat) => picked.set(key, chat) };
+  return { chosen, picker, pick, writeTo, steer, reset, noteOnce, notingNow, remember: (key, chat) => picked.set(key, chat) };
 }

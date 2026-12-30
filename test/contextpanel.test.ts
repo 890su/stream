@@ -12,11 +12,15 @@ test('a task list shows the day plan, an open task its card, an open chat its co
   assert.deepEqual(contextOf({ mode: 'tasks', task: 't1' }), { kind: 'task', id: 't1' });
   assert.deepEqual(contextOf({ mode: 'conversations', task: 't1', conversation: 'tg:1' }), { kind: 'task', id: 't1' }, 'a task over a chat wins');
   assert.deepEqual(contextOf({ mode: 'conversations', conversation: 'tg:1' }), { kind: 'conversation', id: 'tg:1' });
+  // A chat with a selected task shows that task (owner, 2026-12-30); one without — the contact.
+  assert.deepEqual(contextOf({ mode: 'conversations', conversation: 'tg:1', chatTask: 't2' }), { kind: 'task', id: 't2', chat: 'tg:1' });
+  assert.deepEqual(contextOf({ mode: 'conversations', task: 't1', conversation: 'tg:1', chatTask: 't2' }), { kind: 'task', id: 't1' }, 'a task opened over the chat wins');
+  assert.deepEqual(contextOf({ mode: 'tasks', chatTask: 't2' }), { kind: 'planner', id: 'plan' }, 'a selected task belongs to an open chat only');
 });
 
-test('with nothing chosen the panel hints; a note is edited there only on a wide screen', () => {
-  assert.deepEqual(contextOf({ mode: 'home' }), { kind: 'hint', id: 'home' });
-  assert.deepEqual(contextOf({ mode: 'conversations' }), { kind: 'hint', id: 'home' });
+test('the chat list with no chat open shows the latest contacts; a note is edited there only on a wide screen', () => {
+  assert.deepEqual(contextOf({ mode: 'home' }), { kind: 'contacts', id: 'recent' });
+  assert.deepEqual(contextOf({ mode: 'conversations' }), { kind: 'contacts', id: 'recent' });
   assert.deepEqual(contextOf({ mode: 'feed' }), { kind: 'hint', id: 'feed' });
   assert.deepEqual(contextOf({ mode: 'notes' }), { kind: 'hint', id: 'notes' });
   assert.deepEqual(contextOf({ mode: 'notes', note: 'n1' }), { kind: 'hint', id: 'notes' }, 'a phone keeps the note window');
@@ -25,8 +29,8 @@ test('with nothing chosen the panel hints; a note is edited there only on a wide
 });
 
 test('every view has a heading; the same view is recognised for a redraw', () => {
-  for (const kind of ['task', 'planner', 'conversation', 'note']) assert.ok(HEADINGS[kind]);
-  for (const id of ['home', 'notes', 'feed']) assert.ok(HINT_HEADINGS[id]);
+  for (const kind of ['task', 'planner', 'conversation', 'note', 'contacts']) assert.ok(HEADINGS[kind]);
+  for (const id of ['notes', 'feed']) assert.ok(HINT_HEADINGS[id]);
   assert.equal(sameContext({ kind: 'note', id: 'n1' }, { kind: 'note', id: 'n1' }), true);
   assert.equal(sameContext({ kind: 'note', id: 'n1' }, { kind: 'note', id: 'n2' }), false);
   assert.equal(sameContext(null, { kind: 'planner', id: 'plan' }), false);

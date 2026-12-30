@@ -1,16 +1,12 @@
-// The line over the input of an open conversation (owner, 2026-11-21): only who I talk with — one tile per chat
-// that can be answered (a person in Telegram BY or PL, Viber, WhatsApp, SMS — a number that only called too; a group),
-// no roles, no «Я», no «Система».
-// As in the task card, the chosen one stands leftmost with 📣 and gets the reply; a tap on another chooses it, a tap
-// on the chosen one switches it off — the next message is then a note in the conversation. Roles stay in the task
-// card. With one active task the line adds everybody else of it (taskpeople.js): a tap opens their conversation; «+» at
-// its right end adds a contact to that task. A swipe up spreads the line, one tile per row (peoplespread.js, owner
-// 2026-12-02); a swipe down or a tap on a tile folds it. Pure helpers are tested in node.
+// The other chats of the selected task, in the head of an open conversation under the task line (owner, 2026-12-30; it stood
+// over the input before and also chose the reply chat, which is now the channel icon in the head, channelpicker.js): one tile
+// per other person of the task who can be answered (taskpeople.js), a tap opens their chat with the same task selected; «+» at
+// its right end links an existing contact or a new one to that task. A swipe up or the grip spreads the line, one tile per row
+// (peoplespread.js, owner 2026-12-02); a swipe down or a tap on a tile folds it. Pure helpers are tested in node.
 import { callChatOf, chatOf } from './projection.js';
 import { partyOfEvent } from './parties.js';
 import { accountTitle } from './tgbubble.js';
 import { accountInfo, channelBadge } from './channels.js';
-import { setIcon } from './icons.js';
 import { bindSpreadSwipe } from './peoplespread.js';
 import { element } from './dom.js';
 
@@ -76,37 +72,34 @@ const PERSON = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="
 const GROUP = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8.5" r="3"/><path d="M3.5 19a5.5 5.5 0 0 1 11 0"/><path d="M15.5 5.8a3 3 0 0 1 0 5.4M17.5 14.2A5.5 5.5 0 0 1 20.5 19"/></svg>';
 const channelMark = (account) => { const mark = element('span', 'person-tile-channel'); mark.append(channelBadge(accountInfo(account), undefined, 14)); return mark; };
 
-// `chosen(conversation)` — the chosen chat or null; `onPick(chat | null)` — a tap chose one or switched it off;
 // `onAway({ key, chat })` — a tap on a person of the task who talks in another conversation.
-export function setupPeopleRow({ chosen, onPick, picker, onAway = () => {} }) {
+export function setupPeopleRow({ onAway = () => {} }) {
   const row = document.querySelector('#people-row');
   let spread = false;
   let shown = null; // [conversation, others, add] as drawn
   const list = () => row.querySelector('.people-cloud');
   const set = (open) => {
-    if (!shown || (open && row.querySelectorAll('.person-tile, .channel-trigger').length < 2)) return;
+    if (!shown || (open && row.querySelectorAll('.person-tile').length < 2)) return;
     spread = open;
     render(...shown);
   };
   bindSpreadSwipe(row, { isOpen: () => spread, atTop: () => (list()?.scrollTop ?? 0) <= 0, set });
 
-  function tileOf(chat, { on, label, onTap }) {
-    const tile = element('span', `person-tile${on ? ' selected' : ''}`);
+  function tileOf(chat, { label, onTap }) {
+    const tile = element('span', 'person-tile away');
     const body = element('button', 'person-tile-body');
     body.type = 'button';
-    body.setAttribute('aria-pressed', String(on));
     body.setAttribute('aria-label', `${chat.title}, ${accountTitle(chat.account)}: ${label}`);
+    body.title = `${chat.title} · ${accountTitle(chat.account)}`;
     const icon = element('span', 'person-tile-icon');
     icon.innerHTML = chat.group ? GROUP : PERSON;
     body.append(icon, element('span', 'person-tile-caption', chat.title), channelMark(chat.account));
     body.onclick = onTap;
     tile.append(body);
-    if (on) tile.append(setIcon(element('span', 'person-tile-speaker'), 'speaker'));
     return tile;
   }
 
-  // `others` — the rest of the task's people (taskPeople); `add` — { label, run(button) }: the line has one task, «+»
-  // adds a contact to it.
+  // `others` — the rest of the task's people (taskPeople); `add` — { label, run(button) }: «+» adds a contact to the task.
   function render(conversation, others = [], add = null) {
     const same = conversation?.key === shown?.[0]?.key;
     if (!same) spread = false;
@@ -117,31 +110,16 @@ export function setupPeopleRow({ chosen, onPick, picker, onAway = () => {} }) {
     const adding = talking ? add : null;
     const chats = talking ? replyChats(conversation) : [];
     const away = talking ? others.filter((other) => !chats.some((chat) => chat.key === other.chat.key)) : [];
-    const trigger = talking && picker?.(conversation);
-    const count = (trigger ? 1 : chats.length) + away.length;
+    const count = away.length;
     if (!count && !adding) { spread = false; row.hidden = true; row.replaceChildren(); return; }
     if (count < 2) spread = false;
     const scrolled = spread ? list()?.scrollTop ?? 0 : 0;
-    const current = chosen(conversation);
     const box = element('div', 'card-people strip');
     const line = element('div', 'people-row');
     const cloud = element('div', 'people-cloud');
     const inner = element('div', 'people-cloud-inner');
-    if (trigger) inner.append(trigger);
-    else for (const chat of rowOrder(chats, current?.key)) {
-      const on = chat.key === current?.key;
-      // Spread, a tap chooses (it never switches off): the field folds with that one.
-      inner.append(tileOf(chat, { on, label: on && !spread ? 'ответ уходит сюда, выключить' : 'отвечать сюда', onTap: () => {
-        const next = on && !spread ? null : chat;
-        spread = false;
-        onPick(next);
-      } }));
-    }
-    for (const other of away) {
-      const tile = tileOf(other.chat, { on: false, label: 'участник задачи: открыть чат', onTap: () => { spread = false; onAway(other); } });
-      tile.classList.add('away');
-      inner.append(tile);
-    }
+    for (const other of away) inner.append(tileOf(other.chat, { label: 'участник задачи: открыть чат', onTap: () => { spread = false; onAway(other); } }));
+    if (!count) inner.append(element('span', 'people-empty', 'Других чатов у задачи нет'));
     cloud.append(inner);
     line.append(cloud);
     if (adding) {
@@ -157,18 +135,16 @@ export function setupPeopleRow({ chosen, onPick, picker, onAway = () => {} }) {
     box.append(line);
     const parts = [box];
     if (count > 1) {
-      // The grip shows that the line can be pulled up; a tap on it does the same as the swipe.
+      // The grip shows that the line can be spread; a tap on it does the same as the swipe.
       const grip = element('button', 'people-grip');
       grip.type = 'button';
       grip.setAttribute('aria-expanded', String(spread));
-      grip.setAttribute('aria-label', spread ? 'Свернуть собеседников' : `Все собеседники: ${count}`);
+      grip.setAttribute('aria-label', spread ? 'Свернуть чаты задачи' : `Все чаты задачи: ${count}`);
       grip.onclick = () => set(!spread);
       parts.unshift(grip);
     }
     row.classList.toggle('spread', spread);
     row.replaceChildren(...parts);
-    // Always shown, one chat too: a tap on the tile is how the reply is switched off (owner, 2026-12-01 — the review
-    // had hidden a lone chosen tile, and a number conversation had no way to stop replying by SMS).
     row.hidden = false;
     if (spread) cloud.scrollTop = scrolled;
     row.classList.toggle('scrolls', spread && cloud.scrollHeight > cloud.clientHeight + 1);

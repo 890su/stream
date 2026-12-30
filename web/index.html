@@ -73,6 +73,8 @@
       <button id="chat-back" type="button" class="icon-button" aria-label="Назад">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
       </button>
+      <!-- The reply's channel and account (channelpicker.js), a tap chooses another. -->
+      <span id="chat-route" class="chat-route" hidden></span>
       <div class="chat-head">
         <button id="chat-title" type="button" class="chat-title" aria-label="Карточка собеседника"></button>
         <button id="chat-sub" type="button" class="chat-sub" hidden></button>
@@ -95,6 +97,8 @@
       <!-- «Заметки N» (notemode.js): the notes among the messages. -->
       <button id="chat-notes" type="button" class="note-mode" hidden></button>
     </div>
+    <!-- The other chats of the selected task (peoplerow.js), «+» links a contact to it. -->
+    <div id="people-row" class="people-strip chat-people" hidden aria-label="Другие чаты задачи"></div>
     <div id="chat-topic" class="card-topic"></div>
     <div id="chat-draft" hidden></div>
     <div id="chat-details" class="card-details" hidden>
@@ -268,8 +272,11 @@
     <div id="draft" class="draft" hidden>
       <div id="draft-files" class="draft-files"></div>
     </div>
-    <div id="people-row" class="people-strip" hidden aria-label="Участники чата"></div>
     <div id="tag-row" class="tag-row">
+      <!-- The round note button (owner, 2026-12-30): the next record is a note of the open chat and its selected task. -->
+      <button id="note-once" type="button" class="note-once" hidden aria-pressed="false" aria-label="Заметка в чат и задачу" title="Заметка в чат и задачу">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5h8.5L19 8v12.5H6z"/><path d="M14 3.5V8h5M9 12.5h7M9 16h5"/></svg>
+      </button>
       <div id="tag-chips" class="row-chips" role="group" aria-label="С чем уйдёт сообщение: чат или задача, адресат, метки"></div>
     </div>
     <form id="composer" class="composer" autocomplete="off">

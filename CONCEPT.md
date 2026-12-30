@@ -281,6 +281,23 @@ Opening the person shows their combined history. Reading and queue actions use e
   not moved into the task.
   On a desktop the tile does not slide out when the mouse nears its edges (owner, 2026-12-02); swipes are for touch, a
   right click gives the tile's actions.
+  **The head of an open chat and its selected task** (owner, 2026-12-30, `docs/plans/2026-12-30-chat-section-design.md`;
+  supersedes the line of interlocutors over the input above and below, and the head's task «the one holding the waiting
+  message»). As in Telegram the head names the interlocutor; left of the name — the reply's channel icon with its account
+  index, a tap chooses the channel and account (the contact card's reach icons do the same); a tap on the name opens the
+  contact card on the right, over the task, with back to it. Under it the task line as before (link icon, «Готово», title),
+  naming the chat's **selected task**: by default the task of the chat's latest message; «Ещё X ⌄» (X — the chat's other
+  active tasks; with one task «+» instead) spreads the list to choose the discussed task or add one, links work as before.
+  A task chosen there, or the one the owner came with from another chat of it, stays selected while it is open, even when
+  other tasks of the chat have newer messages. Under the task line — one tile per other person of the selected task (a tap
+  opens their chat with the same task selected) and «+»: link an existing contact (the latest and a search of all) or a new
+  one by its number, as a plain participant. My reply and my note from this chat are added to the selected task too; the
+  chat's history stays whole; incoming messages are linked as before. Over the input there are no chat tiles any more: a
+  round note button makes the next record a note of the chat and the selected task, then the reply goes on as chosen; its
+  place is for tags or parameters later. «Готово» in the chat's task line asks how it went — «Успешно» (default) or
+  «Неуспешно», the task's `outcome` — and for the report: words («Результат»), «Не нужен» or «Позже» (it waits in
+  `report.missing`); elsewhere «Готово» stays one tap. A closed failed task reads «не получилось». Group chats stay as
+  they were.
   **Read** (owner, 2026-11-25): opening a conversation (its card, or a task card with that person in full-chat mode)
   reads everything incoming up to the last message shown; a message arriving while it is open is read too; the text on
   a queue tile does not count. It is stored in the journal as a `correction` with `op: read` on the last shown incoming
@@ -1321,7 +1338,11 @@ with the dials of a tile's long press, end of the queue); a chosen note on a wid
 links, reminder, delete · cancel · save) in place of the note window; otherwise a hint. A contact, counterparty or
 message card opens over that context: back, the system back or a press anywhere outside the panel returns to it, and
 so does a change of the centre. On a phone the centre stays as it was and the panel slides out by a swipe from the
-right or the top bar's panel button.
+right or the top bar's panel button. **In «Чат» (owner, 2026-12-30):** an open chat with a selected task (§2.5) shows that task, one
+without a task — the contact as before (its editing through «Изменить» stays: the owner postponed fields open at once);
+the chat list with no chat open — the latest contacts, the archived ones too, newest first, more as the list scrolls, a tap
+opens their chat. The screen's swipe edges are 12 % wide on each side (they were 25 %); a swipe from the right edge opens
+the panel in the chats too (2026-12-24 switched it off there), a chat row is still swiped from the middle.
 
 **A chat is its contact (owner, 2026-12-15).** A personal chat already gathers every channel of one person into one
 feed, so the panel beside a chat with a known person is that person's card itself (Данные · Задачи · Аккаунты), with

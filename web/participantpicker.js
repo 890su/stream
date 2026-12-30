@@ -1,7 +1,7 @@
 // Finds participants and opens a task's add dialog beside its trigger.
 import { conversationParty } from './cardtalk.js';
 import { holding } from './holdrender.js';
-import { isParty, PARTY_LABELS } from './parties.js';
+import { isParty, PARTY_LABELS, phoneNumber } from './parties.js';
 import { accountTitle } from './tgbubble.js';
 
 const channelName = (channel) => ({ phone: 'Телефон', viber: 'Viber', whatsapp: 'WhatsApp' }[channel] ?? accountTitle(channel));
@@ -39,6 +39,18 @@ export function participantOptions({ conversations, recipients, people, exclude 
   return [...options.values()].sort((a, b) => Number(b.pinned) - Number(a.pinned) || b.count - a.count || a.title.localeCompare(b.title, 'ru'));
 }
 
+// A new contact from the typed words (owner, 2026-12-30, «+» of a chat's task line): a number, with the words beside it as
+// the name; null — no number, nobody to reach.
+export function newContactOf(query) {
+  const words = String(query ?? '').trim().split(/\s+/).filter(Boolean);
+  let at = words.length;
+  while (at > 0 && /^[+\d()./-]+$/.test(words[at - 1])) at -= 1;
+  const phone = at < words.length ? phoneNumber(words.slice(at).join('')) : '';
+  if (!/^\+?\d{7,15}$/.test(phone)) return null;
+  const name = words.slice(0, at).join(' ').slice(0, 120) || phone;
+  return { name, phone, party: `tel:${phone}` };
+}
+
 export function filterParticipants(options, query, limit) {
   const text = query.trim().toLowerCase();
   if (!text) return options.filter((item) => item.pinned || item.count > 0).slice(0, limit);
@@ -67,6 +79,7 @@ export function setupParticipantPicker(dialog) {
   let suggestLimit;
   let onPick;
   let onClose;
+  let onNew = null; // ({ name, phone, party }) — make a new contact of a typed number
   const viewport = window.visualViewport;
   const placement = () => {
     if (!anchor || !dialog.open) return;
@@ -96,7 +109,17 @@ export function setupParticipantPicker(dialog) {
       row.onclick = () => { dialog.close(); onPick(item.party); };
       return row;
     });
-    list.replaceChildren(...(rows.length ? rows : [element('p', 'participant-empty', query ? 'Совпадений нет' : 'Введите имя или номер')]));
+    // A typed number nobody has yet: a new contact (only where the caller can make one).
+    const fresh = onNew && newContactOf(query);
+    if (fresh && !options.some((item) => item.party === fresh.party)) {
+      const row = element('button', 'participant-result participant-new');
+      row.type = 'button';
+      row.append(element('span', 'participant-result-name', `+ Новый контакт: ${fresh.name}`));
+      if (fresh.name !== fresh.phone) row.append(element('small', 'participant-result-channel', fresh.phone));
+      row.onclick = () => { dialog.close(); onNew(fresh); };
+      rows.push(row);
+    }
+    list.replaceChildren(...(rows.length ? rows : [element('p', 'participant-empty', query ? 'Совпадений нет' : onNew ? 'Имя или номер; новый — именем и номером' : 'Введите имя или номер')]));
     placement();
   };
   input.oninput = render;
@@ -123,6 +146,7 @@ export function setupParticipantPicker(dialog) {
     suggestLimit = settings.limit;
     onPick = settings.onPick;
     onClose = settings.onClose;
+    onNew = settings.onNew ?? null;
     holding(anchor);
     anchor.setAttribute('aria-expanded', 'true');
     input.value = '';

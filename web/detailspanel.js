@@ -1,6 +1,7 @@
 // The right panel (docs/architecture/task-page.md): its base follows the centre (contextpanel.js, owner 2026-12-06) — a task list's
-// day plan (dayplan.js), the open task's page (`part: 'page'` over a phone's task, `'side'` on a computer), an open chat's context
-// (convcontext.js; a known person's card), a note edited on a wide screen, else a hint. A message, a person, a counterparty or a chat
+// day plan (dayplan.js), the open task's page (`part: 'page'` over a phone's task, `'side'` on a computer), an open chat's selected
+// task (2026-12-30) or else its context (convcontext.js; a known person's card), the latest contacts beside the chat list, a note
+// edited on a wide screen, else a hint. A message, a person, a counterparty or a chat
 // opens over the base as `state.current`. A phone slides the panel out and back; a wide screen keeps it as a column, and a press
 // outside it takes a card off the base. A part of details.js: `d` holds what is shared and the other parts' functions, `state` — what is open.
 import { makeCorrection, makePersonChange, ownTask } from './shared.js';
@@ -18,6 +19,7 @@ import { holdRender } from './holdrender.js';
 import { dayPlan } from './dayplan.js';
 import { contextOf, sameContext, HEADINGS, HINT_HEADINGS, hintNode } from './contextpanel.js';
 import { convContextNodes, chatContact, chatActs, newTaskForm } from './convcontext.js';
+import { contactsNodes } from './contactspanel.js';
 import { has } from './features.js';
 import { createPlanCalendar } from './planevents.js';
 import { sideFits } from './sidetask.js';
@@ -135,7 +137,8 @@ export function setupPanelBase(d, state) {
       for (const card of document.querySelectorAll('.note-card')) card.classList.toggle('chosen', card.dataset.note === state.noteId);
     }
     if (state.sideId && (!feed.task(state.sideId) || (!state.taskId && !state.trail.length && !sideFits({ wide: isWide(), mode, conversation })))) state.sideId = null;
-    const next = contextOf({ mode, task: isWide() ? state.sideId : state.taskId ?? state.sideId, conversation: conversation?.key ?? null, note: state.noteId, wide: isWide() });
+    const chatTask = conversation && chat.selectedTask?.() && feed.task(chat.selectedTask()) ? chat.selectedTask() : null;
+    const next = contextOf({ mode, task: isWide() ? state.sideId : state.taskId ?? state.sideId, conversation: conversation?.key ?? null, chatTask, note: state.noteId, wide: isWide() });
     const same = sameContext(state.base, next);
     heading.textContent = next.kind === 'hint' ? HINT_HEADINGS[next.id] : HEADINGS[next.kind];
     if (next.kind === 'note') {
@@ -154,13 +157,13 @@ export function setupPanelBase(d, state) {
       void calendar.load();
     } else if (next.kind === 'task') {
       const side = isWide() || !state.taskId;
-      const task = feed.task(isWide() ? state.sideId : state.taskId ?? state.sideId);
+      const task = feed.task(next.id); // the task open beside the centre, or the open chat's selected task
       const drawn = task ? taskDetails(task, { ...d.cardCtx(task), ...(side ? d.sideCtx(task, () => draw()) : {}), part: side ? 'side' : 'page', redraw: () => draw() }) : null;
       body.replaceChildren(...(drawn ? [drawn.node] : []));
       if (drawn?.readable) trackRead(drawn.readable.conversation, drawn.readable.views);
       const talk = side && task && !cutOpen(task.id) ? body.querySelector('.cut-folded .cut-body > .card-talk') : null;
       if (talk) { body.scrollTop = 0; requestAnimationFrame(() => { talk.scrollTop = talk.scrollHeight; }); } // the conversation scrolls by itself: its newest in view
-      if (side) d.headTools(); // ⚡ ⋯ beside «Задача» and ×
+      if (side) d.headTools(next.id); // ⚡ ⋯ beside «Задача» and ×
     } else if (next.kind === 'conversation') {
       const chatCtx = chatCtxOf();
       // A chat with a known person is their card (owner, 2026-12-15); a number nobody named yet or a group — the chat.
@@ -172,11 +175,19 @@ export function setupPanelBase(d, state) {
       if (person) body.replaceChildren(personCard(person, { ...personCtx(dir), writeTo: chat.writeTo,
         chat: { acts: chatActs(conversation, chatCtx), newTask: newTaskForm(conversation, chatCtx) } }));
       else body.replaceChildren(...convContextNodes(conversation, chatCtx));
+    } else if (next.kind === 'contacts') {
+      // The chat list with no chat open (owner, 2026-12-30): the latest contacts, the archived ones too, newest first, pages
+      // coming as the list scrolls (contactspanel.js); a tap opens their chat.
+      if (same && body.contains(document.activeElement) && document.activeElement.matches('input')) return; // a search being typed stays
+      const dir = directory();
+      body.replaceChildren(...contactsNodes({ people: dir.people, conversations: feed.conversations(), counterparties: dir.counterparties, state: recentState,
+        onOpen: (contact) => { if (contact.key) reach.openChat?.(contact.key); else if (contact.id) openPerson(contact.id); } }));
     } else {
       body.replaceChildren(hintNode(next.id, { onNewNote: openNote ? () => openNote({}) : null }));
     }
     body.scrollTop = scroll;
   }
+  const recentState = {}; // the search and how many contacts are shown, across redraws
 
   // The panel slides out on a phone (a column of its own on a wide screen).
   function slideOut() {
@@ -202,7 +213,8 @@ export function setupPanelBase(d, state) {
   const openPanel = () => { state.current = null; slideOut(); draw(); };
   const reopen = () => { if (isWide() || !panel.classList.contains('open')) openPanel(); return true; };
   const openMessage = (id) => show({ kind: 'message', id });
-  const openPerson = (id) => show({ kind: 'person', id });
+  // Over an open chat's selected task (owner, 2026-12-30) a person's card is a step deeper: «назад» returns to the task.
+  const openPerson = (id) => (isWide() && state.base?.chat && !state.current ? d.deeper(() => show({ kind: 'person', id })) : show({ kind: 'person', id }));
   const openCounterparty = (id) => show({ kind: 'counterparty', id });
   // A note chosen in the list: edited in the panel of a wide screen (app.js keeps the window on a phone).
   const editNote = (id) => { state.noteId = id; state.current = null; draw(); };

@@ -2,7 +2,7 @@
 // list («Просрочено · Сегодня · …», data in registry/filters.json), one row per task with its own actions — the
 // «Готово» mark, swipes (taskquick.js) and the due date on the right. A tap on the row opens the task's details.
 import { sharePart } from './given.js';
-import { STATUSES, dueState, itemsProgress, isOpen, dueDay } from './taskfold.js';
+import { STATUSES, statusWord, dueState, itemsProgress, isOpen, dueDay } from './taskfold.js';
 import { withWhom } from './conversations.js';
 import { partyName, initialsOf } from './parties.js';
 import { matchesFilter } from './filters.js';
@@ -53,7 +53,7 @@ export function rowParts(task, views, { showAssignee = false, showProject = true
   const share = sharePart(task); // who gave it to me, or who has it and their answer (CONCEPT.md §2.16)
   if (share) parts.push(share);
   if (task.stageNow) parts.push(task.stageNow.title); // the stage of its kind says more than the status (kinds.js)
-  else if (task.status !== 'todo' && !(task.given && task.status === 'inbox')) parts.push(STATUSES[task.status] ?? task.status);
+  else if (task.status !== 'todo' && !(task.given && task.status === 'inbox')) parts.push(statusWord(task));
   if (task.proposed === 'done') parts.push('готово?');
   const progress = itemsProgress(task);
   if (progress) parts.push(`☑ ${progress}`);

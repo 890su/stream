@@ -1,6 +1,7 @@
 // Acting on a task where it is seen (CONCEPT.md §2.8, 2026-11-19): the round «Готово» mark, a swipe right (done)
 // and left («Когда?» — the boxes, a day and a time, the due; whenpicker.js) on task rows and conversation plaques, and every
 // change with «Вернуть» in the toast — the undo is one more task_change with the replaced values.
+import { sheetChange } from './donesheet.js';
 import { closeChange, undoOf } from './taskactions.js';
 import { whenWindow } from './whenpicker.js';
 import { reportKeys } from './donecard.js';
@@ -46,19 +47,22 @@ export function createTaskQuick({ queue, notify, config, onHold = null, current 
   }
 
   const open = (task) => !['done', 'cancelled'].includes(task.status);
-  // «Готово»; with open subtasks it asks first and answers false: nothing is closed yet.
-  function done(task) {
+  // «Готово»; with open subtasks it asks first and answers false: nothing is closed yet. `sheet` — the answers of the
+  // «Готово» window of a chat (donesheet.js): the outcome and the report go into the task's closing change.
+  function done(task, sheet = null) {
     const kids = openKids(task);
-    if (!kids.length) { close(task); return true; }
+    if (!kids.length) { close(task, sheet); return true; }
     askKids(task, kids, (choice) => {
       const own = kids.filter((kid) => kid.parent === task.id);
       const parts = [...(choice === 'all' ? kids.map((kid) => ({ id: kid.id, change: { op: 'update', ...closeChange([], kid.report) } })) : own.map((kid) => ({ id: kid.id, change: { op: 'update', ...outChange() } }))),
-        { id: task.id, change: { op: 'update', ...closeChange(reportKeys(task, tasksConfig), task.report) } }];
+        { id: task.id, change: { op: 'update', ...closingOf(task, sheet) } }];
       void actAll(parts, new Map([task, ...kids].map((item) => [item.id, item])), choice === 'all' ? `Готово вместе с подзадачами: «${task.title}»` : `Готово: «${task.title}», подзадачи стали отдельными`);
     });
     return false;
   }
-  const close = (task) => act(task, closeChange(reportKeys(task, tasksConfig), task.report), task.given && task.roles?.controller ? `Отправлено на проверку: «${task.title}»` : `Готово: «${task.title}»`);
+  const closingOf = (task, sheet) => (sheet ? sheetChange(task, sheet, reportKeys(task, tasksConfig)) : closeChange(reportKeys(task, tasksConfig), task.report));
+  const close = (task, sheet = null) => act(task, closingOf(task, sheet), task.given && task.roles?.controller ? `Отправлено на проверку: «${task.title}»`
+    : `${sheet?.outcome === 'failure' ? 'Закрыто, не получилось' : 'Готово'}: «${task.title}»`);
   const reopen = (task) => act(task, { status: 'todo' }, `Снова в работе: «${task.title}»`);
   const setDue = (task, due, label) => act(task, { due }, `Срок «${label}»: «${task.title}»`);
 

@@ -1,17 +1,17 @@
-// Swipe zones of the whole app (owner's rule, 2026-11-19): the screen width is split 25 / 50 / 25. A horizontal swipe
+// Swipe zones of the whole app (owner's rule, 2026-11-19; edges narrowed to 12 % on 2026-12-30): an edge column on each side. A horizontal swipe
 // that starts in an edge column, or in the middle but not on an object (a task row or plaque, a conversation row —
 // whatever swipe.js decorates), moves between screens: the tabs of the surface on top, the left panel before the
 // first tab, the right panel after the last. A swipe that starts on an object in the middle is the object's own
 // (swipe.js). Touch events, not pointer ones: they keep coming while the browser scrolls. Pure parts tested in node.
 import { reduced } from './motion.js';
 
-export const EDGE = 0.25;
+export const EDGE = 0.12;
 export const TRIGGER_PX = 60;
 export const BOARD_EDGE = 0.15;
 const START_PX = 12;
 
-// Whether the right column moves between screens. In the chats it does not (owner, 2026-12-24: a swipe from right
-// to left there opened the right panel and kept a chat row from being swiped): it is the middle there.
+// Whether the right column moves between screens. On everywhere since 2026-12-30 (owner: the right edge, made narrow,
+// opens the panel in the chats too; a chat row is swiped from the middle); a surface may still switch it off.
 let rightEdge = () => true;
 export const setRightEdge = (on) => { rightEdge = on; };
 

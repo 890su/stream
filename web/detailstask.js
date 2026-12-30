@@ -20,6 +20,7 @@ import { getSetting } from './db.js';
 import { participants, openRolesOf } from './participants.js';
 import { participantOptions, setupParticipantPicker } from './participantpicker.js';
 import { joinTask } from './taskjoin.js';
+import { makePersonChange } from './shared.js';
 import { cardChat } from './tasktalk.js';
 import { acceptEvents } from './proposals.js';
 import { rejectEvent, runRecheck } from './recheck.js';
@@ -72,14 +73,19 @@ export function setupMainTask(d, state) {
 
   // «+» in a conversation's line of interlocutors (chatview.js): the same picker, the pick joins the conversation's task.
   // `exclude` — who the line already shows; `onClose` — the picker is gone, the line may redraw.
-  function addToTask(taskId, anchor, { exclude = [], onClose } = {}) {
+  // `newContact` (a chat's task line, owner 2026-12-30): a typed number nobody has becomes a contact and joins the task.
+  function addToTask(taskId, anchor, { exclude = [], onClose, newContact = false } = {}) {
     const task = feed.task(taskId);
     if (!task) return;
     const options = participantOptions({ conversations: feed.conversations(), recipients: composer.knownRecipients(),
       people: feed.people(), exclude: [...participants(task).map((item) => item.party), ...exclude] });
-    openParticipantPicker(anchor, { options, limit: config.tasks?.card?.participant_suggestions ?? 6, onClose,
-      onPick: (party) => joinTask({ taskId, party, name: options.find((item) => item.party === party)?.title ?? party,
-        reachable: Boolean(cardChat(party, { conversations: feed.conversations() })), task: feed.task, save, notify }) });
+    const join = (party, name) => joinTask({ taskId, party, name, reachable: Boolean(cardChat(party, { conversations: feed.conversations() })), task: feed.task, save, notify });
+    const onNew = newContact ? async ({ name, phone, party }) => {
+      try { await composer.queue(makePersonChange(crypto.randomUUID(), { op: 'create', name, phones: [phone] })); } catch (error) { notify(error.message); return; }
+      join(party, name);
+    } : null;
+    openParticipantPicker(anchor, { options, limit: config.tasks?.card?.participant_suggestions ?? 6, onClose, onNew,
+      onPick: (party) => join(party, options.find((item) => item.party === party)?.title ?? party) });
   }
 
   // «Изменить» — Doit.im's edit window (taskeditor.js): one save of what changed.

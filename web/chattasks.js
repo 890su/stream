@@ -1,7 +1,8 @@
-// The task line in the head of an open conversation (owner, 2026-12-02: moved here from the queue tile): the link icon (a
-// tap — link to a task or change the link, a long press or a right click — take it off), the «Готово» box, the task's title
-// (a tap opens its card), «+» and the pill «N ⌄» that spreads the list of the conversation's active tasks — each with its
-// done box, its title and «remove the link», then a field «+ задача…». With no task — the link icon and the field.
+// The task line in the head of an open conversation (owner, 2026-12-02: moved here from the queue tile; 2026-12-30: the selected
+// task, chattask.js): the link icon (a tap — link to a task or change the link, a long press or a right click — take it off),
+// the «Готово» box, the selected task's title (a tap opens its card), then «Ещё X ⌄» that spreads the list of the chat's active
+// tasks — each with its done box, its title (a tap selects it: the head, the right panel and what is written follow) and
+// «remove the link», then a field «+ задача…»; with one task «+» instead of the count. With no task — the link icon and the field.
 // Whether the list is spread is kept per conversation across redraws. A field taken into focus while words are typed in
 // the input starts with them (CONCEPT.md §2.13).
 import { icon } from './icons.js';
@@ -76,8 +77,8 @@ function linkButton(task, { choose, unlink }) {
   return node;
 }
 
-// `tasks` — the conversation's active tasks, the head's own first (tileTasks, convlist.js); `guessed` — the first is the
-// AI's choice («?»). `on` — { openTask(id), done(task), create(title, carried), typed(), chooseLink(), unlink(), unlinkTask(task) }.
+// `tasks` — the chat's active tasks, the selected one first (chattask.js chosenTasks); `guessed` — the first is the AI's
+// choice («?»). `on` — { openTask(id), select(task), done(task), create(title, carried), typed(), chooseLink(), unlink(), unlinkTask(task) }.
 export function chatTaskLine({ conversation, tasks, guessed = false, on }) {
   const box = element('div', 'chat-tasks-box');
   const key = conversation.key;
@@ -91,19 +92,27 @@ export function chatTaskLine({ conversation, tasks, guessed = false, on }) {
       const title = button(`conv-task${guessed ? ' guessed' : ''}`, () => on.openTask(first.id), `Открыть задачу «${first.title}»`);
       title.textContent = `${first.title}${guessed ? ' ?' : ''}`;
       const open = spreadKeys.has(key);
-      const add = iconButton('conv-add', 'plus', 'Новая задача', () => { spreadKeys.add(key); draw(); box.querySelector('.conv-tasks .conv-newtask')?.focus(); });
-      const count = button('conv-count', () => { if (open) spreadKeys.delete(key); else spreadKeys.add(key); draw(); });
-      count.setAttribute('aria-expanded', String(open));
-      count.setAttribute('aria-label', `Активных задач: ${tasks.length}`);
-      count.append(element('span', 'conv-count-n', String(tasks.length)), icon('chevron', 'conv-count-icon'));
-      row.append(doneBox(first, on.done), title, add, count);
+      const toggle = () => { if (open) spreadKeys.delete(key); else spreadKeys.add(key); draw(); };
+      row.append(doneBox(first, on.done), title);
+      if (tasks.length > 1) {
+        const count = button('conv-count', toggle);
+        count.setAttribute('aria-expanded', String(open));
+        count.setAttribute('aria-label', `Ещё задач: ${tasks.length - 1}`);
+        count.append(element('span', 'conv-count-n', `Ещё ${tasks.length - 1}`), icon('chevron', 'conv-count-icon'));
+        row.append(count);
+      } else {
+        const add = iconButton('conv-add', 'plus', 'Новая задача', () => { spreadKeys.add(key); draw(); box.querySelector('.conv-tasks .conv-newtask')?.focus(); });
+        add.setAttribute('aria-expanded', String(open));
+        row.append(add);
+      }
       if (open) {
         list = element('div', 'conv-tasks');
         list.setAttribute('role', 'list');
         for (const task of tasks) {
           const line = element('div', 'conv-trow');
           line.setAttribute('role', 'listitem');
-          const text = button('conv-ttext', () => on.openTask(task.id));
+          if (task === first) line.setAttribute('aria-current', 'true');
+          const text = button('conv-ttext', () => { spreadKeys.delete(key); draw(); on.select(task); }, `Обсуждать «${task.title}»`);
           text.textContent = task.title;
           line.append(doneBox(task, on.done), text, iconButton('conv-tunlink', 'unlink', `Убрать связь с задачей «${task.title}»`, () => on.unlinkTask(task)));
           list.append(line);

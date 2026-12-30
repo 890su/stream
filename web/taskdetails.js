@@ -9,7 +9,7 @@ import { contactLinks } from './taskcard.js';
 import { taskParties, participantsBlock, participants } from './participants.js';
 import { leaveChange } from './chatlinks.js';
 import { partyName, PARTY_LABELS } from './parties.js';
-import { STATUSES, isOpen, itemsProgress } from './taskfold.js';
+import { STATUSES, statusWord, isOpen, itemsProgress } from './taskfold.js';
 import { boltButton } from './cardparts.js';
 import { fieldChips, fieldRow } from './cardfields.js';
 import { processPane } from './processpane.js';
@@ -161,7 +161,7 @@ export function taskDetails(original, ctx) {
   const mark = button(`task-check icon-button card-done${closed ? ' checked' : ''}`, '', onDone, closed ? 'Вернуть в работу' : task.status === 'review' ? 'Проверил' : 'Готово');
   mark.title = mark.getAttribute('aria-label');
   mark.append(element('span', 'task-check-ring'));
-  const state2 = [task.status !== 'todo' && !task.stageNow && !(task.given && task.status === 'inbox') ? STATUSES[task.status] : '', task.resumeNote && task.resumeNote !== 'в работе' ? `дальше: ${task.resumeNote}` : ''].filter(Boolean);
+  const state2 = [task.status !== 'todo' && !task.stageNow && !(task.given && task.status === 'inbox') ? statusWord(task) : '', task.resumeNote && task.resumeNote !== 'в работе' ? `дальше: ${task.resumeNote}` : ''].filter(Boolean);
   const titleCell = element('div', 'card-title-cell');
   titleCell.append(titleBlock(task, save));
   if (state2.length) titleCell.append(element('p', 'card-headline', state2.join(' · ')));

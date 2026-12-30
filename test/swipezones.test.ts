@@ -5,13 +5,13 @@ import { zoneOf, objectTakes, swipeAction } from '../web/swipezones.js';
 // @ts-expect-error Browser modules are deliberately buildless JavaScript.
 import { pickTab } from '../web/taskcard.js';
 
-// Screen swipes (owner's rule, 2026-11-19): columns 25 / 50 / 25; objects swipe only from the middle.
-test('the screen is split 25 / 50 / 25', () => {
-  assert.equal(zoneOf(80, 400), 'left');
-  assert.equal(zoneOf(100, 400), 'middle');
-  assert.equal(zoneOf(300, 400), 'middle');
-  assert.equal(zoneOf(301, 400), 'right');
-  assert.equal(zoneOf(301, 400, false), 'middle', 'in the chats the right column is the middle');
+// Screen swipes (owner's rule, 2026-11-19; edges 12 % since 2026-12-30): objects swipe only from the middle.
+test('the screen edges are 12 % wide, in the chats too', () => {
+  assert.equal(zoneOf(47, 400), 'left');
+  assert.equal(zoneOf(49, 400), 'middle');
+  assert.equal(zoneOf(351, 400), 'middle');
+  assert.equal(zoneOf(353, 400), 'right', 'the right edge opens the right panel in the chats as well');
+  assert.equal(zoneOf(353, 400, false), 'middle', 'a surface may still switch the right edge off');
 });
 
 test('an object takes the swipe only in the middle; edges and the background move between screens', () => {

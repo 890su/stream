@@ -30,7 +30,7 @@ const $ = (selector) => document.querySelector(selector);
 // written in this task is a comment its people see. `chosenTask()` — the task the input writes to when nobody is chosen: the open one, or
 // the one beside its list; words for it are a subtask, work done or a note (owner, 2026-12-24) — three icons instead of «Отправить»,
 // `writeTask(id, task, text)` → saved.
-export function setupComposer(config, { prepare = (entry) => entry, commentTo = () => false, chosenTask = () => null, cardTask = () => null, writeTask = async () => false, notify, onSent, onNote = () => {}, getViews, linkContext, recipientList = () => null, intent = () => 'note', createTask = async () => false, noteRefs = () => null, contextTags = () => [], noteTask = () => null }) {
+export function setupComposer(config, { prepare = (entry) => entry, commentTo = () => false, chosenTask = () => null, cardTask = () => null, writeTask = async () => false, notify, onSent, onNote = () => {}, getViews, linkContext, recipientList = () => null, intent = () => 'note', createTask = async () => false, noteRefs = () => null, contextTags = () => [], noteTask = () => null, chatTask = () => null }) {
   const form = $('#composer');
   // Keep the mobile keyboard/layout stable until a toolbar click opens its target.
   for (const button of form.querySelectorAll('button')) button.addEventListener('pointerdown', (event) => event.preventDefault());
@@ -70,7 +70,8 @@ export function setupComposer(config, { prepare = (entry) => entry, commentTo = 
   const continuation = () => (state.mode?.type === 'continue' ? { target: state.mode.view.id, on: true }
     : link.continuation() ?? (state.topic?.last() ? { target: state.topic.last().id, on: true } : undefined));
   // After a message is queued: into the task chosen in «связь»; in an open task card a message that continues nothing
-  // of it (the first comment) and every entry of a broadcast are added to the task itself (outsend.js idsForTask).
+  // of it (the first comment) and every entry of a broadcast are added to the task itself (outsend.js idsForTask); in an
+  // open chat — into its selected task (`chatTask`).
   // `continued` — the continuation the entries were made with.
   const inTask = () => state.topic?.task ?? chosenTask()?.id ?? null;
   async function sent(entry, continued) {
@@ -78,6 +79,9 @@ export function setupComposer(config, { prepare = (entry) => entry, commentTo = 
     const all = [entry].flat().map((item) => item.event.id);
     const ids = state.topic?.chatNote?.() ? all : idsForTask(all, continued); // a note into the chat shown in a task belongs to both
     if (inTask() && ids.length) await queue(makeTaskChange(inTask(), { op: 'update', add: ids }));
+    // An open chat's selected task (owner, 2026-12-30, chattask.js): a reply or a note written there belongs to it too.
+    const chosen = inTask() ? null : chatTask();
+    if (chosen && all.length) await queue(makeTaskChange(chosen, { op: 'update', add: all }));
   }
   // A note that went nowhere — not into a chat, a task or a reply (CONCEPT.md §2.13).
   const freeNote = (entry, continued) => { if (!continued && !entry.event.reply_to && !inTask()) onNote(entry.event); };

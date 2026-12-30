@@ -12,14 +12,16 @@ import { personFromConversation } from './personcard.js';
 import { reveal, conceal } from './motion.js';
 import { setupPeopleRow } from './peoplerow.js';
 import { taskPeople } from './taskpeople.js';
+import { personOf } from './contacts.js';
 import { conversationParty, messageParties } from './cardtalk.js';
-import { isOpen } from './taskfold.js';
 import { snoozeMenu } from './snooze.js';
 import { topicOf } from './topic.js';
 import { topicLine } from './cardhead.js';
 import { tileFacts, tileTask } from './convlist.js';
 import { chatTasks } from './chatlinks.js';
 import { chatTaskLine } from './chattasks.js';
+import { chosenTasks } from './chattask.js';
+import { openDoneSheet } from './donesheet.js';
 import { answerEvents, conversationQuestions } from './askline.js';
 import { pendingDraft, draftLine } from './taskdraft.js';
 import { createReadTracker } from './convquick.js';
@@ -27,39 +29,39 @@ import { headParts } from './chathead.js';
 
 const $ = (selector) => document.querySelector(selector);
 
-// One conversation (CONCEPT.md §2.5, §5): the head of its card on top (design 2026-11-21) — who and which channel
-// (a tap — the person's card), how long it waits with ⏱ ↧ 🗄, the task line (chattasks.js: link, done, open, add, the list
-// of active tasks), the AI's decisions (cardhead.js: questions, its offer with ✓ ✕), the folded details. In Беседы it is the
-// conversation screen («назад» or the system back); in Задачи and Лента it is the contact filter (× removes it).
-// The composer's recipient is the chat chosen in the line of interlocutors over the input (peoplerow.js): by default
-// the chat of the latest incoming message. With none chosen (switched off, a phone number, a chat with only my
-// messages) the composer continues the conversation's last message, so the note stays in it; own notes («Я») are
-// plain notes. «Не отслеживать» for Telegram conversations.
-export function setupChatView({ feed, composer, correct, notify, choosePerson, openTask = () => {}, openPerson = () => {}, openCounterparty = () => {}, convQuick = null, queueConfig = null, onLeave = () => {}, goTo = () => {}, addToTask = () => {} }) {
+// One conversation (CONCEPT.md §2.5, §5): the head of its card on top (design 2026-11-21, reworked 2026-12-30 —
+// docs/plans/2026-12-30-chat-section-design.md) — the channel icon of the reply (a tap chooses the channel and account,
+// channelpicker.js) and who (a tap — the person's card), how long it waits with ⏱ ↧ 🗄, the task line (chattasks.js: link,
+// done, the selected task, «Ещё X» with the chat's tasks), the other chats of the selected task (peoplerow.js), the AI's
+// decisions (cardhead.js: questions, its offer with ✓ ✕), the folded details. In Беседы it is the conversation screen
+// («назад» or the system back); in Задачи and Лента it is the contact filter (× removes it).
+// The selected task (chattask.js) is what the right panel shows and where a reply or a note of this chat goes. The reply
+// goes to the channel chosen by the icon, by default the chat of the latest incoming message; the round note button over
+// the input makes the next record a note of the chat and the selected task. Own notes («Я») are plain notes.
+// «Не отслеживать» for Telegram conversations.
+export function setupChatView({ feed, composer, correct, notify, choosePerson, openTask = () => {}, openPerson = () => {}, openCounterparty = () => {}, convQuick = null, queueConfig = null, onLeave = () => {}, goTo = () => {}, addToTask = () => {}, onSelect = () => {} }) {
   const bar = $('#chat-bar');
   let key = null;
-  // The task whose people the line shows: the one I came by (a tap on another person of it), else the only active one.
-  let via = null; // { key — the conversation opened from the line, taskId }
-  const rowTask = (conversation) => {
-    if (!conversation) return null;
-    const came = via?.key === conversation.key ? feed.task(via.taskId) : null;
-    if (came && isOpen(came) && !came.filed) return came;
-    const tasks = chatTasks(conversation, feed.tasks());
-    return tasks.length === 1 ? feed.task(tasks[0].id) ?? tasks[0] : null;
-  };
-  // «+» at the end of the line (owner, 2026-12-02): a contact joins that task; who the line shows already is not offered.
+  // The task chosen per conversation in this page's life: in the head's list, or brought from another chat of that task
+  // (a tap on one of its people) — it stays while it is open, even when other tasks of the chat have newer messages.
+  const picked = new Map(); // conversation key → task id
+  const chatList = (conversation) => (conversation ? chosenTasks(conversation, chatTasks(conversation, feed.tasks()), feed.tasks(), picked.get(conversation.key) ?? null) : []);
+  const rowTask = (conversation) => { const first = chatList(conversation)[0]; return first ? feed.task(first.id) ?? first : null; };
+  const select = (conversation, id) => { if (!conversation || !id) return; picked.set(conversation.key, id); sync(); onSelect(); };
+  // «+» at the end of the line (owner, 2026-12-02; 2026-12-30 — in the head, a new contact by its number too): a contact joins
+  // the selected task; who the line shows already is not offered.
   const addPerson = (conversation, task) => (!task ? null : {
     label: `Добавить собеседника в задачу «${task.title}»`,
-    run: (button) => addToTask(task.id, button, { onClose: () => sync(),
+    run: (button) => addToTask(task.id, button, { onClose: () => sync(), newContact: true,
       exclude: [conversationParty(conversation), ...messageParties(task, feed.conversations())].filter(Boolean) }),
   });
   const topic = { last: () => feed.conversation()?.views.filter((view) => !view.deleted).at(-1) };
   const routing = setupChatRoutes({ feed, composer, notify, topic, sync: () => sync() });
-  const { chosen, picker, pick, writeTo } = routing;
-  const people = setupPeopleRow({ chosen, picker, onPick: pick, onAway: (other) => {
+  const { picker, writeTo } = routing;
+  const people = setupPeopleRow({ onAway: (other) => {
     const task = rowTask(feed.conversation());
     if (!task) return;
-    via = { key: other.key, taskId: task.id };
+    picked.set(other.key, task.id);
     routing.remember(other.key, other.chat);
     goTo(other.key);
   } });
@@ -127,10 +129,18 @@ export function setupChatView({ feed, composer, correct, notify, choosePerson, o
     box.dataset.conversation = conversation.key;
     // The conversation as it is at the tap, not as it was drawn.
     const act = (run) => (...args) => { const current = feed.conversation(); if (current && convQuick) run(current, ...args); };
-    box.replaceChildren(chatTaskLine({ conversation, tasks: chatTasks(conversation, feed.tasks()), guessed: Boolean(tileTask(conversation)?.guessed), on: {
+    const tasks = chatList(conversation);
+    const guessed = Boolean(tileTask(conversation)?.guessed) && tasks[0]?.id === tileTask(conversation)?.task?.id;
+    box.replaceChildren(chatTaskLine({ conversation, tasks, guessed, on: {
       openTask,
-      done: (task) => convQuick?.done(task),
-      create: act(async (current, title, carried) => { if (await convQuick.newTask(current, title, carried?.note) && carried) composer.taken(carried.text); }),
+      select: act((current, task) => select(current, task.id)),
+      // «Готово» asks how it went and for the report first (donesheet.js, owner 2026-12-30); closed without a choice — nothing.
+      done: async (task) => { const sheet = await openDoneSheet(task); if (sheet) convQuick?.done(task, sheet); else sync(); },
+      create: act(async (current, title, carried) => {
+        const id = await convQuick.newTask(current, title, carried?.note);
+        if (id && carried) composer.taken(carried.text);
+        if (typeof id === 'string') select(current, id);
+      }),
       typed: () => composer.draftText(),
       chooseLink: act((current) => convQuick.chooseLink(current)),
       unlink: act((current) => convQuick.unlink(current)),
@@ -151,9 +161,14 @@ export function setupChatView({ feed, composer, correct, notify, choosePerson, o
     const name = document.createElement('span');
     name.className = 'chat-name';
     name.textContent = conversation?.title ?? 'Чат';
+    // The reply's channel on the left (owner, 2026-12-30): a personal chat with routes — the icon that chooses them;
+    // otherwise (a group, a chat nobody can be answered in) the conversation's channels stay quiet beside the name.
+    const route = conversation && key !== 'me' ? picker(conversation) : null;
+    $('#chat-route').replaceChildren(...(route ? [route] : []));
+    $('#chat-route').hidden = !route;
     const channel = document.createElement('span');
     channel.className = 'chat-channel';
-    if (!conversation?.person) channel.append(...channels.map((item) => channelBadge(item, undefined, 17)));
+    if (!route && !conversation?.person) channel.append(...channels.map((item) => channelBadge(item, undefined, 17)));
     $('#chat-title').replaceChildren(name, ...(channel.childNodes.length ? [channel] : []));
     $('#chat-title').setAttribute('aria-label', `${conversation?.title ?? 'Чат'}: карточка собеседника`);
     // The topic line and the facts: own notes and task notes have no topic of their own; the AI's questions show in
@@ -191,9 +206,37 @@ export function setupChatView({ feed, composer, correct, notify, choosePerson, o
     $('#chat-person').hidden = !chatProof(conversation);
     const shownTask = rowTask(conversation);
     routing.steer();
-    people.render(conversation, taskPeople(shownTask, conversation, feed.conversations()), addPerson(conversation, shownTask));
+    // A tile is named by the directory (the person's name over a bare number, owner 2026-12-30).
+    const others = taskPeople(shownTask, conversation, feed.conversations()).map((other) => {
+      const name = personOf(other.party, feed.people())?.name;
+      return name ? { ...other, chat: { ...other.chat, title: name } } : other;
+    });
+    people.render(conversation, others, addPerson(conversation, shownTask));
+    paintNoteOnce(conversation);
     showDraft(conversation);
     markRead(conversation, inList);
+  };
+
+  // The round note button over the input (owner, 2026-12-30): pressed — the next record is a note of the chat and its
+  // selected task; a chat nobody can be answered in only writes notes, the button shows that.
+  const noteOnce = $('#note-once');
+  const paintNoteOnce = (conversation) => {
+    noteOnce.hidden = !conversation || conversation.key === 'me';
+    if (noteOnce.hidden) return;
+    const task = rowTask(conversation);
+    const on = routing.notingNow(conversation);
+    noteOnce.setAttribute('aria-pressed', String(on));
+    noteOnce.classList.toggle('on', on);
+    const label = `Заметка в чат${task ? ` и задачу «${task.title}»` : ''}${on ? ': следующая запись — заметка' : ''}`;
+    noteOnce.title = label;
+    noteOnce.setAttribute('aria-label', label);
+  };
+  noteOnce.onclick = () => {
+    const conversation = feed.conversation();
+    if (!conversation) return;
+    const on = routing.notingNow(conversation);
+    if (on && !routing.picker(conversation) && !conversation.reply) { notify('Ответить в этот чат нельзя: запись останется заметкой'); return; }
+    routing.noteOnce(!on);
   };
 
   // Only messages actually shown in an open conversation are eligible, never a queue tile or a background tab.
@@ -218,7 +261,6 @@ export function setupChatView({ feed, composer, correct, notify, choosePerson, o
     // One history entry per stay in conversations: the system back returns to the list.
     if (!history.state?.conversation) history.pushState({ conversation: true }, '');
     if (next !== key) { routing.reset(key); dropFilled(); }
-    if (via && via.key !== next) via = null;
     key = next;
     document.body.classList.add('in-chat'); // a phone shows the conversation's own row instead of the app's (CSS)
     await feed.openConversation(next);
@@ -230,9 +272,10 @@ export function setupChatView({ feed, composer, correct, notify, choosePerson, o
     if (!key) return;
     routing.reset();
     key = null;
-    via = null;
     conceal(bar, 'translateY(-8px)');
     people.render(null);
+    paintNoteOnce(null);
+    $('#chat-route').hidden = true;
     dropFilled();
     $('#chat-draft').hidden = true;
     showTasks(null);
@@ -299,5 +342,7 @@ export function setupChatView({ feed, composer, correct, notify, choosePerson, o
   });
   // ✨ «Создать задачу» (magic.js): the topic switch on.
   // person() — the head's «Контакт», also from the right panel (convcontext.js).
-  return { open, close, leave, sync, writeTo, key: () => key, makeTask: () => topicActs.makeTask(), person: () => $('#chat-person').onclick() };
+  // selectedTask() — the open chat's selected task id (chattask.js): the right panel shows it, what is sent goes into it.
+  const selectedTask = () => (key && feed.mode() === 'conversations' && feed.conversation()?.key === key && key !== 'me' ? rowTask(feed.conversation())?.id ?? null : null);
+  return { open, close, leave, sync, writeTo, selectedTask, key: () => key, makeTask: () => topicActs.makeTask(), person: () => $('#chat-person').onclick() };
 }
