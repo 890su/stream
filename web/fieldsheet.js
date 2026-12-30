@@ -120,9 +120,10 @@ export function peopleNodes(task, { act, deps, close, inline = false, plaques = 
   const known = new Set(listed.map((item) => item.party));
   const add = (party, name) => { adding = null; openPerson = `${task.id}|${party}`; act({ roles: { members: [...new Set([...(task.roles?.members ?? []), party])] } }, `Участник: ${name}`, stay); };
   if (inline && adding !== task.id) {
-    const more = element('button', 'link-button person-add', '+ Добавить человека');
-    more.type = 'button';
-    more.onclick = () => { adding = task.id; deps.redrawSheet(); queueMicrotask(() => document.querySelector('.task-cut-people .details-input')?.focus()); };
+    const start = () => { adding = task.id; deps.redrawSheet(); queueMicrotask(() => document.querySelector('.task-cut-people .details-input')?.focus()); };
+    // The chat's task card (owner, 2026-12-30): a person with a plus, not words; chatcard.js puts it beside «Контакты».
+    const more = plaques ? button('icon-button person-add person-add-icon', '', start, 'Добавить контакт') : button('link-button person-add', '+ Добавить человека', start);
+    if (plaques) { more.title = 'Добавить контакт'; more.append(icon('person-add', 'ui-icon')); }
     nodes.push(more);
     return nodes;
   }

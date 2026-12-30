@@ -40,7 +40,8 @@ export function setupSideTask(d, state) {
     panelInput: inputOf(redraw),
   });
   // One step deeper: where it was is kept; a new choice on the left or in the list starts over (`openFresh`).
-  function deeper(go) { if (isWide()) state.trail = [...state.trail, { sideId: state.sideId, current: state.current }]; go(); }
+  // `task` — the task the panel showed as its base (an open chat's selected task has no `sideId`): the step is named by it.
+  function deeper(go) { if (isWide()) state.trail = [...state.trail, { sideId: state.sideId, current: state.current, task: state.base?.kind === 'task' ? state.base.id : null }]; go(); }
   function deeperTask(id) {
     if (!isWide()) { openTask(id); return; }
     deeper(() => { state.sideId = id; state.current = null; state.base = null; d.draw(); markShown(id); });
@@ -56,7 +57,8 @@ export function setupSideTask(d, state) {
     markShown(state.taskId ? null : state.sideId);
   }
   // The name of a step behind: the task, the person, the firm.
-  function stepTitle({ sideId: id, current: card }) {
+  function stepTitle({ sideId, current: card, task = null }) {
+    const id = sideId ?? task;
     if (card?.kind === 'person') return personById(directory().people, card.id)?.name ?? 'Контакт';
     if (card?.kind === 'counterparty') return directory().counterparties.find((item) => item.id === card.id)?.title ?? 'Организация';
     if (card?.kind === 'message') return 'Сообщение';

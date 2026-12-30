@@ -158,12 +158,16 @@ export function setupPanelBase(d, state) {
     } else if (next.kind === 'task') {
       const side = isWide() || !state.taskId;
       const task = feed.task(next.id); // the task open beside the centre, or the open chat's selected task
-      const drawn = task ? taskDetails(task, { ...d.cardCtx(task), ...(side ? d.sideCtx(task, () => draw()) : {}), part: side ? 'side' : 'page', redraw: () => draw() }) : null;
+      // An open chat's selected task: the card edited in place, its conversation is the centre (chatcard.js, owner 2026-12-30).
+      const part = next.chat ? 'chat' : side ? 'side' : 'page';
+      const drawn = task ? taskDetails(task, { ...d.cardCtx(task), ...(side || next.chat ? d.sideCtx(task, () => draw()) : {}), part, redraw: () => draw() }) : null;
+      const adding = same && Boolean(document.activeElement?.closest?.('.checklist-add')) && body.contains(document.activeElement); // subtasks one after another
       body.replaceChildren(...(drawn ? [drawn.node] : []));
+      if (adding) body.querySelector('.checklist-add input')?.focus({ preventScroll: true });
       if (drawn?.readable) trackRead(drawn.readable.conversation, drawn.readable.views);
       const talk = side && task && !cutOpen(task.id) ? body.querySelector('.cut-folded .cut-body > .card-talk') : null;
       if (talk) { body.scrollTop = 0; requestAnimationFrame(() => { talk.scrollTop = talk.scrollHeight; }); } // the conversation scrolls by itself: its newest in view
-      if (side) d.headTools(next.id); // ⚡ ⋯ beside «Задача» and ×
+      if (side || next.chat) d.headTools(next.id); // ⚡ ⋯ beside «Задача» and ×
     } else if (next.kind === 'conversation') {
       const chatCtx = chatCtxOf();
       // A chat with a known person is their card (owner, 2026-12-15); a number nobody named yet or a group — the chat.

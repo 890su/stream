@@ -31,6 +31,7 @@ import { orderBlock, orderText } from './orderline.js';
 import { icon as drawIcon } from './icons.js';
 import { sideTalk, chooseTalk, newestParty } from './sidetabs.js';
 import { cutOpen, setCut, cutFacts, cutLine, cutSections } from './taskcut.js';
+import { chatCard } from './chatcard.js';
 import { element, button } from './dom.js';
 
 const WEEK = 7 * 86_400_000;
@@ -130,7 +131,7 @@ let stripOpen = false;
 // ctx.part (docs/architecture/task-page.md): null — a phone's #task-screen: the page with the cut, its head goes to the screen's top
 // bar (`headline`); 'side' — a computer's right panel and its centre (⤢): the page with the cut under a head of its own, the chat
 // with the person picked, an input of its own (sideCtx, panelinput.js); 'page' — a phone's right panel slid over an open task: the
-// whole page without a cut.
+// whole page without a cut; 'chat' — the right panel beside an open chat: the page edited in place, no conversation (chatcard.js).
 export function taskDetails(original, ctx) {
   let task = original;
   const { views, save, notify, projects, contexts = [], doneCards, fields, directory, bar,
@@ -154,7 +155,8 @@ export function taskDetails(original, ctx) {
   // The head: ☐, the title, ⚡. A phone puts it into the screen's header (`headline`) with its ⋯; a phone's panel over the task
   // (`page`) has no head of its own, a computer's view (`side`) has it on top.
   const head = element('div', 'task-chat-head');
-  const paged = part === 'page' || part === 'side';
+  const paged = part === 'page' || part === 'side' || part === 'chat';
+  const ownHead = part === 'side' || part === 'chat'; // ☐, the title, ⋯ and the description on top of the panel
   const counterparty = task.counterparty ? directory?.counterparties.find((item) => item.id === task.counterparty) : null;
   const project = task.project ? projects.find((item) => item.id === task.project) : null;
   const closed = ['done', 'cancelled'].includes(task.status);
@@ -171,7 +173,7 @@ export function taskDetails(original, ctx) {
   const focus = ctx.quick ?? bar; // ⚡: in work now (the one before is paused), again — a pause
   if (focus?.quick && isOpen(task)) titleRow.append(boltButton(task, () => (task.status === 'doing' ? focus.quick.pause(task) : focus.quick.start(task, focus.current)), 'task-now card-now'));
   const card = doneCards.card(task);
-  if (part === 'side') {
+  if (ownHead) {
     const tools = element('div', 'card-page-tools');
     tools.append(iconButton('more', 'card-menu', 'Действия с задачей', (event) => ctx.onMenu?.(event.currentTarget)));
     titleRow.append(tools);
@@ -184,7 +186,7 @@ export function taskDetails(original, ctx) {
     if (card) head.append(card);
     const draft = draftCard(task, { notify }); // #поручить: the text to the executor, to copy when there is no chat with them
     if (draft) head.append(draft);
-  } else if (part === 'side' && card) head.append(card);
+  } else if (ownHead && card) head.append(card);
   // «✨ Сверить с перепиской» (recheck.js, started from ⋯): its proposals with ✓ ✕ wait on top of the page.
   const recheckBlock = () => {
     if (!ctx.recheck || (!ctx.recheck.busy && !ctx.recheck.proposals?.length)) return null;
@@ -272,6 +274,19 @@ export function taskDetails(original, ctx) {
   let selected = null;
   let open = 'page';
   let readable = null;
+  if (part === 'chat') {
+    // The open chat's task beside it (owner, 2026-12-30, docs/plans/2026-12-30-chat-task-panel-design.md): everything edited in place,
+    // no conversation, no tiles of people, the input writes into the task — the chat is in the centre.
+    box.append(head);
+    box.classList.add('card-page-panel', 'chat-card');
+    box.append(chatCard(task, { top: pageTop(), chips: pageChips(), onField: (key) => ctx.onField?.(key), links: contacts(),
+      people: ctx.people ? ctx.people(redraw, { plaques: true, onPerson: ctx.onPerson ?? null }) : null, subtasks: steps(),
+      feed: processPane(task, { ...panes, form: false }), rest: pageRest() }));
+    const input = ctx.panelInput?.(task, 'details', null);
+    if (input) box.append(input);
+    return { node: box, headline: null, tab: 'page', order: [], talk: state, hint: writeHint(task), chats: [], chatOf: chatFor, comments: true, conversation: null, readable: null,
+      parties: groups.external.filter((party) => !muted.includes(party)), name: nameOf };
+  }
   if (part === 'side' || part === null) {
     const unfolded = cutOpen(task.id);
     const reach = chatless ? [] : groups.external.filter((party) => !muted.includes(party) && chatFor(party));

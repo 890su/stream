@@ -394,3 +394,36 @@ button.day-plan-event { text-align: left; width: 100%; }
 .project-member-head { display: flex; align-items: center; gap: 6px; }
 .project-member-name { flex: 1; font-weight: 600; }
 .project-members .chips { margin-top: 4px; }
+
+/* The open chat's task in the right panel (owner, 2026-12-30, docs/plans/2026-12-30-chat-task-panel-design.md, chatcard.js):
+   everything open in one scroll, sections divided by a line, no conversation. */
+.chat-card.card-page-panel { display: flex; flex-direction: column; min-height: 100%; }
+.chat-card .chat-card-body { flex: 1; display: grid; align-content: start; gap: 0; padding-bottom: 12px; }
+/* The input writes into the task; it stays at the bottom of the panel as the card scrolls. */
+.chat-card.card-page-panel > .side-input { position: sticky; bottom: -12px; z-index: 2; margin: 8px -8px -12px; padding: 8px 8px 12px; background: var(--panel); border-top: 1px solid var(--line); }
+.chat-card-sec { padding: 10px 0; border-top: 1px solid var(--line); display: grid; gap: 2px; }
+.chat-card-sec.chat-card-fields { border-top: 0; padding-top: 6px; }
+/* The time fields: an empty one its icon only, a set one its icon lit with a plaque (owner, 2026-12-30). */
+.chat-card-when { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 2px 0 6px; }
+.chat-card .chat-when { display: inline-flex; align-items: center; gap: 6px; height: 36px; min-height: 36px; min-width: 36px; padding: 0; justify-content: center; border-radius: 18px; color: var(--muted); }
+.chat-card .chat-when.empty { width: 36px; opacity: .6; }
+@media (hover: hover) { .chat-card .chat-when.empty:hover { opacity: 1; background: var(--press); } }
+.chat-card .chat-when.set { padding: 0 12px 0 9px; background: var(--chip); color: var(--chip-text); }
+.chat-when.set .ui-icon { color: var(--accent); }
+.chat-when.late .chat-when-text, .chat-when.late .ui-icon { color: var(--warn); }
+.chat-when-text { font-size: var(--fs-sm); white-space: nowrap; }
+.chat-card-more { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 10px; padding: 4px 6px 0 34px; color: var(--muted); font-size: var(--fs-sm); }
+.chat-card-more .link-button { padding: 4px 0; }
+/* «Контакты»: the heading with the person-plus at its right; a person: the name, the roles as plaques, ×. */
+.chat-card-head { display: flex; align-items: center; justify-content: space-between; }
+.chat-card-head .task-part-title { margin: 0; }
+.person-add-icon { width: 34px; height: 34px; min-height: 34px; border-radius: 50%; color: var(--link); }
+.person-add-icon:hover { background: var(--press); }
+.person-plaques { flex-wrap: wrap; min-height: 40px; padding: 0 0 0 6px; border-radius: 10px; }
+.person-plaques:hover { background: var(--press); }
+.person-name { font-weight: 600; padding: 6px 4px; text-align: left; }
+.person-name:hover { text-decoration: underline; }
+.person-roles { flex: 1; display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+.role-plaque { min-height: 26px; padding: 0 9px; font-size: var(--fs-xs); }
+.person-muted { font-size: var(--fs-xs); color: var(--muted); }
+.chat-card-steps > *, .chat-card-feed > * { margin: 0; }
