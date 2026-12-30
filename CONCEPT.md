@@ -303,8 +303,10 @@ Opening the person shows their combined history. Reading and queue actions use e
   input there, the chat is the centre. The title and the description are edited in place; the time fields (start, due,
   reminders, repeat, estimate) are one strip of icons: an empty one is its dim icon, a set one its icon lit with a plaque of
   the value, a tap opens the field. The project is a line, the rare fields a line with a value or a word of «Ещё».
-  «Контакты» lists the people with their roles as plaques (a plaque opens the roles, the name the person's card one step
-  deeper, × removes with «Вернуть») and a person-plus adds one. Then the subtasks, «Ход работы» as one feed (work lines stay
+  «Контакты» shows the same tiles as everywhere, row after row: the channel, the name, the role icons (a tap — the roles), ×
+  at the right («Вернуть»); the name opens the person's card one step deeper; a person-plus adds one. A people tile reads
+  the same everywhere: channel · name · role icons · ×; the account caption (BY, PL) sits on the channel square's corner and
+  runs to the right, a longer one moves the name. A tap on a chat tile's task line opens that chat with the task chosen. Then the subtasks, «Ход работы» as one feed (work lines stay
   typed, to filter, group and sum later), the closing report. The panel's input writes into the task only: a subtask, work
   done or a comment. A task beside a list and the phone's task screen keep their conversation.
   **Read** (owner, 2026-11-25): opening a conversation (its card, or a task card with that person in full-chat mode)
