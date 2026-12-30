@@ -1,7 +1,7 @@
 <!-- How a task opens and how its page is put together: the modules, the paths on a phone and a computer, the stale spots. -->
 # How a task page is put together
 
-Read this before changing anything a task shows when it is opened. It describes the code as of 2026-12-26 (after the
+Read this before changing anything a task shows when it is opened. It describes the code as of 2026-12-30 (after the
 reworks of 2026-12-19 and 2026-12-24 and the split of `details.js`); the concept is `CONCEPT.md` §5, §2.14, §2.17. Module jobs are in `docs/CODEMAP.md`
 under «Task page».
 
@@ -14,6 +14,7 @@ under «Task page».
 | `null` | phone: `#task-screen` over the list | head goes to the screen's top bar (`headline`); the page with the cut |
 | `'side'` | computer: the right panel, and the centre card of a computer | its own head (☐, title, description); the page with the cut; its own input (`panelinput.js`) |
 | `'page'` | phone: the right panel slid out over an open task | the whole page without a cut (`taskpage.js`) |
+| `'chat'` | the right panel beside an open chat (computer and phone), its selected task | the page edited in place without a conversation, tiles or reply input (`chatcard.js`); its own input writes into the task (2026-12-30) |
 
 The page with the cut (`taskcut.js`): the stages (`stagebar.js`), one line of facts with a round button. Unfolded, the button
 shows «Когда · Люди · Подзадачи · Ещё» (`cutSections`) and «Ход работы» (`processpane.js`). Folded, it shows the chat with

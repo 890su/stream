@@ -298,6 +298,15 @@ Opening the person shows their combined history. Reading and queue actions use e
   «Неуспешно», the task's `outcome` — and for the report: words («Результат»), «Не нужен» or «Позже» (it waits in
   `report.missing`); elsewhere «Готово» stays one tap. A closed failed task reads «не получилось». Group chats stay as
   they were.
+  **The chat's task in the right panel** (owner, 2026-12-30, `docs/plans/2026-12-30-chat-task-panel-design.md`; like Doit.im,
+  then Todoist and TickTick): the selected task as a card edited in place — no conversation, no tiles of people and no reply
+  input there, the chat is the centre. The title and the description are edited in place; the time fields (start, due,
+  reminders, repeat, estimate) are one strip of icons: an empty one is its dim icon, a set one its icon lit with a plaque of
+  the value, a tap opens the field. The project is a line, the rare fields a line with a value or a word of «Ещё».
+  «Контакты» lists the people with their roles as plaques (a plaque opens the roles, the name the person's card one step
+  deeper, × removes with «Вернуть») and a person-plus adds one. Then the subtasks, «Ход работы» as one feed (work lines stay
+  typed, to filter, group and sum later), the closing report. The panel's input writes into the task only: a subtask, work
+  done or a comment. A task beside a list and the phone's task screen keep their conversation.
   **Read** (owner, 2026-11-25): opening a conversation (its card, or a task card with that person in full-chat mode)
   reads everything incoming up to the last message shown; a message arriving while it is open is read too; the text on
   a queue tile does not count. It is stored in the journal as a `correction` with `op: read` on the last shown incoming
