@@ -18,7 +18,9 @@ export const convFilterId = (id) => (CONV_FILTERS.some((item) => item.id === id)
 
 const time = (ts) => Date.parse(ts);
 const real = (item) => item.key !== 'me' && !item.key.startsWith('task:'); // notes are not conversations (§2.13)
-const hasTask = (item) => item.tasks.some((task) => isOpen(task) && !task.filed && !task.unconfirmed);
+// `chatTasks` — the head's list (chatlinks.js chatTasks, given by the feed): the tasks of its messages and those its person has a role
+// in (owner, 2026-12-30: a chat linked to a task makes its contact «Участник», with no message of theirs in it).
+const hasTask = (item) => (item.chatTasks ?? item.tasks).some((task) => isOpen(task) && !task.filed && !task.unconfirmed);
 const IN_GROUP = {
   all: (item) => Boolean(item.queue?.waiting),
   new: (item) => item.queue?.section === 'new',

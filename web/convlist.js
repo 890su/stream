@@ -47,6 +47,10 @@ export function tileTask(conversation, now = new Date()) {
   return task ? { task, guessed: false } : null;
 }
 
+// The tasks a tile lists: the head's list when the feed gave it (`chatTasks`, chatlinks.js — its messages' tasks and those its
+// person has a role in, owner 2026-12-30), else its messages' tasks.
+export const listedTasks = (conversation, now = new Date()) => conversation.chatTasks ?? tileTasks(conversation, now);
+
 // Every open task of a conversation, in the order the tile's list shows them (owner, 2026-12-02): the tile's own task
 // first, then the others by their latest message in the conversation, the newest first. The AI's unconfirmed tasks and
 // filed ones are not the conversation's tasks.
@@ -148,7 +152,7 @@ export function convRow(conversation, { now = new Date(), hotHours, counterparti
   head.append(element('span', 'conv-title', facts.title));
   // Line 2: the conversation's active tasks, only to see and to open (tilespread.js); linking, closing and adding are in
   // the head of the open conversation (owner, 2026-12-02).
-  const tasks = on.openTask ? tileTaskLine(row, conversation, tileTasks(conversation, now), { openTask: on.openTask, guessed: Boolean(facts.task?.guessed) }) : null;
+  const tasks = on.openTask ? tileTaskLine(row, conversation, listedTasks(conversation, now), { openTask: on.openTask, guessed: Boolean(facts.task?.guessed) }) : null;
   const taskLine = tasks?.line ?? (facts.task && !on.openTask ? element('div', 'conv-task', facts.task.title) : null);
   const text = element('div', 'conv-snippet', `${facts.mine ? 'Вы: ' : ''}${facts.snippet}`);
   const metaText = [archived ? state : facts.reason, facts.counterparty ?? '', ...facts.tags].filter(Boolean).join(' · ');

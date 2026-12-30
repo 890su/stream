@@ -15,6 +15,7 @@ import { createBubble } from './bubble.js';
 import { bursts, chains, sourceKey } from './projection.js';
 import { rowMaker, messageRows, markSeries } from './feedrows.js';
 import { isOpen, taskMembers } from './taskfold.js';
+import { chatTasks } from './chatlinks.js';
 import { taskViewNodes } from './taskview.js';
 import { has } from './features.js';
 import { listChoices } from './feedlists.js';
@@ -171,6 +172,8 @@ export function setupFeed({ notify, onQueue, limits, recipients = () => [], onRe
       convCache.known = known;
       peopleList = telegramPeople(model.people, known);
       convCache.threads = personThreads(convCache.list, peopleList);
+      // The tile and «С задачами» list what the head of the chat lists (chatlinks.js): tasks of its person's role too.
+      for (const item of convCache.threads.list) item.chatTasks = chatTasks(item, taskList, now);
     }
     convList = convCache.list;
     current = conversationKey ? convCache.threads.byKey.get(conversationKey) ?? null : null;

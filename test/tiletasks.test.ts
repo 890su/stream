@@ -24,3 +24,17 @@ test('closed, filed and unconfirmed tasks are not the tile\'s tasks', () => {
 test('no open task gives an empty list', () => {
   assert.deepEqual(tileTasks(conversation([])), []);
 });
+
+// Owner, 2026-12-30: a person added to a task without a message of theirs in it — the head of their chat showed the task,
+// their tile and «С задачами» did not. The feed gives each chat the head's list (chatlinks.js chatTasks) as `chatTasks`.
+test('a tile and «С задачами» show the tasks the chat\'s person has a role in, as the head does', async () => {
+  // @ts-expect-error Browser modules are deliberately buildless JavaScript.
+  const { listedTasks } = await import('../web/convlist.js');
+  // @ts-expect-error Browser modules are deliberately buildless JavaScript.
+  const { filterConversations } = await import('../web/convfilter.js');
+  const roled = task('shared', [], { roles: { members: ['tel:+48500100299'] } });
+  const chat = { ...conversation([]), key: 'tel:+48500100299', title: 'Дмитрий', last: '2026-12-30T10:00:00Z', queue: { pending: [], waiting: true, section: 'read' }, chatTasks: [roled] };
+  assert.deepEqual(ids(listedTasks(chat)), ['shared']);
+  assert.deepEqual(filterConversations([chat], 'tasks').map((item: { key: string }) => item.key), ['tel:+48500100299']);
+  assert.deepEqual(ids(listedTasks({ ...chat, chatTasks: undefined })), []); // without it — its messages' tasks, as before
+});
