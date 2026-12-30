@@ -1787,6 +1787,10 @@ includes the ordinary preferences and the former System screen: «Чат», «Д
 Each channel has one appearance editor next to its connection controls; Telegram's bot and own session share one appearance.
 Mailbox appearance is common to all mailboxes. Local-only channels (notes and tasks) have their own appearance editors.
 Connection status, keys, authorization and logs stay intact; local general settings remain available without a network.
+**A connection's state in the feed only when it lasts** (2026-12-30): the card shows the state at once, but a `system` note
+is written only when an error lasts 2 minutes or a silence 15 (`state_note_after_s` in `registry/telegram.json`); what
+needs the owner (a sign-in) is said at once, «снова работает» only after a note. Before, the bots' one-minute drops wrote
+some 2 600 notes in six weeks, each sent to every device.
 **AI triage off by default** (owner, 2026-12-01: «отключить обработку чатов ИИ»): the switch «Разбор задач (ИИ)» on
 «Система» is off until switched on; while off nothing of the AI is shown — no proposals, questions, unconfirmed AI tasks,
 nor «Ждут решения» for the AI; only a day of my task brings a conversation back to the queue.

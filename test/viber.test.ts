@@ -155,7 +155,8 @@ test('the channel state is a pulse; a change becomes a system event in the feed'
     const page = await (await f.request('/api/events?limit=50')).json() as { events: { kind: string; payload: { text?: string } }[] };
     const notes = page.events.filter((item) => item.kind === 'system').map((item) => item.payload.text);
     assert.ok(notes.includes('Viber: нужен вход — Viber ждёт входа по QR-коду'), JSON.stringify(notes));
-    assert.ok(notes.includes('Viber: ошибка — Самопроверка кликов не пройдена'), JSON.stringify(notes));
+    // An error waits before it is a note (statenotes.test.ts): the System screen has it at once.
+    assert.ok(!notes.some((note) => note?.startsWith('Viber: ошибка')), JSON.stringify(notes));
   } finally { await f.stop(); }
 });
 

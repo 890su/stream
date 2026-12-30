@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 // @ts-expect-error Buildless client module.
-import { BOXES, boxChange, boxOf, boxCounts } from '../web/boxes.js';
+import { BOXES, boxChange, boxOf } from '../web/boxes.js';
 // @ts-expect-error Buildless client module.
 import { markNext } from '../web/projects.js';
 // @ts-expect-error Buildless client module.
@@ -37,7 +37,7 @@ test('undated tasks of a project that is not active are no next actions, dated o
   assert.deepEqual(inBox('next'), ['free', 'gone', 'on-undated']);
   assert.deepEqual(inBox('parked'), ['paused-undated', 'later-undated', 'someday-undated', 'done-undated']);
   assert.equal(inBox('today').length, 5);
-  assert.equal([...boxCounts(tasks, now).values()].reduce((sum: number, count: any) => sum + count, 0) + inBox('parked').length, tasks.length);
+  assert.ok(tasks.every((task: any) => boxOf(task, now) === 'parked' || BOXES.some((box: any) => box.id === boxOf(task, now))), 'every task is in a box or parked');
   assert.equal(BOXES.some((box: any) => box.id === 'parked'), false);
 });
 

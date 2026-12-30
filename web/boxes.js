@@ -62,16 +62,6 @@ export function boxOf(task, now = new Date()) {
   return task.parked ? 'parked' : 'next';
 }
 
-// How many tasks each box holds: Map(box id → count).
-export function boxCounts(tasks, now = new Date()) {
-  const counts = new Map(BOXES.map((box) => [box.id, 0]));
-  for (const task of tasks) {
-    const box = boxOf(task, now);
-    if (counts.has(box)) counts.set(box, counts.get(box) + 1);
-  }
-  return counts;
-}
-
 // The change that puts a task into a box (the «Когда?» window): a day for Сегодня, Завтра, Запланировано; the rest
 // clear the start. The status leaves `deferred`, `inbox` and `waiting` when the box says otherwise. `time` not given
 // keeps the task's time (Сегодня → Завтра at the same hour); null clears it.

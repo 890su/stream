@@ -1,6 +1,6 @@
 // Where the centre's messages come from: media files (a queued blob or /api/media, one object URL each) and
 // pages of the journal (/api/events: the latest on refresh, older ones when the reader reaches the end).
-import { cacheEvents, getSetting } from './db.js';
+import { cacheEvents, getSetting, setSetting } from './db.js';
 import { signsInByLink } from './features.js';
 
 export function createMediaLoader() {
@@ -21,11 +21,19 @@ export function createMediaLoader() {
 
 // The first read fills the queue back to its start. Older history and missed appends then have
 // independent cursors. Neither live messages nor the directory prove that a range is complete.
+// The cursors are kept on the device with the journal they describe (2026-12-30): opening the app again asks only
+// for what came since, not for the latest page, the whole directory and the pages back to the queue's start.
+const CURSOR = 'feedCursor';
+const keptCursor = () => getSetting(CURSOR).catch(() => null);
+const keepCursor = (value) => setSetting(CURSOR, value).catch(() => {});
+
 export function createPager({ scroller, historyState, notify, render, fillSince = () => null,
   limits = {}, onState = () => {}, request = fetch, save = cacheEvents,
-  readToken = () => getSetting('ownerToken'), online = () => navigator.onLine }) {
+  readToken = () => getSetting('ownerToken'), online = () => navigator.onLine,
+  loadCursor = keptCursor, storeCursor = keepCursor }) {
   let before;
   let after;
+  let resumed = false;
   let loadingOlder = false;
   let refreshing;
   let again = false;
@@ -47,12 +55,10 @@ export function createPager({ scroller, historyState, notify, render, fillSince 
     return read(`/api/events?${params}`, token);
   }
 
-  async function initial(token) {
-    const latest = await read('/api/events', token);
-    await save(latest.events);
-    const directory = await read('/api/directory', token);
-    await save(directory.events);
-    let cursor = latest.next_before;
+  const remember = () => storeCursor(after ? { after, before: before ?? null } : null);
+
+  // Older pages down to the queue's start (`fillSince`): at the first read, and when the start moved back since.
+  async function fill(token, cursor) {
     const since = fillSince();
     if (cursor && since && Date.parse(cursor) > Date.parse(since)) {
       await render();
@@ -62,11 +68,28 @@ export function createPager({ scroller, historyState, notify, render, fillSince 
         cursor = older.next_before;
       } while (cursor && Date.parse(cursor) > Date.parse(since));
     }
-    before = cursor;
+    return cursor;
+  }
+
+  async function initial(token) {
+    const latest = await read('/api/events', token);
+    await save(latest.events);
+    const directory = await read('/api/directory', token);
+    await save(directory.events);
+    before = await fill(token, latest.next_before);
     after = latest.events[0]?.received_at;
+    await remember();
   }
 
   async function catchUp(token) {
+    if (!after && !resumed) {
+      resumed = true;
+      const kept = await loadCursor();
+      if (kept?.after) {
+        after = kept.after;
+        before = await fill(token, kept.before ?? null);
+      }
+    }
     if (!after) return initial(token);
     for (;;) {
       const newer = await page(token, { after });
@@ -77,7 +100,7 @@ export function createPager({ scroller, historyState, notify, render, fillSince 
         throw new Error('Не удалось проверить порядок записей');
       }
       await save(newer.events);
-      if (last) after = last; // durable prefix only: a broken next page resumes right here
+      if (last) { after = last; await remember(); } // durable prefix only: a broken next page resumes right here
       if (!newer.next_after) return;
     }
   }
@@ -127,6 +150,7 @@ export function createPager({ scroller, historyState, notify, render, fillSince 
       const older = await page(token, { before });
       await save(older.events);
       before = older.next_before;
+      await remember();
       await render({ quiet: true });
     } catch (error) { notify(error.message); }
     finally { loadingOlder = false; historyState.hidden = true; }

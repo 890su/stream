@@ -8,7 +8,13 @@ const SMS_NUMBER = /^\+?\d{6,15}$/; // the phone sends to a national number too
 
 const RECEIPT_RANK = { delivered: 1, read: 2 };
 
-const order = (a, b) => (Date.parse(a.ts) - Date.parse(b.ts)) || (a.received_at ?? '￿').localeCompare(b.received_at ?? '￿');
+const text = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
+const order = (a, b) => (Date.parse(a.ts) - Date.parse(b.ts)) || text(a.received_at ?? '￿', b.received_at ?? '￿');
+// The same order for a whole list, each time read once (a date read at every comparison was a tenth of the model).
+function byTime(items, eventOf = (item) => item) {
+  return items.map((item) => { const event = eventOf(item); return { item, at: Date.parse(event.ts), got: event.received_at ?? '￿' }; })
+    .sort((a, b) => (a.at - b.at) || text(a.got, b.got)).map((entry) => entry.item);
+}
 
 // Where a message belongs for the source filter (drawer.js): my own notes, a messenger account, the phone, the system.
 // A reply sent to Telegram from the feed belongs to that account's conversation; Viber and WhatsApp are sources of
@@ -134,7 +140,7 @@ export function project(events, pendingIds = new Set()) {
       continues: event.payload?.data?.continuation?.on ? event.payload.data.continuation.target : null,
     });
   }
-  for (const correction of corrections.sort(order)) {
+  for (const correction of byTime(corrections)) {
     const view = views.get(correction.payload?.ref?.id);
     if (!view) continue; // its message is not loaded yet; it is applied once the message arrives
     if (pendingIds.has(correction.id)) view.pending = true;
@@ -203,7 +209,7 @@ export function project(events, pendingIds = new Set()) {
     if (parent && !view.deleted) parent.replies += 1;
     view.replyTo = !parent ? { id: parentId, missing: true } : parent.deleted ? { id: parentId, deleted: true } : { id: parentId, text: parent.text, event: parent.event };
   }
-  return [...views.values()].sort((a, b) => order(a.event, b.event));
+  return byTime([...views.values()], (view) => view.event);
 }
 
 // One line for a quote or a reply bar.

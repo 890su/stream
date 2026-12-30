@@ -27,15 +27,45 @@ export function sourceTitle(source: string): string {
   return source === 'android_phone' ? 'Телефон (звонки и SMS)' : source === 'ai_triage' ? 'Разбор задач (ИИ)' : source === 'viber' ? 'Viber' : source === 'google_calendar' ? 'Google Календарь' : source === 'phone_lookup' ? 'Проверка номеров' : source;
 }
 
-export function stateChanged(store: JournalStore, live: LiveFeed, source: string, state: SourceState, previous: SourceState | 'unknown', detail: string | null): void {
-  if (state === previous || (previous === 'unknown' && state === 'ok')) return;
+// A state goes to the feed only when it lasts (owner, 2026-12-30): most «нет связи» of a bot or WhatsApp ended within
+// a minute, and each such pair was a note on every device. The System screen shows the state at once (the pulse);
+// an error or a silence becomes a note after `state_note_after_s`, if it still holds, and «снова работает» follows
+// only a note the feed has. What the feed last said is read once per source from the journal, then kept here.
+type Notes = { said: Map<string, SourceState>; held: Map<string, { state: SourceState; detail: string | null; timer: NodeJS.Timeout }> };
+const notesOf = new WeakMap<JournalStore, Notes>();
+
+function writeNote(store: JournalStore, live: LiveFeed, source: string, state: SourceState, previous: SourceState, detail: string | null): void {
+  notesOf.get(store)!.said.set(source, state);
   const at = new Date().toISOString();
-  const words = previous !== 'unknown' && previous !== 'ok' && state === 'ok' ? 'снова работает' : STATE_TEXT[state];
+  const words = previous !== 'ok' && state === 'ok' ? 'снова работает' : STATE_TEXT[state];
   const result = store.appendEvent({
     id: nameId(`system|${source}|${state}|${at}`), schema_version: 1, source: 'system', author: 'system', ts: at, kind: 'system',
     payload: { text: `${sourceTitle(source)}: ${words}${detail && state !== 'ok' ? ` — ${detail}` : ''}`, data: { system: { source, state, previous } } },
   });
   if (result.created) live.publish(result.event);
+}
+
+// `_previous` — the pulse's last state; what counts is what the feed last said.
+export function stateChanged(store: JournalStore, live: LiveFeed, source: string, state: SourceState, _previous: SourceState | 'unknown', detail: string | null): void {
+  let notes = notesOf.get(store);
+  if (!notes) notesOf.set(store, notes = { said: new Map(), held: new Map() });
+  const held = notes.held.get(source);
+  if (held && held.state !== state) { clearTimeout(held.timer); notes.held.delete(source); }
+  if (!notes.said.has(source)) notes.said.set(source, store.status.noted(source) ?? 'ok');
+  const said = notes.said.get(source)!;
+  if (state === said) return;
+  const wait = (telegramConfig.state_note_after_s?.[state] ?? 0) * 1000;
+  if (!wait) { writeNote(store, live, source, state, said, detail); return; }
+  if (held && held.state === state) { held.detail = detail; return; }
+  const timer = setTimeout(() => {
+    notes.held.delete(source);
+    try {
+      const now = store.status.get(source);
+      if (now?.state === state) writeNote(store, live, source, state, notes.said.get(source) ?? 'ok', now.detail ?? detail);
+    } catch (error) { console.error(`State note of ${source} failed`, error instanceof Error ? error.message : error); } // a closed store
+  }, wait);
+  timer.unref();
+  notes.held.set(source, { state, detail, timer });
 }
 
 // Every change of an action is also an action_result event: the reply bubble shows «✓ в Telegram» from it.

@@ -62,12 +62,6 @@ export function replyChats(conversation) {
   return [...chats.values()].sort((a, b) => b.last.localeCompare(a.last) || a.key.localeCompare(b.key));
 }
 
-// The tiles' order: the chosen chat leftmost, then the rest, the latest first.
-export function rowOrder(chats, chosenKey) {
-  const chosen = chats.find((chat) => chat.key === chosenKey);
-  return chosen ? [chosen, ...chats.filter((chat) => chat !== chosen)] : chats;
-}
-
 const PERSON = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.5" r="3.6"/><path d="M4.8 20a7.2 7.2 0 0 1 14.4 0"/></svg>';
 const GROUP = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8.5" r="3"/><path d="M3.5 19a5.5 5.5 0 0 1 11 0"/><path d="M15.5 5.8a3 3 0 0 1 0 5.4M17.5 14.2A5.5 5.5 0 0 1 20.5 19"/></svg>';
 const channelMark = (account) => { const mark = element('span', 'person-tile-channel'); mark.append(channelBadge(accountInfo(account), undefined, 14)); return mark; };

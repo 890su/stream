@@ -6,7 +6,7 @@ import { matchesFilter, visibleTasks } from '../web/filters.js';
 import { foldTasks } from '../web/taskfold.js';
 import { filtersConfig } from '../src/config.ts';
 // @ts-expect-error Browser modules are deliberately buildless JavaScript.
-import { sectionsOf, listCount, dueLabel, rowParts } from '../web/tasklist.js';
+import { sectionsOf, dueLabel, rowParts } from '../web/tasklist.js';
 // @ts-expect-error Browser modules are deliberately buildless JavaScript.
 import { personParty } from '../web/taskdetails.js';
 
@@ -104,7 +104,7 @@ test('«Сегодня»: my open tasks by sections; waiting, delegated, team an
   const sections = sectionsOf(shown, today, now).map((section: any) => [section.id, section.tasks.map((task: any) => task.title)]);
   assert.deepEqual(sections, [
     ['overdue', ['просрочено']], ['today', ['на сегодня', 'проснулась']], ['review', ['проверить']], ['new', ['новая']], ['later', ['потом', 'проверяют меня', 'без срока']]]);
-  assert.equal(listCount(shown, today, now), 5, '«Дальше» is folded and not counted');
+  assert.deepEqual(sectionsOf(shown, today, now).filter((section: any) => section.folded).map((section: any) => section.id), ['later'], '«Дальше» is folded');
   assert.deepEqual(ids(tasks, 'waiting'), ['жду']);
   assert.deepEqual(ids(tasks, 'new'), ['новая']);
 });

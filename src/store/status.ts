@@ -40,6 +40,14 @@ export class StatusStore {
       ON CONFLICT(source) DO UPDATE SET last_event_at = excluded.last_event_at`).run(source, at);
   }
 
+  // The state the feed last said of a source (its newest `system` note), or null when it never said anything.
+  noted(source: string): SourceState | null {
+    const row = this.#db.prepare(`SELECT json_extract(payload, '$.data.system.state') AS state FROM events
+      WHERE kind = 'system' AND json_extract(payload, '$.data.system.source') = ? AND json_extract(payload, '$.data.system.state') != 'off'
+      ORDER BY ts DESC LIMIT 1`).get(source) as { state: SourceState | null } | undefined;
+    return row?.state ?? null;
+  }
+
   // Sources with a pulse that stopped: switched to `silent`; returns the ones that changed now.
   // `skip` — connections switched off on the System screen: quiet on purpose, not silent.
   markSilent(before: string, skip: string[] = []): { source: string; previous: SourceState }[] {

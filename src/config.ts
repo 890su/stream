@@ -36,6 +36,8 @@ export const telegramConfig = JSON.parse(readFileSync(new URL('../registry/teleg
   version: number;
   accounts: Record<string, { title: string; connector: string; user_connector: string; sphere: string; timezone: string }>;
   media_max_bytes: number; silent_after_s: number; reply_window_h: number;
+  // How long an error or a silence of any connection lasts before the feed gets a note of it (a short drop is no news).
+  state_note_after_s: Partial<Record<'ok' | 'silent' | 'login_required' | 'error', number>>;
   // The owner's own session of an account (CONCEPT.md §8.2.1): oldest live message written, QR refresh, pulse, reconnect ceiling, waits;
   // how far back a «read up to N» of a chat marks the owner's messages read (§8.4).
   user: { max_age_h: number; qr_refresh_s: number; pulse_s: number; reconnect_max_s: number; send_wait_s: number; download_wait_s: number; receipt_days: number };

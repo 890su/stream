@@ -81,11 +81,6 @@ export function sectionsOf(tasks, filter, now = new Date()) {
   return sections.filter((section) => section.tasks.length);
 }
 
-// The number on a list's chip: its tasks outside folded sections («Дальше» does not count as «to do now»).
-export function listCount(tasks, filter, now = new Date()) {
-  return sectionsOf(tasks, filter, now).filter((section) => !section.folded).reduce((sum, section) => sum + section.tasks.length, 0);
-}
-
 // One task row, like Doit.im (owner, 2026-11-30): ⠿ handle (when the list can be reordered) · «Готово» mark · the title
 // on a line of its own (up to two lines) · under it one quiet line — the date (the start, else «до» the due; a passed one
 // in colour; none when the group's head says it), then the facts · who does it as a circle (owner, 2026-12-24); ⚡ only on the task in work (taskquick.js). Owner, 2026-12-01: the date

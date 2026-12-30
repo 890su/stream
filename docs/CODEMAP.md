@@ -67,7 +67,7 @@ all devices through SSE (`/api/live`). The tasks app (§2.16) is the same `web/`
 | `google-contacts.ts` | Google Contacts account setup (accounts told apart by e-mail, no side) and polling. Serializes per-account automatic sync and copy operations and publishes new journal events | `createGoogleContacts` |
 | `telegramuser.ts` | `/api/telegram-user/<account>/qr` (the sign-in QR as a PNG) and `/password` (the cloud password, once, never kept) | `telegramUserRoute` |
 | `whatsapp.ts` | `/api/whatsapp/<account>/qr`: the linking QR as a PNG while WhatsApp waits (System screen) | `whatsappQr` |
-| `system.ts` | `/api/system`, retries, trust; state notes | `system`, `stateChanged`, `actionChanged`, `watchSilence` |
+| `system.ts` | `/api/system`, retries, trust; state notes — an error or a silence becomes a note only when it lasts (`state_note_after_s`), «снова работает» only after a note | `system`, `stateChanged`, `actionChanged`, `watchSilence` |
 | `live.ts` | SSE `/api/live` | `LiveFeed` |
 | `static.ts` | versioned client files `/v/<build>/` | `VERSIONED`, `staticFile` |
 | `body.ts`, `errors.ts` | request body, JSON reply, `HttpError` | |
@@ -200,7 +200,7 @@ Entry `app.js` wires everything; `feed.js` draws the centre by the section, `det
 | `icons.js` | the app's one set of drawn icons (24-px grid, one stroke): `icon(name)`, `iconMarkup(name)`, `setIcon(node, value)` — a known name draws, anything else is text; boxes, conversation kinds, snooze, action bars, menus, chips use it |
 | `edges.js` | where the fixed layers end: `--drawer-top` / `--drawer-bottom` (and `--center-right`, for «+») follow the top bar and the composer as the keyboard, the bottom navigation or a row over the input move them (`placeEdges`, `watchEdges`) |
 | `swipe.js` | a horizontal swipe on a list item (task rows, plaques, conversation rows), only from the middle column: follow, arm, act; not a tap; with a mouse (`peek`) the pointer at an edge shows that side's action and a press runs it (`peekSide`) |
-| `swipezones.js` | screen swipes by edge columns of 12 % (2026-12-30): tabs Беседы · Задачи, the left panel before them, the right one after (in the chats too); in the right panel — the card's tabs, close before the first (`zoneOf`, `swipeAction`); `setRightEdge` can still switch the right edge off |
+| `swipezones.js` | screen swipes by edge columns of 12 % (2026-12-30): tabs Беседы · Задачи, the left panel before them, the right one after (in the chats too); in the right panel — the card's tabs, close before the first (`zoneOf`, `swipeAction`); the right edge is on everywhere |
 | `backclose.js` | the system back closes what is open on top (link window, attach menu, message actions, dialogs) instead of leaving the app: history entries per window (`createBackStack`, `watchDialogs`) |
 | `holdrender.js` | redraws of the left panel, details and centre wait while an input or a list of choices there is in use (`holdRender`, `holding`); the centre redraws one at a time, a burst folds into one more (`serialRender`); live events of one chunk are cached and drawn as one batch (`gathered`) |
 | `motion.js` | smooth show / hide / fold (grow, shrink, reveal, conceal, play) with a timer fallback |
@@ -219,7 +219,7 @@ Entries are built in `shared.js`, queued in `outbox.js`, sent by `sync.js`, kept
 | `shared.js` | builders of entries: message, share, correction (also `answer_question`: `question`, `option` or `answer` words), task change (both take a stable `id` / `ts`), the owner's own task (`ownTask`); `nameUuid` — a stable id from a key |
 | `outbox.js` / `sync.js` / `db.js` | device queue, sending, IndexedDB |
 | `live.js` | SSE client with reconnect and the visible tab's retry of an incomplete HTTP sync (`startFeedUpdates`) |
-| `feedpage.js` | media files and journal pages: initial directory and history to `queue.since`, separate archive and forward recovery cursors, `needsRefresh` after a failed catch-up |
+| `feedpage.js` | media files and journal pages: initial directory and history to `queue.since`, separate archive and forward recovery cursors kept on the device (`feedCursor`: a reopened app asks only for what came since), `needsRefresh` after a failed catch-up |
 | `feedmodel.js` | pure: what the centre derives from the journal (views, tasks, projects, directory, goals, reviews, AI proposals, conversation keys), rebuilt only when the journal's generation (db.js), the outbox, the config or the day changed |
 | `projection.js` | pure: events → message views (corrections — `read` marks its message `read`/`readAt`; `read_up_to` marks its message `readUpTo` (older `read_message` — `exactRead`), `answer_question` marks its message `decided`, delivery, `receipt` events → `view.receipt` of my message (read over delivered, never a view), context-only results), sources, chats, topics |
 | `conversationkey.js` | shared, original channel key of one event before conversation splitting and note links, `conversationOf` |
@@ -318,7 +318,7 @@ A list is drawn by `taskview.js` from the view in `viewstate.js` (box, when, who
 | File | Job |
 |---|---|
 | `taskview.js` | the «Задачи» centre by the view: the pulse of its tasks, one project by its sections, or a list by dates / tags / people (`taskViewNodes`); the list's name, count, view switch and menu go to the top bar (`ctx.onHead`); the matrix, years and goals draw their groups from `horizons.js` |
-| `tasklist.js` / `days.js` | the «Задачи» view: sections of a list (`sectionsOf`, `listCount`) or groups by tag / person (`groupsOf`), a task row (mark, title, facts with checklist progress, due word — `dueLabel`); day pill labels |
+| `tasklist.js` / `days.js` | the «Задачи» view: sections of a list (`sectionsOf`) or groups by tag / person (`groupsOf`), a task row (mark, title, facts with checklist progress, due word — `dueLabel`); day pill labels |
 | `viewstate.js` | pure: the view of «Задачи» — a GTD box (`box`, boxes.js) or when (`WHEN`: current, waiting, future, unconfirmed, done, cancelled and older ones) · whose (`WHOSE`, with `control`) · where (project, counterparty, person); the panel's filters `PANEL_FILTERS`; `applyView`, `countsFor`, `viewTitle`, `dueGroups`; an unconfirmed task only under «Неподтверждённые» |
 | `viewstore.js` | device storage of the current view (and the old «Мои виды» until they move into the journal — `clearSaved`); listeners redraw (`viewStore`) |
 | `viewpanel.js` | the «Задачи» panel: ⚡ Сейчас, boxes, project tree, own filters and «Ещё» (`taskShortcuts`); notebook navigation now has a section of its own |
@@ -399,7 +399,7 @@ How a task opens on a phone and a computer, and what its page is made of — `do
 | `reports.js` / `reportsview.js` | «Отчёты»: pure — the lines of all tasks of a period by client, project, person or type, CSV (`reportEntries`, `report`, `csvOf`, `periodDays`); the window (`openReports`) |
 | `donecard.js` | card «Задача выполнена?» (triage's `proposed: done`): «Да, готово» closes in one tap, «Ещё нет»; «Готово. Написать отчёт?» after a close from the card (`offer`); «Заполнить отчёт» opens the report window (`start`, reportsheet.js); pure report parsing (`buildReport`, `longtext` up to 4000) |
 | `orderline.js` | a task's order on the page, «Отдать в работу» with its window, «Куда уходят задачи» of a project |
-| `orderactions.js` | server-authorized order buttons, forms and retries on a task; a minimal project order queue from `ShareHub.orderQueue` via `/api/projects/:id/order-queue`, contract `contracts/project-order-queue.schema.json` |
+| `orderactions.js` | server-authorized order buttons, forms and retries on a task (the project's incoming queue is `executor.js`) |
 | `toproject.js` | a task into a project (`projectPlan`, `makeProject`) and a project folded into a task (`taskPlan`, `makeTask` with undo), the same id both ways; `originOf` |
 
 ### Projects and the board
@@ -533,7 +533,8 @@ Connection and appearance settings share the `#settings` dialog. General prefere
 | `deploy/` | Dockerfile, compose, `install.sh` (agent deploys with `sudo -n`), guides `DEPLOY.md`, `PHONE.md`, `TELEGRAM.md`, `DESKTOP.md`, `WHATSAPP.md` |
 | `deploy/desktop/` | agent desktop on srv-150 (Openbox, noVNC, Viber): image, compose, `viber-send` / `viber-whois` (search by phone or name, the chat checked by its title menu), `viber-selftest`, `viber-health`, `viber-bridge` (Viber ⇄ Stream) + `viber_db.py` (messages from Viber's own database, incoming and mine), `viber-db/` (C++: `viber-db` reads the encrypted base through Viber's Qt SQLite plugin, `viber-keyhook.so` saves its key at Viber's start; built in the image), `notify-log` (desktop notifications → JSON lines, no longer read) |
 | `test/` | `node --test`: one file per area (api, phone, telegram-bot, triage, taskfold, projection, …) |
-| `test/catchup.test.ts` | real API and client pager, independent cursors, interrupted reads, status, manual refresh and recovery with a working live subscription |
+| `test/catchup.test.ts` | real API and client pager, independent cursors, interrupted reads, a reopened app with its kept cursor, status, manual refresh and recovery with a working live subscription |
+| `test/statenotes.test.ts` | a connection's state note only when the state lasts, once per outage, said at once when it needs the owner, kept across a restart |
 | `test/read-sync.test.ts` | per-native-chat boundaries, one event per chat for a burst and no echo, persisted retry, seeding from older marks, Telegram and WhatsApp on fake sessions, IMAP flags on fake mailboxes, SMS read API and notices |
 | `test/repeat.test.ts` | recurring task events through the API |
 | `test/participantpicker.test.ts` | picker suggestion ordering, search and supported task participant ids |

@@ -37,7 +37,8 @@ test('the journal is read from the device once; new events join the copy in memo
   const fake = fakeIndexedDB();
   (globalThis as { indexedDB?: unknown }).indexedDB = fake;
   // @ts-expect-error Browser modules are deliberately buildless JavaScript.
-  const { cachedEvents, cacheEvents, cachedJournal } = await import('../web/db.js');
+  const { cacheEvents, cachedJournal } = await import('../web/db.js');
+  const cachedEvents = async () => (await cachedJournal()).events();
   await cacheEvents([{ id: 'a', ts: '2026-11-24T09:00:00Z' }]);
   assert.deepEqual((await cachedEvents()).map((event: { id: string }) => event.id), ['a']);
   await cacheEvents([{ id: 'b', ts: '2026-11-24T09:01:00Z' }, { id: 'a', ts: '2026-11-24T09:00:00Z', edited: true }]);

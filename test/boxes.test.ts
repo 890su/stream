@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 // @ts-expect-error Browser modules are deliberately buildless JavaScript.
-import { boxOf, boxChange, boxCounts, boxGroups, startDay } from '../web/boxes.js';
+import { boxOf, boxChange, boxGroups, startDay } from '../web/boxes.js';
 // @ts-expect-error Browser modules are deliberately buildless JavaScript.
 import { applyView, viewTitle, DEFAULT_VIEW } from '../web/viewstate.js';
 // @ts-expect-error Browser modules are deliberately buildless JavaScript.
@@ -112,9 +112,9 @@ test('box views: counts, order, a person narrows, title, filter field box', () =
   assert.deepEqual(ids('today'), ['просрочено', 'сегодня']);
   assert.deepEqual(ids('scheduled'), ['раньше', 'позже']);
   assert.deepEqual(ids('next'), ['следующее']); // the team's task and a filed one are in no box of mine
-  const counts = boxCounts(tasks.filter((task) => !task.filed && task.id !== 'команда'), now);
-  assert.equal(counts.get('today'), 2);
-  assert.equal(counts.get('scheduled'), 2);
+  const mine = tasks.filter((task) => !task.filed && task.id !== 'команда');
+  assert.equal(mine.filter((task) => boxOf(task, now) === 'today').length, 2);
+  assert.equal(mine.filter((task) => boxOf(task, now) === 'scheduled').length, 2);
   assert.equal(boxShortcuts(tasks, { now, projects: [], people: [] }).find((item: any) => item.id === 'today').count, 2);
   assert.equal(viewTitle({ ...DEFAULT_VIEW, box: 'tomorrow' }), 'Завтра');
   assert.equal(matchesFilter(tasks[2], { all: [{ field: 'box', op: 'eq', value: 'tomorrow' }] }, { now }), true);

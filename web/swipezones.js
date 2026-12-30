@@ -10,13 +10,9 @@ export const TRIGGER_PX = 60;
 export const BOARD_EDGE = 0.15;
 const START_PX = 12;
 
-// Whether the right column moves between screens. On everywhere since 2026-12-30 (owner: the right edge, made narrow,
-// opens the panel in the chats too; a chat row is swiped from the middle); a surface may still switch it off.
-let rightEdge = () => true;
-export const setRightEdge = (on) => { rightEdge = on; };
-
-// Which column a point is in.
-export function zoneOf(x, width, right = rightEdge()) {
+// Which column a point is in. The right column moves between screens everywhere since 2026-12-30 (owner: the right
+// edge, made narrow, opens the panel in the chats too; a chat row is swiped from the middle).
+export function zoneOf(x, width, right = true) {
   if (x < width * EDGE) return 'left';
   if (right && x > width * (1 - EDGE)) return 'right';
   return 'middle';

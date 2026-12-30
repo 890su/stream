@@ -69,6 +69,28 @@ test('returning to the same tab recovers the full gap, exactly once per id, in r
   }
 });
 
+test('an app opened again with the device journal asks only for what came since', async (t) => {
+  const s = await setup(t);
+  let kept: { after: string; before: string | null } | null = null;
+  const cursor = { loadCursor: async () => kept, storeCursor: async (value: typeof kept) => { kept = value; } };
+  s.add(30);
+  const first = createPager({ ...s.options, ...cursor });
+  await first.refresh();
+  s.complete();
+  assert.equal(kept!.after, s.all.at(-1)!.received_at, 'the newest read is kept on the device');
+  s.add(5);
+  s.calls.length = 0;
+  const again = createPager({ ...s.options, ...cursor }); // a reload: nothing in memory
+  assert.equal(await again.refresh(), true);
+  s.complete();
+  assert.deepEqual(s.calls.map((path) => new URL(path, s.base).searchParams.has('after')), [true], 'no latest page, no directory');
+  assert.equal(kept!.after, s.all.at(-1)!.received_at);
+  kept = null; // the device forgot its journal (another person on it)
+  s.calls.length = 0;
+  await createPager({ ...s.options, ...cursor }).refresh();
+  assert.ok(s.calls.includes('/api/directory'), 'read from the start again');
+});
+
 test('a later live event cannot cover a broken page, and a failed device write does not advance the cursor', async (t) => {
   const s = await setup(t);
   s.add(1);

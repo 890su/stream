@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 // @ts-expect-error Browser modules are deliberately buildless JavaScript.
-import { conversationTask, chatParties, replyChats, rowOrder } from '../web/peoplerow.js';
+import { conversationTask, chatParties, replyChats } from '../web/peoplerow.js';
 
 // A conversation and its task have one set of participants (owner's design, 2026-11-19). Data is made up.
 const task = (id: string, data: Record<string, unknown> = {}) => ({ id, status: 'todo', filed: false, updatedAt: '2026-11-19T10:00:00Z', ...data });
@@ -28,8 +28,6 @@ test('interlocutors: one tile per chat that can be answered, the latest first; d
   const anonymous = { deleted: false, event: { author: 'contact:wa:x', ts: '2026-11-21T11:00:00Z', kind: 'text', payload: { text: 'hi', data: { whatsapp: { account: 'pl', jid: '123@lid', chat: 'Аноним' } } } } };
   const chats = replyChats({ views: [tg('by', '501', '2026-11-21T09:00:00Z'), tg('pl', '501', '2026-11-21T10:00:00Z'), out, anonymous, tg('by', '777', '2026-11-21T12:00:00Z', { deleted: true })] });
   assert.deepEqual(chats.map((chat: any) => chat.key), ['viber|+48600100200', 'pl|501', 'by|501']);
-  assert.deepEqual(rowOrder(chats, 'by|501').map((chat: any) => chat.key), ['by|501', 'viber|+48600100200', 'pl|501'], 'the chosen one leftmost');
-  assert.deepEqual(rowOrder(chats, null).map((chat: any) => chat.key), ['viber|+48600100200', 'pl|501', 'by|501'], 'none chosen — the latest first');
 });
 
 // SMS out (CONCEPT.md §8.1, 2026-11-25): a number that sent SMS gets an «SMS» tile; the reply goes to the phone.

@@ -38,7 +38,6 @@ export const setSetting = (key, value) => transact('settings', 'readwrite', (sto
 let memory;
 const loaded = () => (memory ??= transact('feed', 'readonly', (store) => store.getAll())
   .then((list) => new Map(list.map((event) => [event.id, event])), (error) => { memory = undefined; throw error; }));
-export const cachedEvents = async () => [...(await loaded()).values()];
 // The journal's generation grows only for new data, so a redraw knows whether what it derived is still true
 // (feedmodel.js) without copying the journal; `events()` copies it only when asked.
 let generation = 0;
@@ -61,6 +60,7 @@ export async function forgetJournal() {
   await transact('feed', 'readwrite', (store) => store.clear());
   (await loaded()).clear();
   await setSetting('shared', null); // the tasks others gave (sharedstore.js)
+  await setSetting('feedCursor', null); // where the journal's pages stop (feedpage.js): nothing of it is here now
   generation += 1;
 }
 export const forgetQueue = () => transact('outbox', 'readwrite', (store) => store.clear());
