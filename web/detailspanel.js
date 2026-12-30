@@ -215,6 +215,12 @@ export function setupPanelBase(d, state) {
 
   // The base by itself: the top bar's button and the screen swipe from the right on a phone.
   const openPanel = () => { state.current = null; slideOut(); draw(); };
+  // A tap on a task of the open chat (chatview.js): its card as the base, at the field of a new subtask (owner, 2026-12-30).
+  const openChatCard = () => {
+    state.trail = [];
+    openPanel();
+    requestAnimationFrame(() => body.querySelector('.chat-card .checklist-add input')?.focus());
+  };
   const reopen = () => { if (isWide() || !panel.classList.contains('open')) openPanel(); return true; };
   const openMessage = (id) => show({ kind: 'message', id });
   // Over an open chat's selected task (owner, 2026-12-30) a person's card is a step deeper: «назад» returns to the task.
@@ -267,6 +273,6 @@ export function setupPanelBase(d, state) {
   closeButton.onclick = close;
   backdrop.onclick = close;
 
-  return { draw, clearHeadTools, show, hide, close, openPanel, reopen, openMessage, openPerson, openCounterparty, editNote, contextChanged, openFor, createFrom,
+  return { draw, clearHeadTools, show, hide, close, openPanel, openChatCard, reopen, openMessage, openPerson, openCounterparty, editNote, contextChanged, openFor, createFrom,
     calendar, renderPanel: () => holdPanel() };
 }

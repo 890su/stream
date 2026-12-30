@@ -39,7 +39,7 @@ const $ = (selector) => document.querySelector(selector);
 // goes to the channel chosen by the icon, by default the chat of the latest incoming message; the round note button over
 // the input makes the next record a note of the chat and the selected task. Own notes («Я») are plain notes.
 // «Не отслеживать» for Telegram conversations.
-export function setupChatView({ feed, composer, correct, notify, choosePerson, openTask = () => {}, openPerson = () => {}, openCounterparty = () => {}, convQuick = null, queueConfig = null, onLeave = () => {}, goTo = () => {}, addToTask = () => {}, onSelect = () => {} }) {
+export function setupChatView({ feed, composer, correct, notify, choosePerson, openTask = () => {}, openCard = () => {}, openPerson = () => {}, openCounterparty = () => {}, convQuick = null, queueConfig = null, onLeave = () => {}, goTo = () => {}, addToTask = () => {}, onSelect = () => {} }) {
   const bar = $('#chat-bar');
   let key = null;
   // The task chosen per conversation in this page's life: in the head's list, or brought from another chat of that task
@@ -48,6 +48,9 @@ export function setupChatView({ feed, composer, correct, notify, choosePerson, o
   const chatList = (conversation) => (conversation ? chosenTasks(conversation, chatTasks(conversation, feed.tasks()), feed.tasks(), picked.get(conversation.key) ?? null) : []);
   const rowTask = (conversation) => { const first = chatList(conversation)[0]; return first ? feed.task(first.id) ?? first : null; };
   const select = (conversation, id) => { if (!conversation || !id) return; picked.set(conversation.key, id); sync(); onSelect(); };
+  // A tap on a task of the open chat — its title in the head, the line under a message (owner, 2026-12-30): the task is
+  // chosen and the right panel shows its card at the field of a new subtask; the task's own screen with its chats does not open.
+  const showCard = (id) => { const conversation = feed.conversation(); if (conversation) select(conversation, id); openCard(); };
   // «+» at the end of the line (owner, 2026-12-02; 2026-12-30 — in the head, a new contact by its number too): a contact joins
   // the selected task; who the line shows already is not offered.
   const addPerson = (conversation, task) => (!task ? null : {
@@ -83,7 +86,7 @@ export function setupChatView({ feed, composer, correct, notify, choosePerson, o
   const save = (id, change) => composer.queue(makeTaskChange(id, change)).then(() => true, (error) => { notify(error.message); return false; });
   // The topic line's acts (cardhead.js); each with «Вернуть».
   const topicActs = {
-    openTask: (id) => openTask(id),
+    openTask: (id) => showCard(id),
     async create(title) {
       const conversation = feed.conversation();
       const waiting = (conversation?.queue?.pending ?? []).map((view) => view.id);
@@ -132,7 +135,7 @@ export function setupChatView({ feed, composer, correct, notify, choosePerson, o
     const tasks = chatList(conversation);
     const guessed = Boolean(tileTask(conversation)?.guessed) && tasks[0]?.id === tileTask(conversation)?.task?.id;
     box.replaceChildren(chatTaskLine({ conversation, tasks, guessed, on: {
-      openTask,
+      openTask: showCard,
       select: act((current, task) => select(current, task.id)),
       // «Готово» asks how it went and for the report first (donesheet.js, owner 2026-12-30); closed without a choice — nothing.
       done: async (task) => { const sheet = await openDoneSheet(task); if (sheet) convQuick?.done(task, sheet); else sync(); },
@@ -345,5 +348,12 @@ export function setupChatView({ feed, composer, correct, notify, choosePerson, o
   // selectedTask() — the open chat's selected task id (chattask.js): the right panel shows it, what is sent goes into it.
   const selectedTask = () => (key && feed.mode() === 'conversations' && feed.conversation()?.key === key && key !== 'me' ? rowTask(feed.conversation())?.id ?? null : null);
   // `pick(key, id)` — the chat opens with that task chosen (a tap on a tile's task line, owner 2026-12-30).
-  return { open, close, leave, sync, writeTo, selectedTask, pick: (conversationKey, id) => picked.set(conversationKey, id), key: () => key, makeTask: () => topicActs.makeTask(), person: () => $('#chat-person').onclick() };
+  // A task of the open chat tapped elsewhere (a line under its message): its card; false — not this chat's, the caller opens it.
+  const showTask = (id) => {
+    const conversation = key && feed.mode() === 'conversations' && key !== 'me' ? feed.conversation() : null;
+    if (conversation?.key !== key || !chatList(conversation).some((task) => task.id === id)) return false;
+    showCard(id);
+    return true;
+  };
+  return { open, close, leave, sync, writeTo, selectedTask, showTask, pick: (conversationKey, id) => picked.set(conversationKey, id), key: () => key, makeTask: () => topicActs.makeTask(), person: () => $('#chat-person').onclick() };
 }

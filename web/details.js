@@ -93,7 +93,7 @@ export function setupDetails({ writer = () => null, feed, composer, notify, done
   document.querySelector('#planner-button').onclick = () => (!isWide() && panel.classList.contains('open') ? d.close() : d.openPanel());
 
   return { render, openTask: d.openFresh, addToTask: d.addToTask, openMessage: d.openMessage, openPerson: d.openPerson, openCounterparty: d.openCounterparty,
-    openPanel: d.openPanel, editNote: d.editNote, contextChanged: d.contextChanged, openFor: d.openFor, createFrom: d.createFrom, close: d.close,
+    openPanel: d.openPanel, openChatCard: d.openChatCard, editNote: d.editNote, contextChanged: d.contextChanged, openFor: d.openFor, createFrom: d.createFrom, close: d.close,
     closeTask: d.closeTask, leaveTask: d.leaveTask, reopen: d.reopen,
     current: () => (state.taskId ? { kind: 'task', id: state.taskId } : state.current), side: () => (state.taskId ? null : state.sideId), taskOpen: () => Boolean(state.taskId), screen,
     panel, isOpen: () => !isWide() && panel.classList.contains('open'), recipientsOfCard: d.recipientsOfCard, replyIn: d.replyIn,

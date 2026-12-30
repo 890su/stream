@@ -89,7 +89,7 @@ export function chatTaskLine({ conversation, tasks, guessed = false, on }) {
     let list = null;
     if (!first) row.append(newField(conversation, on.create, on.typed));
     else {
-      const title = button(`conv-task${guessed ? ' guessed' : ''}`, () => on.openTask(first.id), `Открыть задачу «${first.title}»`);
+      const title = button(`conv-task${guessed ? ' guessed' : ''}`, () => on.openTask(first.id), `Задача «${first.title}» справа`);
       title.textContent = `${first.title}${guessed ? ' ?' : ''}`;
       const open = spreadKeys.has(key);
       const toggle = () => { if (open) spreadKeys.delete(key); else spreadKeys.add(key); draw(); };

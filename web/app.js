@@ -220,7 +220,7 @@ function setupPanels(feed, composer, config, openNote) {
   });
   bulk = setupBulk(feed, composer, { correct, link, pickLink, notify, forward });
   const contacts = setupContactDialog({ feed, composer, notify, pageSize: config.default_page_size });
-  chatView = setupChatView({ feed, composer, correct, notify, goTo: (key) => goView?.('conversations', key), addToTask: (id, button, options) => details.addToTask(id, button, options), openTask: (id) => details.openTask(id), openPerson: (id) => details.openPerson(id), openCounterparty: (id) => details.openCounterparty(id),
+  chatView = setupChatView({ feed, composer, correct, notify, goTo: (key) => goView?.('conversations', key), addToTask: (id, button, options) => details.addToTask(id, button, options), openTask: (id) => details.openTask(id), openCard: () => details.openChatCard(), openPerson: (id) => details.openPerson(id), openCounterparty: (id) => details.openCounterparty(id),
     choosePerson: contacts.choosePerson, convQuick: convActions, queueConfig: () => feed.queueConfig(), onSelect: () => details?.render() });
   // «Отдать в работу» (orderline.js): the server publishes the task in the bot's group and writes the order into the task.
   const orders = { bots: config.order_bots ?? [], open: (task, bot, text) => openOrderSheet(task, bot, { text, send: async (order) => {
@@ -316,7 +316,7 @@ async function main() {
   const reviews = setupReviews({ config, feed: () => feedRef, details: () => details, act: (...args) => quick?.act(...args), queue: (entry) => composerRef.queue(entry), notify,
     openGoal: async (id) => { viewStore.replace({ when: 'all', whose: 'all', where: { goal: id } }); await goView?.('tasks'); } });
   const filterActions = { patch: (...args) => filterTools?.patch(...args), edit: (filter) => filterTools?.edit(filter) };
-  const feed = setupFeed({ notify, onQueue, recipients: () => composerRef?.knownRecipients() ?? [], filterActions, limits: config, onOpenTask: (id) => details.openTask(id), onOpenConversation: (key, task) => { if (task) chatView?.pick(key, task); goView?.('conversations', key); },
+  const feed = setupFeed({ notify, onQueue, recipients: () => composerRef?.knownRecipients() ?? [], filterActions, limits: config, onOpenTask: (id) => { if (!chatView?.showTask(id)) details.openTask(id); }, onOpenConversation: (key, task) => { if (task) chatView?.pick(key, task); goView?.('conversations', key); },
     quick: quickRef, convQuick: convQuickRef, onMoreLists: () => drawer?.open('tasks'), onReports: () => showReports(), onEdit: () => taskMoves?.enter(),
     onOpenNotes: () => goView?.('notes'),
     onReview: () => reviews.evening(), onMorning: () => reviews.morning(), onWeek: () => reviews.week(), calendar: () => details?.calendar, calendarScreen: () => calendarScreen,
