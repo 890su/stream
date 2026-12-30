@@ -184,7 +184,7 @@ function updateFilter() {
   const count = (feedRef?.tagFilter().length ?? 0) + (feedRef?.mode() === 'feed' && feedRef?.sourceFilter() ? 1 : 0);
   $('#filter-reset').hidden = !count;
   $('#filter-count').textContent = count ? String(count) : '';
-  $('#drawer-button').classList.toggle('active', Boolean(count));
+  document.body.classList.toggle('filtered', Boolean(count)); // the top bar stays for its reset (CSS)
 }
 let feedRef;
 let composerRef; // tag suggestions follow the feed: frequent tags are known once it is loaded
@@ -430,8 +430,10 @@ async function main() {
       onPick: async (item) => { viewStore.replace(item.view); await goView?.('tasks'); } }),
   });
   const titleUpdate = viewSwitch.update;
-  const notesButton = $('#notes-button'); // «Заметки» in the top bar; a second press goes back to «Чат»
-  viewSwitch.update = () => { foundDates.draw(); nav.update(); composer.refreshContext(); titleUpdate(nav.section()); notesButton.setAttribute('aria-pressed', String(feed.mode() === 'notes')); }; // the top bar names the panel in front too
+  // The top bar names the panel in front too. In «Чат» it has nothing to say (owner, 2026-12-30): it goes, unless a
+  // filter is to be reset or the network is not right (CSS, body.chat-section).
+  viewSwitch.update = () => { foundDates.draw(); nav.update(); composer.refreshContext(); titleUpdate(nav.section());
+    document.body.classList.toggle('chat-section', ['home', 'conversations'].includes(feed.mode())); };
   const navWatch = new MutationObserver(() => viewSwitch.update());
   for (const node of [$('#drawer'), $('#details')]) navWatch.observe(node, { attributes: true, attributeFilter: ['hidden', 'class'] });
   viewSwitch.update();
@@ -481,7 +483,6 @@ async function main() {
   $('#attach-button').onclick = () => (document.body.classList.contains('task-input') && $('#attach-menu').hidden ? creation.open() : attachPress());
   setupExpandedEditor({ writeHost: document.querySelector('.write-host'), input: $('#message'), action: $('#action-button'), aiButton: $('#magic-button'), attachButton: $('#attach-button'), rich: composer.rich(), config: config.composer });
   $('#note-new').onclick = () => { composer.closePanels(); noteFromInput(); };
-  notesButton.onclick = async () => { const shown = feed.mode() === 'notes'; await clearPanels(); await goView?.(shown ? 'home' : 'notes'); };
   setupQuestions({ getView: (id) => feed.view(id), getTask: (id) => feed.task(id), queue: composer.queue, notify });
   setupPanels(feed, composer, config, openNote);
   // ✨ in the tags row (magicwire.js).

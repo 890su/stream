@@ -1,6 +1,7 @@
-// Top-bar status line (network and outbox), ⋮ — a menu (Настройки · Обновить сейчас · Система · Лента; review step 4, 2026-12-01),
-// the «Настройки» screen (quiet days before a read conversation is archived; how channels look; the owner token and copying it to another
-// device), archive toggle, filter reset, and the service worker registration with update handling.
+// The status of the network and the outbox — in the window's title (owner, 2026-12-30), and a line under the top bar's name only
+// while something is not right; ⋮ at the end of the sections — a menu (Настройки · Обновить сейчас · Лента · archived messages;
+// review step 4, 2026-12-01), the «Настройки» screen (quiet days before a read conversation is archived; how channels look; the owner
+// token and copying it to another device), filter reset, and the service worker registration with update handling.
 import { getSetting, setSetting } from './db.js';
 import { synchronize } from './outbox.js';
 import { popMenu } from './popmenu.js';
@@ -18,10 +19,12 @@ export function setupStatus() {
   const line = $('#network');
   const queueCount = $('#queue-count');
   let queue = { total: 0, failed: 0 };
+  let said = ''; // what this put before the window's own title
   const update = () => {
     const { total, failed, sync } = queue;
     const waiting = `${total} ${plural(total, 'запись ждёт', 'записи ждут', 'записей ждут')}`;
-    line.classList.toggle('online', navigator.onLine && !total && sync !== 'incomplete');
+    const fine = navigator.onLine && !total && sync !== 'incomplete';
+    line.classList.toggle('online', fine);
     line.textContent = !navigator.onLine ? (total ? `нет сети · ${total}` : 'нет сети')
       : failed ? `не ушло: ${failed}` : sync === 'incomplete' ? 'сбой ленты'
       : total ? `отправка: ${total}` : sync === 'loading' ? 'загрузка…' : 'в сети';
@@ -29,6 +32,10 @@ export function setupStatus() {
       : failed ? `Не отправлено: ${failed}` : sync === 'incomplete' ? 'Лента не обновлена. Повторить можно через меню'
       : line.textContent;
     line.setAttribute('aria-label', line.title);
+    const title = String(document.title ?? '');
+    const base = title.startsWith(said) ? title.slice(said.length) : title;
+    said = fine && sync !== 'loading' ? '' : `${line.textContent} · `;
+    document.title = said + base;
     queueCount.textContent = total ? `На телефоне: ${waiting} отправки.` : 'Все записи отправлены.';
   };
   window.addEventListener('online', update);
@@ -39,16 +46,10 @@ export function setupStatus() {
 
 export async function setupSettings(config, feed, onToken, { notify, drawer, system, updateFilter, openFeed, refreshNow = async () => {} }) {
   const dialog = $('#settings');
-  // "Show archived" in the top bar: archived messages and topics, in the feed and in the drawer. Off by default.
-  const archive = $('#archive-toggle');
-  const showArchive = async (on) => {
-    archive.setAttribute('aria-pressed', String(on));
-    archive.setAttribute('aria-label', on ? 'Скрыть архив' : 'Показывать архив');
-    await feed.setShowArchive(on);
-    drawer()?.render();
-  };
+  // Archived messages and topics shown in the feed and in the drawer (⋮, before 2026-12-30 a button of the top bar). Off by default.
+  const showArchive = async (on) => { await feed.setShowArchive(on); drawer()?.render(); };
   if (await getSetting('showArchive')) await showArchive(true);
-  archive.onclick = async () => { const on = archive.getAttribute('aria-pressed') !== 'true'; await setSetting('showArchive', on); await showArchive(on); };
+  const toggleArchive = async () => { const on = !feed.showArchive(); await setSetting('showArchive', on); await showArchive(on); };
   // Tag filter reset, shown while the feed is filtered (drawer.js).
   $('#filter-reset').onclick = async () => { await feed.setSourceFilter(null); await feed.setTagFilter([]); updateFilter(); drawer()?.render(); };
   // The colour theme (theme.js): the system's, light or dark.
@@ -83,14 +84,16 @@ export async function setupSettings(config, feed, onToken, { notify, drawer, sys
       await feed.render();
     } catch (error) { notify(error.message); days.value = String(savedDays()); }
   };
-  const menuButton = $('#menu-button');
-  menuButton.onclick = () => popMenu(menuButton, [
+  // ⋮ — in the left column's sections on a wide screen, in the bottom bar on a phone (bottomnav.js draws it).
+  const openMenu = (anchor) => popMenu(anchor, [
     { icon: 'gear', label: 'Настройки', run: () => { if (has('system')) system().open({ top: true }); else dialog.showModal(); } },
     // Manual sync beside the automatic one (Doit.im «Cloud Sync», owner 2026-12-06): the device's queue, the journal,
     // the calendar.
     { icon: 'cloud', label: 'Обновить сейчас', hint: 'отправить и получить всё', run: () => refreshNow() },
-    ...(has('chat') ? [{ icon: 'list', label: 'Лента', hint: 'все записи подряд', run: () => openFeed() }] : []),
+    ...(has('chat') ? [{ icon: 'list', label: 'Лента', hint: 'все записи подряд', run: () => openFeed() },
+      { icon: 'archive', label: feed.showArchive() ? 'Скрыть архивные сообщения' : 'Показать архивные сообщения', run: () => toggleArchive() }] : []),
   ]);
+  document.addEventListener('click', (event) => { const anchor = event.target.closest?.('.app-menu-button'); if (anchor) openMenu(anchor); });
   $('#settings-close').onclick = () => dialog.close();
   $('#token-form').onsubmit = async (event) => {
     event.preventDefault();

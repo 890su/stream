@@ -314,7 +314,6 @@ export function setupDrawer({ feed, onProject = () => {}, onMine = () => {}, onN
     if (!drawer.hidden && mode === 'tasks' && feed.mode() !== 'feed') render();
     onFilterChange();
   });
-  document.querySelector('#drawer-button').onclick = () => (isOpen() ? close() : open(panelForView(feed.mode())));
   backdrop.onclick = close;
   window.addEventListener('popstate', () => { if (isOpen() && !history.state?.drawer) show(false); });
   const dock = (wide) => {

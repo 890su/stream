@@ -71,6 +71,15 @@ export function setupBottomNav(deps) {
     nav.append(button);
     buttons.set(item.id, button);
   }
+  // ⋮ — the app's menu (settings.js) at the end of the sections (owner, 2026-12-30: the top bar's buttons went).
+  const menu = document.createElement('button');
+  menu.type = 'button';
+  menu.className = 'nav-item app-menu-button';
+  menu.title = 'Меню';
+  menu.setAttribute('aria-label', 'Меню');
+  menu.setAttribute('aria-haspopup', 'menu');
+  menu.innerHTML = '<span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="12" cy="19" r="1.8"/></svg></span>';
+  nav.append(menu);
 
   // A panel closes through the history (the system back stays in step): the next step waits for that back to land,
   // or a new panel's entry would be the one popped.

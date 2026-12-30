@@ -186,7 +186,7 @@ test('a visible client retries with a working live subscription until complete',
 test('the status line keeps incomplete reads separate from pending and failed sends', (t) => {
   const line = { textContent: '', title: '', setAttribute() {}, classList: { toggle(_name: string, value: boolean) { online = value; } } };
   let online = false;
-  const doc = { querySelector: (selector: string) => selector === '#network' ? line : {} };
+  const doc = { title: 'Stream', querySelector: (selector: string) => selector === '#network' ? line : {} };
   Object.defineProperty(globalThis, 'document', { value: doc, configurable: true });
   Object.defineProperty(globalThis, 'window', { value: new EventTarget(), configurable: true });
   Object.defineProperty(navigator, 'onLine', { value: true, configurable: true });
@@ -203,10 +203,12 @@ test('the status line keeps incomplete reads separate from pending and failed se
   assert.equal(online, false);
   assert.match(line.textContent, /сбой ленты/);
   assert.match(line.title, /не обновлена/);
+  assert.equal(doc.title, 'сбой ленты · Stream'); // the window's title says what is wrong (owner, 2026-12-30)
   update({ total: 1, failed: 1 });
   update({ sync: 'current' });
   assert.match(line.title, /Не отправлено/);
   update({ total: 0, failed: 0 });
   assert.equal(online, true);
   assert.equal(line.textContent, 'в сети');
+  assert.equal(doc.title, 'Stream'); // and nothing once all is well
 });

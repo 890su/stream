@@ -5,9 +5,9 @@
     display: grid;
     grid-template-columns: var(--left-w, min(300px, 22vw)) minmax(0, 1fr) var(--right-w, minmax(360px, 440px));
     grid-template-rows: auto auto minmax(0, 1fr) auto auto;
-    grid-template-areas: "top top top" "left bar right" "left main right" "left pick right" "left input right";
+    grid-template-areas: "left top right" "left bar right" "left main right" "left pick right" "left input right";
   }
-  .topbar { grid-area: top; padding-left: calc(var(--left-w, min(300px, 22vw)) + 16px); } /* the view switch stands over the centre */
+  .topbar { grid-area: top; padding-left: 16px; } /* the first row of the centre (owner, 2026-12-30): the side columns go up to the top */
   .chat-bar { grid-area: bar; }
   #messages { grid-area: main; }
   .task-screen { position: static; grid-column: 2; grid-row: 2 / 4; z-index: 4; border-left: 1px solid var(--line); border-right: 1px solid var(--line); }
@@ -16,9 +16,9 @@
   .composer-area { grid-area: input; box-shadow: none; border-top: 1px solid var(--line); }
 
   .drawer, .details-panel { position: static; width: auto; transform: none; transition: none; box-shadow: none; min-height: 0; }
-  .drawer, .drawer[hidden] { grid-area: left; grid-row: 2 / 6; display: flex; border-right: 1px solid var(--line); }
-  .details-panel, .details-panel[hidden] { grid-area: right; grid-row: 2 / 6; display: flex; border-left: 1px solid var(--line); }
-  .drawer-backdrop, #drawer-button, #planner-button { display: none !important; } /* both side columns stand */
+  .drawer, .drawer[hidden] { grid-area: left; grid-row: 1 / 6; display: flex; border-right: 1px solid var(--line); }
+  .details-panel, .details-panel[hidden] { grid-area: right; grid-row: 1 / 6; display: flex; border-left: 1px solid var(--line); }
+  .drawer-backdrop { display: none !important; } /* both side columns stand */
 
   /* The centre column reads like a chat: content no wider than ~760 px, centred in the column. */
   #messages, .composer-area > * { padding-left: max(16px, calc(50% - 380px)); padding-right: max(16px, calc(50% - 380px)); }
@@ -45,7 +45,7 @@
  * handle over the border, a double click goes back to the usual width. */
 .panel-resizer { display: none; }
 @media (min-width: 1100px) {
-  .panel-resizer { display: block; grid-row: 2 / 6; z-index: 30; width: 12px; cursor: col-resize; touch-action: none; }
+  .panel-resizer { display: block; grid-row: 1 / 6; z-index: 30; width: 12px; cursor: col-resize; touch-action: none; }
   .panel-resizer.left { grid-column: 1; justify-self: end; margin-right: -6px; }
   .panel-resizer.right { grid-column: 3; justify-self: start; margin-left: -6px; }
   .panel-resizer::after { content: ''; display: block; width: 2px; height: 100%; margin: 0 auto; background: transparent; transition: background .15s; }

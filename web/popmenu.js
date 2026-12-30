@@ -50,8 +50,15 @@ export function popMenu(anchor, items) {
   anchor.setAttribute('aria-expanded', 'true');
   const box = anchor.getBoundingClientRect();
   menu.style.left = `${Math.max(8, Math.min(box.right - menu.offsetWidth, window.innerWidth - menu.offsetWidth - 8))}px`;
-  menu.style.top = `${box.bottom + 4}px`;
-  menu.style.maxHeight = `${Math.max(160, window.innerHeight - box.bottom - 16)}px`; // a long menu scrolls instead of leaving the screen
+  // Under the anchor; an anchor low on the screen (⋮ at the end of the sections, 2026-12-30) opens it upwards.
+  const below = window.innerHeight - box.bottom - 16;
+  if (below < menu.offsetHeight && box.top > below) {
+    menu.style.top = `${Math.max(8, box.top - 4 - menu.offsetHeight)}px`;
+    menu.style.maxHeight = `${Math.max(160, box.top - 16)}px`;
+  } else {
+    menu.style.top = `${box.bottom + 4}px`;
+    menu.style.maxHeight = `${Math.max(160, below)}px`; // a long menu scrolls instead of leaving the screen
+  }
   menu.querySelector('button')?.focus({ preventScroll: true });
   release = backStack?.opened(() => { release = null; close(); }) ?? null;
   setTimeout(() => { document.addEventListener('pointerdown', outside, true); document.addEventListener('keydown', escape); });

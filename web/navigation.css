@@ -1,8 +1,7 @@
 /* The top bar, the left panel (drawer.js) and its rows, the sections at the bottom of a phone (bottomnav.js), the ⋮ menu.
    Moved from panels.css on 2026-12-26; loaded right after it. */
-/* Top bar: drawer, filter reset, archive toggle */
+/* Top bar: the name, the list's menu, the head's buttons, filter reset */
 .topbar { padding-left: max(2px, env(safe-area-inset-left)); }
-#archive-toggle[aria-pressed="true"], #notes-button[aria-pressed="true"] { color: var(--link); background: color-mix(in srgb, var(--link) 12%, transparent); }
 .filter-reset { display: inline-flex; align-items: center; gap: 2px; height: 32px; padding: 0 10px 0 6px; border-radius: 16px; background: var(--accent-strong); color: #fff; font-size: var(--fs-md); font-weight: 600; flex: none; }
 .filter-reset svg { width: 18px; height: 18px; }
 

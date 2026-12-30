@@ -13,7 +13,7 @@ body.calendar-on .topbar .icon-button { width: 40px; }
 body.calendar-on .view-title { font-size: var(--fs-lg); white-space: nowrap; }
 /* The calendar takes the whole centre: no reading column's side padding. */
 body.calendar-on #messages { padding-left: 0; padding-right: 0; }
-body.calendar-on #archive-toggle, body.calendar-on #planner-button, body.calendar-on #list-menu, body.calendar-on #filter-reset { display: none; }
+body.calendar-on #list-menu, body.calendar-on #filter-reset { display: none; }
 
 .cal { --cal-gutter: 44px; display: flex; flex-direction: column; overflow: hidden; outline: none; min-height: 320px; }
 .cal > * { flex: 1; min-height: 0; }

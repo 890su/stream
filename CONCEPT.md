@@ -1349,7 +1349,7 @@ with the dials of a tile's long press, end of the queue); a chosen note on a wid
 links, reminder, delete · cancel · save) in place of the note window; otherwise a hint. A contact, counterparty or
 message card opens over that context: back, the system back or a press anywhere outside the panel returns to it, and
 so does a change of the centre. On a phone the centre stays as it was and the panel slides out by a swipe from the
-right or the top bar's panel button. **In «Чат» (owner, 2026-12-30):** an open chat with a selected task (§2.5) shows that task, one
+right (the top bar's panel button went on 2026-12-30). **In «Чат» (owner, 2026-12-30):** an open chat with a selected task (§2.5) shows that task, one
 without a task — the contact as before (its editing through «Изменить» stays: the owner postponed fields open at once);
 the chat list with no chat open — the latest contacts, the archived ones too, newest first, more as the list scrolls, a tap
 opens their chat. The screen's swipe edges are 12 % wide on each side (they were 25 %); a swipe from the right edge opens
@@ -1616,8 +1616,13 @@ also picks dates and durations; forwarding to other conversations and merging co
 the view switch is an icon. Stage 1 shipped 2026-11-20: the queue, its tiles, ⏱ / ↥ / 🗄, the left panel and the
 root; the paragraphs on «Беседы» states, «Завершённые» and the drawer below are superseded by it.
 
-- **Top bar** (2026-11-19): the name of the current view and the network status; on the right — filter (with the
-  number of active filters), «Архив», ⋮. No tabs: the views switch in the input row.
+- **Top bar** (2026-11-19; reworked 2026-12-30, owner: «верхняя строка … по факту лишняя»): the first row of the centre column
+  only — on a wide screen both side columns go up to the top. It names the list and carries its own tools (the list menu,
+  the calendar's ‹ ›, a filter's reset); «Чат» has none — the chat's own head or the list stands first. The network
+  status is said by the window's title («нет сети · Stream»), and under the name only while something is wrong. ⋮ stands
+  at the end of the sections (the left column's row on a wide screen, the bottom bar on a phone); «Архив» (archived
+  messages shown) is its item. The top bar's «Заметки», «Архив» and the buttons of the side panels are gone: the sections,
+  a second press on the section in front (the left panel) and the swipes from the edges do it.
 - **View switch** — the button at the right end of the input row: «Задачи» on Беседы, «Беседы» on Задачи and Лента.
   Its counter belongs to the open context: the Беседы list — tasks for «Сегодня»; an open conversation — its open
   tasks (a tap shows Задачи filtered by it); the Задачи list — conversations «срочно» and «ждёт меня»; an open task —
@@ -1663,7 +1668,7 @@ by «Входящие», «На проверке» and «Все открытые
 Pinned conversations appear below when present. «Метки» is expandable; selected tags still filter a message or
 a task through at least one message carrying all of them. «Лента» has source filters and «Завершённые».
 While a tag or source filter is on, the top bar
-shows a reset button. **«Архив»** in the top bar works for all views (archived messages paler), off by default.
+shows a reset button. **«Архив»** (⋮ → «Показать архивные сообщения», a top-bar button before 2026-12-30) works for all views (archived messages paler), off by default.
 The panel sits between the top bar and the input row; opened only by the filter icon (no opening swipe — horizontal
 swipes belong to rows), closed by a swipe right-to-left, the backdrop or «назад».
 

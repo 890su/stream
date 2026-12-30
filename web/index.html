@@ -49,21 +49,6 @@
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17"/></svg>
       <span id="filter-count"></span>
     </button>
-    <button id="notes-button" data-feature="chat" type="button" class="icon-button" aria-label="Заметки" title="Заметки" aria-pressed="false">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h10l4 4v12H5Z"/><path d="M15 4v4h4M8.5 12h7M8.5 15.5h5"/></svg>
-    </button>
-    <button id="planner-button" type="button" class="icon-button" aria-label="Правая панель: что относится к открытому" title="Правая панель" aria-controls="details">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="M15 4.5v15M17 8.5h1.5M17 11.5h1.5"/></svg>
-    </button>
-    <button id="drawer-button" type="button" class="icon-button" aria-label="Чат, контакты, задачи" aria-controls="drawer">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="M9 4.5v15M5.5 8.5h1.5M5.5 11.5h1.5"/></svg>
-    </button>
-    <button id="archive-toggle" type="button" class="icon-button" aria-pressed="false" aria-label="Показывать архив">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="4.5" rx="1"/><path d="M5 9v9.5a1.5 1.5 0 0 0 1.5 1.5h11a1.5 1.5 0 0 0 1.5-1.5V9M10 13h4"/></svg>
-    </button>
-    <button id="menu-button" type="button" class="icon-button" aria-label="Меню" aria-haspopup="menu">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="12" cy="19" r="1.8"/></svg>
-    </button>
   </header>
 
   <!-- The head of the card of a conversation (chatview.js, cardhead.js, design 2026-11-21): who and which channel,
@@ -139,6 +124,9 @@
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.6"/><path d="M5 20a7 7 0 0 1 14 0"/></svg></button>
       <button type="button" data-only="project-app" data-app-section="notices" aria-label="Уведомления" title="Уведомления">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16v-5a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg><span class="nav-badge" hidden></span></button>
+      <!-- ⋮ — the app's menu (settings.js), at the end of the sections (owner, 2026-12-30: the top bar went from the chat). -->
+      <button type="button" class="app-menu-button" aria-label="Меню" title="Меню" aria-haspopup="menu">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="12" cy="19" r="1.8"/></svg></button>
     </nav>
   </aside>
 

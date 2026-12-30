@@ -108,6 +108,9 @@
 .chat-bar .chat-queue { width: 44px; height: 44px; color: var(--muted); }
 .chat-bar .chat-queue svg { width: 22px; height: 22px; }
 .chat-bar .card-more svg { width: 22px; height: 22px; }
+/* «Чат» has no top bar (owner, 2026-12-30): the chat's own head stands first; it comes back for a filter's reset or a network
+   that is not right. A phone keeps the contact filter of a task list under the chat's head too. */
+body.chat-section:not(.filtered):has(#network.online) .topbar { display: none; }
 @media (max-width: 1099px) {
   body.in-chat:has(#network.online) .topbar { display: none; }
   body.in-chat .chat-bar { padding-top: max(2px, env(safe-area-inset-top)); }

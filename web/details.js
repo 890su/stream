@@ -89,8 +89,6 @@ export function setupDetails({ writer = () => null, feed, composer, notify, done
   onWideChange(dock);
   if (isWide()) dock(true);
 
-  // A phone's button of the right panel in the top bar: out, and away again.
-  document.querySelector('#planner-button').onclick = () => (!isWide() && panel.classList.contains('open') ? d.close() : d.openPanel());
 
   return { render, openTask: d.openFresh, addToTask: d.addToTask, openMessage: d.openMessage, openPerson: d.openPerson, openCounterparty: d.openCounterparty,
     openPanel: d.openPanel, openChatCard: d.openChatCard, editNote: d.editNote, contextChanged: d.contextChanged, openFor: d.openFor, createFrom: d.createFrom, close: d.close,

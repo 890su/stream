@@ -65,7 +65,7 @@ svg .fill, svg circle:only-child { fill: currentColor; stroke: none; }
 }
 .title { flex: 1; min-width: 0; }
 #network { margin: 1px 0 0 16px; font-size: var(--fs-xs); color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-#network.online { color: var(--link); }
+#network.online { display: none; } /* «в сети» is said by the window's title (owner, 2026-12-30); the line is for trouble */
 @media (max-width: 390px) {
   .topbar { gap: 2px; }
   .topbar .icon-button { width: 44px; }
@@ -79,7 +79,7 @@ svg .fill, svg circle:only-child { fill: currentColor; stroke: none; }
 .chip:active, .link-button:active, .attach-menu button:active, .file:active { opacity: .7; }
 .play:active { opacity: .8; }
 .icon-button.active { color: var(--accent); }
-#menu-button circle { fill: currentColor; stroke: none; }
+.app-menu-button circle { fill: currentColor; stroke: none; }
 
 /* Messages */
 #messages { flex: 1; overflow-y: auto; overscroll-behavior: contain; padding: 8px 8px 6px; display: flex; flex-direction: column; }
