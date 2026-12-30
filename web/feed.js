@@ -134,7 +134,7 @@ export function setupFeed({ notify, onQueue, limits, recipients = () => [], onRe
     const queued = await listEntries();
     // What the journal says (feedmodel.js): rebuilt only when the journal, the outbox or the config changed.
     const journal = await cachedJournal();
-    const model = modelCache.get(journal.events, journal.generation, queued, limits, await sharedNow());
+    const model = modelCache.get(journal.events, journal.generation, queued, limits, await sharedNow(), journal.marks);
     const { pending, projected, tasksById, aiOff, allChains } = model;
     taskList = model.tasks; projectList = model.projects; counterpartyList = model.counterparties;
     // The project app: a project no longer open (taken out of it, «Поручено мне» empty) gives way to the first one there is.

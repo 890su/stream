@@ -3,14 +3,13 @@ import { phoneLabel } from './phonebubble.js';
 // Folds journal events into what the feed shows (CONCEPT.md §2.4). Pure: no DOM, no storage.
 // Messages keep their original event; corrections change only the view, latest correction wins.
 import { phoneNumber } from './parties.js';
+import { isMark, createMarks, addMarks, showMarks } from './marks.js';
 
 const SMS_NUMBER = /^\+?\d{6,15}$/; // the phone sends to a national number too
 
-const RECEIPT_RANK = { delivered: 1, read: 2 };
-
 const text = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
-const order = (a, b) => (Date.parse(a.ts) - Date.parse(b.ts)) || text(a.received_at ?? '￿', b.received_at ?? '￿');
-// The same order for a whole list, each time read once (a date read at every comparison was a tenth of the model).
+// Messages by time, then by the order the journal received them; each time read once (a date read at every comparison
+// was a tenth of the model).
 function byTime(items, eventOf = (item) => item) {
   return items.map((item) => { const event = eventOf(item); return { item, at: Date.parse(event.ts), got: event.received_at ?? '￿' }; })
     .sort((a, b) => (a.at - b.at) || text(a.got, b.got)).map((entry) => entry.item);
@@ -100,14 +99,15 @@ export function callChatOf(event) {
   return SMS_NUMBER.test(number) ? { key: `sms|${number}`, account: 'sms', chat_id: number, title: (call.name ?? '').trim() || number, group: false } : null;
 }
 
-export function project(events, pendingIds = new Set()) {
+// `marks` — where read marks, receipts and outcomes of sending are folded (marks.js); the model keeps it to add later ones.
+export function project(events, pendingIds = new Set(), marks = createMarks()) {
   const views = new Map();
   const corrections = [];
-  const deliveries = new Map(); // reply event id -> the latest action_result for it
-  const receipts = new Map(); // own message id -> { state, at }: delivered / read by the other side (CONCEPT.md §8.4)
+  const markEvents = [];
   const conversationOnly = new Set();
   const verdicts = new Map(); // message id -> { unfinished, ts }: the triage verdict on the batch it ends (queue.js)
   for (const event of events) {
+    if (isMark(event)) { markEvents.push(event); continue; } // not a message, and never pending (marks.js)
     if (event.kind === 'correction') { corrections.push(event); continue; }
     if (event.kind === 'triage_result') {
       const triage = event.payload?.data?.triage;
@@ -119,20 +119,6 @@ export function project(events, pendingIds = new Set()) {
     }
     // Folded separately (taskfold.js, projects.js, contacts.js).
     if (['task_change', 'project_change', 'contact_change', 'counterparty_change', 'context_change', 'work_type_change', 'task_kind_change', 'goal_change', 'filter_change', 'view_change', 'day_review'].includes(event.kind)) continue;
-    // Not a message: read over delivered, the first time each came (receipts.js).
-    if (event.kind === 'receipt') {
-      const state = event.payload?.data?.receipt?.state;
-      const id = event.payload?.ref?.id;
-      const previous = receipts.get(id);
-      if (id && RECEIPT_RANK[state] && (!previous || RECEIPT_RANK[state] > RECEIPT_RANK[previous.state] || (state === previous.state && event.ts < previous.at))) receipts.set(id, { state, at: event.ts });
-      continue;
-    }
-    if (event.kind === 'action_result') {
-      const action = event.payload?.data?.action;
-      const previous = action?.source_event && deliveries.get(action.source_event);
-      if (action?.source_event && (!previous || order(previous, event) < 0)) deliveries.set(action.source_event, event);
-      continue;
-    }
     views.set(event.id, {
       id: event.id, event, text: event.payload?.text ?? '', tags: event.payload?.tags ?? [], richText: event.payload?.data?.rich_text ?? null,
       edited: false, archived: false, deleted: false, read: false, history: [], snoozes: [], requeues: [], refs: null, remind: null, pending: pendingIds.has(event.id), replyTo: null, replies: 0,
@@ -180,26 +166,15 @@ export function project(events, pendingIds = new Set()) {
       case 'remind': view.remind = { until: correction.payload.data.until }; break;
       case 'unremind': view.remind = null; break;
       case 'note_style': view.noteStyle = { ...view.noteStyle, ...correction.payload.data.note_style }; break;
-      // «Прочитано» (CONCEPT.md §2.5): the owner has seen incoming up to this message.
-      case 'read': view.read = true; view.readAt = correction.ts; break;
-      case 'read_message': view.exactRead = true; if (correction.author === 'me') view.exactReadAt = correction.ts; break;
-      // Read up to this message in its own native chat (readchat.js); mine or the channel's.
-      case 'read_up_to': view.readUpTo = true; if (correction.author === 'me') view.readUpToAt = correction.ts; break;
       // My answer to the AI's question (askline.js) names its latest message: it and what came before are dealt with.
       case 'answer_question': view.decided = true; view.decidedAt = correction.ts; break;
       default: break;
     }
   }
-  // A reply to a messenger: «отправляется» until the bot (or the Viber bridge) reports, then «в Telegram» / «в Viber»
-  // or «не отправлено».
-  for (const view of views.values()) {
-    if (!view.event.payload?.data?.outbound) continue;
-    const result = deliveries.get(view.id);
-    const action = result?.payload.data.action;
-    const connector = view.event.payload.data.outbound.connector;
-    view.delivery = action ? { status: action.status, error: action.error ?? null, action: result.payload.ref.id, connector } : { status: 'approved', error: null, action: null, connector };
-  }
-  for (const [id, receipt] of receipts) { const view = views.get(id); if (view && view.event.author === 'me') view.receipt = receipt; }
+  // Read marks, receipts and the outcome of a reply («отправляется» until the channel reports, then «в Telegram» or
+  // «не отправлено»): every view, so a reply without a report shows that it is on its way.
+  addMarks(marks, markEvents);
+  showMarks(marks, views, views.keys());
   for (const view of views.values()) {
     if (conversationOnly.has(view.id)) view.conversationOnly = true;
     if (verdicts.has(view.id)) view.verdict = verdicts.get(view.id);

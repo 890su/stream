@@ -1,4 +1,6 @@
 // IndexedDB on the device: settings, the outbox queue and the cached journal.
+import { isMark } from './marks.js';
+
 let connection;
 
 function open() {
@@ -39,11 +41,14 @@ let memory;
 const loaded = () => (memory ??= transact('feed', 'readonly', (store) => store.getAll())
   .then((list) => new Map(list.map((event) => [event.id, event])), (error) => { memory = undefined; throw error; }));
 // The journal's generation grows only for new data, so a redraw knows whether what it derived is still true
-// (feedmodel.js) without copying the journal; `events()` copies it only when asked.
+// (feedmodel.js) without copying the journal; `events()` copies it only when asked. New marks (marks.js: read marks,
+// receipts, outcomes of sending) do not change it: they are listed in `marks`, in arrival order, and the model adds
+// the ones it has not seen onto what it built.
 let generation = 0;
+const marks = [];
 export async function cachedJournal() {
   const map = await loaded();
-  return { generation, events: () => [...map.values()] };
+  return { generation, events: () => [...map.values()], marks };
 }
 export async function cacheEvents(events) {
   if (!events.length) return;
@@ -53,12 +58,15 @@ export async function cacheEvents(events) {
   if (!fresh.length) return;
   await transact('feed', 'readwrite', (store) => { for (const event of fresh) store.put(event); });
   for (const event of fresh) copy.set(event.id, event);
-  generation += 1;
+  const others = fresh.filter((event) => !isMark(event));
+  marks.push(...fresh.filter(isMark));
+  if (others.length) generation += 1;
 }
 // Another person enters on this device, or it may no longer read the journal (the tasks app, account.js): nothing of it stays.
 export async function forgetJournal() {
   await transact('feed', 'readwrite', (store) => store.clear());
   (await loaded()).clear();
+  marks.length = 0;
   await setSetting('shared', null); // the tasks others gave (sharedstore.js)
   await setSetting('feedCursor', null); // where the journal's pages stop (feedpage.js): nothing of it is here now
   generation += 1;

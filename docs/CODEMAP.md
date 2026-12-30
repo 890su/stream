@@ -217,11 +217,12 @@ Entries are built in `shared.js`, queued in `outbox.js`, sent by `sync.js`, kept
 | File | Job |
 |---|---|
 | `shared.js` | builders of entries: message, share, correction (also `answer_question`: `question`, `option` or `answer` words), task change (both take a stable `id` / `ts`), the owner's own task (`ownTask`); `nameUuid` — a stable id from a key |
-| `outbox.js` / `sync.js` / `db.js` | device queue, sending, IndexedDB |
+| `outbox.js` / `sync.js` / `db.js` | device queue, sending, IndexedDB; the journal's generation grows only for new non-marks, new marks are listed apart (`cachedJournal().marks`) |
 | `live.js` | SSE client with reconnect and the visible tab's retry of an incomplete HTTP sync (`startFeedUpdates`) |
 | `feedpage.js` | media files and journal pages: initial directory and history to `queue.since`, separate archive and forward recovery cursors kept on the device (`feedCursor`: a reopened app asks only for what came since), `needsRefresh` after a failed catch-up |
-| `feedmodel.js` | pure: what the centre derives from the journal (views, tasks, projects, directory, goals, reviews, AI proposals, conversation keys), rebuilt only when the journal's generation (db.js), the outbox, the config or the day changed |
-| `projection.js` | pure: events → message views (corrections — `read` marks its message `read`/`readAt`; `read_up_to` marks its message `readUpTo` (older `read_message` — `exactRead`), `answer_question` marks its message `decided`, delivery, `receipt` events → `view.receipt` of my message (read over delivered, never a view), context-only results), sources, chats, topics |
+| `feedmodel.js` | pure: what the centre derives from the journal (views, tasks, projects, directory, goals, reviews, AI proposals, conversation keys), rebuilt only when the journal's generation (db.js), the outbox, the config or the day changed; new marks are added onto it (`withMarks`) instead |
+| `projection.js` | pure: events → message views (corrections; `answer_question` marks its message `decided`; read marks, receipts and delivery through `marks.js`; context-only results), sources, chats, topics |
+| `marks.js` | pure: marks — what tells about a message without changing it (2026-12-30): read marks (`read_up_to` → `readUpTo`, older `read_message` → `exactRead`, `read` → `read`/`readAt`), receipts of my messages (`view.receipt`, read over delivered) and the outcome of a reply (`view.delivery`); folded in any order to the same result (`createMarks`, `addMarks`, `showMarks`, `isMark`), never make a message pending |
 | `conversationkey.js` | shared, original channel key of one event before conversation splitting and note links, `conversationOf` |
 | `taskfold.js` | pure: tasks from `task_change` (with history, roles, checklist — `foldItems`, `itemsProgress`, `ownerTitled`), due state, a task's messages (`taskMembers`), the task a message leads to (`taskOfMessage`) |
 | `parties.js` | pure: parties and roles (mirror of `src/tasks/parties.ts`) and `partyName` — a party in words for rows, plaques and details |
@@ -534,6 +535,7 @@ Connection and appearance settings share the `#settings` dialog. General prefere
 | `deploy/desktop/` | agent desktop on srv-150 (Openbox, noVNC, Viber): image, compose, `viber-send` / `viber-whois` (search by phone or name, the chat checked by its title menu), `viber-selftest`, `viber-health`, `viber-bridge` (Viber ⇄ Stream) + `viber_db.py` (messages from Viber's own database, incoming and mine), `viber-db/` (C++: `viber-db` reads the encrypted base through Viber's Qt SQLite plugin, `viber-keyhook.so` saves its key at Viber's start; built in the image), `notify-log` (desktop notifications → JSON lines, no longer read) |
 | `test/` | `node --test`: one file per area (api, phone, telegram-bot, triage, taskfold, projection, …) |
 | `test/catchup.test.ts` | real API and client pager, independent cursors, interrupted reads, a reopened app with its kept cursor, status, manual refresh and recovery with a working live subscription |
+| `test/marks.test.ts` | marks added onto a model equal a full rebuild in any order of arrival, without folding the journal again; a queued read mark shows at once and leaves its message not pending |
 | `test/statenotes.test.ts` | a connection's state note only when the state lasts, once per outage, said at once when it needs the owner, kept across a restart |
 | `test/read-sync.test.ts` | per-native-chat boundaries, one event per chat for a burst and no echo, persisted retry, seeding from older marks, Telegram and WhatsApp on fake sessions, IMAP flags on fake mailboxes, SMS read API and notices |
 | `test/repeat.test.ts` | recurring task events through the API |
