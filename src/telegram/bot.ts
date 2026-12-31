@@ -91,7 +91,7 @@ export class TelegramBot {
   }
 
   #health(state: SourceState, detail: string | null) {
-    const groups = this.#store.connections.groups().filter((group) => group.account === this.account && group.allowed).length;
+    const groups = this.#store.connections.groups().filter((group) => group.account === this.account && group.member && group.allowed).length;
     const previous = this.#store.status.pulse(this.connector, state, detail, { bot: this.#username, groups }, new Date().toISOString());
     stateChanged(this.#store, this.#live, this.connector, state, previous, detail);
   }

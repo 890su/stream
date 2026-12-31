@@ -1,6 +1,6 @@
 // The System screen (CONCEPT.md §5; by cards since 2026-11-21): every connection as a card — channels and services,
 // what needs attention on top — with its state, an on/off switch and, opened, what belongs to it: keys (keysbox.js),
-// the WhatsApp linking QR, the accounts connected to a Telegram bot, Google's accounts and calendars (googlebox.js),
+// the WhatsApp linking QR, the groups of the own Telegram account (tggroups.js), the accounts connected to a Telegram bot, Google's accounts and calendars (googlebox.js),
 // its failed sends. Below — the journal: all sends outside and the chats switched off with «Не отслеживать».
 import { getSetting } from './db.js';
 import { googleBox } from './googlebox.js';
@@ -8,6 +8,7 @@ import { mailBlock } from './mailbox.js';
 import { peopleBlock } from './peoplebox.js';
 import { keyRows, passwordRow } from './keysbox.js';
 import { viberScreenBlock } from './viberscreen.js';
+import { groupsBlock } from './tggroups.js';
 import { systemGroups, groupedConnections, connectionChannelKey, card, aiStatsLines, triageModeChoice, lookupLines } from './systemcards.js';
 import { element, button } from './dom.js';
 import { setupChannelSettings } from './channelsettings.js';
@@ -148,6 +149,7 @@ export function setupSystem({ config, notify, onTrack, onLooksChanged }) {
       if (own) {
         nodes.push(...await keyRows(['telegram:user'], ctx));
         if (item.info?.password) nodes.push(passwordRow(own, ctx));
+        if (item.state === 'ok') nodes.push(groupsBlock({ account: own, call, notify }));   // which groups are read, no bot needed
       }
       const account = !own && item.source.startsWith('telegram_') ? item.source.slice(9) : null;
       if (account) {

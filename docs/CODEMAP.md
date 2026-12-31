@@ -65,7 +65,7 @@ all devices through SSE (`/api/live`). The tasks app (§2.16) is the same `web/`
 | `connectors.ts` | the connections running in the server — Telegram bots, WhatsApp clients, the triage, Google — started, stopped and restarted by keys and switches; switching is written to the feed | `createConnections` |
 | `google.ts` | Google Calendar routes and signed OAuth callback shared with Google Contacts; distinct grants and token stores; calendar events for «План», show/hide, disconnect and health | `createGoogle` |
 | `google-contacts.ts` | Google Contacts account setup (accounts told apart by e-mail, no side) and polling. Serializes per-account automatic sync and copy operations and publishes new journal events | `createGoogleContacts` |
-| `telegramuser.ts` | `/api/telegram-user/<account>/qr` (the sign-in QR as a PNG) and `/password` (the cloud password, once, never kept) | `telegramUserRoute` |
+| `telegramuser.ts` | `/api/telegram-user/<account>/qr` (the sign-in QR as a PNG), `/password` (the cloud password, once, never kept) and `/groups` (the account's groups from the session, the owner's «Читать» / «Не читать») | `telegramUserRoute` |
 | `whatsapp.ts` | `/api/whatsapp/<account>/qr`: the linking QR as a PNG while WhatsApp waits (System screen) | `whatsappQr` |
 | `system.ts` | `/api/system`, retries, trust; state notes — an error or a silence becomes a note only when it lasts (`state_note_after_s`), «снова работает» only after a note | `system`, `stateChanged`, `actionChanged`, `watchSilence` |
 | `live.ts` | SSE `/api/live` | `LiveFeed` |
@@ -84,7 +84,7 @@ all devices through SSE (`/api/live`). The tasks app (§2.16) is the same `web/`
 | `search.ts` | the server's part of the one search (§5): an in-memory index of every message's chat and current text (edits replace, deletes hide), read on from the last seen record; `/api/search` | `SearchQueries` |
 | `telegram.ts` | exclusions, forward origin, albums, 24 h window | `TelegramQueries` |
 | `viber.ts` | my own Viber message read back again with another key (its OCR'd time read differently): the one already written | `ViberQueries` |
-| `connections.ts` | bot connections, owner trust, groups | `ConnectionStore` |
+| `connections.ts` | bot connections, owner trust, groups: the bot's and the owner's choice from the session (`tg_follow`, wins over the bot's rule) | `ConnectionStore` |
 | `recipients.ts` | address book of the «кому» row: chats, bot groups, pins, frequency, 24 h window (`/api/recipients`) | `RecipientQueries` |
 | `triage.ts` | pending messages, all messages since a time (sessions), task events, context-only results, AI spending | `TriageStore` |
 | `ailog.ts` | the AI log: triage runs (input and output gzipped, wiped after `ai_log.keep_days`) and decisions with reasons; the owner's answers settle them as they are appended (`observe`); week numbers (`stats`) | `AiLog` |
@@ -501,6 +501,7 @@ Connection and appearance settings share the `#settings` dialog. General prefere
 
 | File | Job |
 |---|---|
+| `tggroups.js` | «Группы аккаунта» in the own Telegram session's card: the session's list, «Читать» / «Не читать», a filter over many (`groupState`, `filterGroups`, `groupsBlock`) |
 | `system.js` / `systemcards.js` | connection cards inside Settings, grouped by `groupedConnections` (Telegram bot and personal session share one look): «Требуют внимания», Каналы, Сервисы — dot, state, last heard, on/off switch; opened — keys, QR, bot accounts, Google, failed sends; the journal below (`systemGroups`, `cardFacts`, `card`) |
 | `keysbox.js` | keys on the System screen: a hidden field per key, «задан, …последние 4», «Заменить», «Удалить» (`keyFacts`, `keyRows`); the cloud password of the own Telegram session, its answer under the field (`passwordRow`, `sendPassword`) |
 | `googlebox.js` | Google on the System screen: calendar accounts and their toggles; separate Google Contacts grants, side picker, sync result and disconnect (`calendarToggles`, `googleNotice`) |

@@ -75,3 +75,4 @@
 .channel-look-name { flex: 1 1 100%; display: inline-flex; align-items: center; gap: 10px; font-weight: 600; }
 .channel-look-label { width: 7em; min-height: 40px; }
 .channel-look-color { width: 44px; height: 40px; padding: 2px; border: 1px solid var(--line); border-radius: 8px; background: transparent; }
+.tg-groups-filter { width: 100%; box-sizing: border-box; margin: 6px 0 2px; padding: 8px 10px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--field); color: inherit; font: inherit; }

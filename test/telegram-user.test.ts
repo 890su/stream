@@ -130,6 +130,36 @@ test('a group is read only when the owner allowed it; an edit and a deletion mar
   } finally { await f.stop(); }
 });
 
+test('groups without the bot: the session lists the account groups, the owner chooses, the choice wins over the bot', async () => {
+  const { f, api } = await session();
+  try {
+    await ready(api);
+    await waitReady(f);
+    api.answers.set('getChats', (r) => ({ chat_ids: r.chat_list._ === 'chatListMain' ? [501, -100200, -100300, 777] : [-100400] }));
+    const extra = { [-100400]: { id: -100400, title: 'Архивная группа', type: { _: 'chatTypeBasicGroup' } } } as Record<number, unknown>;
+    const getChat = api.answers.get('getChat')!;
+    api.answers.set('getChat', (r) => (extra[r.chat_id] as never) ?? getChat(r));
+    const list = async () => (await (await f.request('/api/telegram-user/pl/groups')).json() as { groups: { chat_id: string; title: string; read: boolean; by_bot: boolean }[] }).groups;
+    assert.deepEqual((await list()).map((group) => [group.chat_id, group.title, group.read]), [['-100400', 'Архивная группа', false], ['-100200', 'Группа', false]],
+      'groups of both lists; not a person, a bot or a channel');
+    const choose = (chat_id: string, read: boolean) => f.request('/api/telegram-user/pl/groups', { method: 'POST', body: JSON.stringify({ chat_id, title: 'Группа', read }) });
+    assert.equal((await choose('-100200', true)).status, 204);
+    assert.equal((await list())[0]!.read, true);
+    const group = (id: number, body: string) => text(id, { chat_id: -100200, content: { _: 'messageText', text: { text: body } } });
+    api.emit({ _: 'updateNewMessage', message: group(30, 'Без бота') });
+    await waitFor(() => tgEvents(f).length === 1);
+    const recipients = (await (await f.request('/api/recipients')).json()) as { recipients: { chat_id: string }[] };
+    assert.ok(recipients.recipients.some((item) => item.chat_id === '-100200'), 'a chosen group can be written to');
+
+    f.store.connections.decide('pl', '9', true);
+    f.store.connections.setGroup('pl', '-100400', 'Архивная группа', '9', true);
+    assert.equal(f.store.connections.groupAllowed('pl', '-100400'), true, 'the bot rule stands without a choice');
+    await choose('-100400', false);
+    assert.equal(f.store.connections.groupAllowed('pl', '-100400'), false, 'the owner turned it off');
+    assert.equal((await choose('501', true)).status, 400, 'only a group');
+  } finally { await f.stop(); }
+});
+
 const reply = (chatId: string, body = 'Здравствуйте', extra: Record<string, unknown> = {}) => ({ id: randomUUID(), schema_version: 1, source: 'app', author: 'me', ts: new Date().toISOString(), kind: 'text',
   payload: { text: body, data: { outbound: { connector: 'telegram_pl', chat_id: chatId, chat_title: 'Анна Тестова', ...extra } } } });
 const post = (f: F, body: object) => f.request('/api/events', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
@@ -212,4 +242,16 @@ test('a TDLib message becomes the same item the bot would make', async () => {
   assert.equal(big?.text, 'договор');
   assert.equal(await toItem(text(43, { content: { _: 'messageChatAddMembers' } }), chat, from, names, files), null, 'service messages are not messages');
   assert.equal(await toItem({ ...text(44), id: 5 }, chat, from, names, files), null, 'a message still being sent has no number');
+});
+
+test('the System screen line of a group says whether it is read and why; the filter finds by words', async () => {
+  // @ts-expect-error Browser modules are deliberately buildless JavaScript.
+  const { groupState, filterGroups } = await import('../web/tggroups.js');
+  assert.equal(groupState({ read: true, by_bot: true, chosen: false }), 'читается · через бота');
+  assert.equal(groupState({ read: true, by_bot: false, chosen: true }), 'читается');
+  assert.equal(groupState({ read: false, by_bot: true, chosen: true }), 'не читается · выключено вами');
+  assert.equal(groupState({ read: false, by_bot: false, chosen: false }), 'не читается');
+  const groups = [{ title: 'Соседи по дому' }, { title: 'Работа · Ёлки' }];
+  assert.deepEqual(filterGroups(groups, 'елки').map((group: { title: string }) => group.title), ['Работа · Ёлки']);
+  assert.equal(filterGroups(groups, '  ').length, 2);
 });

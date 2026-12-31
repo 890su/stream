@@ -1,10 +1,12 @@
 import type { DatabaseSync } from 'node:sqlite';
 
-// Telegram business connections, trusted accounts and groups of the account bots (CONCEPT.md §8.2).
+// Telegram business connections, trusted accounts and groups of the account bots (CONCEPT.md §8.2), and the groups the
+// owner chose from his own session's list (2026-12-31): his choice wins over the bot's; without one the bot's rule stands.
 // Current state, not history: the journal gets `system` notes when something needs the owner.
 
 export interface Connection { id: string; account: string; user_id: string; user_name: string | null; can_reply: boolean; enabled: boolean; updated_at: string; trusted: boolean | null }
-export interface Group { account: string; chat_id: string; title: string | null; added_by: string | null; member: boolean; allowed: boolean; updated_at: string }
+// `member` — the bot is in it; `followed` — the owner's choice from the session (null: none); `allowed` — read.
+export interface Group { account: string; chat_id: string; title: string | null; added_by: string | null; member: boolean; followed: boolean | null; allowed: boolean; updated_at: string }
 
 type Row = Omit<Connection, 'can_reply' | 'enabled' | 'trusted'> & { can_reply: number; enabled: number; trusted: number | null };
 
@@ -58,14 +60,43 @@ export class ConnectionStore {
       .run(account, chatId, title, addedBy, Number(member), new Date().toISOString());
   }
 
-  groupAllowed(account: string, chatId: string): boolean {
+  // Through the bot: it is in the group and the account that added it is trusted.
+  byBot(account: string, chatId: string): boolean {
     return Boolean(this.#db.prepare(`SELECT 1 FROM tg_groups g JOIN tg_trust t ON t.account = g.account AND t.user_id = g.added_by AND t.trusted = 1
       WHERE g.account = ? AND g.chat_id = ? AND g.member = 1`).get(account, chatId));
   }
 
+  followed(account: string, chatId: string): boolean | null {
+    const row = this.#db.prepare('SELECT follow FROM tg_follow WHERE account = ? AND chat_id = ?').get(account, chatId) as { follow: number } | undefined;
+    return row ? Boolean(row.follow) : null;
+  }
+
+  groupAllowed(account: string, chatId: string): boolean {
+    return this.followed(account, chatId) ?? this.byBot(account, chatId);
+  }
+
+  follow(account: string, chatId: string, title: string | null, on: boolean): void {
+    this.#db.prepare(`INSERT INTO tg_follow (account, chat_id, title, follow, decided_at) VALUES (?, ?, ?, ?, ?)
+      ON CONFLICT(account, chat_id) DO UPDATE SET title = coalesce(excluded.title, tg_follow.title), follow = excluded.follow, decided_at = excluded.decided_at`)
+      .run(account, chatId, title, Number(on), new Date().toISOString());
+  }
+
+  // The bot's groups and the owner's chosen ones, each once.
   groups(): Group[] {
-    const rows = this.#db.prepare(`SELECT g.*, coalesce(t.trusted, 0) AS allowed FROM tg_groups g
-      LEFT JOIN tg_trust t ON t.account = g.account AND t.user_id = g.added_by ORDER BY g.updated_at DESC`).all() as unknown as (Omit<Group, 'allowed' | 'member'> & { allowed: number; member: number })[];
-    return rows.map((row) => ({ ...row, member: Boolean(row.member), allowed: Boolean(row.allowed) && Boolean(row.member) }));
+    const rows = this.#db.prepare(`SELECT g.*, coalesce(t.trusted, 0) AS trusted, f.follow AS follow, f.title AS ftitle FROM tg_groups g
+      LEFT JOIN tg_trust t ON t.account = g.account AND t.user_id = g.added_by
+      LEFT JOIN tg_follow f ON f.account = g.account AND f.chat_id = g.chat_id ORDER BY g.updated_at DESC`).all() as unknown as
+      { account: string; chat_id: string; title: string | null; added_by: string | null; member: number; updated_at: string; trusted: number; follow: number | null; ftitle: string | null }[];
+    const own = this.#db.prepare(`SELECT f.* FROM tg_follow f WHERE NOT EXISTS (SELECT 1 FROM tg_groups g WHERE g.account = f.account AND g.chat_id = f.chat_id)
+      ORDER BY f.decided_at DESC`).all() as unknown as { account: string; chat_id: string; title: string | null; follow: number; decided_at: string }[];
+    return [
+      ...rows.map((row) => {
+        const followed = row.follow === null ? null : Boolean(row.follow);
+        return { account: row.account, chat_id: row.chat_id, title: row.title ?? row.ftitle, added_by: row.added_by, member: Boolean(row.member), followed,
+          allowed: followed ?? (Boolean(row.trusted) && Boolean(row.member)), updated_at: row.updated_at };
+      }),
+      ...own.map((row) => ({ account: row.account, chat_id: row.chat_id, title: row.title, added_by: null, member: false, followed: Boolean(row.follow),
+        allowed: Boolean(row.follow), updated_at: row.decided_at })),
+    ];
   }
 }

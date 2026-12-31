@@ -7,6 +7,7 @@ import type { ChatInfo, Names, TdObject, TgApi } from './types.ts';
 
 const SERVICE_USER = 777_000;
 const KEEP_MS = 600_000;
+const GROUPS_MAX = 1000;
 
 export const fullName = (person: TdObject | undefined): string =>
   [person?.first_name, person?.last_name].filter(Boolean).join(' ') || person?.usernames?.editable_username || person?.title || '';
@@ -58,6 +59,24 @@ export class Directory implements Names {
   async user(id: number): Promise<string> { try { return fullName(await this.person(id)); } catch { return ''; } }
 
   async chat(id: number): Promise<string> { try { return (await this.#api.invoke({ _: 'getChat', chat_id: id })).title ?? ''; } catch { return ''; } }
+
+  // The account's groups (main list and archive, not channels), for the owner to choose which are read (2026-12-31).
+  // `loadChats` brings the lists in pieces until Telegram says there is no more (404); then `getChats` names them.
+  async groups(limit = GROUPS_MAX): Promise<{ id: number; title: string }[]> {
+    const found = new Map<number, string>();
+    for (const list of [{ _: 'chatListMain' }, { _: 'chatListArchive' }]) {
+      for (let round = 0; round < 20; round += 1) {
+        try { await this.#api.invoke({ _: 'loadChats', chat_list: list, limit: 100 }); } catch { break; }
+      }
+      const { chat_ids: ids = [] } = await this.#api.invoke({ _: 'getChats', chat_list: list, limit }).catch(() => ({ chat_ids: [] }));
+      for (const id of ids as number[]) {
+        if (found.has(id)) continue;
+        const info = await this.info(id);
+        if (info?.kind === 'group') found.set(id, info.title);
+      }
+    }
+    return [...found].map(([id, title]) => ({ id, title }));
+  }
 
   // The chat of a message, or null when it is not one the session reads.
   async info(chatId: number): Promise<ChatInfo | null> {

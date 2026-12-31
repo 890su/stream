@@ -150,8 +150,8 @@ export function createApp({ store, ownerToken, phoneToken, viberToken, telegram,
         if (url.pathname.startsWith('/api/media/')) return await media(request, response, url.pathname.slice('/api/media/'.length), store, giving && ((id) => giving.hub.media(giving.owner, id)));
         const qr = /^\/api\/whatsapp\/([a-z]{2,8})\/qr$/.exec(url.pathname);
         if (qr && request.method === 'GET') return await whatsappQr(response, whatsappClients.find((client) => client.account === qr[1]));
-        const session = /^\/api\/telegram-user\/([a-z]{2,8})\/(qr|password)$/.exec(url.pathname);
-        if (session) return await telegramUserRoute(request, response, sessions.find((item) => item.account === session[1]), session[2] as 'qr' | 'password');
+        const session = /^\/api\/telegram-user\/([a-z]{2,8})\/(qr|password|groups)$/.exec(url.pathname);
+        if (session) return await telegramUserRoute(request, response, sessions.find((item) => item.account === session[1]), session[2] as 'qr' | 'password' | 'groups', store);
         if (url.pathname === '/share-target') return await share(request, response, store, live);
         throw new HttpError(404, 'Маршрут не найден');
       }

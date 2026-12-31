@@ -2012,8 +2012,11 @@ them, one session per account, like the WhatsApp linked device (§8.3, `deploy/W
   before. **History** of chats comes with the session; the feed takes the last `user.max_age_h` hours of what
   arrives. Files up to the `capture` limit. The session never shows as online. Background ingestion does not mark
   anything read; native read marks are synchronized only after the owner reads the message (§2.5).
-- **Groups:** a group is read once the owner allows it (for now — those the bot was added to; a list of all
-  the account's groups with a switch on «Система» is the next step), and written to **as the owner**, not as a bot.
+- **Groups:** a group is read once the owner allows it, and written to **as the owner**, not as a bot. Since
+  2026-12-31 the session lists all the account's groups (main list and archive, no channels) on «Система» → the
+  account's card → «Группы аккаунта», each with «Читать» / «Не читать»; the owner's choice wins over the bot's rule
+  (a group the bot was added to by a trusted account), which stands where he has not chosen. So the bots can be
+  switched off without losing groups; only the reply fallback while the session is down goes with them.
 - **Replies:** the same `outbound` event and the same action as before; the session sends them as the owner in any
   chat, **no 24-hour window**. While a session of the account is ready the bot does not take replies; if it is
   not (signing in, lost), a reply falls back to the bot and its window as before. A doubtful send is never repeated.

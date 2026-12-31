@@ -87,6 +87,12 @@ export class TelegramUser {
     if (!this.#ready || !directory) return undefined;
     return directory.byPhone(phone);
   }
+  // The account's groups for the System screen; undefined — the session cannot ask now.
+  async groups(): Promise<{ id: number; title: string }[] | undefined> {
+    const directory = this.#directory;
+    if (!this.#ready || !directory) return undefined;
+    return directory.groups();
+  }
   // The signed-in Telegram user, or ''.
   get me(): string { return this.#me; }
   get name(): string { return this.#name; }

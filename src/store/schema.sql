@@ -98,6 +98,15 @@ CREATE TABLE IF NOT EXISTS tg_trust (
   decided_at TEXT NOT NULL,
   PRIMARY KEY (account, user_id)
 );
+-- The owner's choice of a group from his own session's list (System screen, 2026-12-31): read or not, over what the bot says.
+CREATE TABLE IF NOT EXISTS tg_follow (
+  account TEXT NOT NULL,
+  chat_id TEXT NOT NULL,
+  title TEXT,
+  follow INTEGER NOT NULL,
+  decided_at TEXT NOT NULL,
+  PRIMARY KEY (account, chat_id)
+);
 -- Groups a bot is a member of; a group is read while the account that added the bot is trusted.
 CREATE TABLE IF NOT EXISTS tg_groups (
   account TEXT NOT NULL,
