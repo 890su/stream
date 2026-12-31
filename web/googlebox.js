@@ -5,6 +5,7 @@
 
 import { keyRows } from './keysbox.js';
 import { element, button } from './dom.js';
+import { tasksBox } from './gtasksbox.js';
 
 const STATE = { ok: 'работает', login_required: 'нужен вход', error: 'ошибка' };
 const GUIDE = 'https://github.com/890su/stream/blob/main/deploy/GOOGLE.md';
@@ -23,7 +24,7 @@ export function googleNotice(search) {
   if (contacts === 'scope') return 'Разрешите запрошенный доступ к контактам при повторном входе.';
   if (contacts === 'error') return 'Не удалось подключить Google Контакты. Попробуйте ещё раз в «Настройках».';
   const result = query.get('google');
-  if (result === 'ok') return 'Google подключён: календари появятся в «Плане» через минуту';
+  if (result === 'ok') return 'Google подключён: календари и Google Задачи появятся через минуту';
   if (result === 'error') return 'Не удалось подключить Google — попробуйте ещё раз в «Настройках»';
   if (result === 'expired') return 'Ссылка входа устарела — нажмите «Подключить Google» ещё раз';
   if (result === 'scope') return 'Google подключён без календаря — подключите снова и разрешите доступ к календарю';
@@ -107,6 +108,7 @@ export async function googleBox({ call, notify, rerender }) {
       nodes.push(label);
     }
   }
+  nodes.push(...tasksBox(data.tasks, { call, notify }));
   const more = document.createElement('details');
   more.className = 'system-keys';
   more.append(Object.assign(document.createElement('summary'), { className: 'picker-section', textContent: 'Ключи Google' }), ...keys);

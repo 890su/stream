@@ -120,6 +120,7 @@ all devices through SSE (`/api/live`). The tasks app (§2.16) is the same `web/`
 | `calendarsync.ts` | pure: a task as an event of «Stream», an event read back, one reconciliation round against the last agreed | `specOf`, `remoteSpec`, `reconcile` |
 | `calendarwrite.ts` | create, change, delete, list one calendar's events, make a calendar | `CalendarWriter`, `eventProblem` |
 | `streamcalendar.ts` | the «Stream» round: find or make the calendar, apply the plan, keep `google-calendar-sync.json` | `StreamCalendar` |
+| `taskssync.ts` / `gtasks.ts` / `googletasks.ts` | Google Tasks ⇄ my untimed tasks (docs/plans/2026-12-31-google-tasks-design.md): pure — a task as a Google task, one round (`tspecOf`, `reconcileTasks`, `taskFromRemote`); HTTP to the Tasks API (`TasksClient`); the round — the account, lists as projects, the plan applied, `google-tasks-sync.json`, `state()` for «Система», `on()` for the calendar | `GoogleTasks` |
 | `calendar.ts` | the poll: calendar lists and events of the visible calendars over `window_days`, a shared calendar once, shown/hidden kept in `settings.json`, last good events kept on errors | `CalendarPoller`, `normalizeEvent` |
 | **tasks/** (§2.8) | | |
 | `planner.ts` | planner interface and structured results; the instruction text (v21) — `registry/prompts/triage-ai-v21.txt`: tasks (a repeat of a closed record — `repeat_of`), optional `conversation_only` ids, `questions` when unsure where messages belong; directive tags on messages | `Planner`, `PLAN_SCHEMA` |
@@ -507,6 +508,7 @@ Connection and appearance settings share the `#settings` dialog. General prefere
 | `system.js` / `systemcards.js` | connection cards inside Settings, grouped by `groupedConnections` (Telegram bot and personal session share one look): «Требуют внимания», Каналы, Сервисы — dot, state, last heard, on/off switch; opened — keys, QR, bot accounts, Google, failed sends; the journal below (`systemGroups`, `cardFacts`, `card`) |
 | `keysbox.js` | keys on the System screen: a hidden field per key, «задан, …последние 4», «Заменить», «Удалить» (`keyFacts`, `keyRows`); the cloud password of the own Telegram session, its answer under the field (`passwordRow`, `sendPassword`) |
 | `googlebox.js` | Google on the System screen: calendar accounts and their toggles; separate Google Contacts grants, side picker, sync result and disconnect (`calendarToggles`, `googleNotice`) |
+| `gtasksbox.js` | Google Tasks on the System screen: the state and what to do (link again, turn on the Tasks API), a switch per list (`tasksNote` pure, `tasksBox`) |
 | `viberscreen.js` | the Viber card's «Показать экран Viber»: the desktop's picture every 3 s, opened by itself when Viber needs a login, «На весь экран» over the window, a tap — a click on the desktop (`screenPoint`) |
 | `mailbox.js` / `mailsubject.js` | «Почта» on «Система» (boxes, unknown senders, add); the subject line of a new letter |
 

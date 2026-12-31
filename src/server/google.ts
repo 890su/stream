@@ -9,6 +9,8 @@ import { GoogleAccounts, authUrl, checkState, exchangeCode, signState, stateNonc
 import { CalendarPoller } from '../google/calendar.ts';
 import { CalendarWriter, GoogleError, eventProblem, type EventInput } from '../google/calendarwrite.ts';
 import { StreamCalendar } from '../google/streamcalendar.ts';
+import { TasksClient } from '../google/gtasks.ts';
+import { GoogleTasks } from '../google/googletasks.ts';
 import { HttpError } from './errors.ts';
 import { json, readBody } from './body.ts';
 import { stateChanged } from './system.ts';
@@ -44,9 +46,18 @@ export function createGoogle({ store, live, ownerToken, options }: { store: Jour
   const issued = new Map<string, { until: number; contacts: boolean; write: boolean }>(); // one-use nonces bind the requested Google scope
   const writer = new CalendarWriter({ accounts, fetch });
   // The «Stream» calendar ⇄ my tasks (stage 2): a round after every reading of the calendars.
+  // Google Tasks ⇄ my tasks without a time (docs/plans/2026-12-31-google-tasks-design.md): its round first, so the calendar
+  // knows whether the untimed tasks are Google Tasks' (then only the tasks with a time are events).
   let poller: CalendarPoller;
-  const streamCalendar = new StreamCalendar({ store, live, accounts, writer, calendars: () => poller.calendars(), dir, title: googleConfig.stream_calendar, timeZone: googleConfig.time_zone });
-  poller = new CalendarPoller({ accounts, fetch, config: googleConfig, dir, onHealth: health, afterPoll: () => streamCalendar.run() });
+  let googleTasks: GoogleTasks;
+  const streamCalendar = new StreamCalendar({ store, live, accounts, writer, calendars: () => poller.calendars(), dir, title: googleConfig.stream_calendar, timeZone: googleConfig.time_zone,
+    untimed: () => !googleTasks.on() });
+  googleTasks = new GoogleTasks({ store, live, accounts, client: new TasksClient({ accounts, fetch }), dir, timeZone: googleConfig.time_zone, preferred: () => streamCalendar.account() });
+  const rounds = async () => {
+    try { await googleTasks.run(); } catch (error) { console.error('Google Tasks: round failed —', error instanceof Error ? error.name : 'error'); }
+    await streamCalendar.run();
+  };
+  poller = new CalendarPoller({ accounts, fetch, config: googleConfig, dir, onHealth: health, afterPoll: rounds });
 
   // A line in the feed about an event the owner changed from the plan (Google keeps its own history; this keeps ours).
   const note = (text: string) => {
@@ -86,7 +97,7 @@ export function createGoogle({ store, live, ownerToken, options }: { store: Jour
           contactAccounts.save(tokens.email, tokens.refresh_token, grant.write);
           void contacts.linked(tokens.email);
         } else {
-          accounts.save(tokens.email, tokens.refresh_token);
+          accounts.save(tokens.email, tokens.refresh_token, false, tokens.tasks);
           console.log('Google: account linked');
           poller.refresh();
         }
@@ -118,7 +129,8 @@ export function createGoogle({ store, live, ownerToken, options }: { store: Jour
       const to = url.searchParams.get('to') ?? new Date(now + googleConfig.window_days * 86_400_000).toISOString();
       if (Number.isNaN(Date.parse(from)) || Number.isNaN(Date.parse(to))) throw new HttpError(400, 'Некорректный интервал');
       const configured = isConfigured();
-      json(response, 200, { configured, accounts: configured ? poller.accountStates() : [], calendars: configured ? poller.calendars() : [], events: configured ? poller.events(from, to) : [] });
+      json(response, 200, { configured, accounts: configured ? poller.accountStates() : [], calendars: configured ? poller.calendars() : [], events: configured ? poller.events(from, to) : [],
+        tasks: configured ? googleTasks.state() : null });
       return true;
     }
     // Any event of a calendar I may change, from the plan (owner, 2026-12-06): add, move or rename, delete (one occurrence
@@ -164,6 +176,15 @@ export function createGoogle({ store, live, ownerToken, options }: { store: Jour
       if (typeof body.id !== 'string' || typeof body.hidden !== 'boolean') throw new HttpError(400, 'Нужны id календаря и hidden');
       poller.setHidden(body.id, body.hidden);
       if (!body.hidden) poller.refresh(); // its events are read only while shown
+      json(response, 200, { ok: true });
+      return true;
+    }
+    // A Google Tasks list read or not (owner on «Система»).
+    if (url.pathname === '/api/google/tasklists' && request.method === 'POST') {
+      const body = JSON.parse((await readBody(request, 4096)).toString('utf8') || '{}') as { id?: unknown; on?: unknown };
+      if (typeof body.id !== 'string' || !body.id || typeof body.on !== 'boolean') throw new HttpError(400, 'Нужны id списка и on');
+      googleTasks.setOff(body.id, !body.on);
+      poller.refresh();
       json(response, 200, { ok: true });
       return true;
     }

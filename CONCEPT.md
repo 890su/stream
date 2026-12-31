@@ -950,7 +950,11 @@ receiving tasks, a desktop capture hotkey, tasks by e-mail, native apps. Done in
   a day or only a due's day — all day; a closed task keeps its event with «✓», a cancelled or
   undated one loses it. Google's edits come back (time and length, title, «✓» = done) as system changes; a deletion
   clears the time and writes a line in the feed; a new event in «Stream» is a new task. Both changed — the later wins;
-  the last agreed state is kept in the data volume. **Any event** of a calendar I may write to opens from «План» in a
+  the last agreed state is kept in the data volume. **Google Tasks** (owner 2026-12-31, design
+  `docs/plans/2026-12-31-google-tasks-design.md`): each read list of the account is a project («Мои задачи» — the tasks
+  without one); my tasks without a time are Google tasks both ways (title, notes ↔ description, date ↔ day or due, done; a new
+  Google task — a new task, «Входящие» from the default list; deleted there — the trash), with a time — events of «Stream»,
+  which then holds no all-day events. Google keeps no time of a task; given tasks do not go. **Any event** of a calendar I may write to opens from «План» in a
   window (title, day, time or all day, delete, open in Google; one occurrence of a series); «+ Событие» on a day. Each
   edit leaves a line in the feed. Events of «Stream» are not shown twice in the plan (they are the tasks).
 

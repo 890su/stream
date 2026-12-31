@@ -8,7 +8,9 @@ import { join } from 'node:path';
 // or the log), access tokens refreshed and cached. `fetch` is injected so tests never reach Google.
 
 export type Fetch = (url: string | URL | Request, init?: RequestInit) => Promise<Response>;
-export const SCOPES = 'openid email https://www.googleapis.com/auth/calendar';
+export const TASKS_SCOPE = 'https://www.googleapis.com/auth/tasks';
+// The calendar grant asks for Google Tasks too (owner 2026-12-31); an account linked before has no tasks until it is linked again.
+export const SCOPES = `openid email https://www.googleapis.com/auth/calendar ${TASKS_SCOPE}`;
 export const CONTACTS_SCOPE = 'https://www.googleapis.com/auth/contacts.readonly';
 export const CONTACTS_WRITE = 'https://www.googleapis.com/auth/contacts';
 const AUTH = 'https://accounts.google.com/o/oauth2/v2/auth';
@@ -73,7 +75,8 @@ export async function exchangeCode({ code, clientId, clientSecret, redirectUri, 
     const service = contacts ? 'контактам' : 'календарю';
     throw Object.assign(new Error(`Google: не разрешён доступ к ${service} — подключите снова и разрешите доступ к ${service}`), { code: 'scope' });
   }
-  return { access_token: String(body.access_token), refresh_token: String(body.refresh_token), expires_in: Number(body.expires_in ?? 3600), email: emailOf(body.id_token) };
+  const tasks = !contacts && String(body.scope ?? '').split(' ').includes(TASKS_SCOPE);
+  return { access_token: String(body.access_token), refresh_token: String(body.refresh_token), expires_in: Number(body.expires_in ?? 3600), email: emailOf(body.id_token), tasks };
 }
 
 const safe = (email: string) => { if (!/^[^/\\\s]+@[^/\\\s]+$/.test(email)) throw new Error('Некорректный адрес аккаунта'); return email; };
@@ -103,9 +106,15 @@ export class GoogleAccounts {
     catch { return false; }
   }
 
-  save(email: string, refreshToken: string, contactWrite = false): void {
+  // Did the account grant Google Tasks (linked with the tasks scope).
+  hasTasks(email: string): boolean {
+    try { return JSON.parse(readFileSync(join(this.#dir, `${safe(email)}.json`), 'utf8')).tasks === true; }
+    catch { return false; }
+  }
+
+  save(email: string, refreshToken: string, contactWrite = false, tasks = false): void {
     const file = join(this.#dir, `${safe(email)}.json`);
-    writeFileSync(file, JSON.stringify({ email, refresh_token: refreshToken, ...(contactWrite ? { contact_write: true } : {}) }), { mode: 0o600 });
+    writeFileSync(file, JSON.stringify({ email, refresh_token: refreshToken, ...(contactWrite ? { contact_write: true } : {}), ...(tasks ? { tasks: true } : {}) }), { mode: 0o600 });
     try { chmodSync(file, 0o600); } catch { /* not on every file system */ }
     this.#cache.delete(email);
   }

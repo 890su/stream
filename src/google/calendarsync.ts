@@ -31,13 +31,14 @@ const minutesBetween = (a: string, b: string) => (Date.parse(`${b}:00Z`) - Date.
 const DONE = '✓ ';
 
 // Mine to do: I execute it, or nobody executes it and I answer for it.
-const mineToDo = (task: Task) => {
+export const mineToDo = (task: Task) => {
   const roles = (task as unknown as { roles?: { executors?: string[]; responsible?: string } }).roles ?? {};
   return (roles.executors ?? []).includes('me') || (!(roles.executors ?? []).length && roles.responsible === 'me');
 };
 
-// The event a task should be, or null (not mine, unconfirmed, filed, cancelled, no date).
-export function specOf(task: Task, zone?: string): Spec | null {
+// The event a task should be, or null (not mine, unconfirmed, filed, cancelled, no date). `untimed` false — Google Tasks
+// works and has the tasks without a time (owner 2026-12-31): only a task with a time is an event then.
+export function specOf(task: Task, zone?: string, untimed = true): Spec | null {
   const t = task as unknown as Record<string, any>;
   if (!mineToDo(task) || t.unconfirmed || t.filed || t.trashed || t.status === 'cancelled') return null;
   const done = t.status === 'done';
@@ -47,7 +48,7 @@ export function specOf(task: Task, zone?: string): Spec | null {
       const start = `${t.start.date}T${t.start.time}`;
       return { title, allDay: false, start, end: addMinutes(start, t.estimate_min > 0 ? t.estimate_min : DEFAULT_MIN), done, source: 'start' };
     }
-    return { title, allDay: true, start: t.start.date, end: nextDay(t.start.date), done, source: 'start' };
+    return untimed ? { title, allDay: true, start: t.start.date, end: nextDay(t.start.date), done, source: 'start' } : null;
   }
   // A due with a time is a timed event at that time (owner 2026-12-31: it came to Google all day, the time lost).
   if (typeof t.due === 'string' && t.due.includes('T') && !Number.isNaN(Date.parse(t.due))) {
@@ -56,7 +57,7 @@ export function specOf(task: Task, zone?: string): Spec | null {
     return { title, allDay: false, start, end: addMinutes(start, t.estimate_min > 0 ? t.estimate_min : DEFAULT_MIN), done, source: 'due' };
   }
   const due = dueDayOf(t.due, zone);
-  if (due && /^\d{4}-\d{2}-\d{2}$/.test(due)) return { title, allDay: true, start: due, end: nextDay(due), done, source: 'due' };
+  if (untimed && due && /^\d{4}-\d{2}-\d{2}$/.test(due)) return { title, allDay: true, start: due, end: nextDay(due), done, source: 'due' };
   return null;
 }
 
@@ -129,12 +130,12 @@ export type Plan = {
 // One round. tasks — folded; remote — the «Stream» calendar's events (cancelled ones included); basis — the last agreed;
 // `today` — `YYYY-MM-DD`: a task never synced is written only from today on; `from` — the oldest day read from Google
 // (an agreed event before it is not «deleted», only unseen).
-export function reconcile({ tasks, remote, basis, timeZone, today, from }: { tasks: Task[]; remote: RemoteEvent[]; basis: Basis; timeZone: string; today: string; from: string }): Plan {
+export function reconcile({ tasks, remote, basis, timeZone, today, from, untimed = true }: { tasks: Task[]; remote: RemoteEvent[]; basis: Basis; timeZone: string; today: string; from: string; untimed?: boolean }): Plan {
   const plan: Plan = { insert: [], patch: [], remove: [], changes: [], cleared: [], create: [], keep: {} };
   const byId = new Map(remote.map((raw) => [String(raw.id), raw]));
   const taskById = new Map(tasks.map((task) => [task.id, task]));
   for (const task of tasks) {
-    const want = specOf(task, timeZone);
+    const want = specOf(task, timeZone, untimed);
     const agreed = basis[task.id];
     if (!agreed) {
       if (want && !want.done && want.start.slice(0, 10) >= today) plan.insert.push({ task: task.id, spec: want });

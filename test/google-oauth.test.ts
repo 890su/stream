@@ -25,7 +25,7 @@ test('the sign-in URL asks for the calendar offline, with consent, and comes bac
   assert.equal(url.origin + url.pathname, 'https://accounts.google.com/o/oauth2/v2/auth');
   assert.equal(url.searchParams.get('access_type'), 'offline');
   assert.equal(url.searchParams.get('prompt'), 'consent');
-  assert.equal(url.searchParams.get('scope'), 'openid email https://www.googleapis.com/auth/calendar');
+  assert.equal(url.searchParams.get('scope'), 'openid email https://www.googleapis.com/auth/calendar https://www.googleapis.com/auth/tasks');
   assert.equal(url.searchParams.get('redirect_uri'), 'https://stream.example/api/google/callback');
   assert.equal(url.searchParams.get('state'), 'st');
 });

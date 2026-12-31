@@ -29,11 +29,13 @@ export class StreamCalendar {
   #title: string;
   #timeZone: string;
   #now: () => Date;
+  #untimed: () => boolean; // false while Google Tasks has the tasks without a time (googletasks.ts)
   #saved: Saved;
 
-  constructor({ store, live, accounts, writer, calendars, dir, title, timeZone, now = () => new Date() }: {
-    store: JournalStore; live: LiveFeed; accounts: Accounts; writer: CalendarWriter; calendars: Calendars; dir: string; title: string; timeZone: string; now?: () => Date;
+  constructor({ store, live, accounts, writer, calendars, dir, title, timeZone, now = () => new Date(), untimed = () => true }: {
+    store: JournalStore; live: LiveFeed; accounts: Accounts; writer: CalendarWriter; calendars: Calendars; dir: string; title: string; timeZone: string; now?: () => Date; untimed?: () => boolean;
   }) {
+    this.#untimed = untimed;
     this.#store = store; this.#live = live; this.#accounts = accounts; this.#writer = writer; this.#calendars = calendars;
     this.#file = join(dir, 'google-calendar-sync.json'); this.#title = title; this.#timeZone = timeZone; this.#now = now;
     let saved: Saved = { basis: {} };
@@ -53,6 +55,9 @@ export class StreamCalendar {
     this.#save();
     return calendar;
   }
+
+  // The account of the «Stream» calendar, when it is known (Google Tasks reads that account first).
+  account(): string | null { return this.#saved.calendar?.account ?? null; }
 
   #save(): void { writeFileSync(this.#file, JSON.stringify(this.#saved), { mode: 0o600 }); }
 
@@ -83,7 +88,7 @@ export class StreamCalendar {
     const from = new Date(now.getTime() - 30 * 86_400_000);
     const remote = await this.#writer.list(calendar.account, calendar.id, from.toISOString(), new Date(now.getTime() + 366 * 86_400_000).toISOString());
     const tasks = foldTasks(this.#store.triage.taskEvents());
-    const plan = reconcile({ tasks, remote, basis: this.#saved.basis, timeZone: this.#timeZone, today: day(now, this.#timeZone), from: day(from, this.#timeZone) });
+    const plan = reconcile({ tasks, remote, basis: this.#saved.basis, timeZone: this.#timeZone, today: day(now, this.#timeZone), from: day(from, this.#timeZone), untimed: this.#untimed() });
     const basis: Basis = { ...plan.keep };
     let ok = true;
     const tryWrite = async (work: () => Promise<void>) => { try { await work(); } catch (error) { ok = false; console.error(`Google: «Stream» write failed (${(error as { status?: number }).status ?? 'error'})`); } };

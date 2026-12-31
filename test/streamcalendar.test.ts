@@ -173,3 +173,10 @@ test('a due with a time is a timed event; moved in Google, it moves the due (own
   const change = changeFromRemote({ ...spec, start: '2026-12-31T17:00', end: '2026-12-31T18:00' }, spec, 'Europe/Warsaw');
   assert.deepEqual(change, { due: new Date(Date.UTC(2026, 11, 31, 16, 0)).toISOString() });
 });
+
+test('while Google Tasks has the untimed tasks, only a task with a time is an event (owner 2026-12-31)', () => {
+  assert.equal(specOf(task({ due: '2026-12-31' }), TZ, false), null);
+  assert.equal(specOf(task({ start: { date: '2026-12-31', time: null } }), TZ, false), null);
+  assert.equal(specOf(task({ start: { date: '2026-12-31', time: '10:00' } }), TZ, false)!.allDay, false);
+  assert.equal(specOf(task({ due: '2026-12-31T09:00:00.000Z' }), TZ, false)!.allDay, false);
+});
