@@ -15,12 +15,12 @@ SKIP_TYPES = '(72)'        # service rows without text (viber_db.SKIP_TYPES)
 CHATS = 'SELECT ChatID AS chat, LastReadMessageToken AS r, LastSeenMessageToken AS s FROM ChatInfo'
 # The newest incoming message of each chat at or before my mark.
 NEWEST_READ = """SELECT ci.ChatID AS chat, e.Token AS token, e.EventID AS id, e.TimeStamp AS ts FROM ChatInfo ci
-  JOIN Events e ON e.EventID = (SELECT x.EventID FROM Events x WHERE x.ChatID = ci.ChatID AND x.Direction = 0 AND x.Type = 0
+  JOIN Events e ON e.EventID = (SELECT x.EventID FROM Events x WHERE x.ChatID = ci.ChatID AND x.Direction = 0 AND {kind_x} = 0
     AND x.MessageType NOT IN {skip} AND x.Token <= ci.LastReadMessageToken ORDER BY x.Token DESC LIMIT 1)
   WHERE ci.ChatID IN ({chats})"""
 # My messages of these chats since then, up to the other side's mark.
 MINE_SEEN = """SELECT e.ChatID AS chat, e.Token AS token, e.EventID AS id FROM Events e JOIN ChatInfo ci ON ci.ChatID = e.ChatID
-  WHERE e.ChatID IN ({chats}) AND e.Direction = 1 AND e.Type = 0 AND e.TimeStamp > ? AND e.Token <= ci.LastSeenMessageToken
+  WHERE e.ChatID IN ({chats}) AND e.Direction = 1 AND {kind_e} = 0 AND e.TimeStamp > ? AND e.Token <= ci.LastSeenMessageToken
   ORDER BY e.Token DESC LIMIT 500"""
 
 
@@ -64,16 +64,17 @@ def plan(state, chats, newest, mine, now=None):
     return read, seen, done
 
 
-def step(state, query, api, log, now=None):
-    """One round: ask Viber's base, tell Stream, remember the chats told. Returns how many chats were told."""
+def step(state, query, api, log, now=None, kind=lambda alias: f'{alias}.Type'):
+    """One round: ask Viber's base, tell Stream, remember the chats told. Returns how many chats were told. `kind` —
+    viber_db.kind: Type where Viber still has it."""
     now = now or time.time()
     chats = changed(state, query(CHATS))
     if not chats:
         state['db_reads_ready'] = True
         return 0
     ids = ','.join(str(int(chat)) for chat, _ in chats)        # numbers from the base itself
-    newest = query(NEWEST_READ.format(skip=SKIP_TYPES, chats=ids))
-    mine = query(MINE_SEEN.format(chats=ids), int((now - SEEN_DAYS * 86400) * 1000))
+    newest = query(NEWEST_READ.format(skip=SKIP_TYPES, chats=ids, kind_x=kind('x')))
+    mine = query(MINE_SEEN.format(chats=ids, kind_e=kind('e')), int((now - SEEN_DAYS * 86400) * 1000))
     read, seen, done = plan(state, chats, newest, mine, now)
     if read or seen:
         status, _ = api('reads', {'read': read, 'seen': seen})

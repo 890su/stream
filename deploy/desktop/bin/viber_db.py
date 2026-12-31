@@ -25,7 +25,9 @@ ISOLATES = dict.fromkeys(map(ord, '\u2066\u2067\u2068\u2069'))   # Viber wraps n
 def clean(name):
     return (name or '').translate(ISOLATES).strip()
 
-QUERY = """SELECT e.EventID AS id, e.Token AS token, e.TimeStamp AS ts, e.Direction AS dir, e.Type AS type,
+# Viber 29.7 (2026-12-31, base version 83) keeps calls apart: Events lost Type, CallType and CallStatus, every row is a
+# message. `{type}` is e.Type where the column is there, else 0 (kind()).
+QUERY = """SELECT e.EventID AS id, e.Token AS token, e.TimeStamp AS ts, e.Direction AS dir, {type} AS type,
   e.MessageType AS mt, e.Body AS body, e.PayloadPath AS path, e.Info AS info, ci.Token AS chat_token, ci.Name AS chat_name,
   COALESCE(NULLIF(c.Name, ''), NULLIF(c.ClientName, ''), c.Number) AS sender,
   p.Number AS peer_phone, COALESCE(NULLIF(p.Name, ''), NULLIF(p.ClientName, ''), p.Number) AS peer_name,
@@ -51,7 +53,25 @@ def account():
     return path, '+' + os.path.basename(os.path.dirname(path))
 
 
+_columns = {}
+
+
+def kind(alias):
+    """`<alias>.Type` while Viber's Events still has it (calls in it), else 0: every row is a message (Viber 29.7)."""
+    if 'Events' not in _columns:
+        _columns['Events'] = {row['name'] for row in query('SELECT name FROM pragma_table_info(?)', 'Events')}
+    return f'{alias}.Type' if 'Type' in _columns['Events'] else '0'
+
+
 def query(sql, *binds):
+    try:
+        return _query(sql, *binds)
+    except DbError:
+        _columns.clear()                                      # Viber may have just changed its base: ask again
+        raise
+
+
+def _query(sql, *binds):
     path, _ = account()
     if not os.path.exists(KEY):
         raise DbError('Нет ключа базы Viber — Viber ещё не перезапускался с viber-keyhook')
@@ -178,7 +198,7 @@ def step(state, api, upload, log):
     start(state)
     _, me = account()
     posted = 0
-    for row in query(QUERY, me, state['db_last']):
+    for row in query(QUERY.format(type=kind('e')), me, state['db_last']):
         verdict, message = message_of(row, state, upload)
         if verdict == 'wait':
             break

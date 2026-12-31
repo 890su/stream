@@ -153,7 +153,7 @@ def main():
         try:
             try:
                 viber_db.step(state, api, upload, log)
-                viber_reads.step(state, viber_db.query, api, log)
+                viber_reads.step(state, viber_db.query, api, log, kind=viber_db.kind)
                 db_error = None
             except viber_db.DbError as error:
                 db_error = str(error)
