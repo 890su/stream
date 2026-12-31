@@ -2,7 +2,7 @@ import { nameId } from '../ids.ts';
 import type { Repeat, Task } from '../tasks/fold.ts';
 // @ts-expect-error One schedule for the server and both apps.
 import { moveOnce } from '../../web/repeats.js';
-import { dueDayOf } from '../tasks/zones.ts';
+import { dueDayOf, wallOf, instantOf } from '../tasks/zones.ts';
 
 // The «Stream» calendar ⇄ my tasks (docs/plans/2026-11-20-google-calendar-design.md stage 2, owner 2026-12-06). Pure:
 // what each task should look like as an event (`specOf`), what an event says (`remoteSpec`), and one round of
@@ -49,6 +49,12 @@ export function specOf(task: Task, zone?: string): Spec | null {
     }
     return { title, allDay: true, start: t.start.date, end: nextDay(t.start.date), done, source: 'start' };
   }
+  // A due with a time is a timed event at that time (owner 2026-12-31: it came to Google all day, the time lost).
+  if (typeof t.due === 'string' && t.due.includes('T') && !Number.isNaN(Date.parse(t.due))) {
+    const [day, time] = wallOf(t.due, zone);
+    const start = `${day}T${time}`;
+    return { title, allDay: false, start, end: addMinutes(start, t.estimate_min > 0 ? t.estimate_min : DEFAULT_MIN), done, source: 'due' };
+  }
   const due = dueDayOf(t.due, zone);
   if (due && /^\d{4}-\d{2}-\d{2}$/.test(due)) return { title, allDay: true, start: due, end: nextDay(due), done, source: 'due' };
   return null;
@@ -77,14 +83,20 @@ export const sameSpec = (a: Spec | null | undefined, b: Spec | null | undefined)
 // The event's title: a closed task keeps its event with «✓».
 export const eventTitle = (spec: Spec) => `${spec.done ? DONE : ''}${spec.title}`;
 
-// The task change a Google edit makes (title; the time — start or due by the source; a timed event's length becomes the
-// estimate). Only what differs from the last agreed.
-export function changeFromRemote(remote: Spec, agreed: Spec): Record<string, unknown> {
+// The task change a Google edit makes (title; the time — start or due by the source, a due keeps its time when the event has
+// one; a timed event's length becomes the estimate). Only what differs from the last agreed.
+export function changeFromRemote(remote: Spec, agreed: Spec, zone?: string): Record<string, unknown> {
   const change: Record<string, unknown> = {};
   if (remote.title !== agreed.title) change.title = remote.title;
   const moved = remote.start !== agreed.start || remote.end !== agreed.end || remote.allDay !== agreed.allDay;
   if (moved) {
     if (agreed.source === 'due' && remote.allDay) change.due = remote.start;
+    else if (agreed.source === 'due' && !agreed.allDay) {
+      const [date, time] = remote.start.split('T');
+      change.due = new Date(instantOf(date!, time!, zone)).toISOString();
+      const length = minutesBetween(remote.start, remote.end);
+      if (length > 0 && length !== minutesBetween(agreed.start, agreed.end)) change.estimate_min = Math.round(length);
+    }
     else if (remote.allDay) change.start = { date: remote.start, time: null };
     else {
       const [date, time] = remote.start.split('T');
@@ -145,7 +157,7 @@ export function reconcile({ tasks, remote, basis, timeZone, today, from }: { tas
     const googleChanged = Boolean(there) && !sameSpec(there, agreed.spec);
     if (!streamChanged && !googleChanged) { plan.keep[task.id] = agreed; continue; }
     const googleLater = googleChanged && (!streamChanged || Date.parse(raw.updated ?? '') > Date.parse(task.updated_at ?? ''));
-    if (googleLater && there) plan.changes.push({ task: task.id, title: want.title, change: changeFromRemote(there, agreed.spec), spec: there, event: agreed.event });
+    if (googleLater && there) plan.changes.push({ task: task.id, title: want.title, change: changeFromRemote(there, agreed.spec, timeZone), spec: there, event: agreed.event });
     else plan.patch.push({ task: task.id, event: agreed.event, spec: want });
   }
   // Tasks folded away (another account's, gone): their events stay agreed until the task comes back.

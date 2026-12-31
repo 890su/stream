@@ -165,3 +165,11 @@ test('the plan\'s event window: add to a calendar I may write to, change, delete
     for (const pattern of [/«Встреча» добавлено в «Анна»/, /«Встреча с клиентом» изменено/, /«Встреча с клиентом» удалено/]) assert.ok(lines.some((line) => pattern.test(line ?? '')), String(pattern));
   } finally { await f.stop(); }
 });
+
+test('a due with a time is a timed event; moved in Google, it moves the due (owner 2026-12-31: the time was lost)', () => {
+  const due = new Date(Date.UTC(2026, 11, 31, 14, 30)).toISOString(); // 15:30 in Warsaw
+  const spec = specOf(task({ due }), 'Europe/Warsaw')!;
+  assert.deepEqual([spec.allDay, spec.start, spec.end, spec.source], [false, '2026-12-31T15:30', '2026-12-31T16:30', 'due']);
+  const change = changeFromRemote({ ...spec, start: '2026-12-31T17:00', end: '2026-12-31T18:00' }, spec, 'Europe/Warsaw');
+  assert.deepEqual(change, { due: new Date(Date.UTC(2026, 11, 31, 16, 0)).toISOString() });
+});
