@@ -1,9 +1,10 @@
-// «Запланировано» as a feed (task views design §6, stage 4): the days in a row from the day after tomorrow («Сегодня» and
-// «Завтра» are lists of their own). Two weeks stand whole — a free day is one line «Свободно»; after them only the days
+// «Запланировано» as a feed (task views design §6, stage 4): the days in a row from today (owner 2026-12-31: everything
+// dated is planned; before, from the day after tomorrow). Two weeks stand whole — a free day is one line «Свободно»; after them only the days
 // that have something, with the months' heads. In a day: its load (the estimates), Google's events, the tasks with a time,
 // then the rest of the day. «+» and «Свободно» add a task on the day; a task is carried onto another day (its start).
 // The list of «Запланировано» is short instead: «Эта неделя · Следующая неделя · Этот месяц · Позже» (`periodGroups`).
 import { localDay, addDays, planDay, startDay } from './boxes.js';
+import { dueDay } from './taskfold.js';
 import { element } from './dom.js';
 
 export const AGENDA_WEEKS = 2;
@@ -49,17 +50,21 @@ export function agendaDays(tasks, events = new Map(), { now = new Date(), weeks 
   return out;
 }
 
-// The list of «Запланировано» (design §6): this week (to Sunday), the next, the rest of this month, later. Pure.
+// The list of «Запланировано» (design §6; owner 2026-12-31 — everything dated): late, today, tomorrow, the rest of this week
+// (to Sunday), the next, the rest of this month, later. Pure.
 export function periodGroups(tasks, now = new Date()) {
   const today = localDay(now);
+  const tomorrow = addDays(today, 1);
   const sunday = addDays(today, (7 - now.getDay()) % 7);
   const nextSunday = addDays(sunday, 7);
   const monthEnd = localDay(new Date(now.getFullYear(), now.getMonth() + 1, 0));
-  const groups = [['period:week', 'Эта неделя', (day) => day <= sunday], ['period:next', 'Следующая неделя', (day) => day <= nextSunday],
+  const late = (task) => { const start = startDay(task); const due = dueDay(task); return Boolean((start && start < today) || (due && due < today)); };
+  const groups = [['period:late', 'Просрочено', null], ['period:today', 'Сегодня', (day) => day <= today], ['period:tomorrow', 'Завтра', (day) => day <= tomorrow],
+    ['period:week', 'Эта неделя', (day) => day <= sunday], ['period:next', 'Следующая неделя', (day) => day <= nextSunday],
     ['period:month', 'Этот месяц', (day) => day <= monthEnd], ['period:later', 'Позже', () => true]].map(([id, title, test]) => ({ id, title, test, tasks: [] }));
   for (const task of [...tasks].sort((a, b) => (planDay(a) ?? '').localeCompare(planDay(b) ?? ''))) {
     const day = planDay(task) ?? '';
-    groups.find((group) => group.test(day)).tasks.push(task);
+    (late(task) ? groups[0] : groups.find((group) => group.test?.(day))).tasks.push(task);
   }
   return groups.filter((group) => group.tasks.length).map(({ id, title, tasks: list }) => ({ id, title, tasks: list }));
 }

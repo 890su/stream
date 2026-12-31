@@ -6,7 +6,7 @@ import { dueState, involvesMe, isOpen, dueDay } from './taskfold.js';
 import { isMineToDo, inWork } from './focus.js';
 import { projectScope } from './projects.js';
 import { projectGoals } from './goals.js';
-import { boxOf, boxTitle, startsLater, startsBy } from './boxes.js';
+import { boxOf, inBox, boxTitle, startsLater, startsBy } from './boxes.js';
 import { doitSort } from './taskorder.js';
 import { matchesFilter } from './filters.js';
 import { personById } from './contactlinks.js';
@@ -148,8 +148,10 @@ export function applyView(tasks, view, ctx = {}) {
   const focus = view.when === 'current' ? inWork(tasks) : null;
   const working = new Set(focus ? [focus.current, ...focus.paused].filter(Boolean).map((task) => task.id) : []);
   if (view.box) {
-    // A box: open tasks I take part in, in Doit.im's order for that box (taskorder.js doitSort).
-    return doitSort(tasks.filter((task) => !task.filed && boxOf(task, now) === view.box && whoseMatch(task, view.whose, { box: true }) && whereMatch(task, where, ctx)), view.box);
+    // A box: open tasks I take part in, in Doit.im's order for that box (taskorder.js doitSort). A task stands in each box
+    // it belongs to (inBox, owner 2026-12-31); «Следующие» with `all` — every task of the projects, not the first only.
+    const here = view.box === 'next' && view.all ? (task) => boxOf(task, now) === 'next' : (task) => inBox(task, view.box, now);
+    return doitSort(tasks.filter((task) => !task.filed && here(task) && whoseMatch(task, view.whose, { box: true }) && whereMatch(task, where, ctx)), view.box);
   }
   const shown = tasks.filter((task) => !task.filed && whenMatch(task, view.when, now, working) && whoseMatch(task, view.whose) && whereMatch(task, where, ctx));
   if (view.when === 'upcoming') return shown.sort((a, b) => String(a.due).localeCompare(String(b.due)));

@@ -46,6 +46,6 @@ test('the box a calendar opens from', () => {
   const now = new Date(2026, 11, 8, 9);
   assert.equal(boxStartDay('today', now), '2026-12-08');
   assert.equal(boxStartDay('tomorrow', now), '2026-12-09');
-  assert.equal(boxStartDay('scheduled', now), '2026-12-10');
+  assert.equal(boxStartDay('scheduled', now), '2026-12-08', 'everything dated is planned: from today (owner 2026-12-31)');
   assert.equal(hasCalendar('next'), false);
 });

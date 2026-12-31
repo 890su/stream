@@ -779,11 +779,18 @@ triage, roles, the dashboard and the task card stay. Every new field is optional
 («завтра» — a start, «позвонить» — the Phone context), the owner corrects.
 
 **A box is computed, never stored** — «when to take it on», first match wins: Входящие (open and unconfirmed or
-`inbox`) · Жду (`waiting`, or delegated: I control, someone else executes) · Когда-нибудь (`someday`, or in a
+`inbox`) · Жду (`waiting`, after another task) · Контроль (delegated: I control, someone else executes) · Когда-нибудь (`someday`, or in a
 project's «Идеи») · Сегодня (`doing`, a start or a due on or before today) · Завтра (start tomorrow) · Запланировано
 (start later) · Следующие (the rest). A task without a start goes by its due's day: due tomorrow — Завтра, later —
 Запланировано (owner, 2026-12-07: a task «на завтра» with only a due date was in Следующие); a due keeps the task out
-of Следующие, as an overdue one stays in Сегодня. **Calendar events in the boxes** (owner, 2026-12-07: «пока что
+of Следующие, as an overdue one stays in Сегодня. **A task stands in several boxes** (owner, 2026-12-31, after Doit.im): its own
+box (above; the «Когда?» window marks it) and also — «Завтра»: tomorrow and the next days, three in all (`SOON_DAYS`), by day;
+«Запланировано»: every open sorted task with a start or a due, delegated ones too — «Просрочено», then the days from today (its
+calendar and feed open on today); «Контроль» (after «Жду»): what I gave and check — «На проверке», «Просрочено», by the due, «Без
+срока»; it is computed, no window or drop puts a task there. «Следующие» like Doit.im's «по одной»: of each project only the first
+of its undated tasks, by the project's sections, then its order; undated tasks without a project all; «Все задачи проектов» in the
+list's menu shows them all. «Сегодня» keeps the late ones on top («Просрочено»), after ⚡ and «На проверке» (done by the one I gave
+it to); a delegated task is never in my «Сегодня» otherwise. **Calendar events in the boxes** (owner, 2026-12-07: «пока что
 добавлять события в список», a full calendar to be designed): Сегодня and Завтра show the day's Google events in a
 folding block «Календарь» on top, Запланировано under each day of its feed; grey rows, not
 tasks — not counted, no «Готово»; a tap opens the event window. «Stream» and hidden calendars are left out.
@@ -939,7 +946,8 @@ receiving tasks, a desktop capture hotkey, tasks by e-mail, native apps. Done in
   Monday. Every move is a usual task, project or goal change. Times are in `registry/tasks.json`, not yet in ⋮.
 - **Google Calendar both ways** (stage 2 of the calendar design; owner: «плюс править любые события Google»): my
   tasks ⇄ the «Stream» calendar (made in the first account if missing) — «Когда» with a time is a timed event (as long
-  as the estimate, else an hour), a day or only a due — all day; a closed task keeps its event with «✓», a cancelled or
+  as the estimate, else an hour), a due with a time — timed too, at the due (owner 2026-12-31; moved in Google, it moves the due),
+  a day or only a due's day — all day; a closed task keeps its event with «✓», a cancelled or
   undated one loses it. Google's edits come back (time and length, title, «✓» = done) as system changes; a deletion
   clears the time and writes a line in the feed; a new event in «Stream» is a new task. Both changed — the later wins;
   the last agreed state is kept in the data volume. **Any event** of a calendar I may write to opens from «План» in a

@@ -3,7 +3,7 @@
 // «Сегодня» and «Завтра», a day (needed) and a time for «Запланировано», a year and a goal for «Когда-нибудь», a project for
 // «Следующие», whom or what we wait for and when to check for «Жду». Every step but the day may be skipped.
 // `stepDays` and `checkReminder` are pure, tested in node.
-import { BOXES, boxOf, boxTitle, boxChange, localDay, addDays } from './boxes.js';
+import { PICK_BOXES, boxOf, boxTitle, boxChange, localDay, addDays } from './boxes.js';
 import { changeFor } from './taskactions.js';
 import { icon } from './icons.js';
 import { backStack } from './backclose.js';
@@ -61,7 +61,7 @@ function openBoxMenu(anchor, taskNow, deps) {
     const task = taskNow();
     const here = boxOf(task, now());
     menu.replaceChildren();
-    for (const { id, title, icon: name } of BOXES) {
+    for (const { id, title, icon: name } of PICK_BOXES) { // «Контроль» is computed, not chosen
       const row = element('button', `box-pop-row${id === here ? ' here' : ''}${id === step ? ' open' : ''}`);
       row.type = 'button';
       row.setAttribute('role', 'menuitem');

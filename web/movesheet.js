@@ -2,7 +2,7 @@
 // Жду, a check on the one all the tasks are in), below a switch Проект | Контекст | Цель and the choices of the
 // kind: «Не задан», what exists, «+ Новый …». A tap moves every task and closes the sheet; one «Вернуть» undoes all.
 // The choices and changes are pure (tested in node); the sheet is drawn by `openMoveSheet`.
-import { BOXES, boxChange, boxOf, boxTitle } from './boxes.js';
+import { PICK_BOXES, boxChange, boxOf, boxTitle } from './boxes.js';
 import { contextList } from './contexts.js';
 import { goalList } from './goals.js';
 import { isInactive } from './projects.js';
@@ -69,7 +69,7 @@ export function openMoveSheet(tasks, deps) {
   // The boxes.
   const boxes = element('div', 'move-boxes');
   const inBox = new Set(tasks.map((task) => boxOf(task, now)));
-  for (const box of BOXES) {
+  for (const box of PICK_BOXES) { // «Контроль» is computed, not chosen
     const chip = button(`chip ${inBox.size === 1 && inBox.has(box.id) ? 'on' : 'suggest'}`, '', () => run(tasks.map((task) => ({ id: task.id, change: { op: 'update', ...boxChange(task, box.id, { now }) } })), `${boxTitle(box.id)}: ${tasks.length === 1 ? `«${tasks[0].title}»` : tasks.length}`));
     chip.append(icon(box.icon, 'row-icon'), element('span', '', box.title));
     chip.setAttribute('aria-pressed', String(inBox.size === 1 && inBox.has(box.id)));

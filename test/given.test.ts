@@ -112,7 +112,7 @@ test('my task is given, handed to another, taken back; done by someone else by h
   const give = giveChange(mine, ANNA, { phone: '+1' });
   assert.deepEqual(give, { op: 'update', share: { mode: 'one', client: { phone: '+1' } }, share_set: [{ user: ANNA, state: 'offered' }], roles: { executors: [`user:${ANNA}`], controller: 'me' }, status: 'todo' });
   const task = buildModel([change({ op: 'create', title: 'Моя', status: 'todo' }), change(give)], [], {}, null).tasks[0];
-  assert.deepEqual([sharePart(task), watchersOf(task), boxOf(task)], ['Анна · ждёт ответа', ['Анна'], 'waiting']);
+  assert.deepEqual([sharePart(task), watchersOf(task), boxOf(task)], ['Анна · ждёт ответа', ['Анна'], 'control']);
   assert.deepEqual(taskParties(task, []).external, [], 'no chat tile for a person of the app: the talk is the comments');
   assert.equal(boxOf({ ...task, status: 'review' }), 'today', 'my check is the next step');
   assert.deepEqual(giveChange(task, OLEG).share_set, [{ user: ANNA, state: 'revoked' }, { user: OLEG, state: 'offered' }]);

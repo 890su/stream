@@ -7,5 +7,5 @@ export const CALENDAR_BOXES = ['today', 'tomorrow', 'scheduled'];
 // Does `box` have a calendar view.
 export const hasCalendar = (box) => CALENDAR_BOXES.includes(box);
 
-// The day a box's calendar opens on: Сегодня — today, Завтра — tomorrow, Запланировано — the day after tomorrow.
-export const boxStartDay = (box, now = new Date()) => addDays(localDay(now), { tomorrow: 1, scheduled: 2 }[box] ?? 0);
+// The day a box's calendar opens on: Сегодня and Запланировано — today (owner 2026-12-31: everything dated is planned), Завтра — tomorrow.
+export const boxStartDay = (box, now = new Date()) => addDays(localDay(now), { tomorrow: 1 }[box] ?? 0);

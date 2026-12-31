@@ -62,7 +62,7 @@ test('an undated part of mine stands only inside its open task; with a day or a 
   const plain = j.change(uuid(), make('Кабель', { parent: id }));
   const dated = j.change(uuid(), make('Точка', { parent: id, start: { date: '2026-12-25', time: null } }));
   const given = j.change(uuid(), make('Касса', { parent: id, roles: { ...mine, executors: ['name:Пётр'], controller: 'me' } }));
-  assert.deepEqual([plain, dated, given].map((each) => boxOf(j.task(each), now)), ['nested', 'tomorrow', 'waiting']);
+  assert.deepEqual([plain, dated, given].map((each) => boxOf(j.task(each), now)), ['nested', 'tomorrow', 'control']);
   j.change(id, { op: 'update', status: 'done' });
   assert.equal(boxOf(j.task(plain), now), 'next', 'its task is closed: it is a task of its own');
 });

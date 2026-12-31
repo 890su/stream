@@ -6,7 +6,7 @@ import { icon } from './icons.js';
 import { backStack } from './backclose.js';
 
 // The column's rows, the soonest first as Doit has them: [{ id, title, icon, count, current }]. `boxes` — boxShortcuts().
-const ORDER = ['today', 'inbox', 'next', 'tomorrow', 'scheduled', 'someday', 'waiting'];
+const ORDER = ['today', 'inbox', 'next', 'tomorrow', 'scheduled', 'someday', 'waiting', 'control'];
 export function boxMenuItems(boxes, currentBox = null) {
   return ORDER.map((id) => boxes.find((box) => box.id === id)).filter(Boolean).map((box) => ({ id: box.id, title: box.title, icon: box.icon, count: box.count, current: box.id === currentBox, view: box.view }));
 }

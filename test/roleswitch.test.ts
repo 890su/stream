@@ -35,5 +35,6 @@ test('the boxes hold the tasks the person has a role in; the switch narrows them
 test('Stream\'s «Сегодня» is as it was', () => {
   const owner = [task('a', { author: 'me', executors: ['me'] }), task('b', { author: 'me', executors: ['tel:+48500000001'], controller: 'me' })];
   assert.deepEqual(applyView(owner, TODAY_VIEW, { now }).map((item: any) => item.id), ['a']);
-  assert.deepEqual(applyView(owner, { ...TODAY_VIEW, box: 'waiting' }, { now }).map((item: any) => item.id), ['b'], 'given on and checked by me: it waits');
+  assert.deepEqual(applyView(owner, { ...TODAY_VIEW, box: 'control' }, { now }).map((item: any) => item.id), ['b'], 'given on and checked by me: «Контроль» (owner 2026-12-31)');
+  assert.deepEqual(applyView(owner, { ...TODAY_VIEW, box: 'waiting' }, { now }).map((item: any) => item.id), []);
 });

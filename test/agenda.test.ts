@@ -35,3 +35,11 @@ test('the list of «Запланировано» is by weeks and the month; the 
   assert.equal(dayPrefix('2026-12-23'), '^23.12.2026');
   assert.deepEqual(listView(new Map(), 'box:scheduled').views, ['calendar', 'agenda', 'list']);
 });
+
+test('the list of «Запланировано» starts with the late ones, today and tomorrow (owner 2026-12-31)', () => {
+  const now = new Date(2026, 11, 9, 10); // Wednesday
+  const t = (id: string, data: Record<string, unknown>) => ({ id, title: id, status: 'todo', ...data });
+  const tasks = [t('w', { start: { date: '2026-12-12' } }), t('late', { due: '2026-12-01' }), t('tomorrow', { start: { date: '2026-12-10' } }), t('today', { due: '2026-12-09' })];
+  assert.deepEqual(periodGroups(tasks, now).map((group: any) => [group.title, group.tasks.map((task: any) => task.id)]),
+    [['Просрочено', ['late']], ['Сегодня', ['today']], ['Завтра', ['tomorrow']], ['Эта неделя', ['w']]]);
+});

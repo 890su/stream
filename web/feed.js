@@ -235,7 +235,9 @@ export function setupFeed({ notify, onQueue, limits, recipients = () => [], onRe
         onPick: (id) => setTaskFilter(id), onBox: (box) => { viewStore.replace({ when: 'all', whose: 'all', where: {}, box }); void render({ top: true }); }, onInbox: () => { viewStore.replace({ when: 'all', whose: 'all', where: {}, box: 'inbox' }); void render({ top: true }); }, onMore: onMoreLists, onOpen: onOpenTask, quick, showDone, notify,
         isOpenSection: (key) => openSections.has(key), toggle: (key, open) => toggleGroup(key, open, () => { if (open) openSections.delete(key); else openSections.add(key); }),
         flip: (key, hiding) => toggleGroup(key, hiding, () => { if (openSections.has(key)) openSections.delete(key); else openSections.add(key); }),
-        calendar: boxCalendar(), onReview, onMorning, onWeek, keepRows: (key, rows) => groupNodes.set(key, rows), project: currentProject(), projects: projectList, projectActions, goal: currentGoal(), goals: goalsAll, goalActions, onEdit,
+        calendar: boxCalendar(), onReview, onMorning, onWeek,
+        onAllNext: () => { viewStore.set({ all: !viewStore.get().all }); void render({ top: true }); }, // «Следующие»: all the projects' tasks or one each
+        keepRows: (key, rows) => groupNodes.set(key, rows), project: currentProject(), projects: projectList, projectActions, goal: currentGoal(), goals: goalsAll, goalActions, onEdit,
         view: viewStore.get(), nameOf: doerName, people: peopleList, counterparties: counterpartyList, contexts: contextsAll, onResetView: () => viewStore.reset(),
         pulseConfig: limits.pulse, onOpenProject: (id) => setProject(id),
         aiWaiting: convQuick?.acts ? { decisions: aiDecisionsList(asked, proposalList, tasksById), acts: convQuick.acts, keyOf: (id) => convKeys.get(id), open: (key) => onOpenConversation(key), tasksById: tasksById } : null }));

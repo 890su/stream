@@ -27,7 +27,7 @@ test('a task is in one box, first rule wins', () => {
     [{ status: 'inbox' }, 'inbox'],
     [{ unconfirmed: true, start: { date: '2026-11-30' } }, 'inbox'],
     [{ status: 'waiting' }, 'waiting'],
-    [{ roles: { responsible: 'me', executors: ['tg:7'], controller: 'me' } }, 'waiting'],
+    [{ roles: { responsible: 'me', executors: ['tg:7'], controller: 'me' } }, 'control'],
     [{ someday: true }, 'someday'],
     [{ idea: true }, 'someday'],
     [{ status: 'doing', start: { date: '2026-12-09' } }, 'today'],
@@ -110,7 +110,8 @@ test('box views: counts, order, a person narrows, title, filter field box', () =
   ];
   const ids = (box: string) => applyView(tasks, { ...DEFAULT_VIEW, whose: 'all', box }, { now }).map((task: any) => task.id);
   assert.deepEqual(ids('today'), ['просрочено', 'сегодня']);
-  assert.deepEqual(ids('scheduled'), ['раньше', 'позже']);
+  assert.deepEqual(ids('scheduled'), ['сегодня', 'завтра', 'раньше', 'позже', 'просрочено'], 'everything dated (owner 2026-12-31); a due without a start sorts after the starts');
+  assert.deepEqual(ids('tomorrow'), ['завтра', 'раньше'], 'tomorrow and the next days');
   assert.deepEqual(ids('next'), ['следующее']); // the team's task and a filed one are in no box of mine
   const mine = tasks.filter((task) => !task.filed && task.id !== 'команда');
   assert.equal(mine.filter((task) => boxOf(task, now) === 'today').length, 2);
@@ -126,7 +127,7 @@ test('box groups', () => {
   const late = t('поздно', { start: { date: '2026-11-28' } });
   const today = t('сегодня', { start: { date: '2026-11-30', time: '15:00' } });
   assert.deepEqual(boxGroups([today, late], 'today', now).map((group: any) => [group.title, group.tasks.map((task: any) => task.id)]),
-    [['До сегодня', ['поздно']], ['После полудня', ['сегодня']]]);
+    [['Просрочено', ['поздно']], ['После полудня', ['сегодня']]]);
   // As in Doit.im's «Today»: ⚡ in work, then all day, before noon, after noon.
   const day = (id: string, extra: Record<string, unknown> = {}) => t(id, { start: { date: '2026-11-30', ...extra } });
   const split = boxGroups([day('утром', { time: '09:30' }), day('весь'), t('в работе', { status: 'doing', start: { date: '2026-11-30' } }), day('вечером', { time: '20:00' }), day('в полдень', { time: '12:00' })], 'today', now);
@@ -146,4 +147,55 @@ test('the «Когда?» window: a day picks its box', () => {
   assert.equal(boxOfDay('2026-11-30', now), 'today');
   assert.equal(boxOfDay('2026-12-01', now), 'tomorrow');
   assert.equal(boxOfDay('2026-12-02', now), 'scheduled');
+});
+
+// @ts-expect-error Browser modules are deliberately buildless JavaScript.
+import { inBox, SOON_DAYS, BOXES } from '../web/boxes.js';
+// @ts-expect-error Browser modules are deliberately buildless JavaScript.
+import { markNext } from '../web/projects.js';
+
+// Owner 2026-12-31 (after Doit.im): a task may stand in several boxes.
+const gave = { responsible: 'me', executors: ['tg:7'], controller: 'me' };
+const boxesOf = (task: Record<string, unknown>) => BOXES.map((box: { id: string }) => box.id).filter((id: string) => inBox(task, id, now));
+
+test('«Контроль» follows «Жду»: what I gave and check', () => {
+  assert.deepEqual(BOXES.map((box: { id: string }) => box.id).slice(-2), ['waiting', 'control']);
+  assert.deepEqual(boxesOf(t('a', { roles: gave })), ['control']);
+  assert.deepEqual(boxesOf(t('a', { roles: gave, due: '2026-12-02' })), ['scheduled', 'control'], 'a given task with a due is planned too, never my «Сегодня»');
+  assert.deepEqual(boxesOf(t('a', { roles: gave, status: 'review', share: { to: 'anna' } })), ['today', 'control'], 'done by them: my check is today');
+  assert.deepEqual(boxesOf(t('a', { status: 'waiting' })), ['waiting'], '«Жду» — only what I wait for');
+});
+
+test('«Завтра» holds tomorrow and the days after it; late ones stay in «Сегодня»', () => {
+  assert.equal(SOON_DAYS, 3);
+  assert.deepEqual(boxesOf(t('a', { start: { date: '2026-12-01' } })), ['tomorrow', 'scheduled']);
+  assert.deepEqual(boxesOf(t('a', { start: { date: '2026-12-03' } })), ['tomorrow', 'scheduled']);
+  assert.deepEqual(boxesOf(t('a', { start: { date: '2026-12-04' } })), ['scheduled']);
+  assert.deepEqual(boxesOf(t('a', { due: '2026-11-28' })), ['today', 'scheduled'], 'late: «Сегодня» and «Запланировано», not «Завтра»');
+  const groups = boxGroups([t('a', { start: { date: '2026-12-02' } }), t('b', { due: '2026-12-01' })], 'tomorrow', now);
+  assert.deepEqual(groups.map((group: any) => [group.title, group.tasks.map((task: any) => task.id)]), [['Завтра', ['b']], ['ср, 2 дек.', ['a']]]);
+});
+
+test('«Запланировано» — everything with a start or a due, late on top, then the days from today', () => {
+  const tasks = [t('late', { due: '2026-11-20' }), t('today', { start: { date: '2026-11-30', time: '10:00' } }), t('later', { start: { date: '2026-12-10' } }), t('none')];
+  assert.deepEqual(tasks.filter((task) => inBox(task, 'scheduled', now)).map((task) => task.id), ['late', 'today', 'later']);
+  assert.deepEqual(boxGroups(tasks.slice(0, 3), 'scheduled', now).map((group: any) => group.title), ['Просрочено', 'Сегодня', 'чт, 10 дек.']);
+  assert.equal(inBox(t('a', { status: 'inbox', due: '2026-12-01' }), 'scheduled', now), false, 'not yet sorted');
+  assert.equal(inBox(t('a', { someday: true, due: '2026-12-01' }), 'scheduled', now), false);
+});
+
+test('«Следующие»: one task of each project — the first by the project order; tasks without a project all', () => {
+  const project = { id: 'p', title: 'Сайт', kind: 'stream', status: 'active', parent: null, sections: [{ id: 's1', title: 'Первый' }, { id: 's2', title: 'Второй' }] };
+  const tasks = [t('b', { project: 'p', section: 's2', order: 1 }), t('a2', { project: 'p', section: 's1', order: 2 }), t('a1', { project: 'p', section: 's1', order: 1 }),
+    t('dated', { project: 'p', section: 's1', order: 0, start: { date: '2026-12-05' } }), t('free1'), t('free2')];
+  markNext(tasks, [project], '2026-11-30');
+  assert.deepEqual(tasks.filter((task) => inBox(task, 'next', now)).map((task) => task.id), ['a1', 'free1', 'free2']);
+  assert.deepEqual(applyView(tasks, { box: 'next', whose: 'all', when: 'all', where: {}, all: true }, { now }).map((task: any) => task.id).sort(), ['a1', 'a2', 'b', 'free1', 'free2'], '«Все задачи проектов»');
+  assert.deepEqual(applyView(tasks, { box: 'next', whose: 'all', when: 'all', where: {} }, { now }).map((task: any) => task.id).sort(), ['a1', 'free1', 'free2']);
+});
+
+test('the boxes of a view count a task in each box it stands in', () => {
+  const tasks = [t('soon', { start: { date: '2026-12-01' } }), t('given', { roles: gave, due: '2026-12-05' })];
+  const ids = (box: string) => applyView(tasks, { box, whose: 'all', when: 'all', where: {} }, { now }).map((task: any) => task.id);
+  assert.deepEqual([ids('tomorrow'), ids('scheduled'), ids('control'), ids('waiting')], [['soon'], ['soon', 'given'], ['given'], []]);
 });

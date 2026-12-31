@@ -162,7 +162,8 @@ export function taskViewNodes(ctx) {
   ctx.onHead?.({ title, count: ctx.goal ? 0 : shown.length, actions: switcher ? [switcher] : undefined, onMenu: (anchor) => openListMenu(anchor, { current: grouping, sort, tags: usedTags, active: chosen,
     onGroup: own ? (by) => ctx.filterActions?.patch(own.id, { group: by === 'due' ? null : by }) : ctx.onGroup,
     onSort: own ? (by) => ctx.filterActions?.patch(own.id, { order: by === 'manual' ? null : by }) : ctx.onSort,
-    onTag: ctx.onTaskTag, onClearTags: ctx.onClearTaskTags, onEdit: ctx.onEdit, onEditFilter: own ? () => ctx.filterActions?.edit(own) : null, onWeek: ctx.onWeek, ...(view.box === 'today' ? { onMorning: ctx.onMorning, onReview: ctx.onReview } : {}) }) });
+    onTag: ctx.onTaskTag, onClearTags: ctx.onClearTaskTags, onEdit: ctx.onEdit, onEditFilter: own ? () => ctx.filterActions?.edit(own) : null, onWeek: ctx.onWeek, ...(view.box === 'today' ? { onMorning: ctx.onMorning, onReview: ctx.onReview } : {}),
+    ...(view.box === 'next' && ctx.onAllNext ? { allNext: Boolean(view.all), onAllNext: ctx.onAllNext } : {}) }) });
   if (view.when === 'trash' && shown.length) {
     const empty = element('button', 'link-button trash-empty', `Очистить корзину · ${shown.length}`);
     empty.type = 'button';
@@ -187,7 +188,7 @@ export function taskViewNodes(ctx) {
   if (ctx.listView?.view === 'agenda' && view.box === 'scheduled') {
     const calendar = ctx.calendar;
     const events = calendar ? eventsByDay(calendar.events, 'scheduled', now) : new Map();
-    nodes.push(...agendaNodes({ items: agendaDays(shown, events, { now }),
+    nodes.push(...agendaNodes({ items: agendaDays(shown, events, { now, from: 0 }), // from today: «Запланировано» has everything dated (2026-12-31)
       row: (task, key) => row(task, { group: key }), keep: (key, list) => shownIn.set(key, list),
       eventNodes: (items) => items.map((item) => eventRow(item, { calendars: calendar.titles, canWrite: calendar.canWrite, onEvent: calendar.edit })),
       load: (list) => loadLine(dayLoad(list, now)), onAdd: ctx.onAddTask ? (day) => ctx.onAddTask(dayPrefix(day)) : null }));
@@ -268,10 +269,11 @@ export const EMPTY_BOX = {
   inbox: 'Входящие пусты. Новая задача — кнопкой «+» внизу.',
   today: 'На сегодня всё. Добавьте кнопкой «+» или перенесите сюда из «Следующих»: смахните строку влево → «Когда?».',
   next: 'Следующих шагов нет. Кнопкой «+» — записать, что делать дальше.',
-  tomorrow: 'На завтра ничего нет. Задачу переносит сюда «Когда?» — смахните строку влево.',
-  scheduled: 'Запланированного нет. День задаче ставит «Когда?» — смахните строку влево.',
+  tomorrow: 'На ближайшие дни ничего нет. Задачу переносит сюда «Когда?» — смахните строку влево.',
+  scheduled: 'Задач со сроком или днём нет. День задаче ставит «Когда?» — смахните строку влево.',
   someday: 'Отложенного «на когда-нибудь» нет.',
   waiting: 'Ни от кого ничего не ждёте.',
+  control: 'Поручённого вами нет. Поручить — в меню задачи.',
   parked: 'В неактивных проектах задач без даты нет.',
 };
 

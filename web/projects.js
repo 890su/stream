@@ -2,7 +2,7 @@
 // its sections, and next actions — open tasks in the «next» section of an active project with a goal, which «Сегодня»
 // shows. A task lives in exactly one project (task.project) or in «Входящие». Pure: no DOM — tested in node.
 import { isOpen } from './taskfold.js';
-import { localDay } from './boxes.js';
+import { localDay, boxOf } from './boxes.js';
 
 // «goal» — a project with a plan and a next step; the word «цель» is taken by the goals above projects (goals.js), so it reads «проект с результатом».
 export const KINDS = { stream: 'Поток', goal: 'Проект с результатом' };
@@ -73,8 +73,29 @@ export function markNext(tasks, projects, today = localDay(new Date())) {
     // a filter by «Сайты» finds the tasks of each site inside it.
     task.projectKind = project?.kind ?? null;
     task.projectPath = project ? projectPath(project, byId) : [];
+    task.laterInProject = false;
   }
+  markFirsts(tasks, byId, today);
   return tasks;
+}
+
+// «Следующие» like Doit.im's «по одной» (owner 2026-12-31): of each project's tasks in «Следующие» only the first stands
+// there — by the project's sections (those without one first), then the manual order; the rest get `laterInProject`.
+function markFirsts(tasks, byId, today) {
+  const at = new Date(`${today}T12:00:00`);
+  const byProject = new Map();
+  tasks.forEach((task, index) => {
+    const project = projectOf(task, byId);
+    if (!project || boxOf(task, at) !== 'next') return;
+    if (!byProject.has(project.id)) byProject.set(project.id, []);
+    byProject.get(project.id).push({ task, index });
+  });
+  for (const [id, list] of byProject) {
+    const sections = byId.get(id).sections.map((section) => section.id);
+    const place = (task) => sections.indexOf(task.section); // -1: no section or an unknown one — first
+    list.sort((a, b) => place(a.task) - place(b.task) || (a.task.order ?? Infinity) - (b.task.order ?? Infinity) || a.index - b.index);
+    for (const { task } of list.slice(1)) task.laterInProject = true;
+  }
 }
 
 // A project and those it lies in, the nearest first; a loop stops.

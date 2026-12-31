@@ -1,6 +1,8 @@
-// GTD boxes of a task (CONCEPT.md §2.12, after Doit.im): when to take it on. A box is computed, never stored — the
-// first rule that matches wins, so a task is in one box and moves from «Запланировано» to «Завтра» and «Сегодня» by
-// itself. Pure: no DOM, no storage — tested in node.
+// GTD boxes of a task (CONCEPT.md §2.12, after Doit.im): when to take it on. A box is computed, never stored. `boxOf` —
+// the task's own box, the first rule that matches wins (the «Когда?» window marks it, a task moves from «Запланировано»
+// to «Завтра» and «Сегодня» by itself). Since 2026-12-31 (owner) a task also stands in other boxes (`inBox`): «Завтра» —
+// the next SOON_DAYS days, «Запланировано» — everything with a start or a due, «Контроль» — what I gave and check,
+// «Следующие» — one task of each project. Pure: no DOM, no storage — tested in node.
 import { dueDay, isOpen } from './taskfold.js';
 
 export const BOXES = [
@@ -11,7 +13,13 @@ export const BOXES = [
   { id: 'scheduled', title: 'Запланировано', icon: 'calendar', group: 'focus' },
   { id: 'someday', title: 'Когда-нибудь', icon: 'cloud', group: 'focus' },
   { id: 'waiting', title: 'Жду', icon: 'hourglass', group: 'focus' },
+  // Computed only: no change puts a task here — it needs someone to do it (the «Когда?» window and a drop leave it out).
+  { id: 'control', title: 'Контроль', icon: 'eye', group: 'focus', computed: true },
 ];
+// The boxes a task can be put into (the «Когда?» window, a drop onto a box, «Переместить»).
+export const PICK_BOXES = BOXES.filter((box) => !box.computed);
+// «Завтра»: tomorrow and the days after it, so many days (owner 2026-12-31: «несколько дней наперёд»).
+export const SOON_DAYS = 3;
 // «Следующие» of projects that are not active now (boxOf): not a box of the panel, a line at the foot of «Следующие» opens it.
 export const PARKED = { id: 'parked', title: 'Неактивные', icon: 'pause' };
 export const boxTitle = (id) => (id === PARKED.id ? PARKED.title : BOXES.find((box) => box.id === id)?.title ?? '');
@@ -23,8 +31,10 @@ export const addDays = (day, days) => {
   return localDay(new Date(year, month - 1, date + days));
 };
 
-// Someone else does it and I check: delegated work waits like a promise to me.
+// Someone else does it and I check: delegated work is under my control (owner 2026-12-31, «Контроль»).
 const delegated = (task) => task.roles?.controller === 'me' && (task.roles.executors?.length ?? 0) > 0 && !task.roles.executors.includes('me');
+// Done by the one I gave it to: my check is the next step.
+const toCheck = (task) => task.status === 'review' && Boolean(task.share) && task.roles?.controller === 'me';
 
 // The day to take the task on: its start; an old deferred task — the day of its reminder (2026-11-30, no events
 // written); a block in the calendar — its day. null — no start.
@@ -44,10 +54,11 @@ export function boxOf(task, now = new Date()) {
   if (!isOpen(task)) return null;
   if (task.unconfirmed === true || task.status === 'inbox') return 'inbox';
   // Done by the one I gave it to: my check is the next step, so it stands with today's work.
-  if (task.status === 'review' && task.share && task.roles?.controller === 'me') return 'today';
+  if (toCheck(task)) return 'today';
   // Shown to the one who checks it (a task given to me, CONCEPT.md §2.16): now it is their turn.
   const checked = task.status === 'review' && Boolean(task.given);
-  if (task.status === 'waiting' || checked || delegated(task) || task.afterTask) return 'waiting'; // afterTask — another task goes first (family.js)
+  if (task.status === 'waiting' || checked || task.afterTask) return 'waiting'; // afterTask — another task goes first (family.js)
+  if (delegated(task)) return 'control';
   if (task.someday || task.idea) return 'someday';
   const today = localDay(now);
   if (task.status === 'doing') return 'today';
@@ -62,10 +73,28 @@ export function boxOf(task, now = new Date()) {
   return task.parked ? 'parked' : 'next';
 }
 
+// Does a task stand in `box` (owner 2026-12-31: a task may stand in several boxes). Open tasks only.
+export function inBox(task, box, now = new Date()) {
+  const own = boxOf(task, now);
+  if (!own) return false;
+  switch (box) {
+    case 'tomorrow': {
+      if (own !== 'tomorrow' && own !== 'scheduled') return false;
+      const day = planDay(task);
+      return Boolean(day) && day <= addDays(localDay(now), SOON_DAYS);
+    }
+    case 'scheduled': return own !== 'inbox' && own !== 'someday' && Boolean(planDay(task));
+    case 'control': return own !== 'inbox' && (delegated(task) || toCheck(task));
+    case 'next': return own === 'next' && !task.laterInProject; // the first of its project (projects.js markNext)
+    default: return own === box;
+  }
+}
+
 // The change that puts a task into a box (the «Когда?» window): a day for Сегодня, Завтра, Запланировано; the rest
 // clear the start. The status leaves `deferred`, `inbox` and `waiting` when the box says otherwise. `time` not given
 // keeps the task's time (Сегодня → Завтра at the same hour); null clears it.
 export function boxChange(task, box, { now = new Date(), date = null, time = task.start?.time ?? null } = {}) {
+  if (box === 'control') return {}; // computed: who does it decides, not a change
   const today = localDay(now);
   const change = {};
   const status = (next) => { if (task.status !== next) change.status = next; };
@@ -91,31 +120,50 @@ const dayName = new Intl.DateTimeFormat('ru', { weekday: 'short', day: 'numeric'
 // A day's head in «Запланировано»: «пн, 14 дек.».
 export const dayTitle = (day) => (day ? dayName.format(new Date(`${day}T00:00:00`)) : 'Без даты');
 
-// The groups of a box's list: «Сегодня» — ⚡ in work now, what is late (a start or a due before today) and today; «Запланировано» —
-// by the start day (else the due's); other boxes — null (the list keeps its usual grouping). Empty groups left out.
+// A day's head in a box: «Сегодня», «Завтра», else «пн, 14 дек.».
+const dayHead = (day, today) => (day === today ? 'Сегодня' : day === addDays(today, 1) ? 'Завтра' : dayTitle(day));
+
+// Tasks by a day (`dayOf`), in the order of the days: [{ id, title, tasks }].
+function byDays(tasks, dayOf, today) {
+  const byDay = new Map();
+  for (const task of [...tasks].sort((a, b) => (dayOf(a) ?? '').localeCompare(dayOf(b) ?? ''))) {
+    const day = dayOf(task) ?? '';
+    if (!byDay.has(day)) byDay.set(day, []);
+    byDay.get(day).push(task);
+  }
+  return [...byDay.entries()].map(([day, list]) => ({ id: `box:${day}`, title: day ? dayHead(day, today) : 'Без срока', tasks: list }));
+}
+
+// The groups of a box's list: «Сегодня» — ⚡ in work now, to check, what is late (a start or a due before today) and today;
+// «Завтра» — by day; «Запланировано» — late, then by the start day (else the due's) from today; «Контроль» — to check, late,
+// by the due (else the start), without one; other boxes — null (the list keeps its usual grouping). Empty groups left out.
 export function boxGroups(tasks, box, now = new Date()) {
   const today = localDay(now);
+  const late = (task) => { const start = startDay(task); const due = dueDay(task); return Boolean((start && start < today) || (due && due < today)); };
   if (box === 'today') {
-    const late = (task) => { const start = startDay(task); const due = dueDay(task); return (start && start < today) || (due && due < today); };
-    // ⚡ — what is in work now goes on top (Doit Now), then what is late, then today as in Doit.im's «Today»: all day,
-    // before noon, after noon (owner, 2026-12-02). A task's time of day is its start time.
+    // ⚡ — what is in work now goes on top (Doit Now), then my checks, then what is late, then today as in Doit.im's «Today»:
+    // all day, before noon, after noon (owner, 2026-12-02). A task's time of day is its start time.
     const doing = (task) => task.status === 'doing';
-    const rest = tasks.filter((task) => !doing(task) && !late(task));
+    const first = (task) => doing(task) || toCheck(task);
+    const rest = tasks.filter((task) => !first(task) && !late(task));
     const timeOf = (task) => (startDay(task) === today ? task.start?.time ?? '' : '');
-    const groups = [{ id: 'box:now', title: '⚡ Сейчас', tasks: tasks.filter(doing) }, { id: 'box:late', title: 'До сегодня', tasks: tasks.filter((task) => !doing(task) && late(task)) },
+    const groups = [{ id: 'box:now', title: '⚡ Сейчас', tasks: tasks.filter(doing) }, { id: 'box:check', title: 'На проверке', tasks: tasks.filter((task) => !doing(task) && toCheck(task)) },
+      { id: 'box:late', title: 'Просрочено', tasks: tasks.filter((task) => !first(task) && late(task)) },
       { id: 'box:today', title: 'Весь день', tasks: rest.filter((task) => !timeOf(task)) },
       { id: 'box:am', title: 'До полудня', tasks: rest.filter((task) => timeOf(task) && timeOf(task) < '12:00') },
       { id: 'box:pm', title: 'После полудня', tasks: rest.filter((task) => timeOf(task) >= '12:00') }];
     return groups.filter((group) => group.tasks.length);
   }
+  if (box === 'tomorrow') return byDays(tasks, planDay, today);
   if (box === 'scheduled') {
-    const byDay = new Map();
-    for (const task of [...tasks].sort((a, b) => (planDay(a) ?? '').localeCompare(planDay(b) ?? ''))) {
-      const day = planDay(task) ?? '';
-      if (!byDay.has(day)) byDay.set(day, []);
-      byDay.get(day).push(task);
-    }
-    return [...byDay.entries()].map(([day, list]) => ({ id: `box:${day}`, title: dayTitle(day), tasks: list }));
+    const groups = [{ id: 'box:late', title: 'Просрочено', tasks: tasks.filter(late) }, ...byDays(tasks.filter((task) => !late(task)), planDay, today)];
+    return groups.filter((group) => group.tasks.length);
+  }
+  if (box === 'control') {
+    const rest = tasks.filter((task) => !toCheck(task) && !late(task));
+    const groups = [{ id: 'box:check', title: 'На проверке', tasks: tasks.filter(toCheck) }, { id: 'box:late', title: 'Просрочено', tasks: tasks.filter((task) => !toCheck(task) && late(task)) },
+      ...byDays(rest, (task) => dueDay(task) ?? startDay(task), today)];
+    return groups.filter((group) => group.tasks.length);
   }
   return null;
 }

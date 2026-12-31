@@ -33,7 +33,7 @@ export function waitingSince(task) {
 export function weekData({ tasks, projects = [], goals = [], now = new Date(), waitingDays = 7 }) {
   const today = localDay(now);
   const stale = projects.filter((project) => lacksNext(project, tasks, today)).sort((a, b) => a.title.localeCompare(b.title, 'ru'));
-  const waiting = tasks.filter((task) => live(task) && boxOf(task, now) === 'waiting')
+  const waiting = tasks.filter((task) => live(task) && ['waiting', 'control'].includes(boxOf(task, now)))
     .map((task) => ({ task, days: Math.floor((now.getTime() - Date.parse(waitingSince(task))) / DAY_MS) }))
     .filter((row) => row.days >= waitingDays)
     .sort((a, b) => b.days - a.days);
