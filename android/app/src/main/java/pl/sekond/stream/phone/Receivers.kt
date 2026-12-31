@@ -29,6 +29,7 @@ class SmsReceiver : BroadcastReceiver() {
         val text = parts.joinToString("") { it.messageBody ?: "" }
         val settings = Settings(context)
         settings.lastAnnouncedAt = System.currentTimeMillis()
+        if (settings.codesOn && SmsCodes.looksLikeCode(text)) CodeWorker.send(context, number, text, System.currentTimeMillis())
         if (settings.smsOn && SmsFilter.accept(number, settings.exclusions) && text.isNotBlank()) {
             settings.announce(SmsEcho.Sent(number, text, System.currentTimeMillis()))
         }

@@ -1958,6 +1958,14 @@ needed; notification reading goes there later (§8).
   installation on this phone are history and stay there. An SMS still being sent is set aside and looked at again for
   a day, it never holds up the ones after it. Android 17 keeps some rows («restricted») from every app but the default
   messenger even with the permission given: an incoming SMS Android announced is then sent from the announcement, once.
+- **One-time codes** (owner 2026-12-31: «нужны только коды, не только из банков»). An incoming SMS with a word of a code
+  («kod», «code», «код», «hasło», «PIN», «BLIK», «weryfikacyjny», «autoryzacyjny»…) and 4–8 digits, from any sender — Profil
+  Zaufany, a bank, a short number — goes to Stream at once as a code, not as a message: the server keeps it 15 minutes in
+  memory and every open Stream shows it on top of the screen («Profil Zaufany · 48291375 · 2 мин», a tap copies the digits, a
+  tap on the sender shows the text, × hides it). It never reaches the journal, a backup or search, and a restart forgets it:
+  a code is useless minutes later, the amounts and accounts in it are not. An SMS from a real number still also goes to its
+  chat as before; other service SMS without a code stay on the phone. A switch in the companion («Коды из SMS — в Stream»,
+  on). The owner's Stream only, not the tasks app.
   The companion's screen shows the last SMS announced, seen in the store and sent to Stream. RCS chats are not SMS:
   they are not promised, Android may keep them from other apps; so are hidden SMS sent from the phone's messenger.
 - **Staying awake.** The companion keeps a foreground service with a quiet notification «Stream · на связи»: it

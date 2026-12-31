@@ -36,6 +36,7 @@ class SettingsActivity : Activity() {
         find<Switch>(R.id.calls).isChecked = settings.callsOn
         find<Switch>(R.id.sms).isChecked = settings.smsOn
         find<Switch>(R.id.send_sms).isChecked = settings.sendSmsOn
+        find<Switch>(R.id.codes).isChecked = settings.codesOn
         find<EditText>(R.id.exclusions).setText(settings.exclusionsText)
         find<Button>(R.id.save).setOnClickListener { save(); check() }
         find<Button>(R.id.permissions).setOnClickListener { requestPermissions(permissions, 1) }
@@ -73,6 +74,7 @@ class SettingsActivity : Activity() {
         settings.callsOn = find<Switch>(R.id.calls).isChecked
         settings.smsOn = find<Switch>(R.id.sms).isChecked
         settings.sendSmsOn = find<Switch>(R.id.send_sms).isChecked
+        settings.codesOn = find<Switch>(R.id.codes).isChecked
         settings.exclusionsText = find<EditText>(R.id.exclusions).text.toString()
     }
 

@@ -9,6 +9,7 @@ import { json, readBody } from './body.ts';
 import type { LiveFeed } from './live.ts';
 import { actionChanged, stateChanged } from './system.ts';
 import { SMS_CONNECTOR } from '../contracts/phone.ts';
+import type { CodeBox } from '../phonecodes.ts';
 
 // Calls and SMS from the Android companion (CONCEPT.md §8.1, archive/plans/2026-11-17-p10-calls.md).
 // Plain bodies in, ordinary journal events out. Ids come from the call or SMS itself, so a retry or a
@@ -17,6 +18,7 @@ import { SMS_CONNECTOR } from '../contracts/phone.ts';
 // WAIT_MAX_S, its pulse), sends the SMS and reports POST actions/<id>. A send it took and never confirmed fails after
 // STALE_MS — an SMS is not sent twice. A reply waits `sms_delay_s` (registry/capture.json) before the phone may take
 // it: until then «Отменить» under it stops it (POST /api/actions/event/<id>/cancel, system.ts).
+// A one-time code (POST code, 2026-12-31): kept in memory for minutes and signalled to open apps, never journalled (src/phonecodes.ts).
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const CALL_DIRECTIONS = ['in', 'out', 'missed', 'rejected', 'unknown'];
@@ -129,7 +131,7 @@ function finishAction(response: ServerResponse, store: JournalStore, live: LiveF
   response.writeHead(204, { 'Cache-Control': 'no-store' }).end();
 }
 
-export async function phone(request: IncomingMessage, response: ServerResponse, path: string, store: JournalStore, live: LiveFeed): Promise<void> {
+export async function phone(request: IncomingMessage, response: ServerResponse, path: string, store: JournalStore, live: LiveFeed, codes?: CodeBox): Promise<void> {
   if (path === 'sms-read') {
     if (request.method === 'GET') return json(response, 200, { since_ms: Date.now() - readSyncConfig.history_days * 86_400_000, batch_size: readSyncConfig.batch_size });
     if (request.method !== 'POST') throw new HttpError(405, 'Метод не поддерживается');
@@ -152,6 +154,13 @@ export async function phone(request: IncomingMessage, response: ServerResponse, 
   if (request.method !== 'POST') throw new HttpError(405, 'Метод не поддерживается');
   const done = /^actions\/([0-9a-f-]{36})$/.exec(path);
   if (done) return finishAction(response, store, live, done[1]!, await readJson(request));
+  if (path === 'code' && codes) {
+    const body = await readJson(request);
+    if (typeof body.text !== 'string') throw new HttpError(400, 'У SMS нет текста');
+    const code = codes.add({ from: text(body.from, 'from'), text: body.text, at: time(body.received_at, 'received_at') });
+    if (code) live.signal('codes');
+    return json(response, 200, { ok: true, code: Boolean(code) });
+  }
   if (path === 'calls') return save(response, store, live, call(await readJson(request)));
   if (path === 'sms') return save(response, store, live, sms(await readJson(request)));
   const noteMatch = /^calls\/([^/]+)\/note$/.exec(path);

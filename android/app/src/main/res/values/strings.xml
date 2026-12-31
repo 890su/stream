@@ -38,6 +38,8 @@
     <string name="describe">Описать</string>
     <string name="not_needed">Не нужно</string>
     <string name="saved">Записано в Stream</string>
+    <string name="codes">Коды из SMS — в Stream</string>
+    <string name="codes_hint">SMS с кодом подтверждения от любого отправителя: код виден вверху Stream 15 минут, в журнал не попадает.</string>
     <string name="send_sms">Отправлять SMS из Stream</string>
     <string name="send_sms_hint">Ответ в беседе на плитку «SMS» уходит с этого телефона — с той SIM, через которую пришло последнее SMS этого номера.</string>
     <string name="channel_link">На связи</string>

@@ -46,6 +46,9 @@
         <Switch android:id="@+id/send_sms" style="@style/Toggle" android:text="@string/send_sms" />
         <TextView style="@style/Hint" android:text="@string/send_sms_hint" />
 
+        <Switch android:id="@+id/codes" style="@style/Toggle" android:text="@string/codes" />
+        <TextView style="@style/Hint" android:text="@string/codes_hint" />
+
         <TextView style="@style/Heading" android:text="@string/permissions" />
         <TextView android:id="@+id/permissions_state" style="@style/Hint" />
         <Button android:id="@+id/permissions" style="@style/Action" android:text="@string/grant_permissions" />

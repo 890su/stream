@@ -244,3 +244,18 @@ body.search-on #messages, body.search-on .composer-area, body.search-on .pick-ba
 .search-row.done .search-row-title { color: var(--muted); text-decoration: line-through; }
 .search-more { margin: 2px 10px; }
 .search-state { margin: 16px 10px; color: var(--muted); font-size: var(--fs-sm); }
+
+/* One-time codes from SMS (smscodes.js): on top of every screen while a code is alive. */
+.sms-codes { position: fixed; z-index: 30; top: calc(8px + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); width: min(420px, calc(100% - 16px));
+  display: grid; gap: 6px; }
+.sms-codes[hidden] { display: none; }
+.sms-code { display: grid; grid-template-columns: minmax(0, 1fr) auto auto auto; align-items: center; gap: 4px 10px; padding: 8px 6px 8px 12px;
+  background: var(--panel); color: var(--bar-text); border-radius: var(--radius); box-shadow: var(--lift), var(--shadow); }
+.sms-code button { background: none; border: 0; color: inherit; font: inherit; cursor: pointer; }
+.sms-code-from { text-align: left; font-size: var(--fs-sm); color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 4px 0; }
+.sms-code-value { font-size: var(--fs-xl); font-weight: 600; font-variant-numeric: tabular-nums; letter-spacing: .04em; color: var(--accent-strong); padding: 4px 8px;
+  border-radius: var(--radius-sm); background: var(--chip); min-height: 40px; }
+.sms-code-ago { font-size: var(--fs-xs); color: var(--muted); white-space: nowrap; }
+.sms-code-close { width: 40px; height: 40px; font-size: var(--fs-lg); color: var(--muted); border-radius: 50%; }
+.sms-code-close:hover, .sms-code-value:hover { background: var(--press); }
+.sms-code-text { grid-column: 1 / -1; margin: 2px 0 2px; font-size: var(--fs-sm); color: var(--bar-text); white-space: pre-wrap; overflow-wrap: anywhere; }

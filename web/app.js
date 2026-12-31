@@ -28,6 +28,7 @@ import { startSync, synchronize } from './outbox.js';
 import { refreshNow } from './refreshnow.js';
 import { loadMailboxes } from './mailbox.js';
 import { startFeedUpdates } from './live.js';
+import { setupSmsCodes } from './smscodes.js';
 import { makeEntry, makeCorrection, makeProjectChange, makeTaskChange, makePersonChange, makeGoalChange, makeViewChange } from './shared.js';
 import { setupReviews } from './reviewwire.js';
 import { createNoteActions } from './notesview.js';
@@ -546,7 +547,9 @@ async function main() {
     pendingContacts ??= composer.loadRecipients().then(() => feed.render({ quiet: true })).finally(() => { pendingContacts = null; });
     return pendingContacts;
   };
-  const live = startFeedUpdates({ feed, notify, shared: () => void refreshShared().then((changed) => { if (changed) return feed.render({ quiet: true }); }), getToken: () => getSetting('ownerToken'),
+  // One-time codes from SMS — the owner's Stream only (src/phonecodes.ts).
+  const smsCodes = !config.app && has('system') ? setupSmsCodes({ getToken: () => getSetting('ownerToken') }) : null;
+  const live = startFeedUpdates({ feed, notify, codes: () => void smsCodes?.refresh(), shared: () => void refreshShared().then((changed) => { if (changed) return feed.render({ quiet: true }); }), getToken: () => getSetting('ownerToken'),
     updated: (event) => {
       composer.refreshTags();
       const tg = event?.payload?.data?.telegram;

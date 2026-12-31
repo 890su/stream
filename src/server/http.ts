@@ -13,6 +13,7 @@ import { events } from './events.ts';
 import { media } from './media.ts';
 import { share } from './share.ts';
 import { phone } from './phone.ts';
+import { CodeBox } from '../phonecodes.ts';
 import { viber } from './viber.ts';
 import type { SocketFactory } from '../whatsapp/types.ts';
 import { whatsappQr } from './whatsapp.ts';
@@ -68,6 +69,7 @@ export function createApp({ store, ownerToken, phoneToken, viberToken, telegram,
   const expectedPhone = phoneToken === undefined ? undefined : bearer(phoneToken);
   const expectedViber = viberToken === undefined ? undefined : bearer(viberToken);
   const live = liveFeed ?? new LiveFeed();
+  const codes = new CodeBox(); // one-time codes from SMS, in memory only (src/phonecodes.ts)
   const connections = createConnections({ store, live, ownerToken, telegram, telegramUser, whatsapp, triage, google, secrets, switches });
   const mail = email ? createMail({ store, live, options: email }) : null;
   const orderBots = orders ? createOrders({ store, live, options: orders, isOn: connections.isOn, partyFor: giving?.orderParty, secret: (name) => secrets?.get(name as never) ?? process.env[name],
@@ -99,7 +101,7 @@ export function createApp({ store, ownerToken, phoneToken, viberToken, telegram,
           response.setHeader('WWW-Authenticate', 'Bearer');
           throw new HttpError(401, isPhonePath ? 'Проверьте токен телефона' : isViberPath ? 'Проверьте токен моста Viber' : 'Введите токен владельца в настройках');
         }
-        if (isPhonePath) { deviceOff('android_phone'); return await phone(request, response, url.pathname.slice('/api/phone/'.length), store, live); }
+        if (isPhonePath) { deviceOff('android_phone'); return await phone(request, response, url.pathname.slice('/api/phone/'.length), store, live, codes); }
         if (isViberPath) { deviceOff('viber'); return await viber(request, response, url.pathname.slice('/api/viber/'.length), store, live); }
         if (url.pathname === '/api/system' || url.pathname.startsWith('/api/actions/') || url.pathname.startsWith('/api/telegram/')) {
           return await system(request, response, url.pathname.slice('/api/'.length), store, live, { bots, isOn: connections.isOn });
@@ -114,6 +116,7 @@ export function createApp({ store, ownerToken, phoneToken, viberToken, telegram,
           return await orderBots.route(request, response);
         }
         if (url.pathname === '/api/live' && request.method === 'GET') return live.subscribe(request, response);
+        if (url.pathname === '/api/codes' && request.method === 'GET') { response.setHeader('Cache-Control', 'no-store'); return json(response, 200, { codes: codes.list() }); }
         if (url.pathname === '/api/secrets' || url.pathname.startsWith('/api/secrets/')) {
           if (!secrets) throw new HttpError(404, 'Ключи на этом сервере задаются только в .env');
           return await secretsRoute(request, response, url, secrets);

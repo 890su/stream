@@ -60,4 +60,17 @@ class LogicTest {
         val note = Payloads.note("a417e1bb-4e69-41e0-9851-cd9ffd588c63", "Договорились", 1794900120000)
         assertEquals(1794900120000, note.getLong("written_at"))
     }
+
+    @Test
+    fun codeSmsAreFoundAndOthersAreNot() {
+        assertTrue(SmsCodes.looksLikeCode("Profil Zaufany: kod autoryzacyjny nr 3 do operacji: 48291375"))
+        assertTrue(SmsCodes.looksLikeCode("Kod BLIK 482 913 ważny 2 min"))
+        assertTrue(SmsCodes.looksLikeCode("Twój kod weryfikacyjny: 5531."))
+        assertTrue(SmsCodes.looksLikeCode("Ваш код подтверждения 774-120"))
+        assertTrue(SmsCodes.looksLikeCode("123456 is your verification code"))
+        assertFalse(SmsCodes.looksLikeCode("Paczka czeka w paczkomacie WAW123 do 02.01"))
+        assertFalse(SmsCodes.looksLikeCode("Kod pocztowy 00-950"))
+        assertFalse(SmsCodes.looksLikeCode("Spotkanie o 14:00, kod do bramy podam"))
+        assertFalse(SmsCodes.looksLikeCode("Буду в 10"))
+    }
 }

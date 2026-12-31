@@ -48,6 +48,11 @@ class Settings(context: Context) {
         get() = prefs.getLong("last_sms_sent_at", 0)
         set(value) = prefs.edit { putLong("last_sms_sent_at", value) }
 
+    /** One-time codes from SMS to Stream for 15 minutes (SmsCodes, CodeWorker). */
+    var codesOn: Boolean
+        get() = prefs.getBoolean("codes_on", true)
+        set(value) = prefs.edit { putBoolean("codes_on", value) }
+
     /** Send the SMS Stream asks for (replies written in Stream to an «SMS» tile). */
     var sendSmsOn: Boolean
         get() = prefs.getBoolean("send_sms_on", true)

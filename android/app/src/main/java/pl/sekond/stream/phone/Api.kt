@@ -22,6 +22,10 @@ class Api(private val settings: Settings) {
     @Throws(IOException::class)
     fun postSms(body: JSONObject): Response = request("POST", "/api/phone/sms", body)
 
+    /** A one-time code SMS (CodeWorker): kept by the server for minutes, never journalled. */
+    @Throws(IOException::class)
+    fun postCode(body: JSONObject): Response = request("POST", "/api/phone/code", body)
+
     fun smsReadConfig(): Response = request("GET", "/api/phone/sms-read", null)
 
     fun postSmsRead(body: JSONObject): Response = request("POST", "/api/phone/sms-read", body)

@@ -4,12 +4,14 @@ const MIN_DELAY_MS = 1000;
 const MAX_DELAY_MS = 30000;
 
 // Keep recovery independent from the socket. A successful connection only covers future appends.
-export function startFeedUpdates({ feed, getToken, notify, updated, shared = () => {}, interval, subscribe = startLive, schedule = setInterval }) {
+// `codes` — one-time codes from SMS changed on the server (smscodes.js): asked again then and on every connect.
+export function startFeedUpdates({ feed, getToken, notify, updated, shared = () => {}, codes = () => {}, interval, subscribe = startLive, schedule = setInterval }) {
   const live = subscribe({
     getToken,
     onEvent: (event) => feed.receive(event).then(() => updated(event)).catch((error) => { notify(error.message); return feed.refresh(); }),
-    onConnect: () => { shared(); return feed.refresh(); },
+    onConnect: () => { shared(); codes(); return feed.refresh(); },
     onShared: shared, // a task someone gave me changed (sharedstore.js)
+    onCodes: codes,
   });
   schedule(() => {
     if (!document.hidden && navigator.onLine && (!live.connected() || feed.needsRefresh())) return feed.refresh();
@@ -33,7 +35,7 @@ export function parseEvents(buffer, onMessage) {
   return buffer; // an unfinished block waits for the next chunk
 }
 
-export function startLive({ getToken, onEvent, onConnect, onShared = () => {} }) {
+export function startLive({ getToken, onEvent, onConnect, onShared = () => {}, onCodes = () => {} }) {
   let controller;
   let retryTimer;
   let delay = MIN_DELAY_MS;
@@ -67,6 +69,7 @@ export function startLive({ getToken, onEvent, onConnect, onShared = () => {} })
         if (done) break;
         buffer = parseEvents(buffer + value, (name, data) => {
           if (name === 'shared') onShared();
+          if (name === 'codes') onCodes();
           if (name === 'append') { try { onEvent(JSON.parse(data)); } catch { /* malformed message: the next refresh fixes the feed */ } }
         });
       }
