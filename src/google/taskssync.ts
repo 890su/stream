@@ -1,7 +1,8 @@
 import { nameId } from '../ids.ts';
 import type { Task } from '../tasks/fold.ts';
-import { dueDayOf } from '../tasks/zones.ts';
+import { dueDayOf, instantOf } from '../tasks/zones.ts';
 import { mineToDo } from './calendarsync.ts';
+import { titleTime } from './titletime.ts';
 
 // Google Tasks ⇄ my tasks (docs/plans/2026-12-31-google-tasks-design.md, owner 2026-12-31). Pure: what each task should be
 // as a Google task (`tspecOf`), what a Google task says (`remoteTSpec`), one round against the last agreed (`reconcileTasks`).
@@ -44,12 +45,21 @@ export const remoteTSpec = (raw: RemoteTask, source: TSpec['source'] = 'start'):
 
 const same = (a: TSpec, b: TSpec) => a.title === b.title && a.notes === b.notes && a.due === b.due && a.done === b.done && a.list === b.list;
 
-// The task change a Google edit makes: only what differs from the last agreed (the list is the round's business).
-export function changeFromRemote(remote: TSpec, agreed: TSpec): Record<string, unknown> {
+// The task change a Google edit makes: only what differs from the last agreed (the list is the round's business). A time
+// written into the title (titletime.ts) goes to the start, or to the due when the due dates the task; the task is timed then
+// and the next round takes it out of Google Tasks — the «Stream» calendar has it.
+export function changeFromRemote(remote: TSpec, agreed: TSpec, { zone, today }: { zone?: string; today?: string } = {}): Record<string, unknown> {
   const change: Record<string, unknown> = {};
-  if (remote.title !== agreed.title) change.title = remote.title;
+  const timed = remote.title !== agreed.title ? titleTime(remote.title) : null;
+  const title = timed?.title ?? remote.title;
+  if (title !== agreed.title) change.title = title;
   if (remote.notes !== agreed.notes) change.note = remote.notes;
-  if (remote.due !== agreed.due) {
+  if (timed) {
+    const date = remote.due ?? agreed.due ?? today;
+    if (date && agreed.source === 'due') change.due = new Date(instantOf(date, timed.time, zone)).toISOString();
+    else if (date) change.start = { date, time: timed.time };
+    if (timed.minutes) change.estimate_min = timed.minutes;
+  } else if (remote.due !== agreed.due) {
     if (agreed.source === 'due') change.due = remote.due;
     else change.start = remote.due ? { date: remote.due, time: null } : null;
   }
@@ -70,9 +80,10 @@ export type TPlan = {
 };
 
 // One round. `remote` — the tasks of the lists read (deleted ones included, each with its `list`); `read` — those lists;
-// `listOf` — a project's list; `projectOf` — a list's project; `limit` — new Google tasks written at most this round.
-export function reconcileTasks({ tasks, remote, basis, read, listOf, projectOf, defaultList, zone, limit = 50 }: {
-  tasks: Task[]; remote: RemoteTask[]; basis: TBasis; read: Set<string>; listOf: ListOf; projectOf: (list: string) => string | null; defaultList: string; zone?: string; limit?: number;
+// `listOf` — a project's list; `projectOf` — a list's project; `limit` — new Google tasks written at most this round;
+// `today` — the day a time in an undated title lands on.
+export function reconcileTasks({ tasks, remote, basis, read, listOf, projectOf, defaultList, zone, today, limit = 50 }: {
+  tasks: Task[]; remote: RemoteTask[]; basis: TBasis; read: Set<string>; listOf: ListOf; projectOf: (list: string) => string | null; defaultList: string; zone?: string; today?: string; limit?: number;
 }): TPlan {
   const plan: TPlan = { insert: [], patch: [], relist: [], remove: [], changes: [], trashed: [], moved: [], create: [], keep: {} };
   const byId = new Map(remote.map((raw) => [raw.id, raw]));
@@ -102,7 +113,7 @@ export function reconcileTasks({ tasks, remote, basis, read, listOf, projectOf, 
       if (twin) {
         claimed.add(twin.id);
         const spec = remoteTSpec(twin, agreed.spec.source);
-        plan.moved.push({ task: item.id, id: twin.id, change: { ...changeFromRemote(spec, { ...agreed.spec, list: spec.list }), project: projectOf(twin.list) }, spec });
+        plan.moved.push({ task: item.id, id: twin.id, change: { ...changeFromRemote(spec, { ...agreed.spec, list: spec.list }, { zone, today }), project: projectOf(twin.list) }, spec });
         continue;
       }
       if (!want.done) plan.trashed.push({ task: item.id, id: agreed.id, title: want.title });
@@ -115,7 +126,7 @@ export function reconcileTasks({ tasks, remote, basis, read, listOf, projectOf, 
     const googleChanged = !same(there, agreed.spec);
     if (!streamChanged && !googleChanged) { plan.keep[item.id] = agreed; continue; }
     const googleLater = googleChanged && (!streamChanged || Date.parse(raw.updated ?? '') > Date.parse((item as unknown as { updated_at?: string }).updated_at ?? ''));
-    if (googleLater) plan.changes.push({ task: item.id, id: agreed.id, title: want.title, change: changeFromRemote(there, agreed.spec), spec: there });
+    if (googleLater) plan.changes.push({ task: item.id, id: agreed.id, title: want.title, change: changeFromRemote(there, agreed.spec, { zone, today }), spec: there });
     else plan.patch.push({ task: item.id, id: agreed.id, spec: want });
   }
   // Tasks folded away (gone from the journal's view): their Google tasks stay agreed until they come back.
@@ -130,12 +141,17 @@ export function reconcileTasks({ tasks, remote, basis, read, listOf, projectOf, 
   return plan;
 }
 
-// The creation of a task from a new Google task (a plan's `create` item).
-export function taskFromRemote(item: TPlan['create'][number]): Record<string, unknown> {
+// The creation of a task from a new Google task (a plan's `create` item). A time in its title — its start on its day, else
+// `today`, and planned already (not «Входящие», as a task from a «Stream» event); the next round moves it from Google Tasks
+// to the «Stream» calendar.
+export function taskFromRemote(item: TPlan['create'][number], today?: string): Record<string, unknown> {
   const { spec } = item;
+  const timed = titleTime(spec.title);
+  const date = spec.due ?? (timed ? today ?? null : null);
   return {
-    op: 'create', title: spec.title, status: item.inbox ? 'inbox' : 'todo', roles: { author: 'me', responsible: 'me', executors: ['me'] },
+    op: 'create', title: timed?.title ?? spec.title, status: item.inbox && !(timed && date) ? 'inbox' : 'todo', roles: { author: 'me', responsible: 'me', executors: ['me'] },
     ...(spec.notes ? { note: spec.notes } : {}), ...(item.project ? { project: item.project } : {}), ...(item.parentTask ? { parent: item.parentTask } : {}),
-    ...(spec.due ? { start: { date: spec.due, time: null } } : {}),
+    ...(date ? { start: { date, time: timed && date ? timed.time : null } } : {}),
+    ...(timed?.minutes && date ? { estimate_min: timed.minutes } : {}),
   };
 }

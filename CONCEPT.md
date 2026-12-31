@@ -954,7 +954,9 @@ receiving tasks, a desktop capture hotkey, tasks by e-mail, native apps. Done in
   `docs/plans/2026-12-31-google-tasks-design.md`): each read list of the account is a project («Мои задачи» — the tasks
   without one); my tasks without a time are Google tasks both ways (title, notes ↔ description, date ↔ day or due, done; a new
   Google task — a new task, «Входящие» from the default list; deleted there — the trash), with a time — events of «Stream»,
-  which then holds no all-day events. Google keeps no time of a task; given tasks do not go. **Any event** of a calendar I may write to opens from «План» in a
+  which then holds no all-day events. Google keeps no time of a task: a time written in its title («14:00 Позвонить»,
+  «Позвонить в 14:00», «10:00–11:30 Встреча») is taken off the title and becomes the task's time (its day, else today), and the
+  task moves from Google Tasks to «Stream» (owner 2026-12-31); given tasks do not go. **Any event** of a calendar I may write to opens from «План» in a
   window (title, day, time or all day, delete, open in Google; one occurrence of a series); «+ Событие» on a day. Each
   edit leaves a line in the feed. Events of «Stream» are not shown twice in the plan (they are the tasks).
 

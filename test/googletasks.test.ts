@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { tspecOf, remoteTSpec, reconcileTasks, taskFromRemote, type TBasis } from '../src/google/taskssync.ts';
+import { titleTime } from '../src/google/titletime.ts';
 import type { Task } from '../src/tasks/fold.ts';
 
 const mine = { author: 'me', responsible: 'me', executors: ['me'] };
@@ -138,6 +139,14 @@ test('Google Tasks rounds: a list is a project, my untimed tasks go once, Google
     await sync.run();
     assert.deepEqual([task(made.id).status, task(made.id).trashed], ['cancelled', true]);
 
+    const call = fake.google.add('L0', { title: '15:30 Созвон' });
+    await sync.run();
+    const timed = foldTasks(store.triage.taskEvents()).find((item) => item.title === 'Созвон') as unknown as Record<string, any>;
+    assert.deepEqual([timed.start, timed.status], [{ date: '2026-12-31', time: '15:30' }, 'todo'], 'a time in the title: today at it, planned');
+    await sync.run();
+    assert.equal(fake.tasks.get('L0')!.get(call.id)!.deleted, true, 'timed now: out of Google Tasks, the «Stream» calendar has it');
+    assert.deepEqual([task(timed.id).status, task(timed.id).trashed ?? false], ['todo', false], 'and the task is not trashed for it');
+
     fake.state.off = true;
     assert.equal(await sync.run(), false);
     assert.equal(sync.state().state, 'api_off');
@@ -158,3 +167,29 @@ test('«Система» says what Google Tasks needs from the owner', () => {
   assert.match(tasksNote({ state: 'api_off', lists: [] }).text, /Google Tasks API/);
   assert.match(tasksNote({ state: 'ok', account: 'anna@example.com', lists: [{ id: 'L0', title: 'Мои задачи', main: true, on: true }] }).text, /«Мои задачи» — задачи без проекта/);
 });
+
+test('a time written in a Google task\'s title: the task gets it and leaves for the «Stream» calendar', () => {
+  assert.deepEqual(titleTime('14:00 Позвонить'), { title: 'Позвонить', time: '14:00' });
+  assert.deepEqual(titleTime('Позвонить в 9:30'), { title: 'Позвонить', time: '09:30' });
+  assert.deepEqual(titleTime('Встреча 10:00–11:30'), { title: 'Встреча', time: '10:00', minutes: 90 });
+  assert.deepEqual(titleTime('10:00-11:00 Встреча'), { title: 'Встреча', time: '10:00', minutes: 60 });
+  for (const plain of ['Позвонить', 'Купить 2.50', 'Сделать 25:00 дел', '14:00', 'Отчёт за 12:2026', 'Встреча 24:00']) assert.equal(titleTime(plain), null, plain);
+  // New: the day it has, else today.
+  const plan = reconcileTasks({ tasks: [], remote: [remote('n1', 'L0', { title: '14:00 Позвонить', due: '2027-01-07T00:00:00.000Z' }), remote('n2', 'L1', { title: 'Созвон в 9:00' })] as any,
+    basis: {}, read: new Set(['L0', 'L1']), listOf, projectOf, defaultList: 'L0', zone: 'Europe/Warsaw', today: '2026-12-31' });
+  assert.deepEqual(taskFromRemote(plan.create[0]!, '2026-12-31'), { op: 'create', title: 'Позвонить', status: 'todo', roles: mine, start: { date: '2027-01-07', time: '14:00' } });
+  const second = taskFromRemote(plan.create[1]!, '2026-12-31');
+  assert.deepEqual([second.title, second.start], ['Созвон', { date: '2026-12-31', time: '09:00' }]);
+  assert.equal(taskFromRemote(remoteCreate('Встреча 10:00–11:30'), '2026-12-31').estimate_min, 90);
+  // An agreed one renamed with a time: the time joins its start, or its due when the due dates it.
+  const basis: TBasis = { a: { id: 'g1', spec: tspecOf(task('a', { start: { date: '2027-01-04', time: null } }), listOf)! } };
+  const renamed = reconcileTasks({ tasks: [task('a', { start: { date: '2027-01-04', time: null } })], remote: [remote('g1', 'L0', { title: 'a 16:15', due: '2027-01-04T00:00:00.000Z' })] as any,
+    basis, read: new Set(['L0', 'L1']), listOf, projectOf, defaultList: 'L0', zone: 'Europe/Warsaw', today: '2026-12-31' });
+  assert.deepEqual(renamed.changes[0]!.change, { start: { date: '2027-01-04', time: '16:15' } }, 'the title stays as it was');
+  const dueBasis: TBasis = { a: { id: 'g1', spec: tspecOf(task('a', { due: '2027-01-04' }), listOf)! } };
+  const dued = reconcileTasks({ tasks: [task('a', { due: '2027-01-04' })], remote: [remote('g1', 'L0', { title: 'Сдать в 18:00', due: '2027-01-04T00:00:00.000Z' })] as any,
+    basis: dueBasis, read: new Set(['L0', 'L1']), listOf, projectOf, defaultList: 'L0', zone: 'Europe/Warsaw', today: '2026-12-31' });
+  assert.deepEqual(dued.changes[0]!.change, { title: 'Сдать', due: '2027-01-04T17:00:00.000Z' });
+});
+
+const remoteCreate = (title: string) => ({ task: 't', id: 'x', spec: remoteTSpec(remote('x', 'L0', { title }) as any, 'start'), project: null, inbox: true, parentTask: null });

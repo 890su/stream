@@ -6,6 +6,7 @@ import type { JournalStore } from '../store/store.ts';
 import type { LiveFeed } from '../server/live.ts';
 import { foldTasks } from '../tasks/fold.ts';
 import { foldProjects } from '../tasks/projects.ts';
+import { wallOf } from '../tasks/zones.ts';
 import { reconcileTasks, taskFromRemote, type TBasis, type TSpec } from './taskssync.ts';
 import type { TasksClient } from './gtasks.ts';
 
@@ -117,7 +118,8 @@ export class GoogleTasks {
     catch (error) { this.#fail(error); this.#save(); return false; }
     this.#state = 'ok';
     const tasks = foldTasks(this.#store.triage.taskEvents());
-    const plan = reconcileTasks({ tasks, remote: remote as never, basis: this.#saved.basis, read, listOf, projectOf, defaultList: main, zone: this.#zone });
+    const today = wallOf(this.#now(), this.#zone)[0];
+    const plan = reconcileTasks({ tasks, remote: remote as never, basis: this.#saved.basis, read, listOf, projectOf, defaultList: main, zone: this.#zone, today });
     const basis: TBasis = { ...plan.keep };
     const before = this.#saved.basis;
     let ok = true;
@@ -153,7 +155,7 @@ export class GoogleTasks {
       this.#note(`Google Задачи: задача удалена — «${title}» в корзине`, `trashed|${id}`);
     }
     for (const item of plan.create) {
-      this.#taskChange(item.task, taskFromRemote(item), 'me', `create|${item.id}`);
+      this.#taskChange(item.task, taskFromRemote(item, today), 'me', `create|${item.id}`);
       basis[item.task] = { id: item.id, spec: item.spec };
     }
     this.#saved = { ...this.#saved, basis };
