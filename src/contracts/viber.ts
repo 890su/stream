@@ -13,7 +13,7 @@ export function checkViber(event: JournalEvent): void {
     if (event.source !== 'viber') throw new HttpError(400, 'payload.data.viber бывает только у source: viber');
     if (!['text', 'photo', 'file'].includes(event.kind)) throw new HttpError(400, 'Сообщение Viber — это text, photo или file');
     if (!(data.viber as { chat?: string }).chat?.trim()) throw new HttpError(400, 'У сообщения Viber нет чата');
-  } else if (event.source === 'viber' && event.kind !== 'correction') {
+  } else if (event.source === 'viber' && event.kind !== 'correction' && event.kind !== 'receipt') {
     throw new HttpError(400, 'У сообщения Viber нет payload.data.viber');
   }
   const outbound = data.outbound as { connector?: string; chat_id?: string } | undefined;

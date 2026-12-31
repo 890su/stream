@@ -4,7 +4,9 @@ import type { JournalStore } from '../store/store.ts';
 import type { JournalEvent, MediaRef } from '../contracts/validate.ts';
 import type { SourceState } from '../store/status.ts';
 import { VIBER_CONNECTOR } from '../contracts/viber.ts';
-import { captureConfig } from '../config.ts';
+import { captureConfig, readSyncConfig } from '../config.ts';
+import { nativeReads } from '../read-sync.ts';
+import { writeReceipt } from '../receipts.ts';
 import { HttpError } from './errors.ts';
 import { json, readBody } from './body.ts';
 import { media } from './media.ts';
@@ -15,7 +17,8 @@ import { ViberScreen, viberScreen } from './viberscreen.ts';
 // The Viber bridge on the agent desktop (deploy/desktop/bin/viber-bridge, deploy/DESKTOP.md) talks to Stream here:
 // incoming messages become journal events (photos and files Viber saved on the desktop are uploaded first, PUT
 // media/<sha256>), the channel's state is a pulse (its changes are `system` events), and replies written in the feed
-// are handed out one by one as actions and reported back.
+// are handed out one by one as actions and reported back. Read state comes from Viber's base too (2026-12-31): a chat's
+// «read up to» moves its boundary in Stream, the other side's «seen» becomes ✓✓ on my messages (`reads`).
 // The bridge holds STREAM_VIBER_TOKEN, which opens only /api/viber/*.
 
 type Body = Record<string, unknown>;
@@ -77,6 +80,24 @@ const MINE_SAME_MS = 3 * 86_400_000;
 // Their message from a notification carries the notification's time, seconds to minutes after Viber's own.
 const THEIRS_SAME_MS = 15 * 60_000;
 
+// Keys of Viber's own message tokens, as the bridge posts messages (`db|<token>`).
+const DB_KEY = /^db\|[0-9]{1,20}$/;
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+const SEEN_MAX = 500;
+function keys(value: unknown, max: number, name: string): string[] {
+  if (value === undefined) return [];
+  if (!Array.isArray(value) || value.length > max || !value.every((key) => typeof key === 'string' && DB_KEY.test(key))) throw new HttpError(400, `${name} — до ${max} ключей db|<token>`);
+  return value as string[];
+}
+
+// My message a Viber «seen» is about: written on the phone (its own event) or sent from the feed (the done action that
+// the bridge matched with its copy in the base, `sent`).
+function ownMessage(store: JournalStore, key: string): string | undefined {
+  const event = store.getEvent(nameId(`viber|${key}`));
+  if (event) return event.author === 'me' ? event.id : undefined;
+  return store.actions.byExternal(VIBER_CONNECTOR, key)?.source_event ?? undefined;
+}
+
 // The desktop's last screenshot and the owner's clicks (viberscreen.ts): one desktop, one process.
 export const desktopScreen = new ViberScreen();
 
@@ -104,6 +125,30 @@ export async function viber(request: IncomingMessage, response: ServerResponse, 
     const result = store.appendEvent(event);
     if (result.created) { live.publish(result.event); store.status.seen(VIBER_CONNECTOR, result.event.received_at!); }
     json(response, result.created ? 201 : 200, { id: result.event.id });
+    return;
+  }
+  // Read state from Viber's base: `read` — per chat the newest incoming message at or before its «read up to» (one
+  // `read_up_to` per chat, only when the boundary moves); `seen` — my messages the other side has seen (✓✓ прочитано).
+  if (path === 'reads') {
+    const body = await readJson(request);
+    const read = keys(body.read, readSyncConfig.batch_size, 'read'), seen = keys(body.seen, SEEN_MAX, 'seen');
+    nativeReads(store, live, read.map((key) => nameId(`viber|${key}`)), 'viber');
+    const at = new Date().toISOString();
+    let receipts = 0;
+    for (const key of seen) {
+      const message = ownMessage(store, key);
+      if (message && writeReceipt(store, live, { message, state: 'read', source: 'viber', connector: VIBER_CONNECTOR, at })) receipts += 1;
+    }
+    json(response, 200, { receipts });
+    return;
+  }
+  // The bridge found the copy of a reply it sent (its token): kept on the action, so the reply gets its ✓✓.
+  if (path === 'sent') {
+    const body = await readJson(request);
+    const action = str(body.action), key = str(body.key);
+    if (!UUID.test(action) || !DB_KEY.test(key)) throw new HttpError(400, 'action и key db|<token>');
+    store.actions.noteExternal(action, VIBER_CONNECTOR, key);
+    response.writeHead(204, { 'Cache-Control': 'no-store' }).end();
     return;
   }
   if (path === 'pulse') {

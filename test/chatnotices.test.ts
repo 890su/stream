@@ -13,8 +13,9 @@ function world() {
   const events = new Map<string, JournalEvent>();
   const live = new LiveFeed();
   const sent: ChatNotice[] = [];
+  const cancelled: string[] = [];
   let quiet = { on: false, from: '22:00', to: '08:00', tz: 'UTC' };
-  const notices = new ChatNotices({ store: { getEvent: (id: string) => events.get(id), readSync: { isRead: () => false } } as never, live, send: (notice) => sent.push(notice), quiet: () => quiet, now: () => now });
+  const notices = new ChatNotices({ store: { getEvent: (id: string) => events.get(id), readSync: { isRead: () => false } } as never, live, send: (notice) => sent.push(notice), quiet: () => quiet, cancel: (id) => cancelled.push(id), now: () => now });
   let n = 0;
   const add = (event: Partial<JournalEvent> & { payload: JournalEvent['payload'] }) => {
     const at = new Date(now).toISOString();
@@ -24,7 +25,7 @@ function world() {
     return full;
   };
   const tg = (chat: string, text: string, extra: Record<string, unknown> = {}) => add({ payload: { text, data: { telegram: { account: 'by', chat_id: chat, chat_type: 'private', chat_title: `Чат ${chat}`, ...extra } } } as never });
-  return { notices, sent, add, tg, tick: (minutes: number) => { now += minutes * 60_000; notices.tick(); }, setQuiet: (on: boolean) => { quiet = { ...quiet, on, from: '00:00', to: '23:59' }; } };
+  return { notices, sent, cancelled, add, tg, tick: (minutes: number) => { now += minutes * 60_000; notices.tick(); }, setQuiet: (on: boolean) => { quiet = { ...quiet, on, from: '00:00', to: '23:59' }; } };
 }
 
 test('a private message rings at once and after 1, 3, 7, 15 and 30 minutes, then stops', () => {
@@ -71,6 +72,17 @@ test('a read boundary clears its chat up to that message; another account of the
   w.tick(1);
   assert.equal(w.sent.length, before + 1);
   assert.equal(w.sent.at(-1)?.body, 'Не прочитано: с другого аккаунта');
+});
+
+test('Viber read on the phone (the bridge\'s boundary, 2026-12-31) takes its notice off the phone', () => {
+  const w = world();
+  const message = w.add({ source: 'viber', author: 'contact:viber:+375290000001', payload: { text: 'Добрый день', data: { viber: { chat: 'Пётр', phone: '+375290000001' } } } } as never);
+  assert.equal(w.sent.length, 1, 'a private Viber message rings');
+  w.add({ kind: 'correction', author: 'system', source: 'system', payload: { ref: { id: message.id }, data: { op: 'read_up_to' } } } as never);
+  assert.deepEqual(w.cancelled, [message.id]);
+  assert.equal(w.notices.unread, 0);
+  w.tick(5);
+  assert.equal(w.sent.length, 1, 'no repeats');
 });
 
 test('groups, my own messages, letters and history read back do not ring; quiet hours skip repeats', () => {

@@ -3,6 +3,8 @@ import { test } from 'node:test';
 import { randomUUID, createHash } from 'node:crypto';
 import { fixture, token, viberToken } from './helpers.ts';
 import { partyOf } from '../src/tasks/parties.ts';
+import { nativeReadId } from '../src/read-sync.ts';
+import { receiptId } from '../src/receipts.ts';
 import { streamOf } from '../src/tasks/triage.ts';
 // @ts-expect-error Browser modules are deliberately buildless JavaScript.
 import { chatOf, sourceKey } from '../web/projection.js';
@@ -187,6 +189,43 @@ test('a reply to Viber goes by phone: an action the bridge takes, sends and repo
     assert.equal(f.store.actions.get(taken.id)?.status, 'failed');
     assert.match(f.store.actions.get(taken.id)?.error ?? '', /проверьте в Viber/);
     assert.equal((await bridge(f, `/api/viber/actions/${taken.id}`, { status: 'sideways' })).status, 400);
+  } finally { await f.stop(); }
+});
+
+test('read state from Viber: one boundary per chat when it moves, ✓✓ on my messages from the phone and from the feed', async () => {
+  const f = await fixture();
+  try {
+    const post = async (body: unknown) => (await (await bridge(f, '/api/viber/messages', body)).json() as { id: string }).id;
+    await post({ ...message, key: 'db|101', received_at: '2026-12-31T08:00:00Z' });
+    const second = await post({ ...message, key: 'db|102', text: 'И ещё', received_at: '2026-12-31T08:01:00Z' });
+    const mine = await post({ ...message, key: 'db|103', text: 'Отвечаю с телефона', mine: true, received_at: '2026-12-31T08:02:00Z' });
+    const count = () => f.store.listEvents({ limit: 1000 }).events.filter((event) => event.kind === 'correction' || event.kind === 'receipt').length;
+
+    const read = await bridge(f, '/api/viber/reads', { read: ['db|101', 'db|102'] });
+    assert.equal(read.status, 200);
+    const mark = f.store.getEvent(nativeReadId('viber:+375290000001', second))!;
+    assert.deepEqual([mark.author, mark.payload.data?.op, mark.payload.ref?.id], ['system', 'read_up_to', second], 'the newest of the chat');
+    const before = count();
+    await bridge(f, '/api/viber/reads', { read: ['db|102'] });
+    await bridge(f, '/api/viber/reads', { read: ['db|101', 'db|999'] });
+    assert.equal(count(), before, 'the same or an older boundary, or a message not in the journal: nothing written');
+
+    assert.equal((await (await bridge(f, '/api/viber/reads', { seen: ['db|103', 'db|101'] })).json() as { receipts: number }).receipts, 1, 'only my message');
+    assert.equal((f.store.getEvent(receiptId(mine, 'read'))?.payload.data as any)?.receipt?.connector, 'viber');
+
+    const reply = { id: randomUUID(), schema_version: 1, source: 'app', author: 'me', ts: '2026-12-31T08:03:00.000Z', kind: 'text',
+      payload: { text: 'Из ленты', data: { outbound: { connector: 'viber', chat_id: '+375290000001', chat_title: 'Пётр' } } } };
+    await f.request('/api/events', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(reply) });
+    const action = await (await bridge(f, '/api/viber/actions/next')).json() as { id: string };
+    await bridge(f, `/api/viber/actions/${action.id}`, { status: 'done' });
+    assert.equal((await bridge(f, '/api/viber/sent', { action: action.id, key: 'db|104' })).status, 204);
+    await bridge(f, '/api/viber/sent', { action: action.id, key: 'db|105' });
+    assert.equal(f.store.actions.get(action.id)?.external_id, 'db|104', 'kept once');
+    await bridge(f, '/api/viber/reads', { seen: ['db|104'] });
+    assert.ok(f.store.getEvent(receiptId(reply.id, 'read')), 'the reply sent from the feed is read too');
+
+    assert.equal((await bridge(f, '/api/viber/reads', { read: ['n1'] })).status, 400);
+    assert.equal((await bridge(f, '/api/viber/sent', { action: action.id, key: 'x' })).status, 400);
   } finally { await f.stop(); }
 });
 

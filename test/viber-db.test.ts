@@ -68,3 +68,50 @@ test('my reply sent from Stream is not posted again; catching-up rows are marked
   assert.equal(caught.backfill, true);
   assert.equal(of(row({ id: 601 }), { db_backfill_to: 600 })[1].backfill, undefined);
 });
+
+test('a reply sent from Stream, found in the base, gives Stream its token for the action', { skip: !python }, () => {
+  const state = { db_sent: [{ phone: '+375290000001', text: 'Цены прежние', at: NOW - 30, action: 'a1' }] };
+  const [verdict, sent] = of(row({ dir: 1, token: 7009, body: 'Цены прежние', ts: (NOW - 20) * 1000 }), state);
+  assert.deepEqual([verdict, sent], ['sent', { action: 'a1', key: 'db|7009' }]);
+});
+
+// viber_reads.step with a fake base (`rows` by query) and a fake Stream; prints [posted bodies, state].
+function reads(base: Record<string, unknown[]>, state: Record<string, unknown>, status = 200): [any[], any] {
+  const script = `import sys, json\nsys.path.insert(0, sys.argv[1])\nimport viber_reads as vr\ndata = json.load(sys.stdin)
+def query(sql, *binds):
+    key = 'chats' if sql == vr.CHATS else 'newest' if 'ORDER BY x.Token' in sql else 'mine'
+    return data['base'][key]
+posted = []
+def api(path, body):
+    posted.append([path, body])
+    return data['status'], None
+vr.step(data['state'], query, api, lambda *a: None, ${NOW})
+print(json.dumps([posted, data['state']], ensure_ascii=False))`;
+  const done = spawnSync(python!, ['-c', script, BIN], { input: JSON.stringify({ base, state, status }), encoding: 'utf8', env: { ...process.env, PYTHONIOENCODING: 'utf-8', PYTHONDONTWRITEBYTECODE: '1' } });
+  assert.equal(done.status, 0, done.stderr);
+  return JSON.parse(done.stdout.trim().split('\n').at(-1)!);
+}
+
+test('read marks from the base: a moved chat names its newest read message and my messages seen; unchanged chats are quiet', { skip: !python }, () => {
+  const base = {
+    chats: [{ chat: 1, r: 7005, s: 7004 }, { chat: 2, r: 8001, s: 0 }],
+    newest: [{ chat: 1, token: 7003, id: 400, ts: (NOW - 60) * 1000 }, { chat: 2, token: 8001, id: 900, ts: (NOW - 60) * 1000 }],
+    mine: [{ chat: 1, token: 7004, id: 401 }, { chat: 1, token: 7002, id: 399 }],
+  };
+  const [posted, state] = reads(base, { db_last: 500, db_reads: { 1: [7000, 7002] }, db_reads_ready: true });
+  assert.deepEqual(posted, [['reads', { read: ['db|7003'], seen: ['db|7004'] }]], 'only my message after the last seen mark; chat 2 waits for its message');
+  assert.deepEqual(state.db_reads, { 1: [7005, 7004] }, 'chat 2 is not remembered: tried again once its message is posted');
+  const [again] = reads({ ...base, chats: [base.chats[0]!] }, state);
+  assert.deepEqual(again, [], 'nothing moved: nothing sent');
+  const [, failed] = reads(base, { db_last: 500, db_reads: {}, db_reads_ready: true }, 503);
+  assert.deepEqual(failed.db_reads, {}, 'Stream did not take it: again next round');
+});
+
+test('the first pass remembers chats read long ago without telling Stream, and ends when nothing is left', { skip: !python }, () => {
+  const base = { chats: [{ chat: 3, r: 9001, s: 0 }], newest: [{ chat: 3, token: 9001, id: 10, ts: (NOW - 90 * 86400) * 1000 }], mine: [] };
+  const [posted, state] = reads(base, { db_last: 500 });
+  assert.deepEqual(posted, []);
+  assert.deepEqual(state.db_reads, { 3: [9001, 0] });
+  const [, after] = reads(base, state);
+  assert.equal(after.db_reads_ready, true);
+});

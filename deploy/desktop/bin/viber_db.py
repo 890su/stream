@@ -77,10 +77,11 @@ def start(state, now=None):
     state['db_backfill_to'] = last[0]['m'] if last else 0
 
 
-def note_sent(state, phone, text):
-    """A reply viber-send just sent from Stream: its copy in the base is not posted again as mine."""
+def note_sent(state, phone, text, action=None):
+    """A reply viber-send just sent from Stream: its copy in the base is not posted again as mine; its token goes to
+    Stream with the action (POST sent), so the reply gets ✓✓ when the other side sees it (viber_reads.py)."""
     sent = [item for item in state.get('db_sent', []) if time.time() - item['at'] < SENT_SKIP_S]
-    sent.append({'phone': phone, 'text': text.strip(), 'at': time.time()})
+    sent.append({'phone': phone, 'text': text.strip(), 'at': time.time(), **({'action': action} if action else {})})
     state['db_sent'] = sent[-50:]
 
 
@@ -88,8 +89,8 @@ def sent_from_stream(state, row):
     for item in state.get('db_sent', []):
         if item['phone'] == row.get('peer_phone') and item['text'] == (row.get('body') or '').strip() and row['ts'] / 1000 >= item['at'] - 120:
             state['db_sent'].remove(item)
-            return True
-    return False
+            return item
+    return None
 
 
 def _find(value, key):
@@ -127,7 +128,8 @@ def file_label(info):
 
 
 def message_of(row, state, upload, now=None):
-    """One base row → ('skip', None) | ('wait', None) | ('post', message for /api/viber/messages)."""
+    """One base row → ('skip', None) | ('wait', None) | ('post', message for /api/viber/messages)
+    | ('sent', {action, key} for /api/viber/sent: my reply from Stream, found in the base)."""
     now = now or time.time()
     if row.get('type') != 0 or row.get('mt') in SKIP_TYPES or not row.get('token'):
         return 'skip', None                                   # calls and service rows
@@ -135,8 +137,10 @@ def message_of(row, state, upload, now=None):
         return 'skip', None                                   # «Мои заметки» and other chats with no one else
     mine = row.get('dir') == 1
     group = bool(row.get('chat_token')) or (row.get('others') or 0) > 1
-    if mine and not group and sent_from_stream(state, row):
-        return 'skip', None
+    if mine and not group:
+        reply = sent_from_stream(state, row)
+        if reply:
+            return ('sent', {'action': reply['action'], 'key': f"db|{row['token']}"}) if reply.get('action') else ('skip', None)
     text = (row.get('body') or '').strip()
     media = []
     path = row.get('path')
@@ -178,6 +182,10 @@ def step(state, api, upload, log):
         verdict, message = message_of(row, state, upload)
         if verdict == 'wait':
             break
+        if verdict == 'sent':
+            status, _ = api('sent', message)
+            if status >= 500 or status == 401:
+                break
         if verdict == 'post':
             status, _ = api('messages', message)
             if status >= 500 or status == 401:

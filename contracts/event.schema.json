@@ -665,7 +665,7 @@
                 "connector": {
                   "type": "string",
                   "pattern": "^[a-z][a-z0-9_]*$",
-                  "description": "The channel that told it: telegram_<account>, whatsapp_<account>."
+                  "description": "The channel that told it: telegram_<account>, whatsapp_<account>, viber."
                 },
                 "up_to": {
                   "type": "integer",

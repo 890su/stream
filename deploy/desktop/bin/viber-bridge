@@ -2,6 +2,8 @@
 # Viber ⇄ Stream bridge on the agent desktop (deploy/DESKTOP.md, src/server/viber.ts).
 #  · messages: read from Viber's own database (viber_db.py, since 2026-12-10) — incoming and my own typed on the
 #    phone, exact time, the chat's phone, photos and files; nothing on screen is touched, no chat is marked read;
+#  · read state: each chat's «read up to» (read on any device) and the other side's «seen» of my messages, from the
+#    same base (viber_reads.py, 2026-12-31) — Stream marks the chat read and puts ✓✓ on my messages;
 #  · state: the last viber-health result goes to Stream every minute as a pulse (an unreadable base is an error);
 #  · replies: while the channel is healthy, actions written in the feed are taken one by one, sent with viber-send
 #    (by phone only) and reported back. A send is never retried here: a failure goes back to the feed;
@@ -11,6 +13,7 @@
 import hashlib, json, mimetypes, os, subprocess, sys, time, urllib.error, urllib.request
 sys.path.insert(0, '/usr/local/bin')
 import viber_db   # messages from Viber's database
+import viber_reads   # read marks from it
 
 HOME = os.path.expanduser('~')
 INBOX = os.path.join(HOME, 'inbox')
@@ -119,7 +122,7 @@ def send_one(state):
         done = subprocess.run(['viber-send', phone, text], capture_output=True, text=True, timeout=180)
         if done.returncode == 0:
             result = {'status': 'done'}
-            viber_db.note_sent(state, phone, text)      # its copy in the base is not posted again as mine
+            viber_db.note_sent(state, phone, text, action['id'])   # its copy in the base is not posted again as mine
         else:
             reason = {2: 'окна Viber нет', 3: 'открылся не тот чат — ничего не набрано', 4: 'стол занят другим сценарием'}.get(done.returncode, '')
             result = {'status': 'failed', 'error': (reason or done.stderr.strip()[-200:] or f'код {done.returncode}')}
@@ -150,6 +153,7 @@ def main():
         try:
             try:
                 viber_db.step(state, api, upload, log)
+                viber_reads.step(state, viber_db.query, api, log)
                 db_error = None
             except viber_db.DbError as error:
                 db_error = str(error)

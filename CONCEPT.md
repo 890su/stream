@@ -336,7 +336,9 @@ Opening the person shows their combined history. Reading and queue actions use e
   keys of the incoming messages up to it, IMAP `\Seen` on that address's inbox letters up to it. What is still to send
   is connector state, not a journal fact: a server table (chat → my boundary, the channel's boundary, what was sent),
   rebuilt from the journal when empty, retried every `poll_s` and across restarts. SMS cannot be written without default
-  SMS ownership; Viber stays local-only; legacy WhatsApp messages without a native key stay read only in Stream. Older
+  SMS ownership; Viber is read inward only (since 2026-12-31: each chat's «read up to» from Viber's own base on the desktop,
+  where Viber keeps what was read on any device — one `read_up_to` when it moves; marking a chat read in Viber from
+  Stream would need opening it on the desktop, not done); legacy WhatsApp messages without a native key stay read only in Stream. Older
   exact `read_message` marks and conversation `read` watermarks still fold and seed the boundaries, and are never
   replayed outward. Reading does not decide AI proposals, archive, or trigger triage again. The design and why the exact
   per-message marks of the same morning were replaced: `docs/plans/2026-12-28-read-watermark-design.md`.
@@ -2038,9 +2040,10 @@ say so honestly show it; nothing is guessed from silence.
 | Telegram, own session (§8.2.1) | `updateChatReadOutbox`: the chat is read up to message N | ✓✓ прочитано (in a group — someone read it) |
 | WhatsApp linked device | per message: delivered to the phone, read, voice played | ✓✓ доставлено, ✓✓ прочитано; a contact who hides read receipts gives only «доставлено» |
 | SMS | the operator's delivery report at most (the companion could ask for it, not done yet) | never «прочитано» |
-| Telegram bots, Viber | nothing reliable | nothing beyond «✓ отправлено» |
+| Viber (desktop base, 2026-12-31) | per chat: the other side has seen my messages up to one (`LastSeenMessageToken`) | ✓✓ прочитано, for my messages of the last week; a reply from the feed once the bridge finds its copy in the base |
+| Telegram bots | nothing reliable | nothing beyond «✓ отправлено» |
 
-- **Journal.** A receipt is an event of its own, `kind: receipt` (source `telegram` / `whatsapp`, author `system`),
+- **Journal.** A receipt is an event of its own, `kind: receipt` (source `telegram` / `whatsapp` / `viber`, author `system`),
   `payload.ref` → the owner's message (a message written on the phone, or the reply sent from the feed),
   `data.receipt` — `state` (`delivered` / `read`), the connector, and for Telegram the `up_to` number it came from.
   Telegram's "read up to N" is resolved on the server into one receipt per own message of that chat at or below N

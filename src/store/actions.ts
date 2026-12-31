@@ -79,6 +79,13 @@ export class ActionStore {
     return { action: this.get(id)!, changed: true };
   }
 
+  // The channel found its own copy of a reply sent without a message id (Viber: the copy read back from its base): the
+  // id is kept on the done action for receipts. Only once, only for a done action of that connector.
+  noteExternal(id: string, connector: string, externalId: string): boolean {
+    return Number(this.#db.prepare("UPDATE actions SET external_id = ? WHERE id = ? AND connector = ? AND status = 'done' AND external_id IS NULL")
+      .run(externalId, id, connector).changes) > 0;
+  }
+
   // «Отменить» under a reply that has not gone yet: only while nobody has taken it (an SMS in its minute).
   cancelOf(eventId: string): Action {
     const row = this.#db.prepare('SELECT id FROM actions WHERE source_event = ?').get(eventId) as { id: string } | undefined;

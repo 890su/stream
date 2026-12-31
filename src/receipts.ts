@@ -4,7 +4,7 @@ import type { JournalStore } from './store/store.ts';
 import type { LiveFeed } from './server/live.ts';
 
 // Delivered / read receipts of the owner's messages (CONCEPT.md §8.4): one `receipt` event per message and state,
-// written by the channel that told it (the Telegram session, the WhatsApp linked device). A repeat writes nothing,
+// written by the channel that told it (the Telegram session, the WhatsApp linked device, the Viber bridge). A repeat writes nothing,
 // and «delivered» after «read» is not written: the line under the bubble only goes forward.
 
 export type ReceiptState = 'delivered' | 'read';
@@ -12,8 +12,8 @@ export type ReceiptState = 'delivered' | 'read';
 export interface Receipt {
   message: string;              // the owner's message event
   state: ReceiptState;
-  source: 'telegram' | 'whatsapp';
-  connector: string;            // telegram_<account> / whatsapp_<account>
+  source: 'telegram' | 'whatsapp' | 'viber';
+  connector: string;            // telegram_<account> / whatsapp_<account> / viber
   at: string;                   // when the channel told it
   upTo?: number;                // Telegram: the chat was read up to this message number
 }
