@@ -36,3 +36,43 @@ test('the quick-add line reads back as that day and time; a new event is an hour
   assert.deepEqual(eventHours(600), { from: '10:00', to: '11:00' });
   assert.deepEqual(eventHours(1410), { from: '23:30', to: '23:59' });
 });
+
+// @ts-expect-error Browser modules are deliberately buildless JavaScript.
+import { resizeSpan, taskResize, eventResize, taskUntime, eventUntime } from '../web/caldrag.js';
+
+test('an edge pulled: the other edge stays, at least a quarter, inside the day', () => {
+  const item = { start: 600, end: 660 };
+  assert.deepEqual(resizeSpan(item, 'top', 540), { start: 540, end: 660 });
+  assert.deepEqual(resizeSpan(item, 'top', 700), { start: 645, end: 660 }, 'the top never passes the bottom');
+  assert.deepEqual(resizeSpan(item, 'bottom', 750), { start: 600, end: 750 });
+  assert.deepEqual(resizeSpan(item, 'bottom', 500), { start: 600, end: 615 });
+  assert.deepEqual(resizeSpan(item, 'bottom', 2000), { start: 600, end: 1440 });
+});
+
+test('a task stretched gets its start and its estimate', () => {
+  const now = new Date(2026, 11, 7, 9);
+  assert.deepEqual(taskResize({ status: 'todo', start: { date: '2026-12-09', time: '10:00' } }, '2026-12-09', 570, 690, now),
+    { start: { date: '2026-12-09', time: '09:30' }, estimate_min: 120 });
+});
+
+test('an event stretched keeps its day and title', () => {
+  const event = { title: 'Встреча', start: new Date(2026, 11, 8, 10).toISOString(), end: new Date(2026, 11, 8, 11).toISOString() };
+  const body = eventResize(event, '2026-12-08', 600, 735);
+  assert.equal(body.allDay, false);
+  assert.equal(new Date(body.start).getHours(), 10);
+  assert.equal(Date.parse(body.end) - Date.parse(body.start), 135 * 60_000);
+});
+
+test('a task dropped without a time: the day stays, the time goes', () => {
+  assert.deepEqual(taskUntime({ status: 'todo', start: { date: '2026-12-09', time: '10:00' } }, '2026-12-09'), { start: { date: '2026-12-09', time: null } });
+  const due = new Date(2026, 11, 9, 15).toISOString();
+  assert.deepEqual(taskUntime({ status: 'todo', due }, '2026-12-09'), { due: '2026-12-09' }, 'a due with a time keeps only its day');
+});
+
+test('an event dropped without a time is all day; an all-day one on an hour lasts an hour', () => {
+  const event = { title: 'Встреча', start: new Date(2026, 11, 8, 10).toISOString(), end: new Date(2026, 11, 8, 11).toISOString() };
+  assert.deepEqual(eventUntime(event, '2026-12-08'), { title: 'Встреча', allDay: true, start: '2026-12-08', end: '2026-12-09' });
+  const body = eventMove({ title: 'Отпуск', allDay: true, start: '2026-12-08', end: '2026-12-09' }, '2026-12-08', 600);
+  assert.equal(body.allDay, false);
+  assert.equal(Date.parse(body.end) - Date.parse(body.start), 60 * 60_000);
+});

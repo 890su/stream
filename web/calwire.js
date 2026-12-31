@@ -14,7 +14,7 @@
 //   setView(view) — the list's view written ('calendar' | 'list'); onHeadChange() — the top bar again (a move inside the calendar);
 //   addTask(prefix) — the quick-add sheet with its line started (taskadd.js).
 import { createCalendar } from './calview.js';
-import { taskMove, eventMove, taskPrefix, eventHours } from './caldrag.js';
+import { taskMove, eventMove, taskPrefix, eventHours, taskResize, eventResize, taskUntime, eventUntime } from './caldrag.js';
 import { clock } from './calparts.js';
 import { dayHead } from './calnav.js';
 import { hasCalendar, boxStartDay } from './calmode.js';
@@ -38,6 +38,12 @@ export function setupCalendarWire({ quick, details, setView, onHeadChange = () =
       canWrite: (id) => Boolean(plan()?.canWrite(id)),
       moveTask: (task, day, minute) => quick()?.act(task, taskMove(task, day, minute), `«${task.title}» — ${dayHead(day)}, ${clock(minute)}`),
       moveEvent: (event, day, minute) => plan()?.move(event, eventMove(event, day, minute)),
+      // An edge pulled (owner 2026-12-31): a task's start and estimate, an event's times.
+      resizeTask: (task, day, start, end) => quick()?.act(task, taskResize(task, day, start, end), `«${task.title}» — ${clock(start)}–${clock(end)}`),
+      resizeEvent: (event, day, start, end) => plan()?.move(event, eventResize(event, day, start, end), `Событие «${event.title}» — ${clock(start)}–${clock(end)}`),
+      // Dropped into the column without a time: the task keeps its day, the event is all day.
+      untimeTask: (task, day) => quick()?.act(task, taskUntime(task, day), `«${task.title}» — ${dayHead(day)}, без времени`),
+      untimeEvent: (event, day) => plan()?.move(event, eventUntime(event, day), `Событие «${event.title}» — на весь день`),
       newTask: (day, minute) => addTask(taskPrefix(day, minute)),
       newEvent: (day, minute) => plan()?.add(day, eventHours(minute)),
     },
@@ -64,6 +70,9 @@ export function setupCalendarWire({ quick, details, setView, onHeadChange = () =
       actions: [
         { id: 'cal-prev', label: '‹', wide: true, title: calendar.head().view === 'day' ? 'Предыдущий день' : 'Предыдущая неделя', onClick: () => calendar.go('down') },
         { id: 'cal-next', label: '›', wide: true, title: calendar.head().view === 'day' ? 'Следующий день' : 'Следующая неделя', onClick: () => calendar.go('up') },
+        // Working hours 8–22, stretched to the day's things, or all 24 (owner 2026-12-31); the day only — the week has no hours.
+        ...(calendar.head().view === 'day' ? [{ id: 'cal-hours', label: 'Рабочие часы', icon: 'clock', pressed: calendar.head().work,
+          title: calendar.head().work ? 'Рабочие часы, 8–22 — показать все часы' : 'Все часы — показать рабочие, 8–22', onClick: () => calendar.toggleHours() }] : []),
         { id: 'cal-week', label: calendar.head().view === 'day' ? 'Неделя' : 'День', icon: calendar.head().view === 'day' ? 'week' : 'date', wide: true, onClick: () => calendar.go(calendar.head().view === 'day' ? 'toWeek' : 'toDay') },
         // «Запланировано» has its feed too (agendaview.js): «Лента» beside «Список».
         ...(box === 'scheduled' ? [{ id: 'cal-agenda', label: 'Лента', icon: 'week', onClick: () => { box = null; void setView('agenda'); } }] : []),

@@ -801,7 +801,12 @@ stands on its start, else its due, with its estimate (30 min without one). **Edi
 (a block, or a line without a time) or an event of a calendar I may change is dragged onto an hour — a 15-minute step,
 the task through the «Когда?» change, the event through the event window's request, its length kept; a long press
 (the right mouse button) on an empty hour offers «Задача / Событие» at that time (the quick-add sheet or the
-new-event window). A task moves from Запланировано to Завтра and Сегодня by itself. **The start**
+new-event window). **Stretching, «без времени», working hours** (owner, 2026-12-31): a long press without moving (the right
+mouse button) on a block picks it — a frame and a handle on each edge; pulling one moves that edge by 15 minutes: a task's start
+and estimate, an event's times. A block dropped into the side column loses its time — a task keeps its day (a due with a time
+keeps only its day), an event becomes all day; an all-day event dragged onto an hour lasts an hour. The day by hours shows working
+hours, 8 to 22 on every day, weekends too; a day with something earlier or later is stretched to it; «Рабочие часы» in the bar
+switches to all 24 and back, the choice stays on the device. A task moves from Запланировано to Завтра and Сегодня by itself. **The start**
 (`start`: a date and an optional time) is when to take a task on; the due is what it must be done by; `plan` stays the
 block in the calendar (its day counts as a start). **`deferred` is folded into the start:** «Отложить до…» sets the
 start; an old deferred task reads its `remind_at` day as the start (derived, no events written). **The «Задачи»

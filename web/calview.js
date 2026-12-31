@@ -3,7 +3,7 @@
 // gestures (calgesture.js) into moves, fits its height to the screen and keeps the hour grid's scroll across redraws.
 // Knows nothing of the journal: `data` and `actions` come from calwire.js.
 //
-// createCalendar({ data, actions, onHead }) → { node, show(day), today(), go(gesture), redraw(), head() }
+// createCalendar({ data, actions, onHead }) → { node, show(day), today(), go(gesture), redraw(), head(), toggleHours() }
 //   data:    { tasks() → folded tasks, events() → Google events, calendars() → Map(id → title) }
 //   actions: CalActions without pickDay (calparts.js) — the calendar adds pickDay itself
 //   onHead({ title }) — the top bar's title changed (a move); head() — the current { title, view }
@@ -15,6 +15,7 @@ import { move, weekDays, dayHead, weekHead } from './calnav.js';
 import { attachGestures } from './calgesture.js';
 import { dragging } from './calpress.js';
 import { dayView, gridStart } from './calday.js';
+import { hourRange, workHours, setWorkHours } from './calhours.js';
 import { weekView } from './calweek.js';
 import { element } from './dom.js';
 
@@ -54,11 +55,12 @@ export function createCalendar({ data, actions, onHead = () => {} }) {
   let state = { view: 'day', day: today() };
   let grid = null;
   let scrolled = null; // { day, top } — the grid's scroll of the day shown, kept across redraws
+  let work = workHours(); // working hours only (calhours.js), the device's choice
   const node = element('div', 'cal');
   const all = { ...actions, pickDay: (day) => go({ pick: day }) };
 
   const weekLines = () => linesFor(node.clientHeight || window.innerHeight * 0.7);
-  const head = () => ({ title: state.view === 'day' ? dayHead(state.day) : weekHead(state.day), view: state.view });
+  const head = () => ({ title: state.view === 'day' ? dayHead(state.day) : weekHead(state.day), view: state.view, work });
 
   function draw(motion = null) {
     const now = new Date();
@@ -67,8 +69,10 @@ export function createCalendar({ data, actions, onHead = () => {} }) {
     const calendars = data.calendars();
     const marks = marksOf(tasks, events);
     const itemsOf = (day) => dayItems({ tasks, events, day, now, calendars });
-    const view = state.view === 'day'
-      ? dayView({ items: itemsOf(state.day), day: state.day, today: today(), now, actions: all, marks })
+    const items = state.view === 'day' ? itemsOf(state.day) : null;
+    const range = items ? hourRange(items.timed, { work }) : { from: 0, to: 24 };
+    const view = items
+      ? dayView({ items, day: state.day, today: today(), now, actions: all, marks, range })
       : weekView({ days: weekDays(state.day).map(itemsOf), day: state.day, today: today(), actions: all, marks, lines: weekLines() });
     if (motion) view.classList.add(`cal-in-${typeof motion === 'string' ? motion : 'pick'}`);
     node.replaceChildren(view);
@@ -81,7 +85,7 @@ export function createCalendar({ data, actions, onHead = () => {} }) {
     const place = (tries) => {
       if (!node.isConnected) { if (tries > 0) requestAnimationFrame(() => place(tries - 1)); return; }
       fit(node);
-      if (grid) grid.scrollTop = scrolled?.day === state.day ? scrolled.top : gridStart(state.day, today());
+      if (grid) grid.scrollTop = scrolled?.day === state.day ? scrolled.top : gridStart(state.day, today(), new Date(), range.from);
     };
     requestAnimationFrame(() => place(60));
   }
@@ -104,5 +108,7 @@ export function createCalendar({ data, actions, onHead = () => {} }) {
     show: (day) => { state = { view: 'day', day }; scrolled = null; draw(); },
     today: () => go('today'),
     redraw: () => draw(),
+    // «Рабочие часы ↔ Все часы»: the grid drawn again from its usual place.
+    toggleHours: () => { work = !work; setWorkHours(work); scrolled = null; draw(); onHead(head()); },
   };
 }
