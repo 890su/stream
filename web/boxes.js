@@ -73,17 +73,31 @@ export function boxOf(task, now = new Date()) {
   return task.parked ? 'parked' : 'next';
 }
 
-// Does a task stand in `box` (owner 2026-12-31: a task may stand in several boxes). Open tasks only.
+// Late: a start or a due before today.
+export const isLate = (task, now = new Date()) => {
+  const today = localDay(now);
+  const start = startDay(task);
+  const due = dueDay(task);
+  return Boolean((start && start < today) || (due && due < today));
+};
+
+// A task I gave that is not late: only «Контроль» shows it — not the other boxes, the day plan or the calendar (owner 2026-12-31).
+export const givenQuiet = (task, now = new Date()) => boxOf(task, now) === 'control' && !isLate(task, now);
+
+// Does a task stand in `box` (owner 2026-12-31: a task may stand in several boxes). Open tasks only. A task I gave stands in the
+// other lists only when it is late (owner 2026-12-31: «появляется только если просрочено»): «Сегодня» and «Запланировано».
 export function inBox(task, box, now = new Date()) {
   const own = boxOf(task, now);
   if (!own) return false;
+  const givenLate = own === 'control' && isLate(task, now);
   switch (box) {
+    case 'today': return own === 'today' || givenLate;
     case 'tomorrow': {
       if (own !== 'tomorrow' && own !== 'scheduled') return false;
       const day = planDay(task);
       return Boolean(day) && day <= addDays(localDay(now), SOON_DAYS);
     }
-    case 'scheduled': return own !== 'inbox' && own !== 'someday' && Boolean(planDay(task));
+    case 'scheduled': return own !== 'inbox' && own !== 'someday' && (own !== 'control' || givenLate) && Boolean(planDay(task));
     case 'control': return own !== 'inbox' && (delegated(task) || toCheck(task));
     case 'next': return own === 'next' && !task.laterInProject; // the first of its project (projects.js markNext)
     default: return own === box;
@@ -139,7 +153,7 @@ function byDays(tasks, dayOf, today) {
 // by the due (else the start), without one; other boxes — null (the list keeps its usual grouping). Empty groups left out.
 export function boxGroups(tasks, box, now = new Date()) {
   const today = localDay(now);
-  const late = (task) => { const start = startDay(task); const due = dueDay(task); return Boolean((start && start < today) || (due && due < today)); };
+  const late = (task) => isLate(task, now);
   if (box === 'today') {
     // ⚡ — what is in work now goes on top (Doit Now), then my checks, then what is late, then today as in Doit.im's «Today»:
     // all day, before noon, after noon (owner, 2026-12-02). A task's time of day is its start time.

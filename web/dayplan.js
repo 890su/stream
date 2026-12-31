@@ -6,6 +6,7 @@ import { isOpen, involvesMe } from './taskfold.js';
 import { dayLoad, loadLine } from './dayload.js';
 import { eventDays, eventRow } from './boxevents.js';
 import { element } from './dom.js';
+import { givenQuiet } from './boxes.js';
 
 const pad = (n) => String(n).padStart(2, '0');
 const dayKey = (date) => `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
@@ -43,6 +44,7 @@ export function plannerDays(tasks, { now = new Date(), days = 4, events = [] } =
   const overdue = [];
   for (const task of tasks) {
     if (!isOpen(task) || task.filed || task.unconfirmed || !involvesMe(task)) continue; // unconfirmed: the AI's, not yet mine
+    if (givenQuiet(task, now)) continue; // given and not late: «Контроль» only
     const when = whenOf(task);
     if (!when) continue;
     if (when.key < today) overdue.push({ task, time: when.time, key: when.key });

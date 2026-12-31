@@ -7,7 +7,7 @@
 //   data:    { tasks() → folded tasks, events() → Google events, calendars() → Map(id → title) }
 //   actions: CalActions without pickDay (calparts.js) — the calendar adds pickDay itself
 //   onHead({ title }) — the top bar's title changed (a move); head() — the current { title, view }
-import { localDay } from './boxes.js';
+import { localDay, givenQuiet } from './boxes.js';
 import { isOpen, involvesMe } from './taskfold.js';
 import { dayItems, taskWhen } from './calitems.js';
 import { eventDays } from './boxevents.js';
@@ -23,7 +23,7 @@ import { element } from './dom.js';
 function marksOf(tasks, events) {
   const days = new Set();
   for (const task of tasks) {
-    if (!isOpen(task) || task.unconfirmed || task.trashed || task.filed || !involvesMe(task)) continue;
+    if (!isOpen(task) || task.unconfirmed || task.trashed || task.filed || !involvesMe(task) || givenQuiet(task)) continue;
     const when = taskWhen(task);
     if (when) days.add(when.day);
   }

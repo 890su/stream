@@ -146,3 +146,6 @@ button.rp-row:hover { background: var(--press); }
 /* The calendar stays at the right edge of the row while it scrolls (owner, 2026-12-31). */
 .box-tab-pinned { position: sticky; right: -8px; margin-left: auto; border-radius: 0; background: var(--chat); box-shadow: -10px 0 8px -2px var(--chat); }
 @media (min-width: 1100px) { .box-row-top { display: none; } }
+/* Late ones of «Контроль» (owner 2026-12-31): a red number beside the count, in the panel, the phone's row, the box column, the tasks app. */
+.drawer-count.late, .box-tab small.late, .box-menu-count.late, .app-panel-row small.late { color: var(--danger); font-weight: 600; }
+.box-menu-count.late { min-width: 0; }

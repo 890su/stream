@@ -10,19 +10,20 @@ export function boxRow(boxes, current, { onPick, onProjects = null, onReports = 
   const row = document.createElement('nav');
   row.className = 'box-row-top';
   row.setAttribute('aria-label', 'Списки задач');
-  const add = (label, run, { on = false, count = 0, mark = null } = {}) => {
+  const add = (label, run, { on = false, count = 0, late = 0, mark = null } = {}) => {
     const node = document.createElement('button');
     node.type = 'button';
     node.className = `box-tab${on ? ' on' : ''}${mark ? ' mark' : ''}`;
     if (on) node.setAttribute('aria-current', 'page');
     if (mark) { node.append(icon(mark, 'ui-icon')); node.setAttribute('aria-label', label); node.title = label; } else node.append(label);
     if (count) { const number = document.createElement('small'); number.textContent = String(count); node.append(number); }
+    if (late) { const red = document.createElement('small'); red.className = 'late'; red.textContent = String(late); red.setAttribute('aria-label', `просрочено ${late}`); node.append(red); }
     node.onclick = run;
     row.append(node);
     return node;
   };
   let shown = null;
-  for (const box of boxes) { const node = add(box.title, () => onPick(box), { on: box.id === current, count: box.count }); if (box.id === current) shown = node; }
+  for (const box of boxes) { const node = add(box.title, () => onPick(box), { on: box.id === current, count: box.count, late: box.late }); if (box.id === current) shown = node; }
   if (onProjects) add('Проекты и другие списки', onProjects, { mark: 'folder' });
   if (onReports) add('Отчёты', onReports, { mark: 'chart' });
   if (onCalendar) add('Календарь', onCalendar, { mark: 'calendar' }).classList.add('box-tab-pinned');

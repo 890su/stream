@@ -7,7 +7,7 @@ import { EXECUTOR_SECTIONS, executorSection } from './executor.js';
 import { isOpen } from './taskfold.js';
 import { icon } from './icons.js';
 
-function row({ title, count = 0, on = false, mark, run }) {
+function row({ title, count = 0, late = 0, on = false, mark, run }) {
   const button = document.createElement('button');
   button.type = 'button';
   button.className = `app-panel-row${on ? ' on' : ''}`;
@@ -17,6 +17,7 @@ function row({ title, count = 0, on = false, mark, run }) {
   name.textContent = title;
   button.append(name);
   if (count) { const badge = document.createElement('small'); badge.textContent = String(count); button.append(badge); }
+  if (late) { const red = document.createElement('small'); red.className = 'late'; red.textContent = String(late); red.setAttribute('aria-label', `просрочено ${late}`); button.append(red); }
   button.onclick = run;
   return button;
 }
@@ -37,7 +38,7 @@ export function appPanelNodes(ctx) {
     ];
   }
   const open = ctx.tasks.filter((task) => isOpen(task));
-  const boxRow = (box) => row({ title: box.title, mark: box.icon, on: ctx.current.box === box.id, count: box.count, run: () => ctx.onBox(box.id) });
+  const boxRow = (box) => row({ title: box.title, mark: box.icon, on: ctx.current.box === box.id, count: box.count, late: box.late ?? 0, run: () => ctx.onBox(box.id) });
   if (ctx.boxes) {
     return [...ctx.boxes.filter((box) => box.group === 'collect').map(boxRow), cap('Фокус'), ...ctx.boxes.filter((box) => box.group === 'focus').map(boxRow),
       cap('Проекты'), ...ctx.projects.map((project) => row({ title: project.title, mark: project.virtual ? 'inbox' : 'folder', on: ctx.current.project === project.id,

@@ -8,7 +8,7 @@ import { backStack } from './backclose.js';
 // The column's rows, the soonest first as Doit has them: [{ id, title, icon, count, current }]. `boxes` — boxShortcuts().
 const ORDER = ['today', 'inbox', 'next', 'tomorrow', 'scheduled', 'someday', 'waiting', 'control'];
 export function boxMenuItems(boxes, currentBox = null) {
-  return ORDER.map((id) => boxes.find((box) => box.id === id)).filter(Boolean).map((box) => ({ id: box.id, title: box.title, icon: box.icon, count: box.count, current: box.id === currentBox, view: box.view }));
+  return ORDER.map((id) => boxes.find((box) => box.id === id)).filter(Boolean).map((box) => ({ id: box.id, title: box.title, icon: box.icon, count: box.count, late: box.late ?? 0, current: box.id === currentBox, view: box.view }));
 }
 
 // The menu's history entry is popped before the picked list opens, so that list's entry is the newest (as popmenu.js).
@@ -47,6 +47,7 @@ export function openBoxMenu(anchor, { items, onPick }) {
     title.textContent = item.title;
     row.append(mark, title);
     if (item.count) { const count = document.createElement('span'); count.className = 'box-menu-count'; count.textContent = String(item.count); row.append(count); }
+    if (item.late) { const red = document.createElement('span'); red.className = 'box-menu-count late'; red.textContent = String(item.late); red.setAttribute('aria-label', `просрочено ${item.late}`); row.append(red); }
     row.onclick = async (event) => { event.stopPropagation(); const waiting = release ? settled() : null; close(); await waiting; onPick(item); };
     menu.append(row);
   }

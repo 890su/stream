@@ -18,7 +18,7 @@
  * }} CalItem */
 /** @typedef {{ day: string, allDay: CalItem[], timed: CalItem[], untimed: CalItem[] }} DayItems */
 import { isOpen, involvesMe } from './taskfold.js';
-import { localDay, startDay } from './boxes.js';
+import { localDay, startDay, givenQuiet } from './boxes.js';
 import { eventDays } from './boxevents.js';
 
 export const DAY_MIN = 1440;
@@ -53,6 +53,7 @@ export function taskItem(task, day, now = new Date()) {
     const end = start === null ? null : Math.min(DAY_MIN, start + (Number(task.estimate_min) > 0 ? Number(task.estimate_min) : TASK_MIN));
     return { kind: 'task', id: task.id, title: task.title, day, start, end, done, late, task };
   };
+  if (isOpen(task) && givenQuiet(task, now)) return null; // given and not late: «Контроль» only (owner 2026-12-31)
   if (!isOpen(task)) {
     if (!task.doneAt || localDay(new Date(task.doneAt)) !== day) return null;
     return item(when?.day === day ? when.start : null, false, true);

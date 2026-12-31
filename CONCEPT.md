@@ -785,9 +785,11 @@ project's «Идеи») · Сегодня (`doing`, a start or a due on or befor
 Запланировано (owner, 2026-12-07: a task «на завтра» with only a due date was in Следующие); a due keeps the task out
 of Следующие, as an overdue one stays in Сегодня. **A task stands in several boxes** (owner, 2026-12-31, after Doit.im): its own
 box (above; the «Когда?» window marks it) and also — «Завтра»: tomorrow and the next days, three in all (`SOON_DAYS`), by day;
-«Запланировано»: every open sorted task with a start or a due, delegated ones too — «Просрочено», then the days from today (its
+«Запланировано»: every open sorted task with a start or a due — «Просрочено», then the days from today (its
 calendar and feed open on today); «Контроль» (after «Жду»): what I gave and check — «На проверке», «Просрочено», by the due, «Без
-срока»; it is computed, no window or drop puts a task there. «Следующие» like Doit.im's «по одной»: of each project only the first
+срока»; it is computed, no window or drop puts a task there. A task I gave stands in no other list — boxes, the day plan, the
+calendar — until it is late (a start or a due before today): then also in «Сегодня» and «Запланировано» under «Просрочено»; the
+count of «Контроль» has its late ones beside it in red (owner, 2026-12-31). «Следующие» like Doit.im's «по одной»: of each project only the first
 of its undated tasks, by the project's sections, then its order; undated tasks without a project all; «Все задачи проектов» in the
 list's menu shows them all. «Сегодня» keeps the late ones on top («Просрочено»), after ⚡ and «На проверке» (done by the one I gave
 it to); a delegated task is never in my «Сегодня» otherwise. **Calendar events in the boxes** (owner, 2026-12-07: «пока что

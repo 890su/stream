@@ -17,6 +17,7 @@ import { convFilter } from './convfilter.js';
 import { has } from './features.js';
 import { PROJECT_ROOT_VIEW, isMineView, executorHome } from './projectapp.js';
 import { APP_TODAY, APP_BOXES } from './roleswitch.js';
+import { isLate } from './boxes.js';
 import { applyView } from './viewstate.js';
 import { appPanelNodes } from './apppanel.js';
 
@@ -222,7 +223,10 @@ export function setupDrawer({ feed, onProject = () => {}, onMine = () => {}, onN
       const current = feed.mode() === 'notices' ? { notices: true, project: workspace?.id }
         : workspace ? { project: workspace.id, executor_section: view.executor_section ?? 1 }
         : feed.mode() === 'tasks' ? (view.box ? { box: view.box } : isMineView(view) ? { mine: true } : { project: view.where?.project }) : {};
-      const boxes = has('focus') ? APP_BOXES.map((box) => ({ ...box, count: applyView(tasks, { ...APP_TODAY, whose: view.box ? view.whose ?? 'all' : 'all', box: box.id }).length })) : null;
+      const boxes = has('focus') ? APP_BOXES.map((box) => {
+        const list = applyView(tasks, { ...APP_TODAY, whose: view.box ? view.whose ?? 'all' : 'all', box: box.id });
+        return { ...box, count: list.length, ...(box.id === 'control' ? { late: list.filter((task) => isLate(task)).length } : {}) };
+      }) : null;
       modeBox.replaceChildren(...appPanelNodes({ projects: feed.projects(), tasks, unseen: feed.noticesUnseen?.() ?? 0, boxes,
         onBox: (box) => leaveFor(() => { viewStore.replace({ ...APP_TODAY, whose: viewStore.get().box ? viewStore.get().whose ?? 'all' : 'all', box }); onTasks(); }),
         current,

@@ -6,7 +6,7 @@ import { contextList, contextCounts } from './contexts.js';
 import { MORE_LISTS, WHEN, WHOSE, applyView, countsFor, viewTitle, isDefaultView } from './viewstate.js';
 import { projectTreeBlock } from './projectpanel.js';
 import { goalTreeBlock } from './goalpanel.js';
-import { BOXES } from './boxes.js';
+import { BOXES, isLate } from './boxes.js';
 import { filterView } from './userfilters.js';
 import { icon } from './icons.js';
 import { element, button } from './dom.js';
@@ -15,20 +15,23 @@ export function taskShortcuts(tasks, data) {
   return MORE_LISTS.map(({ title, icon: iconName, view }) => ({ view, title, icon: iconName, count: applyView(tasks, view, data).length }));
 }
 
-// The GTD boxes of the panel (CONCEPT.md §2.12): «Собрать» and «Фокус», each with its count.
+// The GTD boxes of the panel (CONCEPT.md §2.12): «Собрать» and «Фокус», each with its count; «Контроль» also with its late ones
+// (`late`, a red number beside the count — owner 2026-12-31).
 export function boxShortcuts(tasks, data) {
   return BOXES.map((box) => {
     const view = { when: 'all', whose: 'all', where: {}, box: box.id };
-    return { ...box, view, count: applyView(tasks, view, data).length };
+    const list = applyView(tasks, view, data);
+    return { ...box, view, count: list.length, ...(box.id === 'control' ? { late: list.filter((task) => isLate(task, data?.now)).length } : {}) };
   });
 }
 
-function row(title, count, on, onClick, iconName = null) {
+function row(title, count, on, onClick, iconName = null, late = 0) {
   const node = button(`drawer-contact view-row${on ? ' on' : ''}`, '', onClick);
   node.setAttribute('aria-pressed', String(on));
   if (iconName) node.append(icon(iconName, 'row-icon'));
   node.append(element('span', 'drawer-title', title));
   if (count) node.append(element('span', 'drawer-count', String(count)));
+  if (late) { const red = element('span', 'drawer-count late', String(late)); red.setAttribute('aria-label', `просрочено ${late}`); node.append(red); }
   return node;
 }
 
@@ -72,7 +75,7 @@ export function viewPanel(ctx) {
     if (item.id === 'today') box.append(element('h3', 'drawer-section', 'Фокус'));
     if (item.id === 'inbox') box.append(element('h3', 'drawer-section', 'Собрать'));
     const on = ctx.inTasks && !ctx.now?.on && !located && view.box === item.id;
-    const node = row(item.title, item.count, on, () => open(item.view), item.icon);
+    const node = row(item.title, item.count, on, () => open(item.view), item.icon, item.late);
     node.classList.add('box-row', `box-${item.id}`);
     node.dataset.dropBox = item.id; // a task row dragged here goes into the box (taskdrag.js)
     box.append(node);

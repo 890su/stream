@@ -161,7 +161,10 @@ const boxesOf = (task: Record<string, unknown>) => BOXES.map((box: { id: string 
 test('«Контроль» follows «Жду»: what I gave and check', () => {
   assert.deepEqual(BOXES.map((box: { id: string }) => box.id).slice(-2), ['waiting', 'control']);
   assert.deepEqual(boxesOf(t('a', { roles: gave })), ['control']);
-  assert.deepEqual(boxesOf(t('a', { roles: gave, due: '2026-12-02' })), ['scheduled', 'control'], 'a given task with a due is planned too, never my «Сегодня»');
+  assert.deepEqual(boxesOf(t('a', { roles: gave, due: '2026-12-02' })), ['control'], 'given and not late: only «Контроль» (owner 2026-12-31)');
+  assert.deepEqual(boxesOf(t('a', { roles: gave, due: '2026-11-28' })), ['today', 'scheduled', 'control'], 'given and late: in «Сегодня» and «Запланировано» too');
+  assert.deepEqual(boxesOf(t('a', { roles: gave, start: { date: '2026-11-30' } })), ['control'], 'given, its day today: not late yet');
+  assert.deepEqual(boxGroups([t('a', { roles: gave, due: '2026-11-28' })], 'today', now).map((group: any) => group.title), ['Просрочено']);
   assert.deepEqual(boxesOf(t('a', { roles: gave, status: 'review', share: { to: 'anna' } })), ['today', 'control'], 'done by them: my check is today');
   assert.deepEqual(boxesOf(t('a', { status: 'waiting' })), ['waiting'], '«Жду» — only what I wait for');
 });
@@ -197,5 +200,27 @@ test('«Следующие»: one task of each project — the first by the proj
 test('the boxes of a view count a task in each box it stands in', () => {
   const tasks = [t('soon', { start: { date: '2026-12-01' } }), t('given', { roles: gave, due: '2026-12-05' })];
   const ids = (box: string) => applyView(tasks, { box, whose: 'all', when: 'all', where: {} }, { now }).map((task: any) => task.id);
-  assert.deepEqual([ids('tomorrow'), ids('scheduled'), ids('control'), ids('waiting')], [['soon'], ['soon', 'given'], ['given'], []]);
+  assert.deepEqual([ids('tomorrow'), ids('scheduled'), ids('control'), ids('waiting')], [['soon'], ['soon'], ['given'], []]);
+});
+
+// @ts-expect-error Browser modules are deliberately buildless JavaScript.
+import { plannerDays } from '../web/dayplan.js';
+// @ts-expect-error Browser modules are deliberately buildless JavaScript.
+import { taskItem } from '../web/calitems.js';
+
+test('the day plan and the calendar show a task I gave only when it is late', () => {
+  const planned = t('given', { roles: gave, due: '2026-12-02' });
+  const late = t('late', { roles: gave, due: '2026-11-28' });
+  const plan = plannerDays([planned, late, t('mine', { due: '2026-12-02' })], { now, days: 4 });
+  assert.deepEqual([plan.overdue.map((item: any) => item.task.id), plan.days.flatMap((day: any) => day.items.map((item: any) => item.task.id))], [['late'], ['mine']]);
+  assert.equal(taskItem(planned, '2026-12-02', now), null);
+  assert.equal(taskItem(late, '2026-11-30', now)?.late, true, 'late: on today, marked late');
+});
+
+test('«Контроль» counts the late ones apart, for a red number beside the count', () => {
+  const tasks = [t('given', { roles: gave, due: '2026-12-05' }), t('late1', { roles: gave, due: '2026-11-28' }), t('late2', { roles: gave, start: { date: '2026-11-29' } }), t('mine', { due: '2026-11-20' })];
+  const shortcuts = boxShortcuts(tasks, { now });
+  const control = shortcuts.find((box: { id: string }) => box.id === 'control');
+  assert.deepEqual([control.count, control.late], [3, 2]);
+  assert.equal(shortcuts.find((box: { id: string }) => box.id === 'today').late, undefined, 'only «Контроль» has it');
 });
