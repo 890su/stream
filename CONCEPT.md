@@ -1338,11 +1338,18 @@ again — today; «Задачи» opens «Сегодня» as the list. The bott
 card and a selection too; only the on-screen keyboard covers it while typing (and the full-screen task editor). In a
 chat «Чат» goes back to the chats. Labels go wherever an icon says enough: the task's action bar, a swipe's reveal, the
 calendar's head; the words stay in menus, where the icons are learnt.
+**Tabs of «Задачи» (owner, 2026-12-31).** The sections are «⋮ · Чат · Задачи · Заметки» (⋮ first). «Календарь» left them: in
+«Задачи» a row of icon tabs stands fixed over the sections — at the foot of the left panel on a computer, over the bottom bar on a
+phone — «Задачи · Проекты · Цели · Календарь». A tab sets what the left panel holds: the lists (boxes, contexts, own filters), the
+project tree, the goals, the lists beside the calendar; and what the centre shows: «Сегодня» as a list, the project or goal open
+last (none yet, or pressed again — its tree in the panel), the calendar (again — today). The tab in front follows the centre. The
+calendar is also an icon held at the right edge of the boxes' row over a list on a phone. The long press on «Задачи» still lifts the
+column of boxes. Contexts and own filters may later move into the search field (as in Odoo). The tasks app keeps its own sections.
 System back closes an overlay panel once; changing its section
 must not stack extra drawer history entries. Opening a row/filter closes the overlay and opens its content.
 
 **The right panel follows the centre (owner, 2026-12-06; `docs/plans/2026-12-06-context-panel-plan.md`).** There is no
-«План» section any more; the bottom navigation is «Чат · Задачи · Календарь · Заметки». The right panel shows what belongs to the
+«План» section any more; the bottom navigation is «⋮ · Чат · Задачи · Заметки» (since 2026-12-31; the calendar is a tab of «Задачи»). The right panel shows what belongs to the
 centre: a task list (no task open) — the day plan; an open task — its card (dates and project, the action bar, the
 description, subtasks, project, people, counterparty, recheck, report, foot) while on a wide screen the centre keeps
 only the title with its mark and the conversation; an open chat — its context: the contact and their organizations,

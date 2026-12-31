@@ -1,5 +1,6 @@
-// Routes narrow-screen navigation: Чат · Задачи · Календарь · Заметки («План» gave way to the right panel, 2026-12-06;
-// «Календарь» — owner, 2026-12-19). Icons only: the name is the tooltip and the button's accessible name.
+// Routes narrow-screen navigation: ⋮ · Чат · Задачи · Заметки («План» gave way to the right panel, 2026-12-06). Icons only:
+// the name is the tooltip and the button's accessible name. «Календарь» left the row for the tabs of «Задачи» (tasktabs.js,
+// owner 2026-12-31); the tasks app keeps it as a section of its own. ⋮ stands first (owner, 2026-12-31).
 
 import { has } from './features.js';
 
@@ -8,7 +9,7 @@ export const NAV = [
   { id: 'tasks', title: 'Задачи', icon: '<rect x="4.5" y="4.5" width="15" height="15" rx="2.5"/><path d="m8.5 12 2.5 2.5 4.5-5"/>' },
   // The tasks app with «Сегодня и Фокус» (design 2026-12-25-tasks-app-manager): «Сегодня · Проекты · Календарь · Уведомления».
   { id: 'projects', title: 'Проекты', app: true, feature: 'focus', icon: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>' },
-  { id: 'calendar', title: 'Календарь', feature: 'calendar', icon: '<rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 9.5h17M8 3v4M16 3v4"/><path d="M8 13.5h2m4 0h2m-8 3h2"/>' },
+  { id: 'calendar', title: 'Календарь', feature: 'calendar', app: true, icon: '<rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 9.5h17M8 3v4M16 3v4"/><path d="M8 13.5h2m4 0h2m-8 3h2"/>' },
   { id: 'notes', title: 'Заметки', feature: 'own', icon: '<rect x="5" y="3" width="15" height="18" rx="2"/><path d="M9 3v18M3 7h4m-4 5h4m-4 5h4m5-9h5m-5 4h5"/>' },
   // The app of shared projects (projectapp.js, design 2026-12-25): «Проект · Мои · Уведомления», only without the personal layer.
   { id: 'mine', title: 'Мои', app: true, without: 'focus', icon: '<circle cx="12" cy="8" r="3.6"/><path d="M5 20a7 7 0 0 1 14 0"/>' },
@@ -58,6 +59,15 @@ export function setupBottomNav(deps) {
     button.addEventListener('pointercancel', cancel);
     button.addEventListener('contextmenu', (event) => { event.preventDefault(); cancel(); if (!held) { held = true; deps.boxMenu(button); } });
   }
+  // ⋮ — the app's menu (settings.js), first in the row (owner, 2026-12-31; before — last).
+  const menu = document.createElement('button');
+  menu.type = 'button';
+  menu.className = 'nav-item app-menu-button';
+  menu.title = 'Меню';
+  menu.setAttribute('aria-label', 'Меню');
+  menu.setAttribute('aria-haspopup', 'menu');
+  menu.innerHTML = '<span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="12" cy="19" r="1.8"/></svg></span>';
+  nav.append(menu);
   for (const item of navItems()) {
     const button = document.createElement('button');
     button.type = 'button';
@@ -71,15 +81,6 @@ export function setupBottomNav(deps) {
     nav.append(button);
     buttons.set(item.id, button);
   }
-  // ⋮ — the app's menu (settings.js) at the end of the sections (owner, 2026-12-30: the top bar's buttons went).
-  const menu = document.createElement('button');
-  menu.type = 'button';
-  menu.className = 'nav-item app-menu-button';
-  menu.title = 'Меню';
-  menu.setAttribute('aria-label', 'Меню');
-  menu.setAttribute('aria-haspopup', 'menu');
-  menu.innerHTML = '<span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="12" cy="19" r="1.8"/></svg></span>';
-  nav.append(menu);
 
   // A panel closes through the history (the system back stays in step): the next step waits for that back to land,
   // or a new panel's entry would be the one popped.
@@ -112,7 +113,8 @@ export function setupBottomNav(deps) {
 
   function update() {
     const state = deps.state();
-    const active = navActive(state);
+    const shown = navActive(state);
+    const active = shown === 'calendar' && !buttons.has('calendar') ? 'tasks' : shown; // the calendar is a tab of «Задачи» here
     for (const [id, button] of buttons) {
       const on = id === active;
       button.classList.toggle('on', on);

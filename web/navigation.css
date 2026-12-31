@@ -61,6 +61,15 @@ body:has(#task-screen:not([hidden])) #list-menu { visibility: hidden; } /* a car
 .drawer-head h2 { flex: 1; }
 .panel-body[hidden] { display: none; }
 #drawer-search { margin: 6px 4px; }
+/* The tabs of «Задачи» (tasktabs.js, owner 2026-12-31): icons over the sections — at the foot of the left panel on a
+   computer, over the bottom bar on a phone; the tab in front in a pill. */
+.task-tabs { flex: none; display: flex; gap: 4px; padding: 4px 8px; border-top: 1px solid var(--line); background: var(--panel); }
+.task-tabs[hidden] { display: none; }
+.task-tab { flex: 1; display: grid; place-items: center; min-height: 36px; border-radius: 10px; color: var(--muted); }
+.task-tab .ui-icon { width: 20px; height: 20px; }
+.task-tab[aria-pressed="true"] { background: var(--chip); color: var(--link); }
+.task-tab:active { background: var(--press); }
+.task-tabs-bar { display: none; }
 .panel-modes { flex: none; display: flex; border-top: 1px solid var(--line); background: var(--panel); padding: 2px 4px calc(2px + env(safe-area-inset-bottom, 0px)); }
 .panel-modes button { flex: 1; display: grid; place-items: center; min-height: 44px; border-radius: 10px; color: var(--muted); } /* icons only, names as tooltips (owner, 2026-12-19) */
 .panel-modes svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
@@ -92,6 +101,9 @@ body:has(#task-screen:not([hidden])) #list-menu { visibility: hidden; } /* a car
     font-size: var(--fs-xs); font-weight: 700; line-height: 18px; text-align: center; font-variant-numeric: tabular-nums; }
   body:has(#message:focus) .bottom-nav { display: none; }
   .panel-modes { display: none; }
+  #task-tabs-panel { display: none; }
+  .task-tabs-bar:not([hidden]) { display: flex; background: var(--bar); position: relative; z-index: 2; }
+  body:has(#message:focus) .task-tabs-bar, body.task-editing .task-tabs-bar { display: none; }
 }
 @media (max-width: 1099px) {
   /* The toast clears the navigation bar where it shows. */

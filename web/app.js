@@ -84,6 +84,7 @@ import { setupPush, renewPush, tellZone } from './push.js';
 import { refreshShared } from './sharedstore.js';
 import { commentsShared, prepareChange, refusedText, unanswered } from './given.js';
 import { setupSearch } from './searchbar.js';
+import { drawTabs, tabOf } from './tasktabs.js';
 
 let details; // right panel «Подробности» (CONCEPT.md §5)
 let search = null; // the one search (searchbar.js)
@@ -92,6 +93,11 @@ let rowWriter = null; // a subtask, work or a note from a few words (quickwrite.
 // The project app's sections (projectapp.js, design 2026-12-25): «Проект» — the project open last, «Мои» — my tasks everywhere, «Уведомления».
 let lastProjectView = PROJECT_ROOT_VIEW;
 viewStore.onChange(() => { const view = viewStore.get(); if (view.when === 'all' && view.where?.project) lastProjectView = view; });
+// The tabs of «Задачи» (tasktabs.js, owner 2026-12-31): the goal open last, and a tab picked with nothing to open yet —
+// its tree waits in the left panel until a project or a goal is chosen (any change of the view lets it go).
+let lastGoalView = null;
+let pickedTab = null;
+viewStore.onChange(() => { const view = viewStore.get(); if (view.when === 'all' && view.where?.goal) lastGoalView = view; pickedTab = null; });
 async function openProject(id = null) { viewStore.replace(id ? { ...PROJECT_ROOT_VIEW, where: { project: id } } : lastProjectView); await goView?.('tasks'); }
 async function openMine() { viewStore.replace(MINE_VIEW); await goView?.('tasks'); }
 async function openNotices() { await goView?.('notices'); }
@@ -101,6 +107,42 @@ async function openCalendar(again) {
   viewStore.replace(TODAY_VIEW);
   await goView?.('tasks');
   if (feedRef?.listViewShown() !== 'calendar') await feedRef?.setListView({ view: 'calendar' });
+}
+const calendarInFront = () => feedRef?.mode() === 'tasks' && feedRef?.listViewShown() === 'calendar';
+const taskTab = () => tabOf({ view: viewStore.get(), calendar: calendarInFront(), picked: pickedTab });
+// A tab pressed: «Задачи» — «Сегодня» as a list; «Проекты» / «Цели» — the one open last, or (none yet, or the tab pressed
+// again) its tree in the left panel; «Календарь» — the calendar (again: today). On a phone the same tab again opens the panel.
+async function openTaskTab(id) {
+  const again = taskTab() === id && feedRef?.mode() === 'tasks';
+  if (id === 'calendar') { await openCalendar(again && calendarInFront()); drawTaskTabs(); return; }
+  if (id === 'tasks') {
+    if (again && !isWide()) { drawer?.open('tasks'); return; }
+    viewStore.replace(TODAY_VIEW);
+    await goView?.('tasks');
+    if (feedRef?.listViewShown() === 'calendar') await feedRef.setListView({ view: 'list' });
+    drawTaskTabs();
+    return;
+  }
+  const known = (view) => (id === 'projects'
+    ? feedRef?.projects().some((project) => project.id === view?.where?.project && project.status !== 'deleted')
+    : feedRef?.goals().some((goal) => goal.id === view?.where?.goal && goal.status !== 'deleted'));
+  const last = id === 'projects' ? lastProjectView : lastGoalView;
+  if (!again && last && known(last)) { viewStore.replace(last); await goView?.('tasks'); drawTaskTabs(); return; }
+  if (feedRef?.mode() !== 'tasks') await goView?.('tasks');
+  pickedTab = id;
+  if (!isWide()) drawer?.open('tasks');
+  drawer?.render();
+  drawTaskTabs();
+}
+// Both rows of tabs: at the foot of the left panel on a computer (with «Задачи» in it), over the sections on a phone (in «Задачи»).
+function drawTaskTabs() {
+  if (!has('own') || !feedRef) return;
+  const tab = taskTab();
+  const panel = document.querySelector('#task-tabs-panel');
+  const bar = document.querySelector('#task-tabs-bar');
+  for (const host of [panel, bar]) if (host) drawTabs(host, tab, (next) => void openTaskTab(next));
+  if (panel) panel.hidden = drawer?.mode() !== 'tasks';
+  if (bar) bar.hidden = !(feedRef.mode() === 'tasks' || (drawer?.isOpen() && drawer?.mode() === 'tasks'));
 }
 let calendarScreen; // the calendar view of Сегодня / Завтра / Запланировано (calwire.js)
 let taskAddRef; // the quick-add sheet (taskadd.js), for the calendar's empty hour
@@ -252,6 +294,7 @@ function setupPanels(feed, composer, config, openNote) {
   setupPanelSize(); // the side columns' widths by dragging their edges (wide screens)
   drawer = setupDrawer({
     onDuplicates: contacts.duplicates,
+    tasksTab: () => (has('own') ? taskTab() : null), // the tabs of «Задачи» split the panel (tasktabs.js)
     onRemind: (row, conversation) => convActions?.remind(row, conversation), // the bell of a chat row: the long press's tiles
     feed, filterTools, noteGroups: config.notes_navigation, notePageSize: config.default_page_size,
     onCreateGoal: (title) => composer.queue(makeGoalChange(crypto.randomUUID(), { op: 'create', title, status: 'active' })).catch((error) => notify(error.message)),
@@ -321,7 +364,7 @@ async function main() {
     openGoal: async (id) => { viewStore.replace({ when: 'all', whose: 'all', where: { goal: id } }); await goView?.('tasks'); } });
   const filterActions = { patch: (...args) => filterTools?.patch(...args), edit: (filter) => filterTools?.edit(filter) };
   const feed = setupFeed({ notify, onQueue, recipients: () => composerRef?.knownRecipients() ?? [], filterActions, limits: config, onOpenTask: (id) => { if (!chatView?.showTask(id)) details.openTask(id); }, onOpenConversation: (key, task) => { if (task) chatView?.pick(key, task); goView?.('conversations', key); },
-    quick: quickRef, convQuick: convQuickRef, onMoreLists: () => drawer?.open('tasks'), onReports: () => showReports(), onEdit: () => taskMoves?.enter(),
+    quick: quickRef, convQuick: convQuickRef, onMoreLists: () => drawer?.open('tasks'), onReports: () => showReports(), onCalendar: has('own') ? () => openTaskTab('calendar') : null, onEdit: () => taskMoves?.enter(),
     onOpenNotes: () => goView?.('notes'),
     onReview: () => reviews.evening(), onMorning: () => reviews.morning(), onWeek: () => reviews.week(), calendar: () => details?.calendar, calendarScreen: () => calendarScreen,
     onAddTask: (prefix) => taskAddRef?.open({ prefix }),
@@ -436,10 +479,11 @@ async function main() {
   const titleUpdate = viewSwitch.update;
   // The top bar names the section and the panel in front (owner, 2026-12-30: «заголовка текущего раздела … не хватает») and
   // carries 🔍; an open chat has its own head instead (CSS, body.in-chat). A section changed under an open search closes it.
-  viewSwitch.update = () => { foundDates.draw(); nav.update(); composer.refreshContext(); titleUpdate(nav.section()); search?.follow();
+  viewSwitch.update = () => { foundDates.draw(); nav.update(); drawTaskTabs(); composer.refreshContext(); titleUpdate(nav.section()); search?.follow();
     document.body.classList.toggle('chat-section', ['home', 'conversations'].includes(feed.mode())); };
   const navWatch = new MutationObserver(() => viewSwitch.update());
   for (const node of [$('#drawer'), $('#details')]) navWatch.observe(node, { attributes: true, attributeFilter: ['hidden', 'class'] });
+  navWatch.observe($('#drawer .drawer-body'), { subtree: true, attributes: true, attributeFilter: ['hidden'] }); // the panel's section changed: its tabs follow
   viewSwitch.update();
   // The quick add of a task (taskadd.js): in a task list it starts from that list.
   const taskAdd = taskAddRef = setupTaskAdd({ view: () => (feed.mode() === 'tasks' ? viewStore.get() : null), project: () => (feed.mode() === 'tasks' ? feed.project() : null), notify,

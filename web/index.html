@@ -117,12 +117,18 @@
       </section>
       <section id="panel-notes" class="panel-body" aria-label="Заметки" hidden></section>
     </div>
+    <!-- The tabs of «Задачи» (tasktabs.js, owner 2026-12-31): Задачи · Проекты · Цели · Календарь, icons over the sections. -->
+    <nav id="task-tabs-panel" class="task-tabs" data-feature="own" aria-label="Вкладки задач" hidden></nav>
     <nav class="panel-modes" aria-label="Что показывать в панели">
+      <!-- ⋮ — the app's menu (settings.js), first of the sections (owner, 2026-12-31). -->
+      <button type="button" class="app-menu-button" aria-label="Меню" title="Меню" aria-haspopup="menu">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="12" cy="19" r="1.8"/></svg></button>
       <button type="button" data-feature="chat" data-panel="conversations" aria-label="Чат" title="Чат" aria-controls="panel-conversations">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14a3 3 0 0 1-3 3h-6l-5 3v-3a3 3 0 0 1-2-3V7a3 3 0 0 1 3-3h10a3 3 0 0 1 3 3zM8 9h8m-8 4h5"/></svg></button>
       <button type="button" data-panel="tasks" aria-label="Задачи" title="Задачи" aria-controls="panel-tasks">
         <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4.5" y="4.5" width="15" height="15" rx="2.5"/><path d="m8.5 12 2.5 2.5 4.5-5"/></svg></button>
-      <button type="button" data-feature="calendar" data-calendar aria-label="Календарь" title="Календарь">
+      <!-- «Календарь» as a section only in the tasks app; in Stream it is a tab of «Задачи». -->
+      <button type="button" data-feature="calendar" data-only="project-app" data-calendar aria-label="Календарь" title="Календарь">
         <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 9.5h17M8 3v4M16 3v4"/><path d="M8 13.5h2m4 0h2m-8 3h2"/></svg></button>
       <button type="button" data-feature="own" data-panel="notes" aria-label="Заметки" title="Заметки" aria-controls="panel-notes">
         <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="15" height="18" rx="2"/><path d="M9 3v18M3 7h4m-4 5h4m-4 5h4m5-9h5m-5 4h5"/></svg></button>
@@ -131,9 +137,6 @@
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.6"/><path d="M5 20a7 7 0 0 1 14 0"/></svg></button>
       <button type="button" data-only="project-app" data-app-section="notices" aria-label="Уведомления" title="Уведомления">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16v-5a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg><span class="nav-badge" hidden></span></button>
-      <!-- ⋮ — the app's menu (settings.js), at the end of the sections (owner, 2026-12-30: the top bar went from the chat). -->
-      <button type="button" class="app-menu-button" aria-label="Меню" title="Меню" aria-haspopup="menu">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="12" cy="19" r="1.8"/></svg></button>
     </nav>
   </aside>
 
@@ -311,7 +314,8 @@
     <input id="gallery-input" type="file" accept="image/*" multiple hidden>
     <input id="file-input" type="file" multiple hidden>
   </footer>
-  <!-- The sections at the bottom of a phone (bottomnav.js): Чат · Задачи · План · Контакты. -->
+  <!-- The tabs of «Задачи» over the sections on a phone (tasktabs.js); the sections (bottomnav.js): ⋮ · Чат · Задачи · Заметки. -->
+  <nav id="task-tabs-bar" class="task-tabs task-tabs-bar" data-feature="own" aria-label="Вкладки задач" hidden></nav>
   <nav id="bottom-nav" class="bottom-nav" aria-label="Разделы"></nav>
 
   <dialog id="viewer" class="viewer" aria-label="Фото">

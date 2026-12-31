@@ -4,8 +4,8 @@ import { test } from 'node:test';
 // @ts-expect-error Browser modules are deliberately buildless JavaScript.
 import { navActive, NAV, setupBottomNav } from '../web/bottomnav.js';
 
-test('four sections with «Календарь» after «Задачи»; a panel over the centre wins, then the view', () => {
-  assert.deepEqual(NAV.filter((item: any) => !item.app).map((item: any) => item.title), ['Чат', 'Задачи', 'Календарь', 'Заметки']);
+test('three sections — «Календарь» is a tab of «Задачи» (2026-12-31); a panel over the centre wins, then the view', () => {
+  assert.deepEqual(NAV.filter((item: any) => !item.app).map((item: any) => item.title), ['Чат', 'Задачи', 'Заметки']);
   assert.equal(navActive({ mode: 'tasks', calendar: true }), 'calendar');
   assert.equal(navActive({ mode: 'tasks', calendar: true, drawerOpen: true, drawerMode: 'tasks' }), 'tasks');
   assert.equal(navActive({ mode: 'home' }), 'home');
@@ -39,4 +39,15 @@ test('switching an open overlay updates its section title callback without navig
   assert.equal(title, 'notes');
   assert.deepEqual(pressed, ['notes', 'tasks'], 'the section in front goes with the press (owner, 2026-12-06)');
   assert.equal(centreChanges, 0);
+});
+
+test('the tabs of «Задачи»: what the centre shows picks the tab, a tab picked with nothing open yet wins', async () => {
+  // @ts-expect-error Browser modules are deliberately buildless JavaScript.
+  const { TASK_TABS, tabOf } = await import('../web/tasktabs.js');
+  assert.deepEqual(TASK_TABS.map((tab: { id: string }) => tab.id), ['tasks', 'projects', 'goals', 'calendar']);
+  assert.equal(tabOf({ view: { box: 'today', where: {} } }), 'tasks');
+  assert.equal(tabOf({ view: { where: { project: 'p1' } } }), 'projects');
+  assert.equal(tabOf({ view: { where: { goal: 'g1' } } }), 'goals');
+  assert.equal(tabOf({ view: { box: 'today', where: {} }, calendar: true }), 'calendar');
+  assert.equal(tabOf({ view: { box: 'today', where: {} }, picked: 'projects' }), 'projects');
 });

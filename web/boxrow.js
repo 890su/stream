@@ -1,11 +1,12 @@
 // The boxes in one row over a task list on a phone (owner, 2026-12-24, the mock-up of docs/plans/2026-12-24-task-module-rework-design.md §5.8):
-// each with its count, one tap to another list without the left panel; at its end — the projects and «Отчёты».
+// each with its count, one tap to another list without the left panel; at its end — the projects and «Отчёты», and the
+// calendar held at the right edge (owner, 2026-12-31: the calendar is a tab of «Задачи» and an icon here).
 import { icon } from './icons.js';
 
 let left = 0; // the row keeps its place over the redraws
 
-// `boxes` — boxShortcuts (viewpanel.js); `current` — the open box; onPick(box), onProjects(), onReports() | null.
-export function boxRow(boxes, current, { onPick, onProjects = null, onReports = null }) {
+// `boxes` — boxShortcuts (viewpanel.js); `current` — the open box; onPick(box), onProjects(), onReports(), onCalendar() | null.
+export function boxRow(boxes, current, { onPick, onProjects = null, onReports = null, onCalendar = null }) {
   const row = document.createElement('nav');
   row.className = 'box-row-top';
   row.setAttribute('aria-label', 'Списки задач');
@@ -24,6 +25,7 @@ export function boxRow(boxes, current, { onPick, onProjects = null, onReports = 
   for (const box of boxes) { const node = add(box.title, () => onPick(box), { on: box.id === current, count: box.count }); if (box.id === current) shown = node; }
   if (onProjects) add('Проекты и другие списки', onProjects, { mark: 'folder' });
   if (onReports) add('Отчёты', onReports, { mark: 'chart' });
+  if (onCalendar) add('Календарь', onCalendar, { mark: 'calendar' }).classList.add('box-tab-pinned');
   row.addEventListener('scroll', () => { if (row.isConnected) left = row.scrollLeft; }, { passive: true });
   requestAnimationFrame(() => {
     row.scrollLeft = left;

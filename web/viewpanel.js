@@ -1,5 +1,7 @@
 // The left panel of «Задачи» (review step 4, 2026-12-01): ⚡ Сейчас · Заметки · Собрать · Фокус (the boxes) · Проекты ·
 // Мои виды · Ещё (all mine, delegated, closed, and «Свой фильтр» to make and save a view). One answer to «где задача».
+// With the tabs of «Задачи» (`ctx.tab`, tasktabs.js, owner 2026-12-31) the projects and the goals are tabs of their own:
+// «projects» — only the project tree, «goals» — only the goals, «tasks» / «calendar» — the rest. Without a tab — all of it.
 import { contextList, contextCounts } from './contexts.js';
 import { MORE_LISTS, WHEN, WHOSE, applyView, countsFor, viewTitle, isDefaultView } from './viewstate.js';
 import { projectTreeBlock } from './projectpanel.js';
@@ -47,6 +49,16 @@ export function viewPanel(ctx) {
   const box = element('div', 'view-panel');
   const open = (next) => { store.replace(next); done(); };
   const set = (change) => store.set(change);
+  const tab = ctx.tab ?? null;
+  const project = view.where?.project;
+  const goal = view.where?.goal;
+  const projectTree = () => projectTreeBlock({ projects, tasks, current: project, onCreate: ctx.onCreateProject,
+    onOpen: (id) => open({ when: 'all', whose: 'all', where: { project: id } }) });
+  // Цели (stage 3): a result above projects and tasks; a tap opens the goal's page.
+  const goalTree = () => goalTreeBlock({ goals: ctx.goals ?? [], projects, tasks, current: goal, onCreate: ctx.onCreateGoal ?? (() => {}),
+    onOpen: (id) => open({ when: 'all', whose: 'all', where: { goal: id } }) });
+  if (tab === 'projects') { box.append(element('h3', 'drawer-section', 'Проекты'), projectTree()); return box; }
+  if (tab === 'goals') { box.append(element('h3', 'drawer-section', 'Цели'), goalTree()); return box; }
 
   // «Сейчас» — the dashboard (in work, paused, next; dashboard.js), since the queue took the main screen (2026-11-22).
   if (ctx.now) box.append(row('Сейчас', ctx.now.count, ctx.now.on, ctx.now.open, 'bolt'));
@@ -72,14 +84,10 @@ export function viewPanel(ctx) {
     return row(item.title, item.count, on, () => open(item.view), item.icon);
   });
 
-  const project = view.where?.project;
-  const tree = projectTreeBlock({ projects, tasks, current: project, onCreate: ctx.onCreateProject,
-    onOpen: (id) => open({ when: 'all', whose: 'all', where: { project: id } }) });
-  box.append(section('projects', 'Проекты', expanded, Boolean(project), tree));
-  // Цели (stage 3): a result above projects and tasks; a tap opens the goal's page.
-  const goal = view.where?.goal;
-  box.append(section('goals', 'Цели', expanded, Boolean(goal), goalTreeBlock({ goals: ctx.goals ?? [], projects, tasks, current: goal, onCreate: ctx.onCreateGoal ?? (() => {}),
-    onOpen: (id) => open({ when: 'all', whose: 'all', where: { goal: id } }) })));
+  if (!tab) {
+    box.append(section('projects', 'Проекты', expanded, Boolean(project), projectTree()));
+    box.append(section('goals', 'Цели', expanded, Boolean(goal), goalTree()));
+  }
   // Контексты (Doit.im's «Contexts», 2026-12-02): where or with what a task is done; a tap shows my open tasks of it.
   const contexts = contextList(ctx.contexts ?? []);
   if (contexts.length) {

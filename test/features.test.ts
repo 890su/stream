@@ -19,7 +19,7 @@ afterEach(() => { setFeatures(undefined); setPersonFeatures({ granted: null, off
 test('without a word from the server everything is on, as before', () => {
   for (const name of ['chat', 'email', 'google', 'ai', 'system', 'orders', 'own']) assert.ok(has(name));
   assert.deepEqual([rootView(), signsInByLink(), appTitle()], ['home', false, 'Stream']);
-  assert.deepEqual(navItems().map((item: any) => item.id), ['home', 'tasks', 'calendar', 'notes']);
+  assert.deepEqual(navItems().map((item: any) => item.id), ['home', 'tasks', 'notes']); // «Календарь» — a tab of «Задачи» (2026-12-31)
 });
 
 test('the tasks app is an app of projects: «Проект · Мои · Уведомления», no section, button or request of a chat or one\'s own', () => {

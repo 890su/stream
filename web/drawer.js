@@ -30,7 +30,7 @@ export const TODAY_VIEW = Object.freeze({ when: 'all', whose: 'all', where: {}, 
 // of the chosen filter; `onTasksHome()` — the section's default list; `onCalendar(again)` — «Календарь» of the wide panel's
 // buttons, `calendarShown()` — it is in front; `onNow()` — the dashboard; `onGroups()` — show the chosen group of conversations (the queue).
 export function setupDrawer({ feed, onProject = () => {}, onMine = () => {}, onNotices = () => {}, onToday = () => {}, onContact, onTask = () => {}, onPerson = () => {}, onTasks = () => {}, onTasksHome = null, onCalendar = null, calendarShown = () => false, onNow = () => {}, onReports = null, onNotes = () => {}, onGroups = () => {},
-  pinned = () => [], noteGroups = [], notePageSize, onFilterChange, onCreateProject = () => {}, onCreateGoal = () => {}, filterTools = null, section = () => null, onDuplicates, onRemind = null }) {
+  pinned = () => [], noteGroups = [], notePageSize, onFilterChange, onCreateProject = () => {}, onCreateGoal = () => {}, filterTools = null, section = () => null, onDuplicates, onRemind = null, tasksTab = () => null }) {
   const drawer = document.querySelector('#drawer');
   const backdrop = document.querySelector('#drawer-backdrop');
   const bodies = Object.fromEntries(MODES.map((name) => [name, document.querySelector(`#panel-${name}`)]));
@@ -236,7 +236,7 @@ export function setupDrawer({ feed, onProject = () => {}, onMine = () => {}, onN
     modeBox.replaceChildren(viewPanel({
       store: viewStore, tasks: feed.tasks().filter(feed.taskMatches()), projects: feed.projects(), counterparties: feed.counterparties(), people: feed.people(), contexts: feed.contexts(), goals: feed.goals(), filters: filterTools?.list() ?? [],
       onNewFilter: () => filterTools?.edit(null), onEditFilter: (filter) => filterTools?.edit(filter), onSaveFilter: (title, view) => filterTools?.saveView(title, view), onMigrateFilters: () => filterTools?.migrate(),
-      expanded, onCreateProject, onCreateGoal, inTasks: feed.mode() === 'tasks', showApply: !isWide() || feed.mode() !== 'tasks',
+      expanded, onCreateProject, onCreateGoal, inTasks: feed.mode() === 'tasks', showApply: !isWide() || feed.mode() !== 'tasks', tab: tasksTab(), // tasktabs.js
       now: { on: feed.mode() === 'now', count: feed.pulseCount(), open: () => leaveFor(() => onNow()) },
       reports: onReports ? () => leaveFor(() => onReports()) : null,
       done() { leaveFor(() => onTasks()); },
@@ -272,7 +272,7 @@ export function setupDrawer({ feed, onProject = () => {}, onMine = () => {}, onN
   function render() {
     for (const [key, node] of Object.entries(bodies)) node.hidden = key !== mode;
     const calendarOn = calendarShown();
-    for (const button of drawer.querySelectorAll('.panel-modes [data-panel]')) button.setAttribute('aria-pressed', String(button.dataset.panel === mode && !(calendarOn && mode === 'tasks')));
+    for (const button of drawer.querySelectorAll('.panel-modes [data-panel]')) button.setAttribute('aria-pressed', String(button.dataset.panel === mode && !(calendarOn && mode === 'tasks' && !has('own')))); // in Stream the calendar is a tab of «Задачи»
     drawer.querySelector('.panel-modes [data-calendar]')?.setAttribute('aria-pressed', String(calendarOn));
     if (!has('own')) {
       const mine = feed.mode() === 'tasks' && isMineView(viewStore.get());
